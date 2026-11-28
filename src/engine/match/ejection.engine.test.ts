@@ -3,15 +3,19 @@ import { createLeague } from '../generate';
 import { preparePersonnelGame } from '../personnel/flow';
 import { actorsIn } from '../playActors';
 import type { Game, GameResult, Player } from '../types';
-import { EJECT } from './ejection';
+import { EJECT, startedFight } from './ejection';
 import { GameSim, simulateGame } from './gameSim';
 
 const league = createLeague({ seed: 'eject-t' });
 const games = league.games.filter((g) => !g.playoffRound).slice(0, 24);
 const play = (n = games.length) => games.slice(0, n).map((g) => simulateGame(league, g, { keepPlays: true }));
-const start = { ...EJECT, flagrant: { ...EJECT.flagrant } };
+const start = { ...EJECT, flagrant: { ...EJECT.flagrant }, lateHit: { ...EJECT.lateHit }, lean: { ...EJECT.lean } };
 afterEach(() => {
-  Object.assign(EJECT, start, { flagrant: { ...start.flagrant } });
+  Object.assign(EJECT, start, {
+    flagrant: { ...start.flagrant },
+    lateHit: { ...start.lateHit },
+    lean: { ...start.lean },
+  });
 });
 const ejected = (rs: GameResult[]) => rs.flatMap((r) => r.ejections ?? []);
 
@@ -25,7 +29,7 @@ interface Inside {
   step(): void;
   run(): GameResult;
   result(): GameResult;
-  eject(p: Player, why: 'fight' | 'twoUnsportsmanlike' | 'flagrant'): void;
+  eject(p: Player, why: 'fight' | 'twoUnsportsmanlike' | 'flagrant', fight?: { with: number; started?: true }): void;
   ejectStoppage(): void;
   ejectPending: { p: Player; why: string }[];
   ejectRng: { next(): number };
@@ -37,6 +41,9 @@ interface Lineup {
   qb: Player;
   k: Player;
   dt: Player[];
+  ol: Player[];
+  cb: Player[];
+  wrs: Player[];
 }
 const open = (game: Game = games[0]) => {
   preparePersonnelGame(league, game);
@@ -50,6 +57,7 @@ describe('ejections', () => {
     const off = play(8);
     EJECT.on = true;
     EJECT.fight = 0;
+    EJECT.lateHit = { catch: 0, run: 0 };
     EJECT.flagrant = {};
     const none = play(8);
     expect(none.map((r) => r.plays!.map((p) => p.text))).toEqual(off.map((r) => r.plays!.map((p) => p.text)));
@@ -59,6 +67,8 @@ describe('ejections', () => {
   it('a fight is the sack’s after-the-whistle foul, never a new one, and the play’s yards are unchanged', () => {
     EJECT.fight = 1e6;
     EJECT.fightBack = 0;
+    EJECT.lateHit = { catch: 0, run: 0 };
+    EJECT.flagrant = {};
     const rs = play();
     const out = ejected(rs);
     expect(out.length).toBeGreaterThan(2);
@@ -84,6 +94,7 @@ describe('ejections', () => {
   it('a man swung at who swings back goes too, and his foul offsets', () => {
     EJECT.fight = 1e6;
     EJECT.fightBack = 1e6;
+    EJECT.lateHit = { catch: 0, run: 0 };
     const rs = play(12);
     const offset = rs.reduce(
       (n, r) => n + (r.home.offset?.unsportsmanlike ?? 0) + (r.away.offset?.unsportsmanlike ?? 0),
@@ -91,6 +102,89 @@ describe('ejections', () => {
     );
     expect(offset).toBeGreaterThan(0);
     expect(rs.some((r) => new Set((r.ejections ?? []).map((e) => e.teamId)).size === 2)).toBe(true);
+  });
+
+  const fightsIn = (rs: GameResult[]) =>
+    rs.flatMap((r) => (r.ejections ?? []).filter((e) => e.why === 'fight').map((e) => ({ e, r })));
+  const pos = (id: number) => league.players[id].position;
+
+  it('a sack fight puts the rusher against a blocker charged with it, never the quarterback', () => {
+    Object.assign(EJECT, { fight: 1e6, fightBack: 1e6, lateHit: { catch: 0, run: 0 } });
+    const fs = fightsIn(play());
+    expect(fs.length).toBeGreaterThan(2);
+    for (const { e, r } of fs) {
+      expect(pos(e.playerId)).not.toBe('QB');
+      expect(e.with).toBeDefined();
+      const other = r.ejections!.find((x) => x.playerId === e.with);
+      if (e.started && other) expect(other.teamId).not.toBe(e.teamId);
+    }
+  });
+
+  it('a late hit after a catch puts the tackler against the receiver', () => {
+    Object.assign(EJECT, { fight: 0, fightBack: 1e6, lateHit: { catch: 1e6, run: 0 } });
+    const fs = fightsIn(play()).filter(({ e }) => !e.started);
+    expect(fs.length).toBeGreaterThan(0);
+    for (const { e } of fs) expect(['WR', 'TE', 'RB']).toContain(pos(e.playerId));
+  });
+
+  it('a late hit after a run puts the tackler against the carrier or a blocker', () => {
+    Object.assign(EJECT, { fight: 0, fightBack: 1e6, lateHit: { catch: 0, run: 1e6 }, carrier: 0.5 });
+    const hitBack = fightsIn(play())
+      .filter(({ e }) => !e.started)
+      .map(({ e }) => pos(e.playerId));
+    expect(hitBack).toContain('RB');
+    expect(hitBack.some((p) => p === 'OL' || p === 'TE')).toBe(true);
+    expect(hitBack).not.toContain('QB');
+  });
+
+  it('a quarterback is never ejected for fighting', () => {
+    Object.assign(EJECT, { fight: 1e6, fightBack: 1e6, lateHit: { catch: 1e6, run: 1e6 } });
+    const fs = fightsIn(play());
+    expect(fs.length).toBeGreaterThan(5);
+    for (const { e } of fs) expect(pos(e.playerId)).not.toBe('QB');
+  });
+
+  it('every fight records its other man and who started it', () => {
+    Object.assign(EJECT, { fight: 1e6, fightBack: 0.5, lateHit: { catch: 1e6, run: 1e6 } });
+    const fs = fightsIn(play());
+    expect(fs.length).toBeGreaterThan(0);
+    for (const { e, r } of fs) {
+      expect(e.with).toBeDefined();
+      if (!e.started) expect(r.ejections!.find((x) => x.playerId === e.with)?.started).toBe(true);
+    }
+  });
+
+  it('two fights in one stoppage keep their own pairs', () => {
+    const sim = open();
+    const [a, b] = [sim.lineups[1].dt[0], sim.lineups[0].ol[0]];
+    const [c, d] = [sim.lineups[1].cb[0], sim.lineups[0].wrs[0]];
+    sim.eject(a, 'fight', { with: b.id, started: true });
+    sim.eject(b, 'fight', { with: a.id });
+    sim.eject(c, 'fight', { with: d.id, started: true });
+    sim.eject(d, 'fight', { with: c.id });
+    sim.ejectStoppage();
+    const byId = new Map(sim.result().ejections!.map((e) => [e.playerId, e]));
+    expect(byId.get(b.id)).toMatchObject({ with: a.id });
+    expect(byId.get(b.id)?.started).toBeUndefined();
+    expect(byId.get(d.id)).toMatchObject({ with: c.id });
+    expect(byId.get(a.id)).toMatchObject({ with: b.id, started: true });
+  });
+
+  it('a man already out is not ejected again, and the starter still names him', () => {
+    const sim = open();
+    const [a, b] = [sim.lineups[1].dt[0], sim.lineups[0].ol[0]];
+    sim.out.add(b.id);
+    sim.eject(a, 'fight', { with: b.id, started: true });
+    sim.eject(b, 'fight', { with: a.id });
+    sim.ejectStoppage();
+    expect(sim.result().ejections).toEqual([expect.objectContaining({ playerId: a.id, with: b.id, started: true })]);
+  });
+
+  it('reads an old fight with no pair as started', () => {
+    expect(startedFight({ why: 'fight' })).toBe(true);
+    expect(startedFight({ why: 'fight', with: 7 })).toBe(false);
+    expect(startedFight({ why: 'fight', with: 7, started: true })).toBe(true);
+    expect(startedFight({ why: 'flagrant' })).toBe(false);
   });
 
   it('a flagrant foul ejects only a man whose foul was accepted', () => {

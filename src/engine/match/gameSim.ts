@@ -44,7 +44,7 @@ import {
 import { departmentFor, type Department } from '../medical';
 import { crewCalls, gameCrew, starLean, type CrewCalls } from '../officials';
 import { enforce, FOULS, type Spot } from '../penalties';
-import { DANGEROUS_FOULS, EJECT, flagrantLean, hotHead } from './ejection';
+import { DANGEROUS_FOULS, EJECT, fightLean, flagrantLean, hotHead } from './ejection';
 import { activeQuirks, FILM_HABITS, formFor, type QuirkId } from '../quirks';
 import { clamp, Rng } from '../rng';
 import { poiseOf, temperamentOf } from '../traits';
@@ -1082,7 +1082,12 @@ export class GameSim {
   /** Fights and flagrant hits: its own stream, so ejections off leaves every other roll as it was. */
   private ejectRng: Rng;
   private dangerousFouls: NonNullable<GameResult['personalFouls']> = [];
-  private ejectPending: { p: Player; why: 'fight' | 'twoUnsportsmanlike' | 'flagrant' }[] = [];
+  private ejectPending: {
+    p: Player;
+    why: 'fight' | 'twoUnsportsmanlike' | 'flagrant';
+    with?: number;
+    started?: true;
+  }[] = [];
   private ejections: NonNullable<GameResult['ejections']> = [];
   private unsportsCount = new Map<number, number>();
   /** A defender jumped offside at the snap: the play runs, and the offense picks it or the 5 yards. */
@@ -1463,12 +1468,20 @@ export class GameSim {
   /** Between plays: the men a fight, a second unsportsmanlike or a flagrant hit threw out leave, and the next steps in. */
   private ejectStoppage() {
     const gone: { p: Player; side: Side; why: 'fight' | 'twoUnsportsmanlike' | 'flagrant' }[] = [];
-    for (const { p, why } of this.ejectPending) {
+    for (const { p, why, with: other, started } of this.ejectPending) {
       if (this.out.has(p.id)) continue;
       const side: Side = this.lineups[0].team.id === p.teamId ? 0 : 1;
       if (!this.hasCover(p, side)) continue;
       this.out.add(p.id);
-      this.ejections.push({ playerId: p.id, teamId: p.teamId!, quarter: this.quarter, clock: this.clock, why });
+      this.ejections.push({
+        playerId: p.id,
+        teamId: p.teamId!,
+        quarter: this.quarter,
+        clock: this.clock,
+        why,
+        ...(other !== undefined ? { with: other } : {}),
+        ...(started ? { started } : {}),
+      });
       this.snapshot = null;
       gone.push({ p, side, why });
     }
@@ -1507,27 +1520,48 @@ export class GameSim {
     return spare(p.position) || (p.position !== 'QB' && spare(p.position === 'K' ? 'P' : 'K'));
   }
 
-  /** Queue a man's ejection once: the first reason he earns is the one on his record. */
-  private eject(p: Player, why: 'fight' | 'twoUnsportsmanlike' | 'flagrant') {
+  /** Queue a man's ejection once: the first reason he earns is the one on his record. A fight names its other man. */
+  private eject(p: Player, why: 'fight' | 'twoUnsportsmanlike' | 'flagrant', fight?: { with: number; started?: true }) {
     if (this.out.has(p.id) || this.ejectPending.some((e) => e.p === p)) return;
-    this.ejectPending.push({ p, why });
+    this.ejectPending.push({ p, why, ...fight });
   }
 
   /**
-   * The after-the-whistle foul the engine already rolls on a sack may have been a fight: a short-tempered rusher threw a
-   * punch at the quarterback (he is out whether or not the flag is taken), and if the quarterback's temper is short too
-   * he swings back (his foul is tallied as offsetting and nothing is enforced for it, but the rusher's 15 yards still
-   * stand: the NFL would offset the two dead-ball fouls, and changing enforcement would move the penalty lines). No new
-   * foul: only the ejection stream is drawn.
+   * A foul after the whistle may have been a fight (spec `2026-11-28-who-fights-design.md`): the man who drew it, a
+   * defender, throws a punch with `odds` leaned by his temper and his position (he is out whether or not the flag is
+   * taken), and if the other man's temper is short too he swings back (his foul is tallied as offsetting and nothing is
+   * enforced for it, but the first man's foul still stands: the NFL would offset the two dead-ball fouls, and changing
+   * enforcement would move the penalty lines). No new foul: only the ejection stream is drawn, and the other man is
+   * found only once a punch is thrown. A quarterback never fights.
    */
-  private fight(rusher: Player) {
-    if (!EJECT.on || !this.ejectRng.chance(EJECT.fight * hotHead(rusher))) return;
-    this.eject(rusher, 'fight');
-    const qb = this.lineups[this.offense].qb;
-    if (!this.out.has(qb.id) && this.ejectRng.chance(EJECT.fightBack * hotHead(qb))) {
-      this.eject(qb, 'fight');
-      this.flag(this.offense, 'unsportsmanlike', qb, 'offset');
+  private fight(starter: Player, odds: number, other: () => Player) {
+    if (!EJECT.on || starter.position === 'QB') return;
+    if (!this.ejectRng.chance(odds * hotHead(starter) * fightLean(starter))) return;
+    const him = other();
+    this.eject(starter, 'fight', { with: him.id, started: true });
+    if (him.position !== 'QB' && !this.out.has(him.id) && this.ejectRng.chance(EJECT.fightBack * hotHead(him))) {
+      this.eject(him, 'fight', { with: starter.id });
+      this.flag(this.offense, 'unsportsmanlike', him, 'offset');
     }
+  }
+
+  /**
+   * Who a fight is with: the receiver after a catch; after a run the carrier (`EJECT.carrier` of the time) or a blocker;
+   * after a sack, or when the man hit is a quarterback, the blocker charged with the sack, else a blocker. A blocker is
+   * one of the offense's linemen or tight ends, drawn on the ejection stream; on a sack with nobody charged, the lineman
+   * with the shortest temper (no draw, as before). Never a quarterback.
+   */
+  private fightOpponent(result: PlayResult, trigger: 'sack' | 'catch' | 'run'): Player {
+    const line = this.lineups[this.offense];
+    const credited = (key: StatKey) => result.stats.entries.find(([p, k]) => k === key && p.position !== 'QB')?.[0];
+    const charged = credited('sacksAllowed');
+    if (trigger === 'sack')
+      return charged ?? [...line.ol].sort((a, b) => temperamentOf(a) - temperamentOf(b) || a.id - b.id)[0];
+    const blocker = () => this.ejectRng.pick([...line.ol, ...line.tes]);
+    if (trigger === 'catch') return credited('rec') ?? charged ?? blocker();
+    const carrier = credited('rushAtt');
+    if (carrier) return this.ejectRng.chance(EJECT.carrier) ? carrier : blocker();
+    return charged ?? blocker();
   }
 
   /** Between plays: the injured leave for good and the next man steps in. */
@@ -5153,7 +5187,15 @@ export class GameSim {
             : roll < pRough + pMask + HORSE_COLLAR * all
               ? 'horseCollar'
               : null;
-      if (foul) fouls.push({ foul, by: this.flagRng.pick(tacklers) });
+      if (foul) {
+        const by = this.flagRng.pick(tacklers);
+        fouls.push({ foul, by });
+        // A late shot after the whistle may start a fight; a face mask or a horse collar is during the play.
+        if (foul === 'unnecessaryRoughness') {
+          const t = result.complete ? 'catch' : 'run';
+          this.fight(by, EJECT.lateHit[t], () => this.fightOpponent(result, t));
+        }
+      }
     }
     // After the whistle: apart from whatever was flagged during the play.
     if (
@@ -5162,8 +5204,9 @@ export class GameSim {
       !fouls.length &&
       this.rng.chance(UNSPORTSMANLIKE * loose(result.rusher, DL_DISCIPLINE) * all)
     ) {
-      fouls.push({ foul: 'unsportsmanlike', by: result.rusher });
-      this.fight(result.rusher);
+      const rusher = result.rusher;
+      fouls.push({ foul: 'unsportsmanlike', by: rusher });
+      this.fight(rusher, EJECT.fight, () => this.fightOpponent(result, 'sack'));
     }
   }
 

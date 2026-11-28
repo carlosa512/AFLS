@@ -441,6 +441,9 @@ export function migrateLeague(league: League): League | null {
   // v104: discipline (`Player.discipline`, `Player.suspension`, `Team.conduct`, `GameResult.ejections`). All optional:
   // nothing to convert, a save without any has no trouble on record.
   if (league.version < 104) league.version = 104;
+  // v105: who fights (`GameResult.ejections[].with`, `.started`). Optional: an old game's fight reads as started by its
+  // man, alone (`startedFight`).
+  if (league.version < 105) league.version = 105;
   return league;
 }
 

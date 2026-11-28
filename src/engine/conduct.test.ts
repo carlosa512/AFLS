@@ -155,12 +155,12 @@ describe('the bench and the job holder', () => {
 });
 
 describe('save and retirement', () => {
-  it('a v103 save migrates to 104', () => {
-    const l = createLeague({ seed: 'cd-v104' });
-    l.version = 103;
+  it('a v104 save migrates to 105', () => {
+    const l = createLeague({ seed: 'cd-v105' });
+    l.version = 104;
     const up = migrateLeague(l as League)!;
     expect(up.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBeGreaterThanOrEqual(104);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(105);
   });
 
   it('retiring drops the record and the suspension', () => {
