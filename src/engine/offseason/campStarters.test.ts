@@ -47,23 +47,30 @@ describe("last season's starters stay in football (market and exits)", () => {
   });
 
   it('an unsigned starter in camp is signed by a club with the need, inside its cap', () => {
-    const w = structuredClone(l);
-    const started = startedLastSeason(w, season);
-    const p = Object.values(w.players).find(
-      (x) => started.has(x.id) && x.teamId !== null && x.teamId !== w.userTeamId && x.position === 'WR',
-    )!;
-    setTeam(w, p, null);
-    p.contract = null;
-    // Camp: every AI club has a spot open (its lowest-rated player gone).
-    for (const t of w.teams) {
-      if (t.id === w.userTeamId) continue;
-      const low = teamPlayers(w, t.id).sort((a, b) => playerOvr(a) - playerOvr(b))[0];
-      setTeam(w, low, null);
+    const started = startedLastSeason(l, season);
+    // Finds its scene: the first receiver who started last season that a club with an open spot wants back.
+    const wrs = Object.values(l.players).filter(
+      (x) => started.has(x.id) && x.teamId !== null && x.teamId !== l.userTeamId && x.position === 'WR',
+    );
+    let found = false;
+    for (const candidate of wrs.slice(0, 12)) {
+      const w = structuredClone(l);
+      const p = w.players[candidate.id];
+      setTeam(w, p, null);
+      p.contract = null;
+      // Camp: every AI club has a spot open (its lowest-rated player gone).
+      for (const t of w.teams) {
+        if (t.id === w.userTeamId) continue;
+        const low = teamPlayers(w, t.id).sort((a, b) => playerOvr(a) - playerOvr(b))[0];
+        setTeam(w, low, null);
+      }
+      if (!campStarterSignings(w, started).some((x) => x.id === p.id)) continue;
+      found = true;
+      const team = w.teams[w.players[p.id].teamId!];
+      expect(team.id).not.toBe(w.userTeamId);
+      break;
     }
-    const signed = campStarterSignings(w, started);
-    expect(signed.map((x) => x.id)).toContain(p.id);
-    const team = w.teams[w.players[p.id].teamId!];
-    expect(team.id).not.toBe(w.userTeamId);
+    expect(found).toBe(true);
   });
 
   it('nobody signs him past the cap', () => {

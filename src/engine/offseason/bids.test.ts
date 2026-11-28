@@ -29,10 +29,10 @@ describe('the bid builder', () => {
     // On through the draft's pass, the last call and camp's passes (the swap and the stars-only pass).
     while ((l.phase as Phase) !== 'regular') advanceOffseason(l, { autoUser: true });
     const atKickoff = outcome(l);
-    // Moved by the free-agency race (`race.ts`) and its tuning (`RACE`, 0.4.55): the free-agency phase's entries differ. Moved again by `yearOne` rounding as the contract does (a fit to the dollar). Moved again by a wider camp through the prime (0.4.56, `CAMP.prime`): who starts moves, and so what a club needs and bids. Moved again by discipline (0.5.0, 2026-11-24): a player thrown out or suspended in the season changes who plays, so what a club needs and bids. Moved again by the final review fixes (0.5.0, 2026-11-25): suspensions are served and reviewed before the injury week and a team's sitting ends with the year, so the season's games, and what each club needs and bids, differ. Moved again by discipline's final words (0.5.0, 2026-11-26): no trouble is drawn for a team whose season is over, so who is suspended or sat in the last weeks, who plays and what each club needs and bids differ.
+    // Moved by the free-agency race (`race.ts`) and its tuning (`RACE`, 0.4.55): the free-agency phase's entries differ. Moved again by `yearOne` rounding as the contract does (a fit to the dollar). Moved again by a wider camp through the prime (0.4.56, `CAMP.prime`): who starts moves, and so what a club needs and bids. Moved again by discipline (0.5.0, 2026-11-24): a player thrown out or suspended in the season changes who plays, so what a club needs and bids. Moved again by the final review fixes (0.5.0, 2026-11-25): suspensions are served and reviewed before the injury week and a team's sitting ends with the year, so the season's games, and what each club needs and bids, differ. Moved again by discipline's final words (0.5.0, 2026-11-26): no trouble is drawn for a team whose season is over, so who is suspended or sat in the last weeks, who plays and what each club needs and bids differ. Moved again by who fights (0.5.1, 2026-11-28): fights start after catches and runs too and the man who hits back is fined, so who plays and what each club needs and bids differ.
     expect([atDraft, atKickoff]).toEqual([
-      '7dba685dfb63df59fa323a16be9599e8dfe44534d55a70549776cbdfab1e4a47',
-      '0ef126cb8c6b72c158b8a07fca95a82ccc942b300243a34555888f50549d285d',
+      'e801f652a8bfa1709b57ca193736d09cdf51461f3dd58d87e8d5fffc92751ee6',
+      '413504e4fadad56e09d5e557f900411656466cbe71ff97504e5a80ec79c58eb5',
     ]);
   });
 

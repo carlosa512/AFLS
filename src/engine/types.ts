@@ -2416,6 +2416,10 @@ export interface GameResult {
     quarter: number;
     clock: number;
     why: 'fight' | 'twoUnsportsmanlike' | 'flagrant';
+    /** A fight's other man (on both men's entries; on the one entry when the other stayed in). */
+    with?: number;
+    /** He threw the first punch: the league suspends him, and fines the man who hit back (`conduct.ts`). */
+    started?: true;
   }[];
   /** Event-time coaching evidence; independent of replay retention. */
   coaching?: CoachGameReport[];

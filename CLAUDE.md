@@ -29,6 +29,10 @@ middle number for a finished MVP item, the last number for fixes.
   be no surprise. After 0.4.48: win spread 3.58 (fails 3.6), margin spread 13.33 (fails 13.6), meetings a club a
   season 5.55 (fails 6), young starting QBs 27.6% (floor 22.5%). After 0.5.0: meetings a club a season 5.72 (fails
   6), ejections a league season 9.2 (warns under 10), and the quotes check's most printed line at 3 (fails above 3).
+  After 0.5.1 (who fights): ejections a league season 10.4 (warns under 10), the one-game share of suspensions 0.95
+  (warns above 0.95), league suspensions a season 4.5 (warns under 3), linemen share of fighters 0.40 (warns above 0.50),
+  meetings 5.70, the quotes check's most printed line still 3; `sim`'s and `passer`'s clean throwaways from outside the
+  pocket read 0.29-0.30 against a 0.31 floor on main too.
 - **Settle the tolerance in brainstorming:** how close to the NFL is close enough (the owner: aim for the average,
   not hyper-realism), which lines fail and which only warn, and a tuning step with a stop rule for any guessed number.
 - **One CPU-heavy job at a time:** agents and sims side by side thrash the cores and everything slows.
@@ -171,7 +175,7 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   quirks module, the match engine or what builds a league changes.
 - `npm run parity` — the spatial open field (`src/engine/field/`) against today's engine on the same moments: four
   leagues' runs, catches and returns resolved both ways (yards by situation, tackles and misses, the film ending at the
-  credited spot), the spatial-only reads, your team's season on each engine (eight salts) and the speed budget. Run it
+  credited spot), the spatial-only reads, your team's season on each engine (sixteen salts) and the speed budget. Run it
   after changing `src/engine/field/`, `match/`, `attributes.ts`, `size.ts` or `quirks.ts`. Nothing may be ✗.
   `npm run parity-fit [-- rounds]` refits the field's knobs (`field/tuning.ts`) against the same judge; paste what it
   prints, then run parity.
@@ -225,6 +229,8 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   flagged ✗.
 - `npm run conduct [-- --leagues 2 --seasons 4]` — discipline (`docs/research/discipline.md`, "Targets for AFLS"): three leagues for
   eight seasons, the others in child processes. Judges ejections a league season (and the fight share and flagrant hits),
+  who fights (no quarterback ever, the receivers-and-secondary, linemen and backs-and-linebackers shares of fighters, both
+  men out; spec `docs/superpowers/specs/2026-11-28-who-fights-design.md`),
   league suspensions and their one-game share, the bottom fifth's share of off-field trouble and a first suspension past one game
   (never); prints trouble by personality, AI head coaches' answers and the ladder. Run it after changing `conduct.ts`,
   `match/ejection.ts` or the ejection code in `match/gameSim.ts`. Nothing may be ✗. `npm run quotes -- --check` is its own check too.

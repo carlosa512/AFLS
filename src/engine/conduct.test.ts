@@ -155,12 +155,12 @@ describe('the bench and the job holder', () => {
 });
 
 describe('save and retirement', () => {
-  it('a v103 save migrates to 104', () => {
-    const l = createLeague({ seed: 'cd-v104' });
-    l.version = 103;
+  it('a v104 save migrates to 105', () => {
+    const l = createLeague({ seed: 'cd-v105' });
+    l.version = 104;
     const up = migrateLeague(l as League)!;
     expect(up.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBeGreaterThanOrEqual(104);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(105);
   });
 
   it('retiring drops the record and the suspension', () => {
@@ -196,8 +196,8 @@ const setAll = (_l: League, ps: Player[], k: 'workEthic' | 'temperament' | 'cont
 const rostered = (l: League, skipUser = false) =>
   l.teams.filter((t) => !skipUser || t.id !== l.userTeamId).flatMap((t) => teamPlayers(l, t.id));
 const result = (r: Partial<GameResult>) => r as GameResult;
-const eject = (p: Player, why: 'fight' | 'twoUnsportsmanlike' | 'flagrant') =>
-  result({ ejections: [{ playerId: p.id, teamId: p.teamId!, quarter: 2, clock: 300, why }] });
+const eject = (p: Player, why: 'fight' | 'twoUnsportsmanlike' | 'flagrant', pair?: { with: number; started?: true }) =>
+  result({ ejections: [{ playerId: p.id, teamId: p.teamId!, quarter: 2, clock: 300, why, ...pair }] });
 
 describe('trouble by character', () => {
   it('a bottom-of-the-room man gets into far more than a median one, and a median one almost never does', () => {
@@ -370,6 +370,40 @@ describe("the league's review", () => {
     reviewWeek(l, [eject(p, 'flagrant')]);
     expect(p.suspension).toMatchObject({ games: 1, by: 'league' });
     expect(publicConduct(l, l.season).map((r) => r.outcome)).toEqual(['leagueFine', 'suspended']);
+  });
+
+  it('the man who started a fight is suspended a game, the man who hit back is fined, and both feel it', () => {
+    const l = createLeague({ seed: 'cd-fight-pair' });
+    const [a, b] = rostered(l);
+    l.phase = 'regular';
+    l.week = 5;
+    for (const p of [a, b]) p.morale = { level: 0 };
+    reviewWeek(l, [
+      result({
+        ejections: [
+          { playerId: a.id, teamId: a.teamId!, quarter: 3, clock: 200, why: 'fight', with: b.id, started: true },
+          { playerId: b.id, teamId: b.teamId!, quarter: 3, clock: 200, why: 'fight', with: a.id },
+        ],
+      }),
+    ]);
+    expect(a.suspension).toMatchObject({ games: 1, by: 'league' });
+    expect(a.discipline!.entries.at(-1)!.outcome).toBe('suspended');
+    expect(a.morale!.jolts?.map((j) => j.kind)).toContain('suspended');
+    expect(b.suspension).toBeUndefined();
+    expect(b.discipline!.entries.at(-1)!.outcome).toBe('leagueFine');
+    expect(b.morale!.jolts?.map((j) => j.kind)).toContain('fined');
+  });
+
+  it('a man fined for hitting back is suspended for a second ejection in the league year', () => {
+    const l = createLeague({ seed: 'cd-fight-again' });
+    const [a, b] = rostered(l);
+    l.phase = 'regular';
+    l.week = 5;
+    reviewWeek(l, [eject(b, 'fight', { with: a.id })]);
+    expect(b.suspension).toBeUndefined();
+    l.week = 8;
+    reviewWeek(l, [eject(b, 'flagrant')]);
+    expect(b.suspension).toMatchObject({ games: 1, by: 'league' });
   });
 
   it('a pattern of dangerous fouls is a fine, then a suspension', () => {

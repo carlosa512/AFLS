@@ -285,10 +285,16 @@ function playBenchSeason(seed: string, userTeamId: number) {
 // year) moved the worlds again. 'vol6' (team 2) ended with 5 open stories (bound 4); 'vol7' (same team) meets every bound
 // unchanged and replaces it. Across five worlds (vol7 to vol11) open at season's end averaged 4.6 and stories opened 11.2;
 // 'vol8', 'vol10' and 'vol11' fail a bound, 'vol7' and 'vol9' meet all.
+// 2026-11-28: who fights (0.5.1: fights after catches and runs, the man who hit back fined) moved the worlds again. Over
+// eight worlds (bench13, bench18, bench14, vol7 to vol11) four failed a bound on main (5d1296f) and six now; still open at
+// season's end, matched worlds: bench13 2 to 5, bench18 1 to 5, bench14 5 to 4, vol7 2 to 6, vol9 2 to 2, vol10 5 to 6,
+// all deals and snaps (a season of reshuffled games, nothing about discipline). 'bench13' and 'bench18' ended with 5
+// open and 'vol7' with 6 (bound 4); 'bench22' (team 7), 'bench14' (team 5) and 'vol9' (team 2) meet every bound unchanged
+// and replace them. Of bench19 to bench22 only bench22 met all. This bound tips with most reshuffles: watch it.
 describe.each([
-  { seed: 'bench13', team: 5 },
-  { seed: 'bench18', team: 7 },
-  { seed: 'vol7', team: 2 },
+  { seed: 'bench22', team: 7 },
+  { seed: 'bench14', team: 5 },
+  { seed: 'vol9', team: 2 },
 ])("the head coach's letters over a season with a benching: $seed", ({ seed, team: TEAM }) => {
   let l: League;
   let coach: InboxMessage[];

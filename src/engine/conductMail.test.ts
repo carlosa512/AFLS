@@ -161,6 +161,21 @@ describe('the league office’s letter', () => {
     expect(mine()[1].week).toBe(7);
   });
 
+  it('tells the man who hit back in a fight that he is fined, never suspended', () => {
+    const l = scene();
+    const [p, q] = activeRoster(l, l.userTeamId);
+    reviewWeek(l, [
+      {
+        ejections: [{ playerId: p.id, teamId: l.userTeamId, quarter: 2, clock: 300, why: 'fight', with: q.id }],
+      } as unknown as GameResult,
+    ]);
+    deliverMail(l);
+    const [m] = l.inbox!.filter((x) => x.id.startsWith('conduct:'));
+    expect(m.subject).toBe(`${p.firstName} ${p.lastName} fined`);
+    expect(m.body).toMatch(/^The league has fined \S+ \S+ (for fighting|after his ejection)/);
+    expect(m.body).not.toMatch(/suspen(ded|sion) for|will miss/);
+  });
+
   it('is not written for another team’s player, and an AI club’s ruling is no letter', () => {
     const l = scene();
     const other = activeRoster(l, (l.userTeamId + 1) % l.teams.length)[0];

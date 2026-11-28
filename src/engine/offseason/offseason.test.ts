@@ -504,6 +504,9 @@ describe('the re-sign call', () => {
   // again with discipline's final words (0.5.0, 2026-11-26): no trouble is drawn for a team whose season is over, so who is
   // suspended or sat late in the year moved who plays; the totals held (257 kept and 6 tagged before and after) and ARI's
   // tagged man and a handful of keeps moved.
+  // again with who fights (0.5.1, 2026-11-28): fights start after catches and runs too, the man who started one is
+  // suspended and the one who hit back fined, so who plays moved, and with it who each club keeps (257 kept and 6
+  // tagged before, 273 and 2 after, one world's season).
   it("the AI's re-sign window decides as it always has (pinned)", () => {
     const league = fresh();
     beginOffseason(league);
