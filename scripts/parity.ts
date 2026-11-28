@@ -6,7 +6,7 @@
  *   npm run parity
  *
  * Four leagues' moments are harvested and resolved in child processes; the season's fairness proof (your team on each
- * engine, the same leagues around it, eight salts) runs in four more.
+ * engine, the same leagues around it, sixteen salts) runs in four more.
  */
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +37,9 @@ import {
 
 const MOMENT_WORKERS = 4;
 const GAMES = 75;
-const SALTS = 8;
+// Sixteen (was eight until 0.5.1): eight seasons a side left a line's ±2.5 SE band at the mercy of which eight a change
+// reshuffled into (who fights moved yards a carry to -0.39 on eight, -0.07 on twenty-four fresh ones).
+const SALTS = 16;
 const SEASON_WORKERS = 4;
 /** Games the film check plays with the field on (out of bounds on film, 0.4.4). */
 const FILM_GAMES = 40;
@@ -322,7 +324,7 @@ async function main() {
     });
   }
 
-  console.log('\n── Season: your team on each engine, everything else the same (8 salts) ──');
+  console.log(`\n── Season: your team on each engine, everything else the same (${SALTS} salts) ──`);
   for (const key of ['wins', 'pf', 'pa', 'ypc', 'ypr', 'kr'] as const) {
     const off = seasons.filter((s) => !s.spatial).map((s) => s.line[key]);
     const on = seasons.filter((s) => s.spatial).map((s) => s.line[key]);

@@ -175,7 +175,7 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   quirks module, the match engine or what builds a league changes.
 - `npm run parity` — the spatial open field (`src/engine/field/`) against today's engine on the same moments: four
   leagues' runs, catches and returns resolved both ways (yards by situation, tackles and misses, the film ending at the
-  credited spot), the spatial-only reads, your team's season on each engine (eight salts) and the speed budget. Run it
+  credited spot), the spatial-only reads, your team's season on each engine (sixteen salts) and the speed budget. Run it
   after changing `src/engine/field/`, `match/`, `attributes.ts`, `size.ts` or `quirks.ts`. Nothing may be ✗.
   `npm run parity-fit [-- rounds]` refits the field's knobs (`field/tuning.ts`) against the same judge; paste what it
   prints, then run parity.
