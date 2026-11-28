@@ -1370,7 +1370,7 @@ function runStory(l: League, cand: Candidate, at: Wording): EditionStory {
     first.push(`${C(id)} lost ${them}–${us} to ${C(opp)}, their ${nth(n)} loss in a row.`);
     first.push(`They have been outscored ${pa}–${pf} in that run.`);
   }
-  const stand = standingLine(l, week, id, stableHash(`${at.editionId}:${cand.key}`), null);
+  const stand = standingAround(l, week, id, stableHash(`${at.editionId}:${cand.key}`), at);
   const next = nextLine(l, week, [id]);
   const raw = prose(first, [stand, next]);
   const ref = referrer(l, { playerIds: [] });
@@ -1459,7 +1459,7 @@ function starOutStory(l: League, cand: Candidate, at: Wording): EditionStory {
   ];
   const award = recentAward(l, p.id, g.week);
   first.push(`${M(p.id)} ${did} this season.${award ? ` He was ${award}.` : ''}`);
-  const stand = standingLine(l, g.week, id, stableHash(`${at.editionId}:${cand.key}`), null);
+  const stand = standingAround(l, g.week, id, stableHash(`${at.editionId}:${cand.key}`), at);
   const next = nextLine(l, g.week, [id]);
   const raw = prose(first, [stand, next]);
   const ref = referrer(l, { playerIds: [p.id] });
@@ -1536,9 +1536,19 @@ function seasonSoFar(l: League, playerId: number, week: number): string {
   if ((tot.tackles ?? 0) >= 20) return `made ${tot.tackles} tackles`;
   return '';
 }
+/**
+ * Where a club stands for a story that is not its game's, in a form this edition has not printed: a game story and a
+ * trade or a tile about the same club can both close on it, and the second says it the other way.
+ */
+function standingAround(l: League, week: number, teamId: number, form: number, at: Wording): string {
+  const forms = [0, 1].map((k) => standingLine(l, week, teamId, form + k, null));
+  // As it would print (its club named), to be checked against what the edition has printed.
+  const shown = (x: string) => resolve(x, referrer(l, { playerIds: [] }));
+  return forms.find((x) => !at.said.includes(shown(x))) ?? forms[0];
+}
 /** Where a club stands, or its bare record a week into the season when a place says nothing yet. */
-const placed = (l: League, week: number, teamId: number, form: number) =>
-  standingLine(l, week, teamId, form, null) || `${c(teamId)} are ${rec(standingOf(l, week, teamId).row)}.`;
+const placed = (l: League, week: number, teamId: number, form: number, at: Wording) =>
+  standingAround(l, week, teamId, form, at) || `${c(teamId)} are ${rec(standingOf(l, week, teamId).row)}.`;
 /** How far off the trade deadline is, said once an edition: or '' when it has passed or been said. */
 function deadlineLine(l: League, at: Wording, cand: Candidate, week: number): string {
   const left = TRADE_DEADLINE_WEEK - week;
@@ -1644,7 +1654,7 @@ function divisionStory(l: League, cand: Candidate, at: Wording): EditionStory {
   return compose(l, cand, at, {
     first,
     second: [
-      standingLine(l, week, leaderId, form(at, cand), null),
+      standingAround(l, week, leaderId, form(at, cand), at),
       nextLine(l, week, [leaderId, formerId], form(at, cand) >> 3),
     ],
     headline: `${nickOf(l, leaderId)} take first in the ${st.division}`,
@@ -1755,7 +1765,7 @@ function tradeStory(l: League, cand: Candidate, at: Wording): EditionStory {
   return compose(l, cand, at, {
     first,
     // The standing last: a story ends on a name or a number.
-    second: [window, placed(l, t.week, B, form(at, cand))],
+    second: [window, placed(l, t.week, B, form(at, cand), at)],
     headline,
     kicker: 'Trade',
     picture: { playerId: p.id },
@@ -1783,7 +1793,7 @@ function rumorStory(l: League, cand: Candidate, at: Wording): EditionStory {
       : `${C(r.askerId)} have asked ${C(r.clubId)} about ${position} ${M(p.id)}, according to reports.`;
   return compose(l, cand, at, {
     first: [lede, `${M(p.id)} remains with ${c(r.clubId)}.`],
-    second: [deadlineLine(l, at, cand, r.week), placed(l, r.week, r.clubId, form(at, cand))],
+    second: [deadlineLine(l, at, cand, r.week), placed(l, r.week, r.clubId, form(at, cand), at)],
     headline:
       r.shopping || r.askerId === undefined
         ? `${nickOf(l, r.clubId)} listening on ${p.lastName}`
@@ -1812,7 +1822,7 @@ function leaderOutStory(l: League, cand: Candidate, at: Wording): EditionStory {
   const st = standingOf(l, week, id);
   return compose(l, cand, at, {
     first: [lede],
-    second: [standingLine(l, week, id, form(at, cand), null), nextLine(l, week, [id])],
+    second: [standingAround(l, week, id, form(at, cand), at), nextLine(l, week, [id])],
     headline:
       x.role === 'coordinator'
         ? `${nickOf(l, id)} relieve ${x.side} coordinator ${lastWord(x.out)}`
@@ -1851,7 +1861,7 @@ function speakStory(l: League, cand: Candidate, at: Wording): EditionStory {
     first: [
       `${cap(POSITION[p.position] ?? 'player')} ${M(p.id)} spoke out this week about ${w0.about} ${C(x.teamId)}.`,
     ],
-    second: [standingLine(l, week, x.teamId, form(at, cand), null), nextLine(l, week, [x.teamId])],
+    second: [standingAround(l, week, x.teamId, form(at, cand), at), nextLine(l, week, [x.teamId])],
     headline: `${p.lastName} speaks out about ${w0.head}`,
     kicker: standingOf(l, week, x.teamId).division,
     picture: { playerId: p.id },
@@ -1880,7 +1890,7 @@ function roomStory(l: League, cand: Candidate, at: Wording): EditionStory {
   const st = standingOf(l, week, x.teamId);
   return compose(l, cand, at, {
     first: [x.text],
-    second: [standingLine(l, week, x.teamId, form(at, cand), null), nextLine(l, week, [x.teamId])],
+    second: [standingAround(l, week, x.teamId, form(at, cand), at), nextLine(l, week, [x.teamId])],
     headline: `Talk of a room slipping away in ${townOf(l, x.teamId)}`,
     kicker: st.division,
     picture: { coachId: x.coachId, teamIds: [x.teamId] },
