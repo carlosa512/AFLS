@@ -99,9 +99,9 @@ throws a punch is out whether or not the flag is taken, as today).
    quarterback carrier (a designed run or a scramble) is never the other man: a blocker steps in instead.
 
 The man who drew the foul starts it with odds `EJECT.<trigger> × hotHead(him) × EJECT.lean[his position]` (one knob
-per trigger: `fight` for the sack as today, two new ones for the catch and the run; the position lean, the owner's
-reviewer's catch, keeps linebackers, who make most tackles, from taking over the fights: the NFL has them at 5%). If he does, the other man swings back with odds
-`EJECT.fightBack × hotHead(other)`, tuned up for the NFL's six pairs in ten. The man who swings back is flagged as today
+per trigger: `fight` for the sack as today, two new ones for the catch and the run). The position lean keeps
+linebackers, who make most tackles, from taking over the fights: the NFL has them at 5%. If he does start one, the
+other man swings back with odds `EJECT.fightBack × hotHead(other)`, tuned up for the NFL's six pairs in ten. The man who swings back is flagged as today
 (`flag(side, 'unsportsmanlike', him, 'offset')`: tallied, nothing enforced; the first man's foul stands).
 
 A quarterback is never chosen as the other man and never starts one (he draws no personal fouls today; guard it
