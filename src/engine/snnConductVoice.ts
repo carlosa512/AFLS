@@ -249,6 +249,9 @@ const lost = (s: Sheet) => s.won === false;
 const won = (s: Sheet) => s.won === true;
 /** What the league did, after the man is named: "fined him", "suspended him for two games". */
 const him = (s: Sheet) => (s.fined ? 'fined him' : `suspended him for ${gw(s)}`);
+/** A fight's two rulings: the man who started it is suspended, the man who hit back fined. */
+const banned = (s: Sheet) => !s.fined;
+const fined = (s: Sheet) => s.fined;
 
 type Bank<S = Sheet> = readonly Line<S>[];
 function L<S = Sheet>(text: (s: S) => string, reads = 0, when?: (s: S) => boolean): Line<S> {
@@ -269,13 +272,31 @@ const RULED: readonly ((s: Sheet) => string)[] = [
 ];
 
 const FIGHT: Bank = [
-  L((s) => `The league suspended ${s.who} for ${gw(s)}. He was ejected ${qtrIn(s)} ${where(s)} for fighting.`),
-  L((s) => `${s.who} was ejected for fighting ${qtrIn(s)} ${where(s)}, and the league has suspended him for ${gw(s)}.`),
-  L((s) => `${s.who} will miss ${gw(s)} after a fight ${qtrIn(s)} ${where(s)}. The league reviewed his ejection.`),
-  L((s) => `${s.who} will sit out ${gw(s)} after the league ruled on his ejection for fighting ${where(s)}.`),
+  L(
+    (s) => `The league suspended ${s.who} for ${gw(s)}. He was ejected ${qtrIn(s)} ${where(s)} for fighting.`,
+    0,
+    banned,
+  ),
+  L(
+    (s) => `${s.who} was ejected for fighting ${qtrIn(s)} ${where(s)}, and the league has suspended him for ${gw(s)}.`,
+    0,
+    banned,
+  ),
+  L(
+    (s) => `${s.who} will miss ${gw(s)} after a fight ${qtrIn(s)} ${where(s)}. The league reviewed his ejection.`,
+    0,
+    banned,
+  ),
+  L(
+    (s) => `${s.who} will sit out ${gw(s)} after the league ruled on his ejection for fighting ${where(s)}.`,
+    0,
+    banned,
+  ),
   L(
     (s) =>
       `The league gave ${s.who} a ${gwAdj(s)} suspension for fighting ${qtrIn(s)} ${where(s)}, where he was ejected.`,
+    0,
+    banned,
   ),
   // A game his team lost, a game it won, and a name: each its own cell, with several lines.
   L(
@@ -293,7 +314,7 @@ const FIGHT: Bank = [
     (s) =>
       `The league suspended ${s.who} for ${gw(s)} after he was ejected for fighting in a ${score(s)} loss ${where(s)}.`,
     1,
-    lost,
+    (s) => lost(s) && banned(s),
   ),
   L(
     (s) =>
@@ -305,49 +326,82 @@ const FIGHT: Bank = [
     (s) =>
       `${c(s.club)} won ${score(s)} ${where(s)}, but ${s.who} did not finish it. He was ejected ${qtrIn(s)} for fighting, and the league suspended him for ${gw(s)}.`,
     1,
-    won,
+    (s) => won(s) && banned(s),
   ),
   L(
     (s) =>
       `The league suspended ${s.who} for ${gw(s)} after he was ejected for fighting in a ${score(s)} win ${where(s)}.`,
     1,
-    won,
+    (s) => won(s) && banned(s),
   ),
   L(
     (s) =>
       `${c(s.club)} will be without ${s.who} for ${gw(s)}. He was ejected for fighting ${qtrIn(s)} ${where(s)}, and the league suspended him.`,
     1,
-    (s) => s.star && s.won === null,
+    (s) => s.star && s.won === null && banned(s),
   ),
   L(
     (s) =>
       `${s.who} is suspended for ${gw(s)}. The league ruled after he was ejected for fighting ${qtrIn(s)} ${where(s)}.`,
     1,
-    (s) => s.star && s.won === null,
+    (s) => s.star && s.won === null && banned(s),
   ),
   L(
     (s) =>
       `${s.who} will serve a ${gwAdj(s)} suspension. He was ejected for fighting ${where(s)}, his ${nth(s.nth)} ejection this season.`,
     2,
-    (s) => s.nth >= 2,
+    (s) => s.nth >= 2 && banned(s),
   ),
   L(
     (s) =>
       `${s.who} has now been thrown out of ${w(s.nth)} games this season. This one was for fighting ${where(s)}, and the league suspended him for ${gw(s)}.`,
     2,
-    (s) => s.nth >= 2,
+    (s) => s.nth >= 2 && banned(s),
   ),
   L(
     (s) =>
       `The league gave ${s.who} a ${gwAdj(s)} suspension, longer than his last, for fighting ${qtrIn(s)} ${where(s)}. It is his ${nth(s.bans)} suspension in two seasons.`,
     3,
-    (s) => s.bans >= 2 && s.games > 1,
+    (s) => s.bans >= 2 && s.games > 1 && banned(s),
   ),
   L(
     (s) =>
       `The league suspended ${s.who} for ${gw(s)} for fighting ${where(s)}, longer than his last suspension. That makes ${w(s.bans)} suspensions for ${M(s.id)} in two seasons.`,
     3,
-    (s) => s.bans >= 2 && s.games > 1,
+    (s) => s.bans >= 2 && s.games > 1 && banned(s),
+  ),
+  // The man who hit back is fined, not suspended: his own lines, which never speak of games missed.
+  L((s) => `The league fined ${s.who} for fighting ${qtrIn(s)} ${where(s)}. He was ejected for it.`, 0, fined),
+  L((s) => `${s.who} was ejected for fighting ${qtrIn(s)} ${where(s)}, and the league has fined him.`, 0, fined),
+  L((s) => `${s.who} was thrown out ${qtrIn(s)} ${where(s)} after a fight, and the league fined him for it.`, 0, fined),
+  L((s) => `A fight ${qtrIn(s)} ${where(s)} got ${s.who} ejected. The league fined him.`, 0, fined),
+  L(
+    (s) => `The league fined ${s.who} after he was ejected for fighting in a ${score(s)} loss ${where(s)}.`,
+    1,
+    (s) => lost(s) && fined(s),
+  ),
+  L(
+    (s) =>
+      `${c(s.club)} lost ${score(s)} ${where(s)}, and ${s.who} was ejected ${qtrIn(s)} for fighting. The league fined him.`,
+    1,
+    (s) => lost(s) && fined(s),
+  ),
+  L(
+    (s) => `The league fined ${s.who} after he was ejected for fighting in a ${score(s)} win ${where(s)}.`,
+    1,
+    (s) => won(s) && fined(s),
+  ),
+  L(
+    (s) =>
+      `${s.who} was ejected for fighting ${qtrIn(s)}, and ${c(s.club)} still won ${score(s)} ${where(s)}. The league fined him.`,
+    1,
+    (s) => won(s) && fined(s),
+  ),
+  L(
+    (s) =>
+      `${s.who} was fined by the league after he was ejected for fighting ${qtrIn(s)} ${where(s)}. ${M(s.id)} was not suspended.`,
+    1,
+    (s) => s.star && s.won === null && fined(s),
   ),
 ];
 

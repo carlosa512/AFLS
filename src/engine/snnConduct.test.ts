@@ -388,6 +388,37 @@ describe('late stories, quotes and depth', () => {
     expect(new Set(ledes).size).toBe(4);
   });
 
+  it('tells a fined fight without a word of a suspension, four ways', () => {
+    const said: string[] = [];
+    const ledes: string[] = [];
+    // Four fights in four games, as a league week has them: one game's fights share its score and its opponent.
+    const gs = l.games.filter((x) => x.season === l.season && x.week === WEEK && x.result).slice(0, 4);
+    for (let k = 0; k < 4; k++) {
+      const g = gs[k];
+      const p = teamPlayers(l, k % 2 ? g.homeId : g.awayId).filter((x) => !x.retired)[30 + k];
+      g.result!.ejections = [{ playerId: p.id, teamId: p.teamId!, quarter: 1 + k, clock: 100, why: 'fight', with: 1 }];
+      p.discipline = {
+        entries: [
+          {
+            season: l.season,
+            week: step(WEEK),
+            teamId: p.teamId!,
+            kind: 'ejected',
+            outcome: 'leagueFine',
+            public: true,
+          },
+        ],
+      };
+      const c = all().find((x) => x.conduct?.playerId === p.id)!;
+      const s = writeStory(l, c, { editionId: `snn:${l.season}:w${WEEK + k}`, said }, {});
+      const text = s.paragraphs.join(' ');
+      expect(text).not.toMatch(/suspen|sit out|miss |will be without/i);
+      expect(ruleBreaks(l, s), text).toEqual([]);
+      ledes.push(s.paragraphs[0].replace(/[A-Z][a-z]+ [A-Z][a-z]+/g, 'X'));
+    }
+    expect(new Set(ledes).size).toBe(4);
+  });
+
   it('says a prior fine only when his record holds one and no ban', () => {
     const g = l.games.find((x) => x.season === l.season && x.week === WEEK && x.result)!;
     const mk = (i: number, prior: ConductEntry[]) => {
