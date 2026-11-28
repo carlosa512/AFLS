@@ -112,7 +112,8 @@ holding out or not reporting draws none.
 
 At each week's end (and at each offseason step for off-field trouble) the league reviews:
 
-- **An ejection** → a fine; a fight or a second ejection inside the league year → a suspension.
+- **An ejection** → a fine; starting a fight or a second ejection inside the league year → a suspension; the man who hit
+  back is fined (changed 2026-11-28, `2026-11-28-who-fights-design.md`: until then every fight was a suspension).
 - **A pattern of dangerous fouls** (roughing the passer, unnecessary roughness, face mask) by one man, `REVIEW.fouls`
   of them within `REVIEW.span` games → a fine, then a suspension.
 - **A fight away from the stadium** → a suspension.

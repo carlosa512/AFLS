@@ -4,6 +4,7 @@
  * off-field trouble (`troubleWeek`), your answers and your head coach's (`answerConduct`, `settleConduct`,
  * `setConductByCoach`) and what the public may read (`publicConduct`).
  */
+import { startedFight } from './match/ejection';
 import { traitLean, traitOf } from './coachTraits';
 import { teamCoaches } from './coaching';
 import { disputeOf, onDidNotReport } from './disputeRead';
@@ -133,9 +134,10 @@ function rule(league: League, p: Player, kind: ConductKind, clock: number, rulin
 }
 
 /**
- * After a week's games: the ejections and the dangerous fouls the box scores name. An ejection is a fine, a fight or a
- * second ejection in the league year a suspension; `REVIEW.fouls` dangerous fouls inside `REVIEW.span` games a fine,
- * then a suspension.
+ * After a week's games: the ejections and the dangerous fouls the box scores name. A flagrant hit or a second
+ * unsportsmanlike foul is a fine; starting a fight is a suspension and hitting back a fine (`startedFight`; spec
+ * `2026-11-28-who-fights-design.md`); a second ejection of any kind in the league year is a suspension.
+ * `REVIEW.fouls` dangerous fouls inside `REVIEW.span` games are a fine, then a suspension.
  */
 export function reviewWeek(league: League, results: GameResult[]): void {
   const clock = moraleClock(league, true);
@@ -144,7 +146,7 @@ export function reviewWeek(league: League, results: GameResult[]): void {
       const p = league.players[e.playerId];
       if (!p || p.retired || p.teamId === null) continue;
       const again = (p.discipline?.entries ?? []).some((x) => x.kind === 'ejected' && x.season === league.season);
-      rule(league, p, 'ejected', clock, e.why === 'fight' || again ? 'suspend' : 'fine');
+      rule(league, p, 'ejected', clock, startedFight(e) || again ? 'suspend' : 'fine');
     }
     for (const f of r.personalFouls ?? []) {
       const p = league.players[f.playerId];
