@@ -989,11 +989,26 @@ interface HeadSheet extends Sheet {
   club_: string;
 }
 const HEADS: Record<string, readonly Line<HeadSheet>[]> = {
+  // The man who started a fight is suspended; the man who hit back is fined (`s.fined`).
   ejectFight: [
-    { text: (s) => `${s.last} suspended ${gw(s)} after ejection for fighting` },
-    { text: (s) => `${s.last} gets a ${gwAdj(s)} suspension for fighting`, reads: 0 },
-    { text: (s) => `${s.last} suspended again after another ejection`, reads: 2, when: (s) => s.nth >= 2 },
-    { text: (s) => `${s.club_} ${s.pos} ${s.last} out ${gw(s)} after a fight`, reads: 0 },
+    {
+      text: (s) =>
+        s.fined
+          ? `${s.last} fined after ejection for fighting`
+          : `${s.last} suspended ${gw(s)} after ejection for fighting`,
+    },
+    {
+      text: (s) => (s.fined ? `${s.last} fined for fighting` : `${s.last} gets a ${gwAdj(s)} suspension for fighting`),
+      reads: 0,
+    },
+    { text: (s) => `${s.last} suspended again after another ejection`, reads: 2, when: (s) => s.nth >= 2 && !s.fined },
+    {
+      text: (s) =>
+        s.fined
+          ? `${s.club_} ${s.pos} ${s.last} fined after a fight`
+          : `${s.club_} ${s.pos} ${s.last} out ${gw(s)} after a fight`,
+      reads: 0,
+    },
   ],
   ejectTwo: [
     { text: (s) => (s.fined ? `${s.last} fined after ejection` : `${s.last} suspended ${gw(s)} after ejection`) },

@@ -413,6 +413,7 @@ describe('late stories, quotes and depth', () => {
       const s = writeStory(l, c, { editionId: `snn:${l.season}:w${WEEK + k}`, said }, {});
       const text = s.paragraphs.join(' ');
       expect(text).not.toMatch(/suspen|sit out|miss |will be without/i);
+      expect(s.headline).not.toMatch(/suspen|sit out|miss |out \w+ games?/i);
       expect(ruleBreaks(l, s), text).toEqual([]);
       ledes.push(s.paragraphs[0].replace(/[A-Z][a-z]+ [A-Z][a-z]+/g, 'X'));
     }
