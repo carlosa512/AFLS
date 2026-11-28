@@ -32,11 +32,11 @@ export const EJECT: {
   flagrant: Partial<Record<Foul, number>>;
 } = {
   on: true,
-  fight: 0.138,
-  fightBack: 0.5,
-  lateHit: { catch: 0.017, run: 0.017 },
-  carrier: 0.5,
-  lean: { LB: 0.3 },
+  fight: 0.0375,
+  fightBack: 0.45,
+  lateHit: { catch: 0.035, run: 0.00625 },
+  carrier: 0.35,
+  lean: { LB: 0.2 },
   // Face mask took horse collar's place in the list. Horse collar was called 0.0005 a tackled play and judged flagrant
   // 0.013 of the time (6.5e-6 a play); face mask is called 0.0029 (`FACE_MASK` in gameSim.ts), so 0.0022 keeps the
   // expected flagrant ejections a season where they were (0.0029 x 0.0022 = 6.4e-6).
