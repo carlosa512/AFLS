@@ -29,6 +29,10 @@ middle number for a finished MVP item, the last number for fixes.
   be no surprise. After 0.4.48: win spread 3.58 (fails 3.6), margin spread 13.33 (fails 13.6), meetings a club a
   season 5.55 (fails 6), young starting QBs 27.6% (floor 22.5%). After 0.5.0: meetings a club a season 5.72 (fails
   6), ejections a league season 9.2 (warns under 10), and the quotes check's most printed line at 3 (fails above 3).
+  After 0.5.1 (who fights): ejections a league season 10.4 (warns under 10), the one-game share of suspensions 0.95
+  (warns above 0.95), league suspensions a season 4.5 (warns under 3), linemen share of fighters 0.40 (warns above 0.50),
+  meetings 5.70, the quotes check's most printed line still 3; `sim`'s and `passer`'s clean throwaways from outside the
+  pocket read 0.29-0.30 against a 0.31 floor on main too.
 - **Settle the tolerance in brainstorming:** how close to the NFL is close enough (the owner: aim for the average,
   not hyper-realism), which lines fail and which only warn, and a tuning step with a stop rule for any guessed number.
 - **One CPU-heavy job at a time:** agents and sims side by side thrash the cores and everything slows.

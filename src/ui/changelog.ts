@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.1',
+    date: '2026-11-28',
+    title: 'Fights where they happen',
+    text: 'Fights break out where they do on Sundays, between corners and receivers or in the trenches, and quarterbacks stay out of them. Whoever starts one is suspended and whoever hits back is fined.',
+  },
+  {
     version: '0.5.0',
     date: '2026-11-24',
     title: 'Discipline and players off the field',
