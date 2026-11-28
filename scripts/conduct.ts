@@ -4,6 +4,8 @@
  * (the others in child processes) and judges, with `band.ts`:
  *
  * - ejections a league season, the fight share of them and the flagrant-hit ones (fail above 8);
+ * - who fights (spec `docs/superpowers/specs/2026-11-28-who-fights-design.md`): no quarterback ever, the share of fighters
+ *   from the receivers and secondary, the lines, and the backs and linebackers, and how often both men go;
  * - league suspensions a season and the share that are one game;
  * - the share of off-field trouble that comes from the bottom fifth of the trait that drives it (fail under half);
  * - a first league suspension longer than one game (never).
@@ -18,6 +20,7 @@ import { fork } from 'node:child_process';
 import { bandMark, bandOf } from './band';
 import { traitLean, traitOf } from '../src/engine/coachTraits';
 import { setConductByCoach } from '../src/engine/conduct';
+import { startedFight } from '../src/engine/match/ejection';
 import { teamCoaches } from '../src/engine/coaching';
 import { createLeague } from '../src/engine/generate';
 import { playWeek } from '../src/engine/league';
@@ -45,6 +48,13 @@ interface Tally {
   fights: number;
   flagrant: number;
   unsportsmanlike: number;
+  /** Fight ejections by the man's position, and by the position of the man who started it. */
+  fighters: Record<string, number>;
+  starters: Record<string, number>;
+  /** Fights (one a man who started one) and the ones where the other man went too. */
+  fightEvents: number;
+  fightPairs: number;
+  qbFights: number;
   /** League suspensions by what brought them. */
   byCause: Record<string, number>;
   suspensions: number;
@@ -92,6 +102,11 @@ function playLeague(seed: string): Tally {
     fights: 0,
     flagrant: 0,
     unsportsmanlike: 0,
+    fighters: {},
+    starters: {},
+    fightEvents: 0,
+    fightPairs: 0,
+    qbFights: 0,
     byCause: {},
     suspensions: 0,
     byGames: {},
@@ -124,9 +139,20 @@ function playLeague(seed: string): Tally {
     for (const g of league.games) {
       if (!g.result || gamesSeen.has(g.id)) continue;
       gamesSeen.add(g.id);
-      for (const e of g.result.ejections ?? []) {
+      const out = g.result.ejections ?? [];
+      for (const e of out) {
         t.ejections++;
-        if (e.why === 'fight') t.fights++;
+        if (e.why === 'fight') {
+          t.fights++;
+          const pos = league.players[e.playerId].position;
+          t.fighters[pos] = (t.fighters[pos] ?? 0) + 1;
+          if (pos === 'QB') t.qbFights++;
+          if (startedFight(e)) {
+            t.fightEvents++;
+            t.starters[pos] = (t.starters[pos] ?? 0) + 1;
+            if (out.some((x) => x.why === 'fight' && x.playerId === e.with)) t.fightPairs++;
+          }
+        }
         if (e.why === 'flagrant') t.flagrant++;
         if (e.why === 'twoUnsportsmanlike') t.unsportsmanlike++;
       }
@@ -276,6 +302,34 @@ check(
   2,
   [0.3, 0.85],
 );
+// Who fights (the owner's bands, 2026-11-28, from the NFL's fight ejections 2016-25: docs/research/discipline.md).
+const fighters = nest(
+  (t) => t.fighters,
+  (a, b) => (a ?? 0) + b,
+);
+const nFighters = Object.values(fighters).reduce((a, b) => a + b, 0);
+const shareOf = (...ps: string[]) => ps.reduce((a, p) => a + (fighters[p] ?? 0), 0) / Math.max(1, nFighters);
+check('Quarterbacks ejected for fighting a league season', sum((t) => t.qbFights) / seasons, [0, 0], 2, [0, 0]);
+check(
+  `Receivers and secondary share of fighters (n=${nFighters})`,
+  shareOf('WR', 'TE', 'CB', 'S'),
+  [0.45, 0.75],
+  2,
+  [0.3, 0.85],
+);
+check(`Linemen share of fighters (n=${nFighters})`, shareOf('OL', 'DT', 'EDGE'), [0.2, 0.5], 2, [0.1, 0.6]);
+check(`Backs and linebackers share of fighters (n=${nFighters})`, shareOf('RB', 'LB'), [0, 0.2], 2, [0, 0.3]);
+check(
+  `Both men out, share of fights (n=${sum((t) => t.fightEvents)})`,
+  sum((t) => t.fightPairs) /
+    Math.max(
+      1,
+      sum((t) => t.fightEvents),
+    ),
+  [0.45, 0.75],
+  2,
+  [0.3, 0.85],
+);
 check('Flagrant-hit ejections a league season', sum((t) => t.flagrant) / seasons, [1, 6], 1, [0, 8]);
 check('League suspensions a season', suspensions / seasons, [3, 10], 1, [1, 14]);
 check(
@@ -304,6 +358,20 @@ check(
 console.log(
   'Ejections by reason, a season: ' +
     `fight ${(sum((t) => t.fights) / seasons).toFixed(1)}, flagrant ${(sum((t) => t.flagrant) / seasons).toFixed(1)}, two unsportsmanlike ${(sum((t) => t.unsportsmanlike) / seasons).toFixed(1)}`,
+);
+const byPos = (r: Record<string, number>) =>
+  Object.entries(r)
+    .sort((x, y) => y[1] - x[1])
+    .map(([k, v]) => `${k} ${v}`)
+    .join(', ');
+console.log(`Fighters by position: ${byPos(fighters)}`);
+console.log(
+  `Who started the fights: ${byPos(
+    nest(
+      (t) => t.starters,
+      (x, y) => (x ?? 0) + y,
+    ),
+  )}`,
 );
 console.log(
   'League suspensions by cause, a season: ' +

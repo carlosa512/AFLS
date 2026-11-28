@@ -70,6 +70,30 @@ Kept to fights and unsportsmanlike conduct away from play. Skipped on purpose: a
 domestic matters or gambling; those suspensions (several a season, some long) are not wanted in AFLS and are not counted
 here. No clean count of the fight-away-from-the-field kind was found beyond the postgame punch above.
 
+## Who fights
+
+Quirky Research's ejection list (https://www.quirkyresearch.com/football-lists/nfl-ejections/), the rows labelled
+"Fighting", 2016-2025: 56 ejections. Rows labelled "Throwing a punch", "Punching" or "Striking" are not in it, which is
+why it counts fewer fights than the table above; this is the sample for who fights, the table above for how many.
+
+| Position | Fight ejections | Share |
+|---|---|---|
+| WR | 14 | 25% |
+| CB | 11 | 20% |
+| DL (DE, DT, NT) | 11 | 20% |
+| OL | 9 | 16% |
+| S (and one listed DB) | 8 | 14% |
+| LB | 3 | 5% |
+| RB | 2 | 4% |
+| TE, QB, K, P | 0 | 0% |
+
+- Areas: receivers and the secondary (WR, TE, CB, S) 33 of 56, 59%; the lines (OL, DL) 20, 36%; backs and linebackers
+  5, 9%.
+- No quarterback was ejected for anything in the list, back to 2005.
+- Pairs: both teams lost a man in 19 of 32 fights (59%). Cross-team pairings: CB-WR 6, DL-OL 5, S-WR 4, S-CB 2, and one
+  each of WR-DB, OL-CB, OL-S, RB-DL, RB-LB, LB-DL.
+- No play context beyond a few notes (three after a touchback, two on a kickoff).
+
 ## Targets for AFLS
 
 Bands in `scripts/band.ts`'s shape: inside `usual` is quiet, outside it warns (unusual for a league), outside `normal`
@@ -83,5 +107,10 @@ The spec's earlier guess of about 9 ejections a season was low: the NFL's recent
 | Flagrant-hit ejections a league season | 3.6 (3.2 last five), range 0-6 | [1, 6] | [0, 8] | measured; the normal ceiling is the spec's fail line |
 | League suspensions a season (on-field and our-tone conduct) | not found; at least 4 seen in 2025 | [3, 10] | [1, 14] | guess (spec: about 4-8) |
 | One-game share of suspensions | 4 of 5 seen (80%) | [0.60, 0.95] | [0.45, 1.00] | thin sample, a guess leaning on it |
+| Quarterbacks ejected for fighting a league season | 0 in ten seasons | [0, 0] | [0, 0] | measured (Who fights) |
+| Receivers and secondary share of fighters | 59% | [0.45, 0.75] | [0.30, 0.85] | measured (Who fights), n=56 |
+| Linemen share of fighters | 36% | [0.20, 0.50] | [0.10, 0.60] | measured (Who fights), n=56 |
+| Backs and linebackers share of fighters | 9% | [0, 0.20] | [0, 0.30] | measured (Who fights), n=56 |
+| Both men out, share of fights | 59% | [0.45, 0.75] | [0.30, 0.85] | measured (Who fights), 19 of 32 |
 
 Also from the spec, unchanged: a first league suspension longer than one game never happens.

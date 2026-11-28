@@ -225,6 +225,8 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   flagged ✗.
 - `npm run conduct [-- --leagues 2 --seasons 4]` — discipline (`docs/research/discipline.md`, "Targets for AFLS"): three leagues for
   eight seasons, the others in child processes. Judges ejections a league season (and the fight share and flagrant hits),
+  who fights (no quarterback ever, the receivers-and-secondary, linemen and backs-and-linebackers shares of fighters, both
+  men out; spec `docs/superpowers/specs/2026-11-28-who-fights-design.md`),
   league suspensions and their one-game share, the bottom fifth's share of off-field trouble and a first suspension past one game
   (never); prints trouble by personality, AI head coaches' answers and the ladder. Run it after changing `conduct.ts`,
   `match/ejection.ts` or the ejection code in `match/gameSim.ts`. Nothing may be ✗. `npm run quotes -- --check` is its own check too.
