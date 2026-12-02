@@ -56,26 +56,42 @@ export function collegeCandidates(l: League, week: number, have: Set<string>): C
   // Each game is stored on both schools: take it from the winner's side.
   const games: CollegeFacts['games'] = [];
   const playing = new Set<number>();
+  const winners = new Set<number>();
   season.schools.forEach((s, i) => {
     for (const g of s.games) {
       if (g.week !== week || g.round !== round) continue;
       playing.add(i);
+      if (g.us > g.them) winners.add(i);
       if (g.us > g.them && g.opp >= 0)
         games.push({ winner: s.origin, loser: g.opp, winnerScore: g.us, loserScore: g.them });
     }
   });
   if (!games.length) return [];
   const class_ = l.draftClass.map((id) => l.players[id]).filter((p) => p && season.prospects[p.id]);
-  const named = class_
+  // Who did something in the game comes first (his line over the bar, the winners' men before the losers'), best draft
+  // standing first; a man named only for an honor fills what is left, one a story at most.
+  const rows = class_
     .filter((p) => playing.has(season.prospects[p.id].school))
-    .filter((p) => {
+    .map((p) => {
       const line = lineIn(l, p.id, week, round);
-      return !!line && (clearsBar(p, line) || honorsOf(season, p.id).length > 0);
+      const school = season.prospects[p.id].school;
+      return {
+        id: p.id,
+        line: !!line && clearsBar(p, line),
+        honored: !!line && honorsOf(season, p.id).length > 0,
+        won: winners.has(school),
+        rank: boardRankAt(l, p, week) || 999,
+      };
     })
-    .map((p) => ({ id: p.id, rank: boardRankAt(l, p, week) || 999 }))
-    .sort((a, b) => a.rank - b.rank || a.id - b.id)
-    .slice(0, MAX_NAMED)
-    .map((x) => x.id);
+    .filter((x) => x.line || x.honored)
+    .sort((a, b) => +b.line - +a.line || +b.won - +a.won || a.rank - b.rank || a.id - b.id);
+  const named: number[] = [];
+  let honorOnly = 0;
+  for (const x of rows) {
+    if (named.length >= MAX_NAMED) break;
+    if (!x.line && honorOnly++ >= 1) continue;
+    named.push(x.id);
+  }
   if (!named.length) return [];
   const watched = class_.some((p) => playing.has(season.prospects[p.id].school) && isWatched(l, p.id));
   return [

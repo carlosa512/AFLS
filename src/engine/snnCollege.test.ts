@@ -111,6 +111,19 @@ describe('SNN on the college semifinals and title game', () => {
     }
   });
 
+  it('names men who had a big game first and at most one for an honor alone', () => {
+    for (const [e, week, round] of [
+      [semi, COLLEGE_WEEKS.semi, 'semi'],
+      [final, COLLEGE_WEEKS.final, 'final'],
+    ] as const) {
+      const flags = tileOf(e)!.cast.map((id) =>
+        clears(l.players[id].position, lineAt(l.college!.prospects[id], l, week, round)),
+      );
+      expect(flags.indexOf(false) === -1 || flags.slice(flags.indexOf(false)).every((f) => !f)).toBe(true);
+      expect(flags.filter((f) => !f).length).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('passes the writing rules', () => {
     for (const e of [semi, final]) expect(ruleBreaks(l, tileOf(e)!)).toEqual([]);
   });

@@ -80,12 +80,19 @@ interface Sheet {
   award: string;
   team: string;
   rank: number;
+  /** His standing in words, for a line that folds it in. */
+  stands: string;
 }
 
 const LINE: Line<Sheet>[] = [
   { text: (s) => `${s.school} ${s.pos} ${M(s.id)} ${s.clause}.` },
   { text: (s) => `${M(s.id)}, the ${s.school} ${s.pos}, ${s.clause}.` },
   { text: (s) => `${M(s.id)} ${s.clause} for ${s.school}.` },
+];
+const FOLD: Line<Sheet>[] = [
+  { text: (s) => `${M(s.id)} ${s.clause} for ${s.school}, and most draft boards have him as ${s.stands}.` },
+  { text: (s) => `${s.school} ${s.pos} ${M(s.id)}, ${s.stands} on most draft boards, ${s.clause}.` },
+  { text: (s) => `${M(s.id)}, ${s.stands} by the draft boards, ${s.clause} for ${s.school}.` },
 ];
 const HONORED: Line<Sheet>[] = [
   { when: (s) => !!s.award, text: (s) => `${s.school} ${s.pos} ${M(s.id)} was named ${s.award} this season.` },
@@ -101,6 +108,12 @@ const BOARDS: Line<Sheet>[] = [
   { text: (s) => `${M(s.id)} is ${standing(s.rank)} on most draft boards.` },
   { text: (s) => `Most draft boards list ${M(s.id)} as ${standing(s.rank)}.` },
 ];
+const GROUP: Line<{ names: string; stands: string; both: boolean }>[] = [
+  { text: (s) => `Draft boards have ${s.names} ${s.both ? 'both' : 'all'} as ${s.stands}.` },
+  { text: (s) => `${s.names} are ${s.both ? 'both' : 'all'} ${s.stands} on most draft boards.` },
+];
+/** A standing said of a group: "a likely top-ten pick" becomes "likely top-ten picks". */
+const plurally = (t: string) => `${t.replace(/^an? /, '')}s`;
 const NEXT: Line<{ games: number }>[] = [
   { text: () => 'The two winners meet next week for the title.' },
   { text: () => 'Next week the two winners play for the championship.' },
@@ -158,30 +171,45 @@ export function collegeStory(l: League, cand: Candidate, at: Wording): EditionSt
     headline = `${school(g.winner)} wins the college title`;
   }
 
-  // The prospects who stood out, each with his line or his honor and a rough standing.
-  const second: string[] = [];
-  for (const id of x.standouts) {
+  // The prospects who stood out, each with his line or his honor. The standing is said once for a group that shares it,
+  // else folded into the first two men's sentences, so no ending repeats and no shape comes twice running.
+  const sheets: Sheet[] = x.standouts.map((id) => {
     const p = l.players[id];
     const line = lineIn(l, id, week, x.round)!;
-    const origin = ORIGINS[l.college!.schools[l.college!.prospects[id].school].origin].name;
-    const clause = clearsBar(p, line) ? lineClause(p, line) : '';
-    const honor = honorOf(l, id);
-    const sheet: Sheet = {
-      school: origin,
+    const rank = boardRankAt(l, p, week) || 999;
+    return {
+      school: school(l.college!.schools[l.college!.prospects[id].school].origin),
       pos: posWord(p),
       id,
-      clause,
-      ...honor,
-      rank: boardRankAt(l, p, week) || 999,
+      clause: clearsBar(p, line) ? lineClause(p, line) : '',
+      ...honorOf(l, id),
+      rank,
+      stands: standing(rank),
     };
-    // A line that cleared the bar is the news; an honoree without one is told by his honor alone.
-    const lede = clause
-      ? pick(LINE, sheet, `line:${id}`)
-      : honor.award || honor.team
-        ? pick(HONORED, sheet, `honor:${id}`)
-        : '';
-    if (!lede) continue;
-    second.push(lede, pick(BOARDS, sheet, `boards:${id}`));
+  });
+  const same = sheets.length > 1 && sheets.every((s) => s.stands === sheets[0].stands);
+  const second: string[] = [];
+  const turn = <S>(bank: readonly Line<S>[], i: number) => [bank[i % bank.length]];
+  sheets.forEach((s, i) => {
+    const folds = !same && i < 2;
+    if (s.clause) {
+      second.push(pick(folds ? turn(FOLD, i) : turn(LINE, i + 1), s, `line:${s.id}`));
+    } else {
+      const lede = pick(
+        HONORED.filter((h) => h.when!(s))
+          .slice(i % 2)
+          .slice(0, 1),
+        s,
+        `honor:${s.id}`,
+      );
+      if (lede) second.push(lede);
+      if (folds && lede) second.push(pick(BOARDS, s, `boards:${s.id}`));
+    }
+  });
+  if (same) {
+    const names = sheets.map((s) => M(s.id));
+    const list = names.length === 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+    second.push(pick(GROUP, { names: list, stands: plurally(sheets[0].stands), both: names.length === 2 }, 'group'));
   }
 
   const parts = [...first, ...second];
@@ -207,7 +235,7 @@ export function collegeStory(l: League, cand: Candidate, at: Wording): EditionSt
     cast,
     numbers: x.games
       .slice(0, 3)
-      .map((g) => ({ value: score(g), label: x.round === 'semi' ? 'Semifinal' : 'Title game' })),
+      .map((g) => ({ value: score(g), label: x.round === 'semi' ? school(g.winner) : 'Title game' })),
     paragraphs,
     links: cast.map((id) => ({ kind: 'player' as const, playerId: id })),
   };
