@@ -27,6 +27,7 @@ import { expireOffers, marketMoment, recheckOffers, weekMoment } from './trade';
 import { syncDepthChart, teamPlayers, isAvailable } from './roster';
 import { flexWeek } from './season/flex';
 import { trainingWeek } from './training';
+import { revealCollegeWeek } from './collegeBoard';
 import { playoffGames, scheduleNextRound, winnerOf } from './season/playoffs';
 import { REGULAR_SEASON_WEEKS } from './season/schedule';
 import { settleFinished } from './ceiling';
@@ -242,6 +243,8 @@ function playWeekControlled(league: League): Game[] {
     // Then the story beats for what is read rather than done: rooms, feuds, the staff, the links.
     storiesStep(league);
   }
+  // The class's college season plays on: this week's film and consensus (the title game is week 20).
+  if (league.phase === 'regular' || league.phase === 'playoffs') revealCollegeWeek(league, league.week);
   league.week++;
   leadershipWeek(league);
   // The league moves the games worth watching into prime time, on the NFL's notice.

@@ -113,6 +113,23 @@ export interface CollegeHonors {
   allAmerica: { team: 1 | 2; spot: AllAmericaSpot; playerId: number | null }[];
 }
 
+/** What a class member keeps of his college season once the draft is over (`Player.college`). */
+export interface CollegeRecord {
+  /** The league year it was played in. */
+  season: number;
+  /** Index into `ORIGINS`: his school. */
+  school: number;
+  w: number;
+  l: number;
+  finish: CollegeFinish;
+  /** His season totals. */
+  line: CollegeLine;
+  honors: CollegeHonor[];
+  /** His consensus rank at kickoff and on draft day (1 = best). */
+  rankKickoff: number;
+  rankDraft: number;
+}
+
 /** The draft class's final college season, kept on the league until the draft. */
 export interface CollegeSeason {
   /** The league year it is played in. */
@@ -473,6 +490,8 @@ export interface Player {
   splitStats?: Record<number, Record<number, StatLine>>;
   /** Index into `ORIGINS` (`data/origins.ts`): his college, Pathway country or the CFL. Public; never read by play. */
   origin?: number;
+  /** His last college season, kept after the draft (`writeCollegeRecords`): public, never read by play. */
+  college?: CollegeRecord;
   /** CFL arrivals with no NFL season yet: seasons up north, counted as half film by `knowledge`. */
   cflSeasons?: number;
   /** Optional picture URL (or data: URI) supplied by a roster mod; the UI shows a placeholder otherwise. */

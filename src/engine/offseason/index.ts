@@ -96,6 +96,7 @@ import { OFFSEASON_ROSTER_MAX, resetContenderCache, ROSTER_MAX } from './negotia
 import { closeRace, openRace, pendingWarnings, raceDay } from './race';
 import { rollService } from '../personnel/service';
 import { settleFinished } from '../ceiling';
+import { revealThrough, settleConsensus } from '../collegeBoard';
 import { mentoringYearEnd, settleMentoring } from '../mentoring';
 import { endTie, relationshipMarbles, tiesOffseason } from '../relationships';
 import { nameCaptains } from '../personality';
@@ -136,6 +137,10 @@ export function beginOffseason(league: League): void {
   if (league.phase !== 'complete') throw new Error('The season is not finished');
   // A ceiling a season-end pass missed (an older save, a player who arrived late) settles before anyone ages.
   settleFinished(league);
+  // The class's college season is told in full (a short playoff would not have reached the title game's week), then
+  // some hype fades on the way to draft day.
+  revealThrough(league, 20);
+  settleConsensus(league, 'newYear');
   settleOffseasonWaivers(league);
   // Futures picks freeze before anyone ages: the list the director's mail promised is the list that signs.
   freezeFuturesPicks(league);
@@ -416,6 +421,7 @@ function advanceOffseasonControlled(league: League, opts: { autoUser?: boolean }
       if (league.faDay < FA_DAYS) league.faDay++;
       else {
         league.phase = 'draft';
+        settleConsensus(league, 'draft');
         closeRace(league);
         // The draft can open on your pick.
         clockOffers(league);

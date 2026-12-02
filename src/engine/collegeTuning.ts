@@ -45,6 +45,8 @@ export const COLLEGE = {
     >,
     /** Grade points for a big game against a ranked school. AFLS estimate, tuned in Task 13. */
     bigGame: 0.25,
+    /** Most big games that count. AFLS estimate. */
+    bigGameCap: 2,
     /** The share of the hype still left on draft day (some fades between the title game and the draft). AFLS estimate. */
     keep: 0.7,
   },

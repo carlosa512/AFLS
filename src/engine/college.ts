@@ -69,7 +69,7 @@ export function ratingsAtWeek(cp: CollegeProspect, week: number): number[] {
   return cp.target.map((t, i) => Math.round(clamp(t - cp.delta[ATTRIBUTE_INFO[ATTRIBUTES[i]].aging] * left, 1, 20)));
 }
 
-const asRatings = (values: number[]): Ratings =>
+export const asRatings = (values: number[]): Ratings =>
   Object.fromEntries(ATTRIBUTES.map((a, i) => [a, values[i]])) as Ratings;
 
 /** The senior year's change in overall points: most a little up, a few boom, some flat, some slip (`COLLEGE.delta`). */

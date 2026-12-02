@@ -7,7 +7,8 @@ import { sizeZ } from '../size';
 import { sizeBias } from '../gmTraits';
 import { pathwayClass } from './arrivals';
 import { rollCollegeSeason } from '../college';
-import { rollKickoffConsensus } from '../collegeBoard';
+import { rollKickoffConsensus, rollReputation, writeCollegeRecords } from '../collegeBoard';
+import { boardValue, CONSENSUS_SD } from '../consensus';
 import { pickHonors } from '../collegeHonors';
 import { bandForRank, collegeOrigin, filmScale } from '../origin';
 import { recordRatings } from '../development';
@@ -65,8 +66,7 @@ export const DRAFT_CLASS = {
 /** A prospect's mean growth room, overall points (the draws below: half-normal, uniform, the rare boom). */
 export const growthMean = () =>
   DRAFT_CLASS.raw + DRAFT_CLASS.hype + DRAFT_CLASS.spread * Math.sqrt(2 / Math.PI) + 0.4 + 0.06 * 3.25;
-/** How far the league consensus sits from the truth (sd of its grade and of its ceiling). */
-export const CONSENSUS_SD = { grade: 1, ceiling: 1.4 };
+export { CONSENSUS_SD };
 
 /** Share of a draft class at each position (kickers and punters are rare). */
 const CLASS_MIX: [Position, number][] = POSITIONS.map((p) => [p, p === 'K' || p === 'P' ? 0.6 : ROSTER_TEMPLATE[p]]);
@@ -89,6 +89,8 @@ export function startDraftClass(league: League): void {
   // Name recognition, then the honors that read it (spec: the roll order), on the same stream.
   rollKickoffConsensus(league, league.college, rng);
   league.college.honors = pickHonors(league, league.college, rng);
+  // Hype from the honors, the run and the big games, and the draft-day consensus it makes (spec: the roll order).
+  rollReputation(league, league.college, rng);
 }
 
 export function generateDraftClass(league: League, rng: Rng): void {
@@ -237,9 +239,7 @@ export function positionDepth(league: League, teamId: number): Record<Position, 
   return out;
 }
 
-/** The league consensus's need-blind board value: talent, upside and positional value. */
-export const boardValue = (p: Player) =>
-  0.6 * p.scouting!.grade + 0.4 * p.scouting!.ceiling + POSITION_PREMIUM[p.position];
+export { boardValue };
 
 /** Where the consensus ranks a prospect in his class (1 = best), which is roughly where he'll go. */
 export function consensusRank(league: League, p: Player): number {
@@ -430,6 +430,9 @@ export function reachOrSteal(d: { pick: number; rank?: number }): 'reach' | 'ste
 
 /** Undrafted prospects and the Pathway class join the free-agent pool; the next far-future draft's picks are created. */
 export function finishDraft(league: League): void {
+  // The class keeps a compact college record, then the season itself is let go.
+  writeCollegeRecords(league);
+  league.college = undefined;
   for (const id of league.draftClass) {
     const p = league.players[id];
     if (p && p.teamId === null) delete p.scouting;

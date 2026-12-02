@@ -20,6 +20,8 @@ import { knockFor } from './familiarity';
 import { activePlayers, headline, slotOf, starters, teamRatings, UNIT_POSITIONS } from './roster';
 import { accuracy, FOCUS_OF, readFor, teamStaff, type Domain } from './staff';
 import { filmScale } from './origin';
+import { collegeFilm } from './collegeFilm';
+import { consensusEpoch } from './consensus';
 import { passerRating } from './stats';
 import { effectiveTraits, poiseOf, TEMPER_POSITIONS, temperamentOf, TRAIT_MEAN, workEthicOf } from './traits';
 import type {
@@ -59,7 +61,7 @@ export function knowledge(league: League, teamId: number, p: Player): number {
   // Higher-graded prospects get more exposure (bowl games, TV), so start better known; a small school or the
   // Pathway gets less of it (`filmScale`). A CFL veteran's seasons up north count half until he plays one here.
   const film = isProspect(p)
-    ? (0.2 + 0.15 * clamp((p.scouting!.grade - 6) / 8, 0, 1)) * filmScale(p)
+    ? (0.2 + 0.15 * clamp((p.scouting!.grade - 6) / 8, 0, 1)) * filmScale(p) * collegeFilm(league)
     : p.experience === 0
       ? // A rookie off the board or the Pathway: his origin's share of film still counts until he plays.
         Math.min(0.9, 0.45 + 0.04 * (p.cflSeasons ?? 0)) * filmScale(p)
@@ -80,7 +82,7 @@ const draftCache = new WeakMap<League, { key: string; ctx: DraftContext }>();
 
 function draftContext(league: League): DraftContext {
   const last = league.transactions.at(-1);
-  const key = `${league.season}|${league.draftClass.length}|${league.draftClass[0]}|${league.transactions.length}|${last?.text ?? ''}`;
+  const key = `${consensusEpoch(league)}|${league.season}|${league.draftClass.length}|${league.draftClass[0]}|${league.transactions.length}|${last?.text ?? ''}`;
   const hit = draftCache.get(league);
   if (hit && hit.key === key) return hit.ctx;
   const rank = new Map(
