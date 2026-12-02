@@ -252,7 +252,8 @@ From the director of scouting (`senders.ts`), filed through `deliverMail` like t
 rules (`docs/NEWS.md`, "Words in a letter"; its file goes in `LETTER_FILES`, `letterRules.ts`), laid out as a report
 (`MailSection.layout: 'report'`, the layout of his other advice).
 
-**When:** kickoff (the class arrives), weeks 4, 8, 12 and 16, and after the title game. Week 6 and 9's trade letters
+**When:** kickoff (the class arrives), after weeks 4, 9, 13 and 16 (the league at weeks 5, 10, 14 and 17), and after
+the title game. Week 6 and 9's trade letters
 (`adviceMoment`) are untouched; none of these land on them. In spring his existing letters carry on (`draftTargets` at
 the re-sign window and free agency). No letter while you have no job (`employed`).
 
