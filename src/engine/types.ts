@@ -101,8 +101,17 @@ export interface CollegeProspect {
   kickoffRank?: number;
 }
 
-/** The season's awards and All-America teams (shaped in the honors task). */
-export type CollegeHonors = Record<string, unknown>;
+/** An All-America spot (the AP's shape, `ALL_AMERICA_SPOTS` in `collegeBoard.ts`). */
+export type AllAmericaSpot = 'QB' | 'RB' | 'WR' | 'TE' | 'OL' | 'DL' | 'LB' | 'CB' | 'S' | 'K' | 'P';
+
+/** One honor a prospect holds: an award, or a place on an All-America team. */
+export type CollegeHonor = { award: CollegeAward } | { team: 1 | 2; spot: AllAmericaSpot };
+
+/** The season's awards and All-America teams; `null` is an honor that went outside the class (an underclassman). */
+export interface CollegeHonors {
+  awards: Record<CollegeAward, number | null>;
+  allAmerica: { team: 1 | 2; spot: AllAmericaSpot; playerId: number | null }[];
+}
 
 /** The draft class's final college season, kept on the league until the draft. */
 export interface CollegeSeason {

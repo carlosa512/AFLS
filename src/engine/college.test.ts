@@ -7,7 +7,7 @@ import { createLeague } from './generate';
 import { generateDraftClass } from './offseason/draft';
 import { Rng } from './rng';
 import { OVR_WEIGHTS, overall } from './positions';
-import { ATTRIBUTES, type League, type Position, type Ratings } from './types';
+import { ATTRIBUTES, type CollegeSeason, type League, type Position, type Ratings } from './types';
 
 const asRatings = (v: number[]) => Object.fromEntries(ATTRIBUTES.map((a, i) => [a, v[i]])) as Ratings;
 
@@ -197,6 +197,17 @@ describe('the class college season', () => {
     expect(again.college).toEqual(league.college);
     // Rolled again from the same stream over the same class, the season is the same.
     const l = generatorClass();
-    expect(rollCollegeSeason(l, l.rng)).toEqual(league.college);
+    // The season alone: kickoff's consensus and the honors come after it on the same stream (`collegeBoard.ts`).
+    const bare = (c: CollegeSeason): CollegeSeason => ({
+      ...c,
+      honors: undefined,
+      prospects: Object.fromEntries(
+        Object.entries(c.prospects).map(([id, cp]) => [
+          id,
+          { ...cp, kickoff: undefined, draft: undefined, kickoffRank: undefined },
+        ]),
+      ),
+    });
+    expect(bare(rollCollegeSeason(l, l.rng))).toEqual(bare(league.college!));
   });
 });

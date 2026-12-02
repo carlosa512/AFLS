@@ -7,6 +7,8 @@ import { sizeZ } from '../size';
 import { sizeBias } from '../gmTraits';
 import { pathwayClass } from './arrivals';
 import { rollCollegeSeason } from '../college';
+import { rollKickoffConsensus } from '../collegeBoard';
+import { pickHonors } from '../collegeHonors';
 import { bandForRank, collegeOrigin, filmScale } from '../origin';
 import { recordRatings } from '../development';
 import { logTransaction } from '../finance/cap';
@@ -84,6 +86,9 @@ export function startDraftClass(league: League): void {
   const rng = new Rng(`${league.seed}:class:${league.season}`);
   generateDraftClass(league, rng);
   league.college = rollCollegeSeason(league, rng);
+  // Name recognition, then the honors that read it (spec: the roll order), on the same stream.
+  rollKickoffConsensus(league, league.college, rng);
+  league.college.honors = pickHonors(league, league.college, rng);
 }
 
 export function generateDraftClass(league: League, rng: Rng): void {

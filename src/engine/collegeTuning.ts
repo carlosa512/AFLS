@@ -65,6 +65,20 @@ export const COLLEGE = {
     aa1: 0.2,
     aa2: 0.15,
   } as Record<Honor, number>,
+  /**
+   * What a voter weighs (AFLS estimates, tuned in Task 13): his line against a typical first-round starter's
+   * (`lines`, each stat's ratio capped at `cap`, the average), his school's win share through the championship
+   * weekend, and his name recognition (the kickoff consensus grade over 10). An offensive lineman's line is his
+   * starts against `olStarts`. `poyLean` is Player of the Year's lean by position (quarterbacks win it).
+   */
+  honorScore: {
+    prod: 1,
+    record: 0.5,
+    name: 0.2,
+    cap: 2.5,
+    olStarts: 12,
+    poyLean: { QB: 0.4, OL: -0.6 } as Partial<Record<Position, number>>,
+  },
   /** The share of today's spring film a prospect has at kickoff (the rest arrives as the season is played). AFLS estimate. */
   film: { kickoff: 0.6 },
   /**
