@@ -544,6 +544,8 @@ export interface MeetingRecord {
   topic?: MeetingTopic;
   /** The room's read when it was held, when it was in trouble (Split or Down). */
   word?: 'Split' | 'Down';
+  /** Your team: the players whose trouble was a contract, which the coach could not promise (his plan says so). */
+  owed?: number[];
 }
 
 /** What the head coach (or the crisis) puts in front of you: only the choices that fit right now. */
@@ -600,8 +602,6 @@ export interface TeamMeetings {
   }[];
   /** Last league year's meetings, kept past the log's clearing for the re-sign window's report. */
   lastYear?: { season: number; held: number; settled: NonNullable<TeamMeetings['settled']> };
-  /** Your club: the head coach holds them himself. */
-  byCoach?: boolean;
 }
 
 /** How a club answers him. */

@@ -62,7 +62,7 @@ import { soundOf, tierOf, unitRead, unitReads, weightOf, type UnitWord } from '.
 import { CHEM_ROOMS, chemistryWeek, type ChemWord } from '../src/engine/chemistry';
 import { beliefOf, beliefRead, lawyerIn, runnerOf } from '../src/engine/belief';
 import { staffWeek } from '../src/engine/staffEdge';
-import { credibilityRead, setMeetingsByCoach } from '../src/engine/meetings';
+import { credibilityRead } from '../src/engine/meetings';
 import { membersOf } from '../src/engine/meetings/suggest';
 import type { League, Phase, Player } from '../src/engine/types';
 
@@ -110,7 +110,6 @@ const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.l
 
 const league = createLeague({ seed: SEED });
 // Nobody clicks: your head coach holds your meetings, as an AI club's does.
-setMeetingsByCoach(league, true);
 const rostered = (l: League) => Object.values(l.players).filter((p) => p.teamId !== null && p.morale);
 
 // 1, 2 and 5: samples at weeks 9 and 18.

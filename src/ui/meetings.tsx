@@ -1,15 +1,22 @@
 import { useState } from 'react';
 import { setConductByCoach } from '../engine/conduct';
-import { answerMeeting, setMeetingsByCoach } from '../engine/meetings';
+import { answerMeeting } from '../engine/meetings';
 import { meetingCard } from '../engine/meetings/mail';
-import type { Approach, Backing, League, MeetingScope, Timing } from '../engine/types';
+import type { Approach, Backing, League, MeetingScope, MeetingSuggestion, Timing } from '../engine/types';
 import { store } from './store';
 
 /**
- * The head coach's question to you, as buttons (L2): how to put it, what to tell them, when. One pick each, labels
- * only; Go ahead once each is picked. The suggestion letter and the Locker Room both show it.
+ * Your own address to the team, as buttons (L2): how to put it, what to tell them. One pick each, labels only; Go ahead
+ * once each is picked. The Locker Room shows it. An old letter's card for one of the head coach's meetings, from before
+ * he held them himself (0.5.2), shows what was held.
  */
-export function MeetingChoices({ league, s }: { league: League; s: { clock: number; scope: MeetingScope } }) {
+export function MeetingChoices({
+  league,
+  s,
+}: {
+  league: League;
+  s: { clock: number; scope: MeetingScope; kind?: MeetingSuggestion['kind'] };
+}) {
   const card = meetingCard(league, s);
   const only = <T,>(xs?: { value: T }[]) => (xs?.length === 1 ? xs[0].value : undefined);
   const [approach, setApproach] = useState<Approach | undefined>(only(card.approaches));
@@ -57,17 +64,6 @@ export function MeetingChoices({ league, s }: { league: League; s: { clock: numb
           Not now
         </button>
       </div>
-      {!card.gm && (
-        <label className="check small">
-          <input
-            type="checkbox"
-            checked={!!card.byCoach}
-            onChange={(e) => store.mutate((l) => setMeetingsByCoach(l, e.target.checked))}
-          />{' '}
-          Let the coach handle these himself
-        </label>
-      )}
-      {!card.gm && <DisciplineByCoach league={league} />}
     </div>
   );
 }

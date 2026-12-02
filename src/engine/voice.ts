@@ -127,6 +127,45 @@ export const around = (league: League, said: readonly string[]) => ({
 });
 
 /**
+ * Two sentences of one shape: the same words but for a name or a room ("Baker got the message, and he's fine now." and
+ * "Sanford got the message, and he's fine now."). Five words or more, and two words apart at most.
+ */
+export function echoes(a: string, b: string): boolean {
+  const x = a.split(/\s+/);
+  const y = b.split(/\s+/);
+  if (x.length !== y.length || x.length < 5) return false;
+  return x.filter((w, i) => w !== y[i]).length <= 2;
+}
+
+/** Where each letter's own sentences start in its `said` list (`markLetter`): the season's come before. */
+const letterStart = new WeakMap<readonly string[], number>();
+
+/** The letter being written starts here: `aroundShape` compares shapes only with what it adds after this. */
+export function markLetter(said: readonly string[]): void {
+  letterStart.set(said, said.length);
+}
+
+/**
+ * `around` for rows that tell several players or rooms in one letter (0.5.2): it also passes over a line of the same
+ * shape as one already said in this letter (from `markLetter`; the whole list when unmarked), so two players in a
+ * letter are not told in one sentence with the name swapped. A shape said earlier in the season stays free: a later
+ * player may be told the way an earlier one was, rather than in a plainer line that says less.
+ */
+export const aroundShape = (league: League, said: readonly string[]) => ({
+  // When every line has a shape already said, the fallback still never repeats a sentence word for word.
+  recent: said,
+  skip: (text: string) => {
+    if (around(league, said).skip(text)) return true;
+    const mine = said.slice(letterStart.get(said) ?? 0);
+    return sentencesOf(text).some((s) => mine.some((b) => sentencesOf(b).some((t) => echoes(t, s))));
+  },
+});
+
+/** `wording` with `aroundShape`: the staff notes' rows, several rooms to a letter. */
+export const shapeWording = (league: League, from: string, said?: readonly string[]) =>
+  said ? aroundShape(league, said) : { recent: recentBodies(league, from) };
+
+/**
  * Everything the inbox has already told: each message's id, whatever a digest says it covered, and the covered keys
  * kept after their letters left a full inbox (`League.mailTold`).
  */

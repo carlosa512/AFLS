@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createLeague } from '../engine/generate';
 import { playWeek } from '../engine/league';
-import { answerMeeting, requestMeeting } from '../engine/meetings';
+import { requestMeeting } from '../engine/meetings';
+import { holdMeeting } from '../engine/meetings/react';
+import { stepClock } from '../engine/meetings/suggest';
+import { teamPlayers } from '../engine/roster';
 import { meetingsView } from '../engine/meetings/mail';
 import type { League } from '../engine/types';
 import { MeetingChoices } from './meetings';
@@ -41,53 +44,61 @@ const locker = (l: League) =>
   );
 
 describe('meetings on screen', () => {
-  it('asks the coach’s three questions with labels only, and waits for each pick', () => {
-    // Taken again with the league-age work (2026-11-14): the reshuffled world has no room in DL with a second thing
-    // behind a meeting, and a question with one option is not asked. So the room is the first one with two or more.
-    let l = fresh();
-    let s = requestMeeting(l, 'DL')!;
-    for (const scope of ['QB', 'RB', 'WR', 'OL', 'DL', 'LB', 'DB', 'team'] as const) {
-      if (s.backings.length > 1) break;
-      l = fresh();
-      s = requestMeeting(l, scope) ?? s;
-    }
-    expect(s.backings.length).toBeGreaterThan(1);
+  it('shows your own address as a card with your choices', () => {
+    const l = fresh();
+    const s = {
+      clock: stepClock(l),
+      scope: 'team' as const,
+      kind: 'gm' as const,
+      topic: 'losing' as const,
+      approaches: ['ownIt' as const, 'raiseBar' as const],
+      backings: ['jobs' as const, 'words' as const],
+      timings: ['monday' as const],
+      named: [],
+    };
+    (l.teams[l.userTeamId].meetings ??= { log: [], open: [] }).pending = s;
     const html = renderToStaticMarkup(<MeetingChoices league={l} s={s} />);
-    expect(html).toContain('How should I put it?');
-    expect(html).toContain('What can I tell them?');
-    expect(html).toContain('When?');
-    expect(html).toContain('Say it straight');
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Go ahead/);
-    expect(html).toContain('Not now');
-    expect(html).toContain('Let the coach handle these himself');
+    expect(html).not.toContain('Let the coach');
+    expect(locker(l)).toContain('Your word to the team');
   });
 
-  it('shows what you went ahead with once it is held', () => {
+  it("renders an old letter's held meeting", () => {
     const l = fresh();
-    const s = requestMeeting(l, 'DL')!;
-    answerMeeting(l, { approach: 'straight', backing: 'words', timing: 'monday' });
-    const html = renderToStaticMarkup(<MeetingChoices league={l} s={s} />);
-    expect(html).toMatch(/You went ahead: Say it straight · Nothing, just words · Monday, in film/);
+    const r = requestMeeting(l, 'DL')!;
+    const html = renderToStaticMarkup(<MeetingChoices league={l} s={r} />);
+    expect(html).toContain('meeting-held');
     expect(html).not.toContain('Go ahead</button>');
   });
 
-  it('the Locker Room offers each room a meeting, and says why not while one waits', () => {
+  it('the Locker Room offers each room a meeting with the coach, and no card for his', () => {
     const l = fresh();
     expect(locker(l)).toContain('Ask the coach to meet with them');
     expect(locker(l)).toContain('Ask the coach to talk to the team');
     requestMeeting(l, 'DL');
     const html = locker(l);
-    expect(html).toContain('The coach wants your call on a word with the D-line');
+    expect(html).not.toContain('wants your call');
+    expect(html).not.toContain('Go ahead');
     // Said once, by the team's ask, not on every room.
-    expect(html.match(/>Answer what the coach suggested first\.</g)).toHaveLength(1);
+    expect(html.match(/>We&#x27;ve already had a meeting this week\.</g)).toHaveLength(1);
   });
 
   it('the Locker Room lists what we told a room and still owe it', () => {
     const l = fresh();
-    // The secondary has a man who wants a new deal in this world: talks are on offer.
-    const s = requestMeeting(l, 'DB')!;
-    expect(s.backings).toContain('talks');
-    answerMeeting(l, { approach: 'straight', backing: 'talks', timing: 'monday' });
+    // Your coach never promises talks now (0.5.2): an older save's meeting could, and the Locker Room still lists it.
+    const db = teamPlayers(l, l.userTeamId).filter((p) => ['CB', 'S'].includes(p.position))[0];
+    (l.teams[l.userTeamId].meetings ??= { log: [], open: [] }).pending = {
+      clock: stepClock(l),
+      scope: 'DB',
+      kind: 'trouble',
+      topic: 'deal',
+      approaches: ['straight'],
+      backings: ['talks', 'words'],
+      timings: ['monday'],
+      named: [db.id],
+      namedFor: { talks: [db.id] },
+    };
+    holdMeeting(l, l.userTeamId, { approach: 'straight', backing: 'talks', timing: 'monday' });
     const owed = meetingsView(l)!.rooms.find((r) => r.scope === 'DB')!.owed;
     expect(owed).toHaveLength(1);
     expect(owed[0].text).toMatch(/^We told them /);

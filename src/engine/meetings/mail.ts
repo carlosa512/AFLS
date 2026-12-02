@@ -2,7 +2,7 @@ import { MONTHS } from '../awards';
 import { employed } from '../employment';
 import { moraleContext, YEAR, type MoraleContext } from '../morale';
 import { captainsNow, weightOf } from '../standing';
-import { headCoach, type Draft } from '../senders';
+import { type Draft } from '../senders';
 import { computeRecords } from '../season/standings';
 import type {
   Approach,
@@ -17,47 +17,45 @@ import type {
   Player,
   TeamMeetings,
 } from '../types';
-import { manSheet } from '../castSheet';
+import { headCoachStyle, manSheet } from '../castSheet';
 import { readsDown, RESULT_MAN, RESULT_ROOM, SET_FOR, type ResultFact } from '../coachWeekVoice';
 import { unitRead } from '../standing';
-import { around, say, seasonSaid } from '../voice';
+import { aroundShape, say } from '../voice';
 import { credibilityRead, type CredibilityRead } from './credibility';
 import { deadlineClock } from './commitments';
-import { manFact, SCOPE_NOUN, styleOf, suggestFact, type ManFact, type SuggestFact } from './facts';
+import { manFact, SCOPE_NOUN, suggestFact, type ManFact } from './facts';
 
 import { gmAddressOpen } from './address';
 import { COOLDOWN, headCoachOf, meetingsOf, membersOf, offCooldown, ROOMS, stepClock } from './suggest';
-import { traitOf } from '../coachTraits';
 import {
   approachLabel,
-  ASK,
-  ASK_CALL,
-  ASK_CALL_MOMENT,
-  ASK_OPEN,
-  ASKED,
   backingLabel,
   CANDID,
   CAPTAIN_CLOSE,
   CAPTAIN_OPEN,
   DUE,
-  MOMENT_LEAD,
   NEXT,
   promisePhrase,
   QUESTION,
+  PLAN_BEHIND,
+  PLAN_HOW,
+  PLAN_WHO,
+  PLAN_YOURS,
+  type PlanFact,
   READ_LEAD,
-  READ_ROOM,
   READ_WHY,
+  READ_ROOM,
   SNN_RUMOR,
   TIMING_LABEL,
-  TOLD,
-  verb,
+  TOOK,
+  REPORT,
   yearParagraph,
   type YearFact,
 } from './voice';
 
 /**
  * The meetings' mail (L2, spec §5): the head coach's suggestion and a meeting's result are rows of his weekly letter
- * (`requestRow`, `resultRows`; what a choice shows is read off the league as it is: `meetingCard`); a captain's word
+ * (`planRow`, `resultRows`; what a choice shows is read off the league as it is: `meetingCard`); a captain's word
  * after your address and SNN's rumor are letters of their own; and what the staff notes and the season's-end report add.
  */
 
@@ -69,15 +67,6 @@ export const resultId = (season: number, clock: number, scope: MeetingScope) =>
   `meeting-result:${season}:${clock}:${scope}`;
 export const captainId = (season: number, clock: number) => `meeting-captain:${season}:${clock}`;
 
-const SUBJECT_MOMENT = {
-  camp: 'Camp: a word with the team',
-  newCoach: 'A first word with the team',
-  deadline: 'Deadline week: a word with the team',
-  push: 'The push: a word with the team',
-  final: 'The final: a word the night before',
-  end: "The season's end: a word with the team",
-} as const;
-
 const base = (league: League) => ({
   season: league.season,
   phase: league.phase,
@@ -85,61 +74,41 @@ const base = (league: League) => ({
   category: 'staff' as const,
 });
 
-/** The subject a suggestion goes by. */
-const requestSubject = (s: MeetingSuggestion): string =>
-  s.moment
-    ? SUBJECT_MOMENT[s.moment]
-    : s.asked
-      ? `About ${SCOPE_NOUN[s.scope]}`
-      : `${cap(SCOPE_NOUN[s.scope])} ${s.scope === 'team' ? 'needs' : verb(SCOPE_NOUN[s.scope], 'wants', 'want')} a word`;
-
-/** What the head coach says of a suggestion: his lead and read, then what he wants to do about it. */
-function requestWords(league: League, s: MeetingSuggestion, id: string, said: string[]): string[] {
-  const f = suggestFact(league, league.userTeamId, s);
-  const key = { key: id, ...around(league, said) };
-  // His read is a plus: once he has said it this year he says no more, and the ask stands without it.
-  const read = (): string => {
-    const t = say(ASK, f, { ...key, slot: 'ask' });
-    return t && !key.skip(t) ? t : '';
-  };
-  const ask = (): string =>
-    [
-      s.kind === 'moment' ? '' : say(ASK_OPEN, f, { ...key, slot: 'open' }),
-      say(s.kind === 'moment' ? ASK_CALL_MOMENT : ASK_CALL, f, { ...key, slot: 'call' }),
-      read(),
-    ]
-      .filter(Boolean)
-      .join(' ');
-  if (s.kind === 'moment' && s.moment) return [MOMENT_LEAD[s.moment], ask()];
-  const lead = say(READ_LEAD, f, { ...key, slot: 'lead' });
-  const why = f.driver && lead.includes(f.driver.last) ? say(READ_WHY, f, { ...key, slot: 'why' }) : '';
-  return [
-    [s.asked ? say(ASKED, f, { ...key, slot: 'asked' }) : '', lead, why].filter(Boolean).join(' '),
-    say(READ_ROOM, f, { ...key, slot: 'room' }),
-    ask(),
-  ];
-}
+/** His plan for a meeting he held this step: its row's key in the letter. */
+export const planId = (season: number, clock: number, scope: MeetingScope) =>
+  `meeting-plan:${season}:${clock}:${scope}`;
 
 /**
- * The pending suggestion as a row of the weekly letter ("What I want to do"): his lead, his read and his ask as its
- * note, and the suggestion it asks about, so the letter draws its choices from the league as it is.
+ * His plan, a row of the weekly letter filed the step he held it (0.5.2): his read of a room in trouble, who and when,
+ * how he'll put it, the snaps he promised, and whose call a contract is. Read off the record: the meeting is held, and
+ * its result comes in a later letter.
  */
-export function requestRow(league: League): MailSection['rows'][number] | null {
-  const s = meetingsOf(league.teams[league.userTeamId]).pending;
-  if (!s || s.kind === 'gm' || !employed(league)) return null;
-  const said = seasonSaid(league, headCoach(league).from, 'coach:');
-  const id = suggestionId(league.season, s.clock, s.scope);
-  return {
-    cells: [requestSubject(s)],
-    note: requestWords(league, s, id, said).filter(Boolean).join(' '),
-    meeting: { clock: s.clock, scope: s.scope },
+export function planRow(league: League, r: MeetingRecord, said: string[]): MailSection['rows'][number] {
+  const s = pendingFrom(league, r);
+  const base = suggestFact(league, league.userTeamId, s);
+  const f: PlanFact = {
+    ...base,
+    dealMen: men(league, r.owed ?? []),
+    approach: r.approach,
+    backing: r.backing,
+    timing: r.timing,
   };
-}
-
-/** The letter's opening and, only right after a lead that named him, why the man driving it matters ("He's…"). */
-export function leadAndWhy(f: SuggestFact, key: { key: string; recent?: readonly string[] }): [string, string] {
-  const lead = say(READ_LEAD, f, { ...key, slot: 'lead' });
-  return [lead, f.driver && lead.includes(f.driver.last) ? say(READ_WHY, f, { ...key, slot: 'why' }) : ''];
+  const id = planId(league.season, r.clock, r.scope);
+  const key = { key: id, ...aroundShape(league, said) };
+  const lead = r.kind === 'trouble' ? say(READ_LEAD, f, { ...key, slot: 'lead' }) : '';
+  // Why the player driving it matters, only right after a lead that named him.
+  const why = lead && f.driver && lead.includes(f.driver.last) ? say(READ_WHY, f, { ...key, slot: 'why' }) : '';
+  const read = r.kind === 'trouble' ? [lead, why, say(READ_ROOM, f, { ...key, slot: 'room' })] : [];
+  const note = [
+    ...read,
+    say(PLAN_WHO, f, { ...key, slot: 'who' }),
+    say(PLAN_HOW, f, { ...key, slot: 'how' }),
+    say(PLAN_BEHIND, f, { ...key, slot: 'behind' }),
+    f.dealMen.length ? say(PLAN_YOURS, f, { ...key, slot: 'yours' }) : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return { cells: [cap(SCOPE_NOUN[r.scope]), 'This week'], note };
 }
 
 const WEEKS = ['', 'a week', 'two weeks', 'three weeks', 'four weeks', 'five weeks', 'six weeks'];
@@ -180,68 +149,80 @@ function namedByResult(
   return picked.filter((p, i) => picked.indexOf(p) === i).map((p) => ({ p, outcome: outcomeOf(p) }));
 }
 
-/** What he told them, in quotes: the same words however the result is filed. */
-function toldWords(league: League, r: MeetingRecord, key: string, said: string[]): string {
-  const teamId = league.userTeamId;
-  const hc = headCoachOf(league, teamId);
-  const c = commitmentOf(league, r);
-  const speaker =
-    r.speaker !== undefined && league.players[r.speaker] ? manFact(league, league.players[r.speaker]) : undefined;
-  const told = say(
-    TOLD,
-    {
-      style: styleOf(hc ? traitOf(hc, 'discipline') : 10.5),
-      approach: r.approach,
-      backing: r.backing,
-      topic: r.topic ?? 'none',
-      noun: SCOPE_NOUN[r.scope],
-      named: men(league, c?.named ?? []),
-      speaker,
-      ...(r.moment ? { moment: r.moment } : {}),
-    },
-    { key, slot: 'told', ...around(league, said) },
-  );
-  said.push(told);
-  return told;
-}
+/** The players a list names: "Collins", "Collins and Ruiz", "Collins, Ruiz and Hart". */
+const names = (ps: Player[]) =>
+  ps.length === 1
+    ? ps[0].lastName
+    : `${ps
+        .slice(0, -1)
+        .map((p) => p.lastName)
+        .join(', ')} and ${ps.at(-1)!.lastName}`;
 
 /**
- * A result told from where each man is now, a step after the meeting: the commitment's men and the heaviest who took it
- * well or bristled, each by how he took it then and how he reads now; the room by its read now against its read then.
- * `said` is what the sender has already said this league year; every sentence used goes onto it.
+ * A meeting's result, a step or two after it was held (0.5.2: one paragraph of facts, the owner's call): what he told
+ * them in his own report, tied to the meeting's trouble (`REPORT`, never a stock quote), who took it how (players who
+ * took it the same way and are fine now named together, `TOOK`; one who is down now in his own sentence, with what is
+ * bothering him, `RESULT_MAN`), the room now against when they met (`RESULT_ROOM`), and a look ahead only when a promise
+ * stands behind it (`NEXT`). `said` is what the sender said this league year, and grows as it is written.
  */
-function resultParts(league: League, r: MeetingRecord, said: string[], limit = Infinity) {
+function resultParagraph(league: League, r: MeetingRecord, said: string[], limit = Infinity) {
   const teamId = league.userTeamId;
   const ctx = moraleContext(league);
   const key = resultId(league.season, r.clock, r.scope);
   const c = commitmentOf(league, r);
   const noun = SCOPE_NOUN[r.scope];
-  const mens: MailSection['rows'] = [];
+  const style = headCoachStyle(league);
+  const wording = (slot: string) => ({ key, slot, ...aroundShape(league, said) });
+  const add = (text: string) => {
+    if (text) said.push(text);
+    return text;
+  };
+  const base = suggestFact(league, teamId, pendingFrom(league, r), ctx);
+  const owed = [...new Set([...(r.owed ?? []), ...(c?.backing === 'talks' ? c.named : [])])];
+  const report = add(
+    say(
+      REPORT,
+      { ...base, style, dealMen: men(league, owed), approach: r.approach, backing: r.backing, timing: r.timing },
+      wording('report'),
+    ),
+  );
+  // Who took it how: the fine ones grouped by how they took it, a player who is down now told on his own.
+  const fine: Record<'well' | 'bristled', Player[]> = { well: [], bristled: [] };
+  const alone: string[] = [];
   for (const { p, outcome } of namedByResult(league, r, ctx).slice(0, limit)) {
     const man = manSheet(league, p, ctx);
-    if (!man) continue;
-    const note = say(
-      RESULT_MAN,
-      { man, outcome, named: !!c?.named.includes(p.id), nowDown: readsDown(man), topic: r.topic ?? 'none' },
-      { key, slot: `man:${p.id}`, ...around(league, said) },
+    if (!man || outcome === 'none') continue;
+    if (!readsDown(man)) {
+      fine[outcome === 'lands' ? 'well' : 'bristled'].push(p);
+      continue;
+    }
+    alone.push(
+      add(
+        say(
+          RESULT_MAN,
+          { style, man, outcome, named: !!c?.named.includes(p.id), nowDown: true, topic: r.topic ?? 'none' },
+          wording(`man:${p.id}`),
+        ),
+      ),
     );
-    said.push(note);
-    mens.push({ playerId: p.id, cells: [`${p.firstName} ${p.lastName}`], note });
   }
-  const now = r.scope === 'team' ? null : (unitRead(league, teamId, r.scope as CoachRoom, ctx)?.word ?? null);
-  const room = say(RESULT_ROOM, { noun, then: r.word ?? null, now }, { key, slot: 'room', ...around(league, said) });
-  if (room) said.push(room);
-  const next = say(
-    NEXT,
-    {
-      backing: r.backing,
-      noun,
-      named: men(league, c?.named ?? []),
-      window: c ? windowWords(c.opened, c.closes) : 'within a few weeks',
-    },
-    { key, slot: 'next', ...around(league, said) },
+  const took = (['well', 'bristled'] as const).flatMap((how) =>
+    fine[how].length
+      ? [add(say(TOOK, { style, names: names(fine[how]), many: fine[how].length > 1, how }, wording(`took:${how}`)))]
+      : [],
   );
-  said.push(next);
+  const now = r.scope === 'team' ? null : (unitRead(league, teamId, r.scope as CoachRoom, ctx)?.word ?? null);
+  const room = add(say(RESULT_ROOM, { style, noun, then: r.word ?? null, now }, wording('room')));
+  const ahead =
+    c && r.backing !== 'words'
+      ? add(
+          say(
+            NEXT,
+            { style, backing: r.backing, noun, named: men(league, c.named), window: windowWords(c.opened, c.closes) },
+            wording('next'),
+          ),
+        )
+      : '';
   const talks: MailSection['rows'] =
     r.backing === 'talks' && c
       ? men(league, c.named).map((n) => ({
@@ -251,25 +232,18 @@ function resultParts(league: League, r: MeetingRecord, said: string[], limit = I
           negotiate: { playerId: n.id },
         }))
       : [];
-  return { key, noun, mens, room, next, talks };
+  const note = [report, ...took, ...alone, room, ahead].filter(Boolean).join(' ');
+  return { noun, note, talks };
 }
 
 /**
- * A meeting's result as rows of the weekly letter: what he told the room and where that leaves us, as two paragraphs
- * that name the room themselves (the letter draws no label over them), then each player named and the Negotiate rows
- * for what we owe. A leader's words are the coach's report of them, so only the coach's own are quoted. `said` is what
- * the sender said this league year (`seasonSaid`), and grows as rows are written.
+ * A meeting's result as rows of the weekly letter: one paragraph that says how it went (`resultParagraph`), then the
+ * Negotiate rows for what we owe. `said` is what the sender said this league year (`seasonSaid`), and grows as it is
+ * written.
  */
 export function resultRows(league: League, r: MeetingRecord, said: string[], men = Infinity): MailSection['rows'] {
-  const { key, noun, mens, room, next, talks } = resultParts(league, r, said, men);
-  const told = toldWords(league, r, key, said);
-  const words = r.approach === 'leader' ? told : `${room ? 'I told them' : `I told ${noun}`}, “${told}”`;
-  return [
-    { cells: [cap(noun), 'What I told them'], note: `${room ? `${room} ` : ''}${words}` },
-    { cells: [cap(noun), 'Where that leaves us'], note: next },
-    ...mens,
-    ...talks,
-  ];
+  const { noun, note, talks } = resultParagraph(league, r, said, men);
+  return [{ cells: [cap(noun), 'How it went'], note }, ...talks];
 }
 
 /** After your address: the captain the room listens to most, for the players. */
@@ -340,22 +314,27 @@ export interface MeetingCardView {
   gm?: boolean;
   /** The time it's held when there's no choosing (a moment, your address). */
   timing?: Timing;
-  /** Your club leaves these to the head coach. */
-  byCoach?: boolean;
   /** What you went ahead with, in a sentence. */
   said?: string;
   /** Held: when it is set for, in the coach's words. The result comes in a later letter, never here. */
   setFor?: string;
 }
 
-/** What a suggestion letter shows now, read off the league: your club only. */
-export function meetingCard(league: League, s: { clock: number; scope: MeetingScope }): MeetingCardView {
+/**
+ * What a meeting's card shows now, read off the league: your club only. Your own address (`kind: 'gm'`) is the only
+ * card that still asks; an old letter's card for one of the coach's meetings shows what was held. The two never stand
+ * in for each other, though they can share a week and a scope.
+ */
+export function meetingCard(
+  league: League,
+  s: { clock: number; scope: MeetingScope; kind?: MeetingSuggestion['kind'] },
+): MeetingCardView {
   const teamId = league.userTeamId;
   const m = league.teams[teamId]?.meetings;
   if (!m || !employed(league)) return { state: 'passed' };
-  // The coach's letter: never your own address, which can share its week and scope.
-  const held = m.log.find((r) => r.clock === s.clock && r.scope === s.scope && r.kind !== 'gm');
-  const p = m.pending?.kind === 'gm' ? undefined : m.pending;
+  const address = s.kind === 'gm';
+  const held = m.log.find((r) => r.clock === s.clock && r.scope === s.scope && (r.kind === 'gm') === address);
+  const p = (m.pending?.kind === 'gm') === address ? m.pending : undefined;
   const sugg = held ? pendingFrom(league, held) : p && p.clock === s.clock && p.scope === s.scope ? p : null;
   const f = sugg ? suggestFact(league, teamId, sugg) : null;
   if (held && f) {
@@ -387,7 +366,6 @@ export function meetingCard(league: League, s: { clock: number; scope: MeetingSc
     timings: p.timings.length > 1 ? p.timings.map((value) => ({ value, label: TIMING_LABEL[value] })) : [],
     timing: p.timings[0] ?? 'monday',
     ...(gm ? { gm: true } : {}),
-    ...(m.byCoach ? { byCoach: true } : {}),
   };
 }
 
@@ -437,9 +415,8 @@ export interface MeetingsView {
   blocked?: string;
   /** A crisis has opened your address to the team, and nothing else waits on you. */
   address: boolean;
-  /** What waits on your call, if anything: its letter's key. */
-  pending?: { clock: number; scope: MeetingScope };
-  byCoach: boolean;
+  /** Your address to the team waiting on your call, if it is. */
+  pending?: { clock: number; scope: MeetingScope; kind: 'gm' };
 }
 
 /** What the Locker Room shows of meetings: each room's ask and what we owe it. Your club only. */
@@ -454,7 +431,7 @@ export function meetingsView(league: League): MeetingsView | null {
   const blocked = !hc
     ? "We don't have a head coach to hold one."
     : m?.pending
-      ? 'Answer what the coach suggested first.'
+      ? 'Your word to the team is waiting first.'
       : metThisWeek
         ? "We've already had a meeting this week."
         : m?.lastOffer !== undefined && clock - m.lastOffer < COOLDOWN.week
@@ -489,8 +466,9 @@ export function meetingsView(league: League): MeetingsView | null {
     rooms,
     ...(blocked ? { blocked } : {}),
     address: !m?.pending && gmAddressOpen(league, teamId),
-    ...(m?.pending ? { pending: { clock: m.pending.clock, scope: m.pending.scope } } : {}),
-    byCoach: !!m?.byCoach,
+    ...(m?.pending?.kind === 'gm'
+      ? { pending: { clock: m.pending.clock, scope: m.pending.scope, kind: 'gm' as const } }
+      : {}),
   };
 }
 
@@ -535,7 +513,7 @@ export function dueRows(league: League, told: Set<string>, said: string[], windo
     const note = say(
       DUE,
       { backing: c.backing, noun: SCOPE_NOUN[c.scope], named, when, ...(c.by === 'gm' ? { you: true } : {}) },
-      { key, slot: 'due', ...around(league, said) },
+      { key, slot: 'due', ...aroundShape(league, said) },
     );
     if (!note) continue;
     said.push(note);
@@ -573,7 +551,7 @@ export function meetingStaffRows(league: League, told: Set<string>, said?: strin
         note: say(
           CANDID,
           { read, better: !!lastRead && CRED_RANK[read] > CRED_RANK[lastRead] },
-          { key, slot: 'candid', ...(said ? around(league, said) : {}) },
+          { key, slot: 'candid', ...(said ? aroundShape(league, said) : {}) },
         ),
       });
       if (said) said.push(rows.at(-1)!.note);

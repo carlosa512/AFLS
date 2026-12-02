@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createLeague } from './generate';
 import { playWeek } from './league';
 import { teamPlayers } from './roster';
-import { conductCandidates, freshGood, goodSideWeek } from './snnConduct';
+import { conductCandidates, freshGood, goodSideWeek, roomFine, teammateWeek } from './snnConduct';
 import { letterBreaks } from './letterRules';
 import { LEDES } from './snnConductVoice';
 import { sentencesOf } from './voice';
@@ -169,7 +169,7 @@ describe('the good side', () => {
     [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].flatMap((w) =>
       freshGood(l, at(w), new Set()).map((g) => {
         const p = l.players[g.playerId];
-        const angle = g.kind === 'community' ? 'goodCommunity' : g.kind === 'family' ? 'goodFamily' : 'goodTeammate';
+        const angle = g.kind === 'community' ? 'goodCommunity' : 'goodFamily';
         return {
           key: `good:${l.season}:${w}:${p.id}:${g.kind}`,
           kind: 'conduct',
@@ -229,6 +229,32 @@ describe('the good side', () => {
     }
     expect(quoted).toBeGreaterThan(0);
     expect(quoted).toBeLessThan(cs.length);
+  });
+
+  it('never prints a teammate story', () => {
+    for (let w = 1; w <= 60; w++) expect(freshGood(l, at(w), new Set()).map((g) => g.kind)).not.toContain('teammate');
+  });
+
+  it('keeps the roll as it was', () => {
+    let n = 0;
+    for (let w = 1; w <= 60; w++) n += goodSideWeek(l, at(w)).filter((g) => g.kind === 'teammate').length;
+    expect(n).toBeGreaterThan(0);
+  });
+
+  it('hands your teammate moments to the coach', () => {
+    let found = 0;
+    for (let w = 1; w <= 60; w++)
+      for (const t of l.teams) {
+        const ids = teammateWeek(l, at(w), t.id);
+        const rolled = goodSideWeek(l, at(w)).filter((g) => g.kind === 'teammate');
+        for (const id of ids) {
+          expect(rolled.some((g) => g.playerId === id)).toBe(true);
+          expect(l.players[id].teamId).toBe(t.id);
+          expect(roomFine(l, l.players[id])).toBe(true);
+        }
+        found += ids.length;
+      }
+    expect(found).toBeGreaterThan(0);
   });
 
   it('tells a man once a league year, and no second family moment', () => {

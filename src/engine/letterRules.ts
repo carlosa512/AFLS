@@ -68,6 +68,8 @@ const BANNED: readonly [RegExp, string][] = [
   [/\bfixtures?\b/i, 'says "fixture" for a game'],
   [/\bdefeats?\b/i, 'says "defeat" for a loss'],
   [/\b(colour|honour|favour|defence|programme|organis|recognis|practis|licence)\w*/i, 'has a British spelling'],
+  // A contraction can't end a sentence: "I've been." is "I have been."
+  [/\b(I|you|we|they|he|she|it)['’](ve|re|ll|m)( been)?[.!?]/i, 'ends a sentence on a contraction'],
 ];
 
 /**

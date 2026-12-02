@@ -37,8 +37,9 @@ const PENDING_STEPS = 1;
 const roomOn = (teamId: number, s: MeetingSuggestion) => ({ kind: 'room' as const, teamId, unit: s.scope });
 
 /**
- * One step: last season's log cleared, a pending suggestion lapsed (yours after a second step), then each club's meeting: an
- * AI club (or yours, with the coach's hand) holds it at once, yours otherwise waits on you. Then the commitments.
+ * One step: last season's log cleared, your address lapsed after a second step, then each club's meeting, held at once by
+ * its head coach: yours too (0.5.2), with what he may put behind it narrowed to what is his to give
+ * (`yourCoachBacking`). Then the commitments.
  */
 export function meetingsStep(league: League): void {
   const clock = stepClock(league);
@@ -63,8 +64,7 @@ export function meetingsStep(league: League): void {
     }
     m.log = m.log.filter((r) => Math.floor(r.clock / YEAR) === league.season);
     const yours = managesTeam(league, team.id);
-    // Yours lives one step longer than an AI club's: the head coach writes every other step, so a suggestion made the
-    // step after a letter is carried in the next one and can still be answered there.
+    // Your address lives one step longer than an AI club's: the head coach writes every other step.
     if (m.pending && (!yours || clock - m.pending.clock > PENDING_STEPS)) delete m.pending;
     if (!yours && gmAddressOpen(league, team.id, ctx)) {
       const s = addressSuggestion(league, team.id, ctx);
@@ -79,15 +79,10 @@ export function meetingsStep(league: League): void {
         }
       }
     }
-    // A suggestion of yours still waiting is the only one: no second while it is held.
+    // Your address still waiting is the only thing: no meeting while it is held.
     if (yours && m.pending) continue;
     const s = suggestMeeting(league, team.id, ctx);
     if (!s) continue;
-    if (yours && !m.byCoach) {
-      m.pending = s;
-      roomBeat(league, roomOn(team.id, s), 'suggested', clock, { how: s.topic });
-      continue;
-    }
     const choice = aiChoice(league, team.id, s, meetingRng(league, team.id, s, `${s.scope}:choice`), ctx);
     if (!choice) continue;
     m.pending = s;
@@ -95,13 +90,6 @@ export function meetingsStep(league: League): void {
     holdMeeting(league, team.id, choice, undefined, ctx);
   }
   judgeCommitments(league);
-}
-
-/** "Let the coach handle it": he holds your meetings himself, like mentoring. */
-export function setMeetingsByCoach(league: League, on: boolean): void {
-  const m = meetingsOf(league.teams[league.userTeamId]);
-  if (on) m.byCoach = true;
-  else delete m.byCoach;
 }
 
 /** Your answer to what's waiting: hold it as chosen, or not now. */
@@ -121,8 +109,11 @@ export function answerMeeting(league: League, answer: MeetingChoice | 'skip'): M
     : holdMeeting(league, league.userTeamId, answer);
 }
 
-/** You ask the head coach for a room's meeting (or the team's): only off its cooldown, and nothing else waiting. */
-export function requestMeeting(league: League, scope: MeetingScope): MeetingSuggestion | null {
+/**
+ * You ask the head coach for a room's meeting (or the team's): only off its cooldown, and nothing else waiting. He holds
+ * it at once, his way, as he holds every meeting of yours (0.5.2), and his next letter tells it.
+ */
+export function requestMeeting(league: League, scope: MeetingScope): MeetingRecord | null {
   const teamId = league.userTeamId;
   const m = meetingsOf(league.teams[teamId]);
   const clock = stepClock(league);
@@ -141,10 +132,12 @@ export function requestMeeting(league: League, scope: MeetingScope): MeetingSugg
     asked: true,
     ...choicesFor(league, teamId, scope, 'trouble', topic, driverIn(league, men, ctx), ctx),
   };
+  const choice = aiChoice(league, teamId, s, meetingRng(league, teamId, s, `${scope}:choice`), ctx);
+  if (!choice) return null;
   markOffered(league, teamId, scope);
   m.pending = s;
   roomBeat(league, roomOn(teamId, s), 'suggested', clock, { how: s.topic });
-  return s;
+  return holdMeeting(league, teamId, choice, undefined, ctx);
 }
 
 /** Your address to the team, when a crisis has opened it. */

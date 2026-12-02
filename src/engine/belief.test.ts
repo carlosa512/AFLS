@@ -95,10 +95,13 @@ describe('belief: the week', () => {
     const g = gamesInWeek(l).find((x) => x.homeId === t || x.awayId === t)!;
     const done = l.games.find((x) => x.result)!.result!;
     g.result = { ...done, homeScore: g.homeId === t ? 10 : 24, awayScore: g.homeId === t ? 24 : 10 };
-    beliefWeek(l);
+    // Measured from where each room stood: a meeting your head coach held earlier (0.5.2) may have moved one already.
     const oc = runnerOf(l, t, 'QB')!;
-    const dropLawyer = beliefOf(oc, withVoice);
-    const dropPlain = beliefOf(oc, plain);
+    const startLawyer = beliefOf(oc, withVoice);
+    const startPlain = beliefOf(oc, plain);
+    beliefWeek(l);
+    const dropLawyer = beliefOf(oc, withVoice) - startLawyer;
+    const dropPlain = beliefOf(oc, plain) - startPlain;
     expect(dropLawyer - dropPlain).toBeCloseTo((BELIEF.lawyer - 1) * BELIEF.badGame, 3);
     // The defense allowed 24 in a 14-point loss: not a bad game on its side.
     expect(beliefOf(runnerOf(l, t, 'DL'), 'DL')).toBeGreaterThan(dropPlain);

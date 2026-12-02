@@ -5,6 +5,9 @@ import { deliverMail } from './inbox';
 import { playWeek } from './league';
 import { headCoach } from './senders';
 import {
+  aroundShape,
+  markLetter,
+  echoes,
   around,
   MOTTOS,
   mottoOf,
@@ -186,5 +189,30 @@ describe('what was said, after the inbox forgets it', () => {
     }
     const bank = [{ text: () => sentence }, { text: () => 'Something else.' }];
     expect(say(bank, {}, { key: 'k', slot: 's', ...around(l, seasonSaid(l, m.from)) })).toBe('Something else.');
+  });
+});
+
+describe('echoes', () => {
+  it('knows two sentences of one shape', () => {
+    expect(echoes("Baker got the message, and he's fine now.", "Sanford got the message, and he's fine now.")).toBe(
+      true,
+    );
+    expect(echoes('The backs are slower to take his word.', 'The receivers are slower to take his word.')).toBe(true);
+    expect(echoes("Baker got the message, and he's fine now.", 'Sanford heard it, and he is happier now.')).toBe(false);
+    expect(echoes('We met.', 'We won.')).toBe(false);
+  });
+});
+
+describe('aroundShape', () => {
+  it('looks for a same-shape line only in the letter being written', () => {
+    const l = createLeague({ seed: 'shape' });
+    const said = ["Ross took it well, but he's down now."];
+    markLetter(said);
+    const at = aroundShape(l, said);
+    // Said earlier in the season: a new player may still be told in that shape.
+    expect(at.skip("Sanford took it well, but he's down now.")).toBe(false);
+    said.push("Baker took it well, but he's down now.");
+    // Said in this letter: not twice in one letter.
+    expect(at.skip("Sanford took it well, but he's down now.")).toBe(true);
   });
 });
