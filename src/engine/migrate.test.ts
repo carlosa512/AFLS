@@ -10,7 +10,7 @@ import { nameCaptains } from './personality';
 import { playWeek } from './league';
 import { emptyMarket } from './trade/execute';
 import { defenseCallAt } from './playActors';
-import type { InboxMessage, TradeOffer } from './types';
+import type { InboxMessage, League, TradeOffer } from './types';
 
 describe('save v65 and v66', () => {
   it('a v64 save loads at 65 with its inbox as it was', () => {
@@ -557,5 +557,68 @@ describe('save v106', () => {
     m.pending = pending('gm');
     l.version = 105;
     expect(migrateLeague(l)!.teams[l.userTeamId].meetings!.pending?.kind).toBe('gm');
+  });
+});
+
+describe('save v107', () => {
+  /** A league at a phase and week, stripped to a v106 shape: no college season, no watch list, no class (v106 made it at the new league year). */
+  function v106(seed: string, phase: League['phase'], week: number, keepClass = false): League {
+    const l = createLeague({ seed });
+    l.phase = phase;
+    l.week = week;
+    if (!keepClass) {
+      for (const id of l.draftClass) delete l.players[id];
+      l.draftClass = [];
+    }
+    delete l.college;
+    delete l.watch;
+    l.version = 106;
+    return l;
+  }
+
+  it('a v106 save at week 7 gets a class revealed through week 6', () => {
+    const up = migrateLeague(v106('v107-a', 'regular', 7))!;
+    expect(up.version).toBe(SAVE_VERSION);
+    expect(up.draftClass.length).toBeGreaterThan(200);
+    expect(up.college).toBeDefined();
+    expect(up.college!.revealed).toBe(6);
+  });
+
+  it('a v106 save at the divisional round gets a class and files no kickoff or week-5 letter', () => {
+    const l = v106('v107-b', 'playoffs', 20);
+    const up = migrateLeague(l)!;
+    expect(up.college!.revealed).toBe(19);
+    deliverMail(up);
+    const ids = (up.inbox ?? []).map((m) => m.id);
+    expect(ids.some((id) => id.includes(':kickoff') || id.includes(':w5'))).toBe(false);
+  });
+
+  it('a v106 save in the draft phase keeps its class with no college season', () => {
+    const l = createLeague({ seed: 'v107-c' });
+    l.phase = 'draft';
+    const before = [...l.draftClass];
+    delete l.college;
+    delete l.watch;
+    l.version = 106;
+    const up = migrateLeague(l)!;
+    expect(up.draftClass).toEqual(before);
+    expect(up.college).toBeUndefined();
+  });
+
+  it('a v106 save in preseason gets no class until kickoff', () => {
+    const up = migrateLeague(v106('v107-d', 'preseason', 1))!;
+    expect(up.draftClass).toEqual([]);
+    expect(up.college).toBeUndefined();
+  });
+
+  it('every upgraded save has a watch list', () => {
+    for (const [phase, week] of [
+      ['preseason', 1],
+      ['regular', 3],
+      ['draft', 1],
+    ] as const) {
+      const up = migrateLeague(v106(`v107-w-${phase}`, phase, week, phase === 'draft'))!;
+      expect(Array.isArray(up.watch)).toBe(true);
+    }
   });
 });

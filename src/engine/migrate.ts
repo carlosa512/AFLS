@@ -30,6 +30,9 @@ import { rollGem, toCurve } from './size';
 import { packTraits, rollCoachTraits, traitsFromPlayer } from './coachTraits';
 import { createDraftPicks, generateGm, generatePersonality, MAX_FUTURE_DRAFT_YEARS, SAVE_VERSION } from './generate';
 import { Rng } from './rng';
+import { startDraftClass } from './offseason/draft';
+import { revealThrough } from './collegeBoard';
+import { COLLEGE_WEEKS } from './college';
 import { generateCombine, SCOUT_POINTS_PER_YEAR } from './scouting';
 import { generateStaffWorld, setOwnerBudgets } from './staff';
 import { playoffSummary } from './records';
@@ -455,7 +458,26 @@ export function migrateLeague(league: League): League | null {
     }
     league.version = 106;
   }
+  // v107: the draft class arrives at kickoff with a college season and the GM keeps a watch list. A save in the season
+  // gets its class now, revealed through the last week played; one still in the offseason keeps the class it made the old
+  // way (no college season), and one in preseason gets it at kickoff. Nothing back-files: a letter's moment is an exact
+  // week, so one already gone never comes due.
+  if (league.version < 107) {
+    toV107(league);
+    league.version = 107;
+  }
   return league;
+}
+
+/** v107: see `migrateLeague`. */
+function toV107(league: League): void {
+  league.watch ??= [];
+  const inSeason = league.phase === 'regular' || league.phase === 'playoffs' || league.phase === 'complete';
+  // A class already there (not expected: last spring's was drafted) is left as it is.
+  if (!inSeason || league.draftClass.length) return;
+  startDraftClass(league);
+  // The week about to be played is `league.week`, so the last one played is the one before; a finished season has seen all 20.
+  revealThrough(league, league.phase === 'complete' ? COLLEGE_WEEKS.final : league.week - 1);
 }
 
 /** v93: see `migrate`. A man in a chart's starting spot who has played three games holds the job; no questions open. */
