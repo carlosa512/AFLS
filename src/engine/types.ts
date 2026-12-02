@@ -1463,6 +1463,13 @@ export interface TradeInterest {
   at: number;
 }
 
+/** One player on the GM's watch list: when it was added and by whom (you, or the director's starting ten). */
+export interface WatchEntry {
+  playerId: number;
+  added: { season: number; week: number };
+  by: 'you' | 'director';
+}
+
 /** Public talk about the market, from what front offices are really doing (see `trade/market.ts`). */
 export interface Rumor {
   id: string;
@@ -2698,6 +2705,8 @@ export interface League {
   nextPickId: number;
   /** Prospects for the upcoming draft (player ids, teamId null until drafted). */
   draftClass: number[];
+  /** The user GM's watch list (`watch.ts`): kept through job changes. Unset in older saves, read as empty. */
+  watch?: WatchEntry[];
   transactions: Transaction[];
   /** The user's mail, oldest first (see `inbox.ts`). Unset until the first delivery. */
   inbox?: InboxMessage[];

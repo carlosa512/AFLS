@@ -7,6 +7,8 @@ import { sizeZ } from '../size';
 import { sizeBias } from '../gmTraits';
 import { pathwayClass } from './arrivals';
 import { rollCollegeSeason } from '../college';
+import { employed } from '../employment';
+import { clearWatchedProspects, seedWatch } from '../watch';
 import { rollKickoffConsensus, rollReputation, writeCollegeRecords } from '../collegeBoard';
 import { boardValue, CONSENSUS_SD } from '../consensus';
 import { pickHonors } from '../collegeHonors';
@@ -91,6 +93,8 @@ export function startDraftClass(league: League): void {
   league.college.honors = pickHonors(league, league.college, rng);
   // Hype from the honors, the run and the big games, and the draft-day consensus it makes (spec: the roll order).
   rollReputation(league, league.college, rng);
+  // The director's starting ten for an employed GM; no draws.
+  if (employed(league)) seedWatch(league);
 }
 
 export function generateDraftClass(league: League, rng: Rng): void {
@@ -433,6 +437,7 @@ export function finishDraft(league: League): void {
   // The class keeps a compact college record, then the season itself is let go.
   writeCollegeRecords(league);
   league.college = undefined;
+  clearWatchedProspects(league);
   for (const id of league.draftClass) {
     const p = league.players[id];
     if (p && p.teamId === null) delete p.scouting;

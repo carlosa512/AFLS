@@ -831,6 +831,7 @@ export function createLeague(options: NewLeagueOptions = {}): League {
     draftPicks: [],
     nextPickId: 1,
     draftClass: [],
+    watch: [],
     transactions: [],
     negotiations: {},
     inbox: [],

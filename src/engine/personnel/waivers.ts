@@ -135,7 +135,7 @@ export function queueWaiver(league: League, p: Player, preview: ReleasePreview):
   setTeam(league, p, null);
   p.tagCount = 0;
   delete league.negotiations[p.id];
-  logTransaction(league, 'waiver', [from], `${t.abbrev} waived ${p.position} ${p.firstName} ${p.lastName}`);
+  logTransaction(league, 'waiver', [from], `${t.abbrev} waived ${p.position} ${p.firstName} ${p.lastName}`, p.id);
 }
 
 /** Claiming takes unpaid salary/guarantees and control; originating bonuses never transfer. */
