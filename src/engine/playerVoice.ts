@@ -363,7 +363,7 @@ export const ASK_HISTORY: readonly Line<AskFact>[] = [
   {
     when: (f) => f.man.broken,
     reads: 2,
-    text: () => 'I took you at your word before, and it did not hold.',
+    text: () => "I took you at your word before, and it didn't hold.",
   },
   {
     when: (f) => callback(f)?.reply === 'promise' && !f.man.kept && !f.man.broken,
@@ -383,7 +383,7 @@ export const ASK_HISTORY: readonly Line<AskFact>[] = [
   {
     when: (f) => callback(f)?.reply === 'reassure',
     reads: 2,
-    text: (f) => `${cap(f.man.lastAnswer!.when)} you said to be patient. I have been.`,
+    text: (f) => `${cap(f.man.lastAnswer!.when)} you said to be patient. I've been.`,
   },
   {
     when: (f) => callback(f)?.reply === 'reassure',
@@ -413,7 +413,7 @@ export const ASK_HISTORY: readonly Line<AskFact>[] = [
   {
     when: (f) => f.man.kept && !f.man.broken,
     reads: 1,
-    text: () => 'You kept your word to me before, and I have not forgotten that.',
+    text: () => "You kept your word to me before, and I haven't forgotten that.",
   },
   {
     when: (f) => f.man.asks === 'again' && f.man.lastAnswer?.cause === f.cause,
@@ -503,9 +503,9 @@ export const ASK_CORE: readonly Line<AskFact>[] = [
   {
     when: (f) => f.cause === 'snaps' && f.man.role !== 'starter',
     reads: 1,
-    text: () => "I want a fair look, and I don't think I have had one.",
+    text: () => "I want a fair look, and I don't think I've had one.",
   },
-  { when: (f) => f.cause === 'snaps', reads: 1, text: () => 'Tell me what I am missing, and I will fix it.' },
+  { when: (f) => f.cause === 'snaps', reads: 1, text: () => "Tell me what I'm missing, and I'll fix it." },
   {
     when: (f) => f.cause === 'snaps' && f.man.role !== 'starter',
     reads: 1,
@@ -630,13 +630,13 @@ export const ASK_CORE: readonly Line<AskFact>[] = [
   },
   // losing
   { when: (f) => f.cause === 'losing', reads: 1, text: () => "I'm tired of losing." },
-  { when: (f) => f.cause === 'losing', reads: 1, text: () => 'I need to know we are headed somewhere.' },
+  { when: (f) => f.cause === 'losing', reads: 1, text: () => "I need to know we're headed somewhere." },
   { when: (f) => f.cause === 'losing', reads: 1, text: () => "I don't know how much more of this I can take." },
   { when: (f) => f.cause === 'losing', reads: 1, text: () => 'The losing is wearing on me.' },
   {
     when: (f) => f.cause === 'losing',
     reads: 1,
-    text: () => 'I came here to win games, and that is not what is happening.',
+    text: () => "I came here to win games, and that's not what is happening.",
   },
   { when: (f) => f.cause === 'losing', reads: 1, text: () => "Something has to change, and I'd like to hear what." },
   {
@@ -663,7 +663,7 @@ export const ASK_CORE: readonly Line<AskFact>[] = [
   {
     when: (f) => f.cause === 'losing' && !f.moment.seasonOver,
     reads: 1,
-    text: () => 'Every week it is the same story, and I am running out of patience.',
+    text: () => "Every week it's the same story, and I'm running out of patience.",
   },
   { when: (f) => f.cause === 'losing', reads: 1, text: () => 'I need to believe this team can turn it around.' },
   { when: (f) => f.cause === 'losing', reads: 1, text: () => 'Something is wrong here, and everybody can see it.' },
@@ -671,12 +671,12 @@ export const ASK_CORE: readonly Line<AskFact>[] = [
   {
     when: (f) => f.cause === 'losing' && !f.moment.seasonOver,
     reads: 1,
-    text: () => 'It is hard to show up on Monday after a week like that.',
+    text: () => "It's hard to show up on Monday after a week like that.",
   },
   {
     when: (f) => f.cause === 'losing' && f.man.loud,
     reads: 2,
-    text: () => 'This is not acceptable, and the whole locker room knows it.',
+    text: () => "This isn't acceptable, and the whole locker room knows it.",
   },
   {
     when: (f) => f.cause === 'losing' && f.man.calm,
@@ -721,7 +721,7 @@ export const ASK_CORE: readonly Line<AskFact>[] = [
   {
     when: (f) => f.cause === 'losing' && f.moment.seasonOver,
     reads: 2,
-    text: () => "Before another year starts, I'd like to know we are headed somewhere different.",
+    text: () => "Before another year starts, I'd like to know we're headed somewhere different.",
   },
   { when: (f) => f.cause === 'losing' && youngOf(f), reads: 2, text: () => 'I came up to learn how to win.' },
   {
@@ -812,7 +812,7 @@ export const ASK_COLOR: readonly Line<AskFact>[] = [
     reads: 1,
     text: () => "I know how I play shows up on film, and I'd like this heard on its own terms.",
   },
-  { when: (f) => f.man.finalYear, reads: 1, text: () => 'My deal is up after this year, and that is on my mind.' },
+  { when: (f) => f.man.finalYear, reads: 1, text: () => "My deal is up after this year, and that's on my mind." },
   {
     when: (f) => f.man.underpaid,
     reads: 1,
@@ -831,7 +831,7 @@ export const ASK_COLOR: readonly Line<AskFact>[] = [
   {
     when: (f) => f.man.grudgeGame,
     reads: 1,
-    text: () => 'We face a team that let me go, and I have not forgotten it.',
+    text: () => "We face a team that let me go, and I haven't forgotten it.",
   },
   {
     when: (f) => f.man.feud !== null && f.cause !== 'feud',

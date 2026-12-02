@@ -8,6 +8,8 @@ import { headCoachStyle, type CoachSheet, type ManSheet, type MomentSheet } from
 import { createLeague } from './generate';
 import { CLOCK, CLOSING, LINK, OPENING, RESULT_MAN, RESULT_ROOM, STILL_WAITING, TEAMMATE_NOTE } from './coachWeekVoice';
 import type { ManFact, Style } from './meetings/facts';
+import { CONDUCT_READ } from './conductVoice';
+import { BENCH_STILL } from './benchVoice';
 import { NEXT, PLAN_BEHIND, PLAN_HOW, PLAN_WHO, PLAN_YOURS, TOLD, type PlanFact } from './meetings/voice';
 import type { Line } from './voice';
 
@@ -124,6 +126,36 @@ const CASES: [string, readonly Line<never>[], { style: Style } & Record<string, 
     'TEAMMATE_NOTE',
     TEAMMATE_NOTE as never,
     { style: 'plain', man, noun: 'the offensive line', rookie: false, veteran: false },
+  ],
+  [
+    'CONDUCT_READ',
+    CONDUCT_READ as never,
+    {
+      style: 'plain',
+      kind: 'curfew',
+      last: 'Holmes',
+      times: 0,
+      clean: true,
+      starter: true,
+      rookie: false,
+      veteran: false,
+      inSeason: true,
+    },
+  ],
+  [
+    'BENCH_STILL',
+    BENCH_STILL as never,
+    {
+      style: 'plain',
+      man,
+      other: null,
+      by: 'you',
+      backFromInjury: false,
+      role: 'holder',
+      weeksOpen: 'one',
+      otherAsked: false,
+      better: false,
+    },
   ],
 ];
 

@@ -57,19 +57,19 @@ const HABIT: readonly Line<HabitFact>[] = [
     when: (f) => f.receptive,
     reads: 1,
     text: (f) =>
-      `${f.coach} works on ${f.player}'s habit every day, because he ${QUIRKS[f.habit].clause}. He is taking to the work.`,
+      `${f.coach} works on ${f.player}'s habit every day, because he ${QUIRKS[f.habit].clause}. He's taking to the work.`,
   },
   {
     when: (f) => f.receptive,
     reads: 1,
     text: (f) =>
-      `${f.player} is putting the work in with ${f.coach}, because he ${QUIRKS[f.habit].clause}. That is a good sign.`,
+      `${f.player} is putting the work in with ${f.coach}, because he ${QUIRKS[f.habit].clause}. That's a good sign.`,
   },
   {
     when: (f) => !f.receptive,
     reads: 1,
     text: (f) =>
-      `${f.coach} keeps working with ${f.player}, because he ${QUIRKS[f.habit].clause}. It has not changed yet.`,
+      `${f.coach} keeps working with ${f.player}, because he ${QUIRKS[f.habit].clause}. It hasn't changed yet.`,
   },
   {
     when: (f) => !f.receptive,

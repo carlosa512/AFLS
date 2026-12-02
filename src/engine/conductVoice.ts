@@ -1,3 +1,4 @@
+import type { Style } from './meetings/facts';
 /**
  * Discipline in words (spec `docs/superpowers/specs/2026-11-23-discipline-design.md`, "Your call on team-rules
  * trouble"): the head coach's row about a man in trouble, how he tells an answer he gave for you, the league's ruling as
@@ -34,6 +35,8 @@ export const INCIDENT: Record<ConductKind, string> = {
 // ───────── the coach's row ─────────
 
 export interface ConductFact {
+  /** The head coach's style (0.5.2); absent reads as plain. */
+  style?: Style;
   kind: ConductKind;
   last: string;
   /** Earlier team-rules trouble of his in this league year. */
@@ -75,8 +78,8 @@ export const CONDUCT_LEAD: readonly Line<ConductFact>[] = [
     1,
     [
       'missed a team meeting.',
-      'did not show for a team meeting and gave no reason.',
-      'was not in the room for a team meeting.',
+      "didn't show for a team meeting and gave no reason.",
+      "wasn't in the room for a team meeting.",
     ],
     plain,
   ),
@@ -104,7 +107,7 @@ export const CONDUCT_LEAD: readonly Line<ConductFact>[] = [
     1,
     [
       'skipped a team event he was expected at.',
-      'did not show up to a team event.',
+      "didn't show up to a team event.",
       'stayed away from a team event and people noticed.',
     ],
     plain,
@@ -150,30 +153,30 @@ const OUTCOME_LAST: Record<'fine' | 'sat' | 'letGo', string> = {
 
 /** What came before with him, when there is something to say; the line is optional. */
 export const CONDUCT_BEFORE: readonly Line<ConductFact>[] = [
-  { when: (f) => f.clean, reads: 1, text: () => 'He has not given us trouble before.' },
-  { when: (f) => f.clean, reads: 1, text: () => 'This is the first time his name has come up.' },
+  { when: (f) => f.clean, reads: 1, text: () => "He hasn't given us trouble before." },
+  { when: (f) => f.clean, reads: 1, text: () => "It's the first time he's been in trouble with us." },
   {
     when: (f) => f.times === 1 && !f.lastOutcome,
     reads: 1,
-    text: () => 'It is the second time this season.',
+    text: () => "It's the second time this season.",
   },
   {
     when: (f) => f.times === 1 && !!f.lastOutcome,
     reads: 2,
-    text: (f) => `It is the second time this season. ${OUTCOME_LAST[f.lastOutcome!]}`,
+    text: (f) => `It's the second time this season. ${OUTCOME_LAST[f.lastOutcome!]}`,
   },
   {
     when: (f) => f.times === 2,
     reads: 1,
-    text: () => 'It is the third time this season.',
+    text: () => "It's the third time this season.",
   },
   {
     when: (f) => f.times === 2 && !!f.lastOutcome,
     reads: 2,
-    text: (f) => `It is the third time this season. ${OUTCOME_LAST[f.lastOutcome!]}`,
+    text: (f) => `It's the third time this season. ${OUTCOME_LAST[f.lastOutcome!]}`,
   },
-  { when: (f) => f.times >= 3, reads: 1, text: () => 'He has been in trouble more than three times this season.' },
-  { when: (f) => f.times >= 3, reads: 1, text: () => 'This has happened to us again and again this season.' },
+  { when: (f) => f.times >= 3, reads: 1, text: () => "He's been in trouble more than three times this season." },
+  { when: (f) => f.times >= 3, reads: 1, text: () => 'It keeps happening with him this season.' },
 ];
 
 /** The coach's read, before your answer. */
@@ -182,12 +185,12 @@ export const CONDUCT_READ: readonly Line<ConductFact>[] = [
   { reads: 0, text: () => 'Everyone will notice what we do here.' },
   { reads: 0, text: () => 'How we answer this sets the standard for the rest of the team.' },
   { reads: 0, text: () => 'He knows what the rules are, and so does everyone around him.' },
-  { when: (f) => f.rookie, reads: 2, text: () => 'He is young and still learning what is expected here.' },
-  { when: (f) => f.rookie, reads: 2, text: () => 'He is a rookie, and he is learning what the job asks of him.' },
+  { when: (f) => f.rookie, reads: 2, text: () => "He's young and still learning what is expected here." },
+  { when: (f) => f.rookie, reads: 2, text: () => "He's a rookie, and he's learning what the job asks of him." },
   {
     when: (f) => f.veteran && f.starter,
     reads: 3,
-    text: () => 'He is a veteran and a starter, so he knows better and the room knows it.',
+    text: () => "He's a veteran and a starter, so he knows better, and the players know it.",
   },
   {
     when: (f) => f.veteran && f.starter,
@@ -197,18 +200,37 @@ export const CONDUCT_READ: readonly Line<ConductFact>[] = [
   {
     when: (f) => f.starter && !f.rookie,
     reads: 2,
-    text: () => 'He starts for us, so a game without him would cost us on the field.',
+    text: () => "He's a starter, so sitting him would hurt us.",
   },
-  { when: (f) => f.veteran && !f.starter, reads: 2, text: () => 'He has been around long enough to know better.' },
+  { when: (f) => f.veteran && !f.starter, reads: 2, text: () => "He's been around long enough to know better." },
   {
     when: (f) => f.kind === 'spat' || f.kind === 'teamEvent',
     reads: 1,
-    text: () => 'It is public, so people outside the team will read how we answer.',
+    text: () => "It's public, so people outside the team will read how we answer.",
   },
   {
     when: (f) => f.kind === 'spat' || f.kind === 'teamEvent',
     reads: 1,
-    text: () => 'Everyone has seen it, so they will see what we do.',
+    text: () => "Everyone has seen it, so they'll see what we do.",
+  },
+  // His style (0.5.2): a strict coach sees a rule broken, a warm one sees the player.
+  { when: (f) => f.style === 'terse', reads: 0, text: () => 'Rules are rules, and everyone on this team knows them.' },
+  { when: (f) => f.style === 'terse', reads: 0, text: () => "If we let this go, we'll see it again." },
+  {
+    when: (f) => f.style === 'terse' && f.starter && !f.rookie,
+    reads: 2,
+    text: () => "He's a starter, and that doesn't buy him anything with me.",
+  },
+  { when: (f) => f.style === 'warm', reads: 0, text: () => 'I want to handle this without losing him.' },
+  {
+    when: (f) => f.style === 'warm',
+    reads: 0,
+    text: () => "He's a good teammate, and I think he knows he made a mistake.",
+  },
+  {
+    when: (f) => f.style === 'warm' && f.starter && !f.rookie,
+    reads: 2,
+    text: () => "He's a starter, and I'd rather not lose him for a game over this.",
   },
 ];
 
@@ -228,7 +250,7 @@ export interface NoteFact {
   kind: ConductKind;
   last: string;
   answer?: 'fine' | 'sat' | 'letGo';
-  /** The league's ruling, when it is the league's. */
+  /** The league's ruling, when it's the league's. */
   ruling?: 'leagueFine' | 'suspended';
   games?: number;
   /** Earlier team-rules trouble of his in this league year. */
@@ -260,24 +282,23 @@ const ans = (a: NoteFact['answer'], texts: ((f: NoteFact) => string)[], reads = 
 export const CONDUCT_DONE: readonly Line<NoteFact>[] = [
   ...ans('fine', [
     (f) => `I fined ${f.last} for ${THING[f.kind]}.`,
-    (f) => `${f.last} is fined for ${THING[f.kind]}, and I made it clear that I will not accept it.`,
+    (f) => `${f.last} is fined for ${THING[f.kind]}, and I made it clear that I won't accept it.`,
     (f) => `${f.last} gets a fine for ${THING[f.kind]}, and he knows what I expect.`,
   ]),
   ...ans('sat', [
     (f) => `${f.last} sits the next game for ${THING[f.kind]}.`,
-    (f) => `I am sitting ${f.last} for a game over ${THING[f.kind]}.`,
+    (f) => `I'm sitting ${f.last} for a game over ${THING[f.kind]}.`,
     (f) => `I sat ${f.last} down for a game over ${THING[f.kind]}.`,
   ]),
   ...ans('letGo', [
     (f) => `I let ${f.last} off for ${THING[f.kind]} this time.`,
-    (f) => `I let ${f.last} off for ${THING[f.kind]}, and I will watch him closely.`,
-    (f) => `I did not punish ${f.last} for ${THING[f.kind]}, and he knows I am watching.`,
+    (f) => `I let ${f.last} off for ${THING[f.kind]}, and I'll watch him closely.`,
+    (f) => `I didn't punish ${f.last} for ${THING[f.kind]}, and he knows I'm watching.`,
   ]),
   ...ans(
     'letGo',
     [
-      (f) =>
-        `I let ${f.last} off for ${THING[f.kind]}, and he has been in trouble before this season. That cannot go on.`,
+      (f) => `I let ${f.last} off for ${THING[f.kind]}, and he's been in trouble before this season. That can't go on.`,
       (f) =>
         `I let ${f.last} off for ${THING[f.kind]}, and I have no good reason to go easy on him with this much trouble already this season.`,
     ],
@@ -290,7 +311,7 @@ export const CONDUCT_DONE: readonly Line<NoteFact>[] = [
 export const CONDUCT_RULED: readonly Line<NoteFact>[] = [
   {
     when: (f) => f.ruling === 'leagueFine',
-    text: (f) => `The league fined ${f.last} for ${THING[f.kind]}. There is no suspension.`,
+    text: (f) => `The league fined ${f.last} for ${THING[f.kind]}. There's no suspension.`,
   },
   {
     when: (f) => f.ruling === 'leagueFine',

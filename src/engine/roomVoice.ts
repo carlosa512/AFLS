@@ -229,8 +229,8 @@ export const UNIT_NOTE: readonly Line<UnitFact>[] = [
   },
   { when: (f) => f.word === 'Split' && !!f.cause, reads: 2, text: (f) => `${U(f)} divided this week. ${feel(f)}` },
   { when: (f) => f.word === 'Split' && f.still, reads: 1, text: (f) => `${U(f)} divided, the same as last time.` },
-  { when: word('Split'), text: (f) => `${U(f)} divided, and it has not settled yet.` },
-  { when: word('Split'), text: (f) => `${U(f)} divided right now, and I do not know yet which way it goes.` },
+  { when: word('Split'), text: (f) => `${U(f)} divided, and it hasn't settled yet.` },
+  { when: word('Split'), text: (f) => `${U(f)} divided right now, and I don't know yet which way it goes.` },
 
   // Down
   {
@@ -284,8 +284,8 @@ export const UNIT_NOTE: readonly Line<UnitFact>[] = [
     reads: 2,
     text: (f) => `${U(f)} a little restless this week. ${feel(f)}`,
   },
-  { when: word('Restless'), text: (f) => `${U(f)} a little restless, which I would not call trouble.` },
-  { when: word('Restless'), text: (f) => `${U(f)} grumbling a little, which is not a problem yet.` },
+  { when: word('Restless'), text: (f) => `${U(f)} a little restless, which I wouldn't call trouble.` },
+  { when: word('Restless'), text: (f) => `${U(f)} grumbling a little, which isn't a problem yet.` },
 
   // Steady
   {
@@ -302,7 +302,7 @@ export const UNIT_NOTE: readonly Line<UnitFact>[] = [
   { when: word('Settled'), text: (f) => `${U(f)} steady, and nothing is wrong.` },
   {
     when: word('Settled'),
-    text: (f) => `There is nothing new from ${f.unit}, and ${SINGULAR.has(f.unit) ? 'it is' : 'they are'} steady.`,
+    text: (f) => `There's nothing new from ${f.unit}, and ${SINGULAR.has(f.unit) ? 'it is' : 'they are'} steady.`,
   },
 
   // A leader who left and nobody in his place: said only when there's a man to name.
@@ -369,13 +369,13 @@ export const STANDING_NOTE: readonly Line<StandingFact>[] = [
     when: (f) => f.now === 'leader' && f.newcomer && f.experience >= 6,
     reads: 3,
     text: (f) =>
-      `He has been in the league ${inWords(f.experience)} years, and ${f.unit} made room for him when he walked in.`,
+      `He's been in the league ${inWords(f.experience)} years, and ${f.unit} made room for him when he walked in.`,
   },
   {
     when: (f) => f.now === 'voice' && f.was === null && f.yearOf >= 1 && f.yearOf <= 2 && f.starts,
     reads: 3,
     text: (f) =>
-      `He is in his ${ordinal(f.yearOf).toLowerCase()} year and starting, and ${f.unit} ${listens(f.unit)} to him. That came quicker than I expected.`,
+      `He's in his ${ordinal(f.yearOf).toLowerCase()} year and starting, and ${f.unit} ${listens(f.unit)} to him. That came quicker than I expected.`,
   },
   {
     when: (f) => f.now === 'voice' && f.was === null && f.stirs && f.warn,
@@ -405,7 +405,7 @@ export const STANDING_NOTE: readonly Line<StandingFact>[] = [
   {
     when: (f) => f.now === null && !f.starts,
     reads: 2,
-    text: (f) => `${hasOf(f.name)} gone quiet, which happens when a player is not on the field as much.`,
+    text: (f) => `${hasOf(f.name)} gone quiet, which happens when a player isn't on the field as much.`,
   },
   {
     when: (f) => f.now === 'voice',
@@ -428,37 +428,37 @@ export const STANDING_WHY: readonly Line<WhyFact>[] = [
   {
     when: (f) => f.parts.includes('captain') && f.parts.includes('veteran'),
     reads: 2,
-    text: (f) => `He has been in the league ${inWords(f.experience)} years and is a captain.`,
+    text: (f) => `He's been in the league ${inWords(f.experience)} years and is a captain.`,
   },
   {
     when: (f) => f.parts.includes('veteran') && f.parts.includes('starts'),
     reads: 2,
     text: (f) =>
-      `He has been in the league ${inWords(f.experience)} years and starts, and ${f.unit} ${looks(f.unit)} to him.`,
+      `He's been in the league ${inWords(f.experience)} years and starts, and ${f.unit} ${looks(f.unit)} to him.`,
   },
   {
     when: (f) => f.parts.includes('newcomer') && f.parts.includes('veteran'),
     reads: 2,
     text: (f) =>
-      `He is new here but has been in the league ${inWords(f.experience)} years, and his word carried from day one.`,
+      `He's new here but has been in the league ${inWords(f.experience)} years, and his word carried from day one.`,
   },
-  { when: has('captain'), reads: 1, text: () => 'He is a captain, and the room made that call.' },
-  { when: has('quarterback'), reads: 1, text: () => 'He is the starting quarterback, and the offense follows him.' },
+  { when: has('captain'), reads: 1, text: () => "He's a captain, and the room made that call." },
+  { when: has('quarterback'), reads: 1, text: () => "He's the starting quarterback, and the offense follows him." },
   { when: has('honoured'), reads: 1, text: () => 'He has the honors, so his word carries.' },
-  { when: has('leads'), reads: 1, text: () => 'He is a natural leader, and people listen when he talks.' },
-  { when: has('newcomer'), reads: 1, text: () => 'He is new here, but his word already carries.' },
+  { when: has('leads'), reads: 1, text: () => "He's a natural leader, and people listen when he talks." },
+  { when: has('newcomer'), reads: 1, text: () => "He's new here, but his word already carries." },
   {
     when: has('veteran'),
     reads: 1,
-    text: (f) => `He has been in the league ${inWords(f.experience)} years, and the younger players listen.`,
+    text: (f) => `He's been in the league ${inWords(f.experience)} years, and the younger players listen.`,
   },
   {
     when: has('starts'),
     reads: 1,
-    text: (f) => `He is a starter, and ${f.unit} ${looks(f.unit)} to him.`,
+    text: (f) => `He's a starter, and ${f.unit} ${looks(f.unit)} to him.`,
   },
   { when: has('starts'), reads: 1, text: () => 'He starts, and the room takes his lead.' },
-  { when: has('starts'), reads: 1, text: () => 'He is on the field every week, and they listen when he talks.' },
+  { when: has('starts'), reads: 1, text: () => "He's on the field every week, and they listen when he talks." },
   { when: has('starts'), reads: 1, text: (f) => `He earned it on the field, and ${f.unit} ${listens(f.unit)}.` },
   { text: (f) => `His word carries with ${f.unit}.` },
 ];
@@ -508,7 +508,7 @@ export function standsOut(
   );
   if (own) return `${who(own.count)} ${SHARED[own.text][own.count === 1 ? 0 : 1]}.`;
   if (room.mood >= 5 && room.reasons[0]?.text === WINNING) return 'Winning keeps them happy.';
-  return 'There is nothing to flag.';
+  return "There's nothing to flag.";
 }
 
 // ───────── chemistry (L3) ─────────
