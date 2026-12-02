@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { ATTRIBUTE_INFO, type AgingFamily } from './attributes';
 import { COLLEGE_WEEKS, lineThrough, ratingsAtWeek, rollCollegeSeason, schoolOf } from './college';
 import { LINE_STATS } from './collegeLines';
 import { ORIGINS } from './data/origins';
@@ -13,6 +14,18 @@ const asRatings = (v: number[]) => Object.fromEntries(ATTRIBUTES.map((a, i) => [
 /** A man whose weighted ratings sit at the edge of the 1-20 scale loses part of his change to the clamp. */
 const clamped = (position: Position, target: number[], start: number[]) =>
   ATTRIBUTES.some((a, i) => (OVR_WEIGHTS[position][a] ?? 0) > 0 && (start[i] <= 1 || start[i] >= 20 || target[i] <= 1));
+
+/** The overall change a prospect's per-family points make, before rounding. */
+function drawnDelta(position: Position, delta: Record<AgingFamily, number>): number {
+  let sum = 0;
+  let all = 0;
+  for (const a of ATTRIBUTES) {
+    const w = OVR_WEIGHTS[position][a] ?? 0;
+    sum += w * delta[ATTRIBUTE_INFO[a].aging];
+    all += w;
+  }
+  return sum / all;
+}
 
 let league: League;
 beforeAll(() => {
@@ -134,6 +147,7 @@ describe('the class college season', () => {
     // The generator's draft-day player, rolled again from the same stream, is the reference.
     const ref = generatorClass();
     let checked = 0;
+    const errors: number[] = [];
     for (const id of league.draftClass) {
       const p = league.players[id];
       const cp = s.prospects[id];
@@ -147,14 +161,18 @@ describe('the class college season', () => {
       // Find the scene: a man no rating of whom the 1-20 scale clamps.
       const start = ratingsAtWeek(cp, 0);
       if (clamped(p.position, cp.target, start)) continue;
-      const gap = overall(q.ratings, p.position) - overall(p.ratings, p.position);
       const drop = overall(asRatings(cp.target), p.position) - overall(asRatings(start), p.position);
-      expect(Math.abs(gap - drop)).toBeLessThan(1e-9);
+      const total = drawnDelta(p.position, cp.delta);
+      // Whole-number ratings: the change nets to the drawn Δ up to rounding.
+      errors.push(Math.abs(drop - total));
       const mid = overall(asRatings(ratingsAtWeek(cp, 10)), p.position);
-      expect(Math.abs(overall(q.ratings, p.position) - mid - gap / 2)).toBeLessThan(0.15);
+      expect(Math.abs(overall(asRatings(cp.target), p.position) - mid - total / 2)).toBeLessThan(0.5);
+      for (const v of start) expect(Number.isInteger(v)).toBe(true);
       checked++;
     }
     expect(checked).toBeGreaterThan(100);
+    expect(errors.reduce((n, e) => n + e, 0) / errors.length).toBeLessThan(0.15);
+    expect(Math.max(...errors)).toBeLessThan(0.5);
   });
 
   it('the senior-year change is up for most, never past the boom or the slip', () => {
@@ -166,11 +184,11 @@ describe('the class college season', () => {
       const p = ref.players[id];
       const start = ratingsAtWeek(cp, 0);
       if (clamped(p.position, cp.target, start)) continue;
-      gaps.push(overall(p.ratings, p.position) - overall(asRatings(start), p.position));
+      gaps.push(drawnDelta(p.position, cp.delta));
     }
     // The gaps are the draws: up mostly, never past the boom, never below the slip.
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(4.15);
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(-2.65);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(4.01);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(-2.51);
     expect(gaps.filter((g) => g > 0).length).toBeGreaterThan(gaps.length / 2);
   });
 

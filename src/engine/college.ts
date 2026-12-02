@@ -62,11 +62,11 @@ const round3 = (x: number) => Math.round(x * 1000) / 1000;
 /** The share of the senior-year change already in by this AFLS week: linear to 1 at week 20, 0 at kickoff (week 0). */
 export const collegeShare = (week: number) => clamp(week / COLLEGE_WEEKS.final, 0, 1);
 
-/** His ratings as of this AFLS week: the draft-day target less what is still to come, on the 1-20 scale. */
+/** His ratings as of this AFLS week: the draft-day target less what is still to come, on the 1-20 scale, whole numbers like every rating. */
 export function ratingsAtWeek(cp: CollegeProspect, week: number): number[] {
   const left = 1 - collegeShare(week);
   if (left === 0) return [...cp.target];
-  return cp.target.map((t, i) => round3(clamp(t - cp.delta[ATTRIBUTE_INFO[ATTRIBUTES[i]].aging] * left, 1, 20)));
+  return cp.target.map((t, i) => Math.round(clamp(t - cp.delta[ATTRIBUTE_INFO[ATTRIBUTES[i]].aging] * left, 1, 20)));
 }
 
 const asRatings = (values: number[]): Ratings =>
@@ -291,6 +291,17 @@ function rollLines(
  */
 export function rollCollegeSeason(league: League, rng: Rng): CollegeSeason {
   const players = league.draftClass.map((id) => league.players[id]);
+  // The senior-year change first (class order), then the schools and their results, then the lines.
+  const prospects: Record<number, CollegeProspect> = {};
+  for (const p of players) {
+    prospects[p.id] = {
+      id: p.id,
+      target: ATTRIBUTES.map((a) => p.ratings[a]),
+      delta: splitDelta(p.position, drawDelta(rng)),
+      school: -1,
+      lines: [],
+    };
+  }
   // How much the class has at each school, in overall points above 10 (the school's strength leans on it).
   const talent = new Map<number, number>();
   for (const p of players) {
@@ -315,20 +326,13 @@ export function rollCollegeSeason(league: League, rng: Rng): CollegeSeason {
       .forEach((p, i) => ranks.set(p.id, i));
   }
 
-  const prospects: Record<number, CollegeProspect> = {};
   for (const p of players) {
-    const si = byOrigin.get(p.origin!)!;
-    const cp: CollegeProspect = {
-      id: p.id,
-      target: ATTRIBUTES.map((a) => p.ratings[a]),
-      delta: splitDelta(p.position, drawDelta(rng)),
-      school: si,
-      lines: [],
-    };
-    cp.lines = rollLines(rng, schools[si], oppStrength.get(schools[si])!, cp, p.position, ranks.get(p.id)!);
+    const cp = prospects[p.id];
+    cp.school = byOrigin.get(p.origin!)!;
+    const school = schools[cp.school];
+    cp.lines = rollLines(rng, school, oppStrength.get(school)!, cp, p.position, ranks.get(p.id)!);
     p.ratings = asRatings(ratingsAtWeek(cp, 0));
     recordRatings(p, league.season);
-    prospects[p.id] = cp;
   }
   return {
     season: league.season,
