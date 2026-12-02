@@ -590,7 +590,18 @@ describe('save v107', () => {
     expect(up.college!.revealed).toBe(19);
     deliverMail(up);
     const ids = (up.inbox ?? []).map((m) => m.id);
-    expect(ids.some((id) => id.includes(':kickoff') || id.includes(':w5'))).toBe(false);
+    expect(ids.some((id) => id.startsWith('draftnotes:'))).toBe(false);
+  });
+
+  it.each([
+    ['the conference final', 'playoffs', 22],
+    ['the final', 'playoffs', 23],
+    ['a finished season', 'complete', 24],
+  ] as const)('a v106 save in %s files no draft letter', (_, phase, week) => {
+    const up = migrateLeague(v106(`v107-late-${week}`, phase, week))!;
+    expect(up.college!.revealed).toBe(20);
+    deliverMail(up);
+    expect((up.inbox ?? []).some((m) => m.id.startsWith('draftnotes:'))).toBe(false);
   });
 
   it('a v106 save in the draft phase keeps its class with no college season', () => {

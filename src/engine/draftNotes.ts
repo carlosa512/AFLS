@@ -63,7 +63,12 @@ export function draftNoteMoment(league: League): DraftNoteMoment | null {
     for (const [moment, week] of Object.entries(MOMENT_WEEK) as [DraftNoteMoment, number][])
       if (league.week === week) return moment;
   }
-  if ((league.phase === 'playoffs' || league.phase === 'complete') && league.college.revealed >= COLLEGE_WEEKS.final)
+  // An exact week like the others: the week after the title game is revealed, so a save upgraded later never files it.
+  if (
+    league.phase === 'playoffs' &&
+    league.week === COLLEGE_WEEKS.final + 1 &&
+    league.college.revealed >= COLLEGE_WEEKS.final
+  )
     return 'title';
   return null;
 }

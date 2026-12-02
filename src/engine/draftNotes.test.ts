@@ -102,7 +102,7 @@ describe('the director draft letters', () => {
     revealThrough(t, 19);
     expect(draftNoteMoment(t)).toBeNull();
     revealThrough(t, 20);
-    t.phase = 'complete';
+    t.week = 21;
     expect(draftNoteMoment(t)).toBe('title');
     // Scene: the first quarterback of the class is Quarterback of the Year, and he is ours to find in the letter.
     const season = t.college!;
@@ -133,7 +133,8 @@ describe('the director draft letters', () => {
         }
     }
     // the same on the title letter, which has the most to tell
-    t.phase = 'complete';
+    t.phase = 'playoffs';
+    t.week = 21;
     revealThrough(t, 20);
     const title = letterOf(t)!;
     expect(rows(title, 'Risers').length + rows(title, 'Fallers').length).toBeGreaterThan(0);
@@ -158,7 +159,8 @@ describe('the director draft letters', () => {
   it('an honor outside the class is never mentioned', () => {
     const t = scouted('draft-notes-6');
     const honors = t.college!.honors!;
-    t.phase = 'complete';
+    t.phase = 'playoffs';
+    t.week = 21;
     revealThrough(t, 20);
     for (const key of Object.keys(honors.awards) as (keyof typeof honors.awards)[]) honors.awards[key] = null;
     for (const a of honors.allAmerica) a.playerId = null;
@@ -213,7 +215,8 @@ describe('the director draft letters', () => {
 
   it('every sentence it writes keeps the house rules and no sentence is said twice in one letter', () => {
     const t = scouted('draft-notes-10');
-    t.phase = 'complete';
+    t.phase = 'playoffs';
+    t.week = 21;
     revealThrough(t, 20);
     const m = letterOf(t)!;
     const said = [m.body, ...m.sections!.flatMap((s) => s.rows.map((r) => r.note ?? ''))].flatMap(sentencesOf);
