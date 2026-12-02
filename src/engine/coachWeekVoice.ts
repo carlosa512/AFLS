@@ -1156,17 +1156,24 @@ export interface PracticeFact {
 const pname = (f: PracticeFact) => `${f.man!.first} ${f.man!.last}`;
 const st = (s: Style) => (f: PracticeFact) => (f.style ?? 'plain') === s;
 
-/** A young player of ours coming along this year, read from practice (words only). */
-export const ALONG: readonly Line<PracticeFact>[] = [
-  { when: st('terse'), text: (f) => `${pname(f)} is better than he was in camp, and it shows in practice.` },
-  { when: st('terse'), text: (f) => `${pname(f)} has put in the work this year, and he's improving.` },
-  { when: st('terse'), text: (f) => `${pname(f)} keeps getting better in practice.` },
-  { when: st('plain'), text: (f) => `${pname(f)} has made real progress since camp.` },
-  { when: st('plain'), text: (f) => `${pname(f)} is improving every week in practice, and the coaches have noticed.` },
-  { when: st('plain'), text: (f) => `${pname(f)} is coming along faster than we expected.` },
-  { when: st('warm'), text: (f) => `${pname(f)} has grown a lot since camp, and it's been fun to watch.` },
-  { when: st('warm'), text: (f) => `${pname(f)} works hard every day, and he's getting better because of it.` },
-  { when: st('warm'), text: (f) => `I'm proud of how far ${pname(f)} has come this year.` },
+/** A young player of ours who has taken a step since a year ago (`growthSince`): `big` a real step, else a little. */
+export const ALONG: readonly Line<PracticeFact & { big: boolean }>[] = [
+  { when: (f) => f.big, text: (f) => `${pname(f)} has taken a real step this year.` },
+  {
+    when: (f) => f.big && st('terse')(f),
+    text: (f) => `${pname(f)} is a better player than he was a year ago, and it shows in practice.`,
+  },
+  {
+    when: (f) => f.big && st('warm')(f),
+    text: (f) => `${pname(f)} has taken a real step this year, and it's been fun to watch.`,
+  },
+  { when: (f) => f.big && st('plain')(f), text: (f) => `${pname(f)} has made real progress over the past year.` },
+  { when: (f) => !f.big, text: (f) => `${pname(f)} has come on a little this year.` },
+  { when: (f) => !f.big && st('terse')(f), text: (f) => `${pname(f)} is a little better than he was a year ago.` },
+  {
+    when: (f) => !f.big && st('warm')(f),
+    text: (f) => `${pname(f)} keeps working, and he's a little better than he was a year ago.`,
+  },
 ];
 
 /** A player learning a new position, by how far along he is. */
@@ -1208,11 +1215,11 @@ export const STANDOUT: readonly Line<PracticeFact>[] = [
 /** How the team is using the bye. */
 export const BYE: readonly Line<PracticeFact>[] = [
   { when: st('terse'), text: () => `We're using the bye to clean up our mistakes and get healthy.` },
-  { when: st('terse'), text: () => `The bye is for fixing what we got wrong in the first half of the year.` },
+  { when: st('terse'), text: () => `The bye is for fixing what we've gotten wrong so far.` },
   { when: st('plain'), text: () => `We're using the bye to rest the players who need it and work on the basics.` },
   {
     when: st('plain'),
-    text: () => `The players get some time off this week, and the coaches are going over the first half of the season.`,
+    text: () => `The players get some time off this week, and the coaches are going over the season so far.`,
   },
   { when: st('warm'), text: () => `I gave the players a few days off for the bye, and they've earned them.` },
   {

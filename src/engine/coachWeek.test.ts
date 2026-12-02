@@ -20,6 +20,7 @@ import {
 } from './coachWeek';
 import { ROOM_LABEL, teamCoaches } from './coaching';
 import { createLeague } from './generate';
+import { playerOfTheGame } from './awards';
 import { playWeek } from './league';
 import { deliverMail, mailSubject, needsYou } from './inbox';
 import { requestMeeting } from './meetings';
@@ -1162,13 +1163,23 @@ describe('a subject that names two things', () => {
   });
 });
 
+/** A real game's result, played once, for a scene that needs one of our games on record. */
+const realResult = (() => {
+  const x = createLeague({ seed: 'coach-week-result' });
+  playWeek(x);
+  return x.games.find((g) => g.result)!.result!;
+})();
+
 describe('the quiet-week letter', () => {
-  /** Your youngest regular with a year of growth released so far: the scene a practice note needs. */
+  /** Your youngest regular, a real step better than he was a year ago: the scene a practice note needs. */
   const grower = (l: League) => {
     const p = activeRoster(l, l.userTeamId)
       .filter((x) => x.age <= 24)
       .sort((a, b) => a.age - b.age || a.id - b.id)[0];
-    p.dev = { season: l.season, done: 0.5, applied: [1, 1, 1, 1, 0, 1] };
+    p.ratingHistory = {
+      ...(p.ratingHistory ?? {}),
+      [l.season - 1]: ATTRIBUTES.map((a) => Math.max(1, p.ratings[a] - 3)),
+    };
     return p;
   };
   const asks = (m: InboxMessage) =>
@@ -1177,6 +1188,11 @@ describe('the quiet-week letter', () => {
   const quietFor = (l: League, ago: number) => {
     delete l.mailTold![coachWeekId(l.season, l.moraleAt! - 2)];
     l.mailTold![coachWeekId(l.season, l.moraleAt! - ago)] = 1;
+    // One game of ours played: practice speaks only after the first.
+    const first = l.games.find(
+      (g) => g.season === l.season && (g.homeId === l.userTeamId || g.awayId === l.userTeamId),
+    )!;
+    first.result ??= structuredClone(realResult);
   };
 
   it('writes after two weeks without a letter, from practice, with nothing to answer', () => {
@@ -1228,6 +1244,55 @@ describe('the quiet-week letter', () => {
     expect(row?.note).toMatch(/rookie/);
     expect(row?.note).toContain(p.lastName);
     expect(m.subject).not.toMatch(/From the staff room/);
+  });
+
+  it('never claims growth the staff cannot see', () => {
+    const l = inSeason();
+    const p = grower(l);
+    quietFor(l, QUIET_AFTER);
+    deliverMail(l);
+    const note = rowsOf(letters(l)[0]).find((r) => r.playerId === p.id)!.note!;
+    expect(note).toMatch(/real step|come on/);
+    expect(note).not.toMatch(/camp|expected/);
+  });
+
+  it('writes no quiet letter once our season is over, or before our first game', () => {
+    const over = inSeason();
+    grower(over);
+    quietFor(over, QUIET_AFTER);
+    over.phase = 'playoffs';
+    // Every game of ours played and none left: our year is over.
+    for (const g of over.games)
+      if (g.season === over.season && (g.homeId === over.userTeamId || g.awayId === over.userTeamId))
+        g.result ??= structuredClone(realResult);
+    deliverMail(over);
+    expect(letters(over)).toHaveLength(0);
+    const early = inSeason();
+    grower(early);
+    quietFor(early, QUIET_AFTER);
+    for (const g of early.games) if (g.season === early.season) delete g.result;
+    deliverMail(early);
+    expect(letters(early)).toHaveLength(0);
+  });
+
+  it('names a player once in a practice report', () => {
+    const l = createLeague({ seed: 'coach-week' });
+    for (let w = 0; w < 4; w++) playWeek(l);
+    const last = l.games
+      .filter((g) => g.season === l.season && g.result && (g.homeId === l.userTeamId || g.awayId === l.userTeamId))
+      .sort((a, b) => b.week - a.week)[0];
+    const star = l.players[playerOfTheGame(l, last)!];
+    // The standout is also a rookie starter and a player a real step better: still named once.
+    if (star.teamId === l.userTeamId) {
+      star.experience = 0;
+      star.ratingHistory = { [l.season - 1]: ATTRIBUTES.map((a) => Math.max(1, star.ratings[a] - 3)) };
+    }
+    deliverMail(l);
+    for (const m of letters(l)) {
+      const practice = (m.sections ?? []).filter((x) => x.title === 'From practice').flatMap((x) => x.rows);
+      const named = practice.filter((r) => (r.note ?? '').includes(star.lastName));
+      expect(named.length).toBeLessThanOrEqual(1);
+    }
   });
 
   it('says how the team is using the bye', () => {

@@ -71,7 +71,7 @@ import { activeLearning, familiarity } from './training';
 import { unitOf } from './standing';
 import { COVERAGE } from './coachWeekVoice';
 import { POSITION_NAMES, STARTERS } from './positions';
-import { perceive } from './scouting';
+import { growthSince, perceive } from './scouting';
 import { TALK_SUBJECT } from './playerVoice';
 import { headCoach, type Draft } from './senders';
 import { LETTER_GAP } from './talkBasics';
@@ -135,8 +135,8 @@ export interface WeekItem {
  * one, his staff's practice notes file one of their own (no buttons). Two weeks without a letter, then this one.
  */
 export const QUIET_AFTER = 3;
-/** A young player coming along: at most this age, with at least this many rating points of growth released this year. */
-export const COMING = { age: 24, min: 3 };
+/** A young player coming along: at most this age. */
+export const COMING = { age: 24 };
 /** Steps between two notes about our rookie starters. */
 export const ROOKIE_GAP = 6;
 /** Practice notes on or off: tests about the letter's other rules turn them off (`STORIES.on` does the same). */
@@ -845,9 +845,15 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
 function practiceItems(league: League, told: Set<string>, said: string[], clock: number): WeekItem[] {
   if (!PRACTICE.on) return [];
   const user = league.userTeamId;
+  // Only while we have games to play, and after the first: nothing from practice for a team whose year is over.
+  const played = league.games.some(
+    (g) => g.season === league.season && g.result && (g.homeId === user || g.awayId === user),
+  );
+  if (!played || momentSheet(league).seasonOver) return [];
   const style = headCoachStyle(league);
   const out: WeekItem[] = [];
   const ctx = moraleContext(league);
+  const named = new Set<number>();
   const note = <F extends PracticeFact>(
     bank: readonly Line<F>[],
     fact: F,
@@ -856,9 +862,12 @@ function practiceItems(league: League, told: Set<string>, said: string[], clock:
     head: string,
     playerId?: number,
   ) => {
+    // A player is named once in a report.
+    if (playerId !== undefined && named.has(playerId)) return;
     const text = say(bank, { style, ...fact }, { key, slot: 'practice', ...aroundShape(league, said) });
     if (!text) return;
     said.push(text);
+    if (playerId !== undefined) named.add(playerId);
     out.push({
       tier: 5,
       key,
@@ -869,17 +878,24 @@ function practiceItems(league: League, told: Set<string>, said: string[], clock:
     });
   };
   const mine = teamPlayers(league, user).filter((p) => !p.retired && !p.squad);
-  // Coming along: the young player whose year has grown him most so far.
-  const growth = (p: Player) =>
-    p.dev?.season === league.season ? p.dev.applied.reduce((a, d) => a + Math.max(0, d), 0) : 0;
+  // Coming along: a young player our staff sees has taken a step since a year ago (`growthSince`, the words his
+  // last-season line uses), the bigger step first. Once a league year.
+  const step = (p: Player) => growthSince(p, league.season - 1);
   const along = mine
-    .filter((p) => p.age <= COMING.age && growth(p) >= COMING.min && !told.has(`along:${league.season}:${p.id}`))
-    .sort((a, b) => growth(b) - growth(a) || a.id - b.id)[0];
+    .filter(
+      (p) =>
+        p.age <= COMING.age &&
+        (step(p) === 'taken a real step' || step(p) === 'come on a little') &&
+        !told.has(`along:${league.season}:${p.id}`),
+    )
+    .sort(
+      (a, b) => Number(step(b) === 'taken a real step') - Number(step(a) === 'taken a real step') || a.id - b.id,
+    )[0];
   const man = along && manSheet(league, along, ctx);
   if (along && man)
     note(
       ALONG,
-      { man },
+      { man, big: step(along) === 'taken a real step' },
       `along:${league.season}:${along.id}`,
       [nameOf(along), 'Coming along'],
       PRACTICE_HEAD.along(along.lastName),
@@ -896,7 +912,10 @@ function practiceItems(league: League, told: Set<string>, said: string[], clock:
     }),
   );
   const rookies = mine
-    .filter((p) => p.experience === 0 && holdsJob(team, p.id) && !told.has(`rookie:${league.season}:${p.id}`))
+    .filter(
+      (p) =>
+        p.experience === 0 && holdsJob(team, p.id) && !named.has(p.id) && !told.has(`rookie:${league.season}:${p.id}`),
+    )
     .sort((a, b) => a.id - b.id)
     .slice(0, 3);
   if (rookies.length && clock - lastRookies >= ROOKIE_GAP) {
@@ -916,7 +935,10 @@ function practiceItems(league: League, told: Set<string>, said: string[], clock:
       PRACTICE_HEAD.rookie(rookies.length === 1 ? rookies[0].lastName : 'Our rookies'),
       rookies.length === 1 ? rookies[0].id : undefined,
     );
-    if (out.length > before) out.at(-1)!.covers = rookies.map((p) => `rookie:${league.season}:${p.id}`);
+    if (out.length > before) {
+      out.at(-1)!.covers = rookies.map((p) => `rookie:${league.season}:${p.id}`);
+      for (const p of rookies) named.add(p.id);
+    }
   }
   // Learning a new position: once a stage.
   for (const p of mine) {

@@ -836,13 +836,13 @@ export const NEXT: readonly Line<NextFact>[] = [
     when: (f) => f.backing === 'talks' && f.named.length === 1,
     reads: 2,
     text: (f) =>
-      `It buys us a few weeks, not more. ${cap(f.noun)} ${verb(f.noun, 'expects', 'expect')} us to open talks with ${f.named[0].last}'s agent ${f.window}. If we don't, he'll take it worse than if I'd said nothing.`,
+      `${cap(f.noun)} ${verb(f.noun, 'expects', 'expect')} us to open talks with ${f.named[0].last}'s agent ${f.window}.`,
   },
   {
     when: (f) => f.backing === 'talks',
     reads: 1,
     text: (f) =>
-      `It buys us a few weeks, not more. ${cap(f.noun)} ${verb(f.noun, 'expects', 'expect')} talks with ${list(f.named)}'s agents ${f.window}. If they don't happen, it'll go worse than if I'd said nothing.`,
+      `${cap(f.noun)} ${verb(f.noun, 'expects', 'expect')} talks with the agents for ${list(f.named)} ${f.window}.`,
   },
   {
     when: (f) => f.backing === 'snaps' && f.named.length === 1,
@@ -859,7 +859,7 @@ export const NEXT: readonly Line<NextFact>[] = [
   {
     when: (f) => f.backing === 'move',
     reads: 1,
-    text: (f) => `They expect a starter brought in before ${f.window}. If nobody comes, they'll remember what I said.`,
+    text: (f) => `They expect a starter brought in ${f.window}. If nobody comes, they'll remember what I said.`,
   },
   {
     when: (f) => f.backing === 'jobs',
