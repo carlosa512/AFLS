@@ -158,6 +158,14 @@ const CHECKS = {
     summary: /\d+ number\(s\) outside target range/,
     detail: /[▲▼✗]/,
   },
+  // The draft class's college season (honors, lines, the board's hype) judged against history, on classes alone (no games).
+  college: {
+    cmd: ['npm', 'run', 'college'],
+    cores: 1,
+    secs: 60,
+    summary: /\d+ number\(s\) outside target range/,
+    detail: /[▲▼✗]/,
+  },
   // Officiating crews: the league stays at baseline, the crews spread like the NFL's, the rotation and drift hold.
   crews: {
     cmd: ['npm', 'run', 'crews'],
@@ -303,6 +311,12 @@ const RULES: [RegExp, Name[]][] = [
   // Crews: their tendencies and rotation, the penalty rolls they multiply, and what builds the leagues and schedules.
   [/^src\/engine\/(?!.*\.test\.ts$)(officials|match\/|generate|season\/schedule|offseason\/index)/, ['crews']],
   [/^scripts\/crews\.ts$/, ['crews']],
+  // The class's college season: its schools, lines, honors, board and hype, and what builds the class and the leagues.
+  [
+    /^src\/engine\/(?!.*\.test\.ts$)(college|collegeLines|collegeHonors|collegeBoard|collegeTuning|collegeView|collegeFilm|consensus|draftRead|draftConstants|offseason\/draft|generate|origin|data\/origins)/,
+    ['college'],
+  ],
+  [/^scripts\/college\.ts$/, ['college']],
   // Trades: the market and what it values players with (scouting reads, contracts, the cap, rosters, aging, coaches),
   // and trade requests (G4b: a public one lowers his club's floor and draws calls).
   [
