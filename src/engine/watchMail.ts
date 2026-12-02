@@ -8,7 +8,7 @@ import { employed } from './employment';
 import { POSITION_NAMES } from './positions';
 import { director, type Draft } from './senders';
 import type { League, MailSection, Player } from './types';
-import { say, stableHash, toldKeys, type Line } from './voice';
+import { aroundShape, markLetter, say, seasonSaid, sentencesOf, stableHash, toldKeys, type Line } from './voice';
 import { watchAlerts, watchList, type WatchAlert, type WatchAlertKind } from './watch';
 
 const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
@@ -65,7 +65,7 @@ const NOTE: Record<WatchAlertKind, readonly Line<AlertFacts>[]> = {
     {
       when: (f) => !f.wantsOut,
       reads: 1,
-      text: (f) => `Word is the ${f.team} will listen on him, and he is a ${f.age}-year-old ${f.position}.`,
+      text: (f) => `The ${f.team} are taking offers for him, and he is a ${f.age}-year-old ${f.position}.`,
     },
     {
       when: (f) => f.wantsOut,
@@ -75,12 +75,13 @@ const NOTE: Record<WatchAlertKind, readonly Line<AlertFacts>[]> = {
     {
       when: (f) => f.wantsOut,
       reads: 1,
-      text: (f) => `He wants out of the ${f.team}, which puts a ${f.age}-year-old ${f.position} in reach.`,
+      text: (f) =>
+        `He has asked the ${f.team} to trade him, so a deal for this ${f.age}-year-old ${f.position} is possible.`,
     },
   ],
   expiring: [
     {
-      text: (f) => `His deal with the ${f.team} is up and they have not re-signed him, so he is heading to the market.`,
+      text: (f) => `His deal with the ${f.team} is up and they have not re-signed him, so he will be a free agent.`,
     },
     {
       text: (f) =>
@@ -89,7 +90,7 @@ const NOTE: Record<WatchAlertKind, readonly Line<AlertFacts>[]> = {
   ],
   freeAgent: [
     { text: (f) => `He is a ${f.age}-year-old ${f.position} and any team can sign him now.` },
-    { text: (f) => `Free agency is open and this ${f.position} is on the market at ${f.age}.` },
+    { text: (f) => `Free agency is open and this ${f.position} is a free agent at ${f.age}.` },
   ],
 };
 
@@ -104,7 +105,7 @@ const OPENER: Record<WatchAlertKind, (f: AlertFacts) => string> = {
 const SUBJECT: Record<WatchAlertKind, (f: AlertFacts) => string> = {
   released: (f) => `${f.name} was released`,
   shopped: (f) => (f.wantsOut ? `${f.name} wants out` : `${f.name} is being shopped`),
-  expiring: (f) => `${f.name} is about to hit the market`,
+  expiring: (f) => `${f.name}'s contract is ending`,
   freeAgent: (f) => `${f.name} is a free agent`,
 };
 
@@ -142,14 +143,24 @@ export function watchAlertMail(league: League, have: Set<string>): Draft[] {
   const entries = alerts.map((a) => ({ a, p: league.players[a.playerId] }));
   const facts = entries.map(({ a, p }) => factsOf(league, p, a));
   const sender = director(league);
+  const said = seasonSaid(league, sender.from, 'watchalert:');
+  markLetter(said);
+  const write = <C>(bank: readonly Line<C>[], c: C, slot: string) => {
+    const text = say(bank, c, { key: id, slot, ...aroundShape(league, said) });
+    said.push(...sentencesOf(text));
+    return text;
+  };
   const rows: MailSection['rows'] = entries.map(({ a, p }, i) => ({
     playerId: p.id,
     cells: [nameOf(p), p.teamId === null ? 'Free agent' : league.teams[p.teamId].name, LABEL[a.kind]],
-    note: say(NOTE[a.kind], facts[i], { key: id, slot: `alert:${p.id}:${a.kind}` }),
+    note: write(NOTE[a.kind], facts[i], `alert:${p.id}:${a.kind}`),
     watch: { playerId: p.id },
   }));
   const one = entries.length === 1;
   const kind = alerts[0].kind;
+  // A deal ending or a player on the block is news, not availability: say only what is true of every alert.
+  const open = alerts.every((a) => a.kind === 'released' || a.kind === 'freeAgent');
+  const count = NUMBER[entries.length] ?? entries.length;
   return [
     {
       id,
@@ -160,10 +171,10 @@ export function watchAlertMail(league: League, have: Set<string>): Draft[] {
       category: 'scouting',
       subject: one
         ? SUBJECT[kind](facts[0])
-        : `${NUMBER[entries.length] ?? entries.length} players on your watch list are available`,
+        : `${count} players on your watch list ${open ? 'are available' : 'have news'}`,
       body: one
         ? OPENER[kind](facts[0])
-        : `${NUMBER[entries.length] ?? entries.length} players on your watch list are available now.`,
+        : `${count} players on your watch list ${open ? 'are available now' : 'have news for us'}.`,
       sections: [{ title: 'Your watch list', layout: 'report', rows }],
       covered: alerts.map((a) => a.key),
       actions: [one && kind === 'shopped' ? { kind: 'trades' } : { kind: 'fa' }],

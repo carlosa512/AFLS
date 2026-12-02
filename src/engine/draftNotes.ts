@@ -171,7 +171,7 @@ export function draftNotesMail(league: League, have: Set<string>): Draft[] {
     shown.add(p.id);
     return {
       playerId: p.id,
-      cells: [nameOf(p), school(season, p), ...cells],
+      cells: [nameOf(p), school(season, p), p.position, ...cells],
       note,
       watch: { playerId: p.id },
       ...(extra.scout ? { scout: { playerId: p.id } } : {}),

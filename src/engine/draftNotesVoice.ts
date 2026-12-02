@@ -95,7 +95,7 @@ export const RISER_NOTE: readonly Line<MoveFacts>[] = [
     when: (f) => f.call === 'hype' && f.reason === 'honor',
     reads: 3,
     text: (f) =>
-      `We do not buy it, since ${f.honor} lifted his name and our film shows the same ${f.position} as at kickoff.`,
+      `We do not buy it, since he was named ${f.honor} and the board moved him while our film shows the same ${f.position} as at kickoff.`,
   },
   {
     when: (f) => f.call === 'hype' && f.reason === 'honor',
@@ -111,8 +111,7 @@ export const RISER_NOTE: readonly Line<MoveFacts>[] = [
   {
     when: (f) => f.call === 'hype' && f.reason === 'run',
     reads: 3,
-    text: (f) =>
-      `This is hype, because the run by ${f.school} carried his name up the board and his film has not changed.`,
+    text: (f) => `This is hype, because the run by ${f.school} moved him up the board and his film has not changed.`,
   },
   {
     when: (f) => f.call === 'hype' && f.reason === 'line',
@@ -150,7 +149,8 @@ export const FALLER_NOTE: readonly Line<MoveFacts>[] = [
   {
     when: (f) => f.call === 'overdone',
     reads: 1,
-    text: (f) => `The board has gone too far, because our film shows the same ${f.position} we saw at kickoff.`,
+    text: (f) =>
+      `The board dropped him more than our film supports, because our film shows the same ${f.position} we saw at kickoff.`,
   },
   {
     when: (f) => f.call === 'overdone',
@@ -335,13 +335,13 @@ export const NEEDS_NOTE: readonly Line<{ first: string; second: string | null }>
   {
     when: (f) => !!f.second,
     reads: 1,
-    text: (f) => `We need ${f.first} and ${f.second} most, and that is what we would shop for there.`,
+    text: (f) => `We need ${f.first} and ${f.second} most, and those are the positions we would look to fill there.`,
   },
   { when: (f) => !f.second, reads: 1, text: (f) => `${cap(f.first)} is the biggest need at that spot.` },
   {
     when: (f) => !f.second,
     reads: 1,
-    text: (f) => `We need ${f.first} most, and that is what we would shop for there.`,
+    text: (f) => `We need ${f.first} most, and that is the position we would look to fill there.`,
   },
 ];
 

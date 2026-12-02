@@ -4,6 +4,7 @@ import { createLeague } from './generate';
 import { endGmAppointment } from './gm';
 import { deliverMail } from './inbox';
 import { setTeam } from './roster';
+import { emptyMarket } from './trade/execute';
 import { toggleWatch } from './watch';
 import { watchAlertMail } from './watchMail';
 import { letterBreaks } from './letterRules';
@@ -84,5 +85,30 @@ describe("the director's alert on a watched pro", () => {
     deliverMail(l);
     expect(alertLetters(l)).toEqual([]);
     expect(l.watch!.map((e) => e.playerId)).toEqual([p.id]);
+  });
+
+  it('a mixed letter does not say everyone is available', () => {
+    const l = createLeague({ seed: 'watch-mail-4' });
+    l.watch = [];
+    const a = pro(l, 0);
+    const b = pro(l, 50);
+    toggleWatch(l, a.id);
+    toggleWatch(l, b.id);
+    release(l, a);
+    l.market = emptyMarket();
+    l.market.rumors.push({
+      id: 'r1',
+      season: l.season,
+      phase: l.phase,
+      week: l.week,
+      kind: 'shopping',
+      teamIds: [b.teamId!],
+      playerId: b.id,
+      text: 'x',
+    });
+    const m = watchAlertMail(l, new Set())[0];
+    expect(m.sections![0].rows).toHaveLength(2);
+    expect(m.body).toMatch(/have news/);
+    expect(m.subject).not.toMatch(/available/);
   });
 });
