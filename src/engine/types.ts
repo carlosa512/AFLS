@@ -22,6 +22,37 @@ import type { FieldSnapshot } from './field/snapshot';
 export const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DT', 'EDGE', 'LB', 'CB', 'S', 'K', 'P'] as const;
 export type Position = (typeof POSITIONS)[number];
 
+/** A college award (plain names of our own, `docs/superpowers/specs/2026-12-02-draft-class-season-design.md`). */
+export type CollegeAward = 'player' | 'qb' | 'rb' | 'receiver' | 'lineman' | 'defense' | 'kicker';
+
+/** How far a school went in its postseason, best first. */
+export type CollegeFinish = 'champion' | 'final' | 'semi' | 'quarter' | 'first' | 'none';
+
+/** A stat in a prospect's college line (a game's or a season's). */
+export type CollegeStat =
+  | 'cmp'
+  | 'att'
+  | 'passYds'
+  | 'passTd'
+  | 'int'
+  | 'rushAtt'
+  | 'rushYds'
+  | 'rushTd'
+  | 'rec'
+  | 'recYds'
+  | 'recTd'
+  | 'gs'
+  | 'tkl'
+  | 'tfl'
+  | 'sacks'
+  | 'defInt'
+  | 'pd'
+  | 'fgm'
+  | 'fga'
+  | 'fgLong'
+  | 'punts'
+  | 'puntAvg';
+
 /** How a draft pick turned out against what its round should produce (`draftGrade.ts`). */
 export type PickVerdict = 'steal' | 'hit' | 'miss';
 
