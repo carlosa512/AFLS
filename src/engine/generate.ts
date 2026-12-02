@@ -49,15 +49,14 @@ import { formPracticeSquads } from './personnel/squadMarket';
 import { squadFormationCost } from './personnel/eligibility';
 import { inSeasonReserve } from './offseason/ai';
 import { startDraftClass } from './offseason/draft';
+import { DRAFT_ROUNDS, MAX_FUTURE_DRAFT_YEARS } from './draftConstants';
 import type { Contract, DraftPick, GmTraits, League, Personality, Player, Position, Ratings, Team } from './types';
 import { ATTRIBUTES, POSITIONS } from './types';
 
 export const SAVE_VERSION = 106;
 /** 2026 salary cap, in thousands of dollars. */
 export const SALARY_CAP = BASE_CAP;
-export const DRAFT_ROUNDS = 7;
-/** Picks can be traded this many drafts ahead (current NFL rule; a config constant on purpose). */
-export const MAX_FUTURE_DRAFT_YEARS = 3;
+export { DRAFT_ROUNDS, MAX_FUTURE_DRAFT_YEARS };
 
 export function generateRatings(rng: Rng, position: Position, quality: number): Ratings {
   const profile = ATTRIBUTE_PROFILES[position];
