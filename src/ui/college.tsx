@@ -82,11 +82,16 @@ export function CallPill({ call }: { call: RiseCall }) {
 }
 
 /** Places gained since kickoff (or in a week): up is toward the top of the board. */
-export function Move({ places }: { places: number }) {
-  if (places === 0) return <span className="muted">–</span>;
+export function Move({ places, title }: { places: number; title?: string }) {
+  if (places === 0)
+    return (
+      <span className="muted" title={title}>
+        –
+      </span>
+    );
   const up = places > 0;
   return (
-    <span className={`tag-pill move-pill ${up ? 'tag-good' : 'tag-warn'}`}>
+    <span className={`tag-pill move-pill ${up ? 'tag-good' : 'tag-warn'}`} title={title}>
       <Icon name={up ? 'caret-up' : 'caret-down'} label={up ? 'Up' : 'Down'} />
       {Math.abs(places)}
     </span>

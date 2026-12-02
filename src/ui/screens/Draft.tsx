@@ -62,18 +62,7 @@ import { shownNeeds } from '../../engine/draftNeeds';
 import { store } from '../store';
 import { Icon } from '../icons';
 
-type BoardSort =
-  | 'rank'
-  | 'mine'
-  | 'pos'
-  | 'school'
-  | 'drill'
-  | 'grade'
-  | 'ceiling'
-  | 'gap'
-  | 'known'
-  | 'week'
-  | 'kickoff';
+type BoardSort = 'rank' | 'mine' | 'pos' | 'school' | 'drill' | 'grade' | 'ceiling' | 'gap' | 'known' | 'move';
 
 /** The combine drills the board's drill column can show, with their short headers. */
 const BOARD_DRILLS = [
@@ -85,6 +74,9 @@ const BOARD_DRILLS = [
   ['bench', 'Bench', 'Bench press'],
 ] as const;
 type BoardDrill = (typeof BOARD_DRILLS)[number][0];
+
+/** The cell's tooltip: this week's move, nothing when there was none. */
+const weeklyTip = (n: number | null) => (n ? `${n > 0 ? 'Up' : 'Down'} ${Math.abs(n)} this week` : undefined);
 
 /** Board rows shown at a time: a round's worth, so the board stays a screen or two tall. */
 const BOARD_PAGE = 32;
@@ -107,8 +99,8 @@ export function Draft({ league }: { league: League }) {
   );
   const all = availableProspects(league);
   // The class is still in its college season: its weekly moves show, and the drills wait for the combine.
-  const weekly = inCollegeSeason(league) && (league.college?.revealed ?? 0) >= 1;
-  const sinceKickoff = !!league.college;
+  const moves = !!league.college;
+  const weekly = inCollegeSeason(league);
   const drills = combineOpen(league);
   // Both boards across the whole class: the consensus rank is roughly where the league will take him.
   const gaps = staffGaps(league, all);
@@ -125,9 +117,7 @@ export function Draft({ league }: { league: League }) {
           return POSITIONS.indexOf(p.position);
         case 'school':
           return originName(p);
-        case 'week':
-          return weekMove(league, p) ?? 0;
-        case 'kickoff':
+        case 'move':
           return collegeCard(league, p)?.moveSinceKickoff ?? 0;
         case 'drill':
           return p.combine?.[drill] ?? (sort.desc ? -Infinity : Infinity);
@@ -271,8 +261,7 @@ export function Draft({ league }: { league: League }) {
                     <SortTh label="Your grade" k="grade" sort={sort} onSort={onSort} className="num" />
                     <SortTh label="Risk" k="ceiling" sort={sort} onSort={onSort} />
                     <SortTh label="Consensus" k="gap" sort={sort} onSort={onSort} />
-                    {weekly && <SortTh label="Week" k="week" sort={sort} onSort={onSort} />}
-                    {sinceKickoff && <SortTh label="Since kickoff" k="kickoff" sort={sort} onSort={onSort} />}
+                    {moves && <SortTh label="Move" k="move" sort={sort} onSort={onSort} />}
                     <SortTh label="Known" k="known" sort={sort} onSort={onSort} />
                     <th>Notes</th>
                     <th className="sticky-end" />
@@ -305,14 +294,12 @@ export function Draft({ league }: { league: League }) {
                         <td>
                           <GapPill gap={gaps.get(p.id)!} />
                         </td>
-                        {weekly && (
+                        {moves && (
                           <td>
-                            <Move places={weekMove(league, p) ?? 0} />
-                          </td>
-                        )}
-                        {sinceKickoff && (
-                          <td>
-                            <Move places={collegeCard(league, p)?.moveSinceKickoff ?? 0} />
+                            <Move
+                              places={collegeCard(league, p)?.moveSinceKickoff ?? 0}
+                              title={weeklyTip(weekly ? weekMove(league, p) : null)}
+                            />
                           </td>
                         )}
                         <td>

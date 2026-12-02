@@ -168,8 +168,8 @@ describe('the draft board in season', () => {
   it('shows moves in season and hides the drills until the combine', () => {
     const l = inSeason('screens-board');
     const html = render(<Draft league={l} />);
-    expect(html).toContain('Since kickoff');
-    expect(html).toContain('>Week<');
+    expect(html).toContain('Move');
+    expect(html).not.toContain('Since kickoff');
     expect(html).toMatch(/Watch<\/button>/);
     expect(html).not.toContain('Combine drill to show');
     expect(html).toContain(`${l.college!.draftYear} draft class`);
