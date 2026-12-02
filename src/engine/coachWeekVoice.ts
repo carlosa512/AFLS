@@ -252,12 +252,12 @@ export const OPENING: readonly Line<OpeningFact>[] = [
   {
     when: (f) => f.result,
     reads: 2,
-    text: () => `I held the meeting this week.`,
+    text: () => `I held the meeting.`,
   },
   {
     when: (f) => f.result,
     reads: 2,
-    text: () => `I had my meeting with the players this week.`,
+    text: () => `I had my meeting with the players.`,
   },
   {
     when: (f) => f.moment.streak?.kind === 'lost',
@@ -331,8 +331,12 @@ export const OPENING: readonly Line<OpeningFact>[] = [
     reads: 2,
     text: (f) => `We've won ${f.moment.streak!.games} straight, and the players are enjoying it.`,
   },
-  { when: (f) => f.result && f.style === 'terse', reads: 2, text: () => `I had my meeting this week.` },
-  { when: (f) => f.result && f.style === 'warm', reads: 2, text: () => `I sat down with the players this week.` },
+  {
+    when: (f) => f.result && f.style === 'terse',
+    reads: 2,
+    text: () => `The meeting with the players is done.`,
+  },
+  { when: (f) => f.result && f.style === 'warm', reads: 2, text: () => `I sat down with the players.` },
 ];
 
 // ───────── the others of a room who said the same ─────────
@@ -727,7 +731,7 @@ export const STILL_WAITING: readonly Line<StillFact>[] = [
     reads: 1,
     text: (f) => `${f.man.last} is still waiting, and he needs an answer.`,
   },
-  { when: (f) => f.style === 'terse', reads: 1, text: (f) => `I still owe ${f.man.last} an answer from you.` },
+  { when: (f) => f.style === 'terse', reads: 1, text: (f) => `${f.man.last} is still waiting to hear from you.` },
   { when: (f) => f.style === 'plain', reads: 1, text: (f) => `${f.man.last} is still waiting on your answer.` },
   { when: (f) => f.style === 'plain', reads: 1, text: (f) => `${f.man.last} hasn't had an answer from you yet.` },
   { when: (f) => f.style === 'plain', reads: 1, text: (f) => `${f.man.last} asked earlier and hasn't heard back.` },
@@ -1113,7 +1117,11 @@ export const TEAMMATE_NOTE: readonly Line<TeammateFact>[] = [
     text: (f) => `${full(f)} has been good for ${f.noun}. The players like having him around.`,
   },
   { when: as('terse'), reads: 1, text: (f) => `${full(f)} is popular with ${f.noun}, and he's earned it.` },
-  { when: as('terse'), reads: 1, text: (f) => `${full(f)} does things the right way, and ${f.noun} notice it.` },
+  {
+    when: as('terse'),
+    reads: 1,
+    text: (f) => `${full(f)} does things the right way, and ${f.noun} ${verb(f.noun, 'notices', 'notice')} it.`,
+  },
   {
     when: as('plain'),
     reads: 1,

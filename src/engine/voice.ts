@@ -137,16 +137,28 @@ export function echoes(a: string, b: string): boolean {
   return x.filter((w, i) => w !== y[i]).length <= 2;
 }
 
+/** Where each letter's own sentences start in its `said` list (`markLetter`): the season's come before. */
+const letterStart = new WeakMap<readonly string[], number>();
+
+/** The letter being written starts here: `aroundShape` compares shapes only with what it adds after this. */
+export function markLetter(said: readonly string[]): void {
+  letterStart.set(said, said.length);
+}
+
 /**
  * `around` for rows that tell several players or rooms in one letter (0.5.2): it also passes over a line of the same
- * shape as one already said, so two players in a letter are not told in one sentence with the name swapped.
+ * shape as one already said in this letter (from `markLetter`; the whole list when unmarked), so two players in a
+ * letter are not told in one sentence with the name swapped. A shape said earlier in the season stays free: a later
+ * player may be told the way an earlier one was, rather than in a plainer line that says less.
  */
 export const aroundShape = (league: League, said: readonly string[]) => ({
   // When every line has a shape already said, the fallback still never repeats a sentence word for word.
   recent: said,
-  skip: (text: string) =>
-    around(league, said).skip(text) ||
-    sentencesOf(text).some((s) => said.some((b) => sentencesOf(b).some((t) => echoes(t, s)))),
+  skip: (text: string) => {
+    if (around(league, said).skip(text)) return true;
+    const mine = said.slice(letterStart.get(said) ?? 0);
+    return sentencesOf(text).some((s) => mine.some((b) => sentencesOf(b).some((t) => echoes(t, s))));
+  },
 });
 
 /** `wording` with `aroundShape`: the staff notes' rows, several rooms to a letter. */

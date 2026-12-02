@@ -347,7 +347,7 @@ export const PLAN_HOW: readonly Line<PlanFact>[] = [
   {
     when: by('losing', 'warm'),
     reads: 2,
-    text: () => `We'll talk about the losing, and I'll make sure nobody thinks it's all on him.`,
+    text: () => `We'll talk about the losing, and I'll make sure they know it's on all of us.`,
   },
   {
     when: by('standard', 'terse'),

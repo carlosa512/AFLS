@@ -76,7 +76,7 @@ import {
   type TalkCause,
   type Story,
 } from './types';
-import { aroundShape, sentencesOf, seasonSaid, say, toldKeys } from './voice';
+import { aroundShape, markLetter, sentencesOf, seasonSaid, say, toldKeys } from './voice';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -228,6 +228,8 @@ interface Gathered {
 
 /** The week's candidate items, ranked and fitted to the budget; the words are chosen around `said`, which grows. */
 function gather(league: League, told: Set<string>, said: string[], have: Set<string>): Gathered {
+  // What this letter says from here on is its own: two rows of it are never one sentence with a name swapped.
+  markLetter(said);
   const user = league.userTeamId;
   const clock = stepNow(league);
   const ctx = moraleContext(league);
@@ -912,24 +914,27 @@ export function subjectFor(league: League, heads: string[]): string {
   );
   const unique = [...new Set(heads)];
   if (!unique.length) unique.push('This week');
-  const more = unique.length - 1;
-  // Two heads about one thing ("A word with the secondary" and "The secondary") are not two things.
+  // Two heads about one thing ("A word with the secondary" and "The secondary") are not two things: the first alone.
   const same = (a: string, b: string) => lowerLead(a).toLowerCase().includes(lowerLead(b).toLowerCase());
-  const two = more === 1 && !same(unique[0], unique[1]) && !same(unique[1], unique[0]);
+  if (unique.length === 2 && (same(unique[0], unique[1]) || same(unique[1], unique[0]))) unique.pop();
+  const more = unique.length - 1;
   // A second head that is only a group's name ("The linebackers") reads as a note on it, not as a second thing.
-  const bare = unique[1] !== undefined && unique[1].split(' ').length <= 2;
-  const both = !two
-    ? ''
-    : bare
-      ? `${unique[0]}, plus a note on ${lowerLead(unique[1])}`
-      : `${unique[0]}, and ${lowerLead(unique[1])}`;
+  const groups = new Set(Object.values(SCOPE_NOUN).map((n) => n.toLowerCase()));
+  const bare = more === 1 && groups.has(unique[1].toLowerCase());
+  const both =
+    more !== 1
+      ? ''
+      : bare
+        ? `${unique[0]}, plus a note on ${lowerLead(unique[1])}`
+        : `${unique[0]}, and ${lowerLead(unique[1])}`;
   const cands = [
     ...(both && both.length <= SUBJECT_MAX ? [both] : []),
     ...(more > 0 ? [`${unique[0]}, and ${MORE[more] ?? more} more`] : []),
     ...unique,
     ...unique.slice(1).map((h, n) => `${h}, and ${MORE[n + 1] ?? n + 1} more`),
   ];
-  const free = cands.find((c) => !used.has(c));
+  // Never "and one more": one more thing is named, or the subject is the top one alone.
+  const free = cands.find((c) => !used.has(c) && !c.endsWith(', and one more'));
   if (free) return free;
   for (const w of AGAIN) if (!used.has(`${unique[0]}: ${w}`)) return `${unique[0]}: ${w}`;
   return unique[0];

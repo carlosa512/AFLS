@@ -1,9 +1,9 @@
-import { headCoachStyle } from './castSheet';
 /**
  * Discipline on your desk (spec `docs/superpowers/specs/2026-11-23-discipline-design.md`): the facts the head coach's
  * row and notes read, the league office's letter about a ruling on one of your players, and the words of a card's
  * Discipline list. Mail-side only: it reads the record `conduct.ts` keeps and never draws or changes anything.
  */
+import { headCoachStyle } from './castSheet';
 import { YEAR } from './morale';
 import {
   countWord,

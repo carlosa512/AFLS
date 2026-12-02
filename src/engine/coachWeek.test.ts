@@ -1106,5 +1106,9 @@ describe('a subject that names two things', () => {
     expect(subjectFor(l, ['The team: we met', 'The linebackers'])).toBe(
       'The team: we met, plus a note on the linebackers',
     );
+    // A short headline about a player is a second thing, not a group's name.
+    expect(subjectFor(l, ['Holmes broke curfew', 'Baker benched'])).toBe('Holmes broke curfew, and Baker benched');
+    // Two heads about one thing: the first alone, never "and one more".
+    expect(subjectFor(l, ['A word with the secondary', 'The secondary'])).toBe('A word with the secondary');
   });
 });

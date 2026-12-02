@@ -383,7 +383,7 @@ export const ASK_HISTORY: readonly Line<AskFact>[] = [
   {
     when: (f) => callback(f)?.reply === 'reassure',
     reads: 2,
-    text: (f) => `${cap(f.man.lastAnswer!.when)} you said to be patient. I've been.`,
+    text: (f) => `${cap(f.man.lastAnswer!.when)} you said to be patient. I have been.`,
   },
   {
     when: (f) => callback(f)?.reply === 'reassure',

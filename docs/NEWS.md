@@ -321,10 +321,17 @@ separate letters for a player's ask, the meeting request, a meeting's result and
 parse, answer and render in an old save, and nothing new files under them. One letter holds up to five sections,
 each a list of people with a face, their words and their own buttons: "Since last week" (a story closing, last
 step's meeting told one step on, a promise's or deal's clock), "Who came to see me" (the asks, and an ask still
-waiting on you), "The rooms" (the position coaches' turns, chemistry and warnings), "What I want to do" (his meeting
-request and its choices) and "From the staff room" (his word with the players, a depth-chart call, habit work).
+waiting on you), "The rooms" (the position coaches' turns, chemistry and warnings, a teammate everyone likes), "What I
+want to do" (a cleared starter to put back), "This week" (his plan for a meeting he held this step, 0.5.2: he holds
+them himself, says how he'll put it and what is behind it, and that a contract is your call) and "From the staff room"
+(his word with the players, a depth-chart call, habit work). His lines read by his style (terse, plain or warm), and
+two rows of a letter are never one sentence with a name swapped (`aroundShape`). The subject names two things when
+there are two, and never says "and one more".
 
-What goes in is ranked in five tiers. Asks and the request are always told; a meeting's result is told too, riding in the next letter filed for another
+SNN prints no story about a teammate everyone wants: that is inside-the-team news, and the head coach tells it about
+your own players as a note (`teammateWeek` in `snnConduct.ts`, once a player a league year).
+
+What goes in is ranked in five tiers. Asks are always told; his plan for a meeting is told in the letter of the step he held it, never later (a step with no letter leaves it to the result); a meeting's result is told too, riding in the next letter filed for another
 reason and filing one alone only when it owes something or has waited two steps (`RESULT_WAIT`); a story closing the
 same way (it needs no answer, so it rides, and files alone only after two steps); a clock coming due is told too; a room or the staff room only while fresh (`STALE` steps) and only as many as fit under `MAX_ROWS`
 rows a letter. Notes alone never file a letter: they ride along with something to answer, a clock, or a result or closing that has waited.
@@ -340,7 +347,7 @@ letter), how he took your answer in "Since last week", and one closing row when 
 starts, the question settled by an injury or a trade), told like a meeting's result. A cleared starter left off the
 lineup is a row of its own, with "Put him back". The benching's lines are in `benchVoice.ts` and obey the same rule:
 no sentence twice in a league year, a before-line left out when it has nothing new.
-The coach writes at most every other step (`LETTER_GAP`): the step after a letter files none, and what it gathered waits for the next with its own clock, so nothing is lost (your club's ask is ignored after three steps, and a meeting request waits a step longer). A story has one telling a league year per subject: a deal that went quiet (eight steps with nothing pending) closes without a closing row, and re-opens with its history if he raises it again, so the coach can say it is the second time; staff stories close with the season.
+The coach writes at most every other step (`LETTER_GAP`): the step after a letter files none, and what it gathered waits for the next with its own clock, so nothing is lost (your club's ask is ignored after three steps). A story has one telling a league year per subject: a deal that went quiet (eight steps with nothing pending) closes without a closing row, and re-opens with its history if he raises it again, so the coach can say it is the second time; staff stories close with the season.
 A room is told about once in three steps (`NOTE_GAP`): a turn, its chemistry and its coach's belief count together,
 and what waits is told when the gap has passed.
 
