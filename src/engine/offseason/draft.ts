@@ -6,6 +6,7 @@
 import { sizeZ } from '../size';
 import { sizeBias } from '../gmTraits';
 import { pathwayClass } from './arrivals';
+import { rollCollegeSeason } from '../college';
 import { bandForRank, collegeOrigin, filmScale } from '../origin';
 import { recordRatings } from '../development';
 import { logTransaction } from '../finance/cap';
@@ -82,6 +83,7 @@ export function draftYear(league: League): number {
 export function startDraftClass(league: League): void {
   const rng = new Rng(`${league.seed}:class:${league.season}`);
   generateDraftClass(league, rng);
+  league.college = rollCollegeSeason(league, rng);
 }
 
 export function generateDraftClass(league: League, rng: Rng): void {

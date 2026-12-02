@@ -17,6 +17,7 @@ import type {
 import type { Weather } from './weather';
 import type { Offer } from './offseason/negotiation';
 import type { FieldFacts } from './field/moment';
+import type { AgingFamily } from './attributes';
 import type { FieldSnapshot } from './field/snapshot';
 
 export const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DT', 'EDGE', 'LB', 'CB', 'S', 'K', 'P'] as const;
@@ -52,6 +53,71 @@ export type CollegeStat =
   | 'fgLong'
   | 'punts'
   | 'puntAvg';
+
+/** A round of the college season after the regular games: the championship weekend and the 12-team bracket. */
+export type CollegeRound = 'championship' | 'first' | 'quarter' | 'semi' | 'final';
+
+/** One game's (or a season's) stats for a prospect; only his position's stats are present. */
+export type CollegeLine = Partial<Record<CollegeStat, number>>;
+
+/** One game of a school's season. */
+export interface CollegeGame {
+  /** An AFLS week (`COLLEGE_WEEKS`). */
+  week: number;
+  /** Index into `ORIGINS` (`data/origins.ts`) of the opponent, -1 for a school the league does not name. */
+  opp: number;
+  us: number;
+  them: number;
+  round?: CollegeRound;
+}
+
+/** A school's season. */
+export interface CollegeSchool {
+  /** Index into `ORIGINS`. */
+  origin: number;
+  /** Rating-like (0 = an average Group of 5 school), higher is better; hidden from screens. */
+  strength: number;
+  /** In week order; the schools' mutual games are stored on both sides. */
+  games: CollegeGame[];
+  /** The bracket seed, 1-12, for a school that made it. */
+  seed?: number;
+  finish: CollegeFinish;
+}
+
+/** A prospect's college season: his draft-day self, the senior-year change and his game lines. */
+export interface CollegeProspect {
+  id: number;
+  /** His draft-day ratings, in `ATTRIBUTES` order: what the class generator rolled, reached at week 20. */
+  target: number[];
+  /** The change over the season, in rating points an attribute of each aging family carries (`college.ts`). */
+  delta: Record<AgingFamily, number>;
+  /** Index into `CollegeSeason.schools`. */
+  school: number;
+  /** One line per game of his school's, in the same order. */
+  lines: (CollegeLine | null)[];
+  kickoff?: { grade: number; ceiling: number };
+  hype?: number;
+  draft?: { grade: number; ceiling: number };
+  kickoffRank?: number;
+}
+
+/** The season's awards and All-America teams (shaped in the honors task). */
+export type CollegeHonors = Record<string, unknown>;
+
+/** The draft class's final college season, kept on the league until the draft. */
+export interface CollegeSeason {
+  /** The league year it is played in. */
+  season: number;
+  /** The league year of the draft this class goes into. */
+  draftYear: number;
+  /** AFLS weeks revealed so far. */
+  revealed: number;
+  schools: CollegeSchool[];
+  prospects: Record<number, CollegeProspect>;
+  honors?: CollegeHonors;
+  /** Index into `schools` of the champion. */
+  champion: number;
+}
 
 /** How a draft pick turned out against what its round should produce (`draftGrade.ts`). */
 export type PickVerdict = 'steal' | 'hit' | 'miss';
@@ -2554,6 +2620,8 @@ export interface LeagueSettings {
 }
 
 export interface League {
+  /** The incoming draft class's final college season, from kickoff to the draft (`college.ts`). */
+  college?: CollegeSeason;
   settings?: LeagueSettings;
   /** Foundation profile; transactions stay disabled until the complete personnel lifecycle ships. */
   personnel?: PersonnelState;
