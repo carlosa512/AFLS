@@ -46,7 +46,7 @@ export const COLLEGE = {
    * strength gap moves the offense's (`offDiff`) and the defense's (`defDiff`) day, and the punter's least share of
    * a punt count (`puntLow`, a school that scores a lot punts less).
    */
-  lineShape: { refOvr: 12.5, skillLean: 0.14, typicalPoints: 32, offDiff: 0.05, defDiff: 0.04, puntLow: 0.7 },
+  lineShape: { refOvr: 12.5, skillLean: 0.14, typicalPoints: 32, offDiff: 0.05, defDiff: 0.02, puntLow: 0.7 },
   /**
    * A senior's change from the spring film to the draft, overall points (`Δ`): most gain `up` (a half-normal's mean
    * scale), a few boom, some stay flat, some slip. AFLS estimate, tuned in Task 13.
@@ -66,15 +66,15 @@ export const COLLEGE = {
   hype: {
     /** Grade points an honor adds to the consensus. AFLS estimate, tuned in Task 13. */
     honor: {
-      player: 2,
+      player: 1.5,
       qb: 1.4,
       rb: 1.2,
       receiver: 1.2,
       lineman: 1,
       defense: 1.2,
       kicker: 0.2,
-      aa1: 0.9,
-      aa2: 0.4,
+      aa1: 0.5,
+      aa2: 0.25,
     } as Record<Honor, number>,
     /** Grade points for the school's postseason finish. AFLS estimate, tuned in Task 13. */
     finish: { champion: 0.6, final: 0.45, semi: 0.3, quarter: 0.15, first: 0.05, none: 0 } as Record<
@@ -101,7 +101,7 @@ export const COLLEGE = {
     receiver: 0.3,
     lineman: 0.25,
     defense: 0.25,
-    kicker: 0.05,
+    kicker: 0,
     aa1: 0.2,
     aa2: 0.15,
   } as Record<Honor, number>,
@@ -113,8 +113,8 @@ export const COLLEGE = {
    */
   honorScore: {
     prod: 1,
-    record: 0.5,
-    name: 0.2,
+    record: 2,
+    name: 0.1,
     cap: 2.5,
     olStarts: 12,
     poyLean: { QB: 0.4, OL: -0.6 } as Partial<Record<Position, number>>,
@@ -128,14 +128,14 @@ export const COLLEGE = {
   call: { error: 1, realShare: 0.5, minMove: 5 },
   /** A game line SNN may praise, by position (stat at least this). AFLS estimate, tuned in Task 13. */
   standout: {
-    QB: { passYds: 380, passTd: 4 },
-    RB: { rushYds: 180, rushTd: 3 },
-    WR: { recYds: 160, recTd: 2 },
-    TE: { recYds: 110, recTd: 2 },
-    EDGE: { sacks: 3 },
-    LB: { tkl: 14, tfl: 3 },
-    CB: { defInt: 2 },
-    S: { defInt: 2 },
+    QB: { passYds: 300, passTd: 3 },
+    RB: { rushYds: 110, rushTd: 2 },
+    WR: { recYds: 100, recTd: 2 },
+    TE: { recYds: 80, recTd: 2, rec: 7 },
+    EDGE: { sacks: 2, tfl: 3 },
+    LB: { tkl: 10, tfl: 3 },
+    CB: { defInt: 2, pd: 3 },
+    S: { defInt: 2, pd: 3 },
     DT: { sacks: 2, tfl: 3 },
   } as Partial<Record<Position, Partial<Record<CollegeStat, number>>>>,
   /**

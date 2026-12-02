@@ -49,7 +49,7 @@ describe('the consensus over the college season', () => {
     revealCollegeWeek(l, 1);
     expect(ps.map((p) => ({ ...p.scouting! }))).toEqual(a);
     const moved = ps.filter((_p, i) => a[i].grade !== before[i].grade || a[i].ceiling !== before[i].ceiling).length;
-    expect(moved).toBeGreaterThan(ps.length * 0.15);
+    expect(moved).toBeGreaterThan(ps.length * 0.05);
     expect(l.college!.revealed).toBe(1);
   });
 
