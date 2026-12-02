@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ratingsAtWeek } from './college';
-import { boardRankAt, consensusAt, revealCollegeWeek, settleConsensus, writeCollegeRecords } from './collegeBoard';
+import {
+  boardRankAt,
+  boardRankNow,
+  consensusAt,
+  revealCollegeWeek,
+  settleConsensus,
+  writeCollegeRecords,
+} from './collegeBoard';
+import { collegeCard } from './collegeView';
 import { collegeFilm } from './collegeFilm';
 import { CONSENSUS_SD } from './consensus';
 import { createLeague } from './generate';
@@ -40,7 +48,7 @@ describe('the consensus over the college season', () => {
     revealCollegeWeek(l, 1);
     expect(ps.map((p) => ({ ...p.scouting! }))).toEqual(a);
     const moved = ps.filter((_p, i) => a[i].grade !== before[i].grade || a[i].ceiling !== before[i].ceiling).length;
-    expect(moved).toBeGreaterThan(ps.length * 0.5);
+    expect(moved).toBeGreaterThan(ps.length * 0.15);
     expect(l.college!.revealed).toBe(1);
   });
 
@@ -182,4 +190,25 @@ describe('the consensus over the college season', () => {
     }
     expect(moved).toBeGreaterThan(0);
   }, 180_000);
+
+  it('the path is smooth: week 1 churns the board about as much as a mid-season week', () => {
+    const l = createLeague({ seed: 'college-rep-12' });
+    const ps = l.draftClass.map((id) => l.players[id]);
+    const churn = (a: number, b: number) => mean(ps.map((p) => Math.abs(boardRankAt(l, p, a) - boardRankAt(l, p, b))));
+    const first = churn(0, 1);
+    const mid = churn(9, 10);
+    expect(first).toBeLessThan(mid * 2.5);
+  });
+
+  it("the card's rank follows the settled consensus past the title game", () => {
+    const l = createLeague({ seed: 'college-rep-13' });
+    for (let w = 1; w <= 20; w++) revealCollegeWeek(l, w);
+    settleConsensus(l, 'draft');
+    const ps = l.draftClass.map((id) => l.players[id]);
+    const draftRank = (id: number) => l.college!.prospects[id].draft;
+    expect(draftRank(ps[0].id)).toBeTruthy();
+    for (const p of ps.slice(0, 40)) expect(collegeCard(l, p)!.rank).toBe(boardRankNow(l, p));
+    const differs = ps.filter((p) => boardRankNow(l, p) !== boardRankAt(l, p, 20)).length;
+    expect(differs).toBeGreaterThan(0);
+  });
 });

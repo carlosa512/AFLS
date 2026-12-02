@@ -7,7 +7,7 @@ import { COLLEGE_WEEKS, lineThrough, ratingsAtWeek, asRatings } from './college'
 import { collegeFilm } from './collegeFilm';
 import { honorsOf } from './collegeHonors';
 import { COLLEGE } from './collegeTuning';
-import { boardScore, boardValue, bumpConsensus, CONSENSUS_SD } from './consensus';
+import { boardScore, boardValue, bumpConsensus, consensusEpoch, CONSENSUS_SD } from './consensus';
 import { recordRatings } from './development';
 import { filmScale } from './origin';
 import { overall } from './positions';
@@ -179,9 +179,10 @@ export function consensusAt(league: League, p: Player, week: number): { grade: n
   const draftTruth = truthAt(cp, p, COLLEGE_WEEKS.final);
   const plainGrade = cp.draft.grade - (draftTruth + (cp.hype ?? 0) * keep);
   const plainCeiling = cp.draft.ceiling - (p.potential + (cp.hype ?? 0) * keep);
-  const left = 1 - w / COLLEGE_WEEKS.final;
-  const grade = truthAt(cp, p, w) + hype + plainGrade + (cp.kickoff.grade - truthAt(cp, p, 0)) * left;
-  const ceiling = p.potential + hype + plainCeiling + (cp.kickoff.ceiling - p.potential) * left;
+  // The plain error comes in with the season as the kickoff error goes out, so the path is smooth between them.
+  const now = w / COLLEGE_WEEKS.final;
+  const grade = truthAt(cp, p, w) + hype + plainGrade * now + (cp.kickoff.grade - truthAt(cp, p, 0)) * (1 - now);
+  const ceiling = p.potential + hype + plainCeiling * now + (cp.kickoff.ceiling - p.potential) * (1 - now);
   return { grade: half(grade), ceiling: half(ceiling) };
 }
 
@@ -206,6 +207,23 @@ function ranksAt(league: League, week: number): Map<number, number> {
 export function boardRankAt(league: League, p: Player, week: number): number {
   if (!league.college) return 0;
   return ranksAt(league, week).get(p.id) ?? 0;
+}
+
+/** His rank in the class by the consensus as it stands now (`p.scouting`: it moves again at the new league year and draft day). */
+const nowCache = new WeakMap<League, { epoch: number; ranks: Map<number, number> }>();
+export function boardRankNow(league: League, p: Player): number {
+  const epoch = consensusEpoch(league);
+  let hit = nowCache.get(league);
+  if (!hit || hit.epoch !== epoch) {
+    const rows = league.draftClass
+      .map((id) => league.players[id])
+      .filter((x) => x?.scouting)
+      .map((x) => ({ id: x.id, v: boardValue(x) }))
+      .sort((a, b) => b.v - a.v || a.id - b.id);
+    hit = { epoch, ranks: new Map(rows.map((r, i) => [r.id, i + 1])) };
+    nowCache.set(league, hit);
+  }
+  return hit.ranks.get(p.id) ?? 0;
 }
 
 /**

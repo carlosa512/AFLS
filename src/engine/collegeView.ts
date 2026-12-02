@@ -4,7 +4,7 @@
  * ratings, no hype, no strength. Once the draft is over the same card reads the record he kept (`Player.college`).
  */
 import { lineThrough } from './college';
-import { boardRankAt, finishThrough } from './collegeBoard';
+import { boardRankAt, boardRankNow, finishThrough } from './collegeBoard';
 import { honorsOf } from './collegeHonors';
 import { ORIGINS } from './data/origins';
 import type { CollegeFinish, CollegeHonor, CollegeLine, League, Player } from './types';
@@ -30,7 +30,8 @@ export function collegeCard(league: League, p: Player): CollegeCardView | null {
     const school = season.schools[cp.school];
     const played = school.games.filter((g) => g.week <= week);
     const w = played.filter((g) => g.us > g.them).length;
-    const rank = boardRankAt(league, p, week);
+    // Past the title game the consensus settles (new league year, draft day): rank from what it holds now.
+    const rank = week >= 20 ? boardRankNow(league, p) : boardRankAt(league, p, week);
     return {
       school: ORIGINS[school.origin].name,
       record: `${w}-${played.length - w}`,
