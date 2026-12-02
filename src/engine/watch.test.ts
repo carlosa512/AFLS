@@ -184,4 +184,27 @@ describe('alerts', () => {
     expect(watchAlerts(l).map((a) => a.kind)).toContain('freeAgent');
     expect(team).not.toBeNull();
   });
+
+  it('a release in free agency alerts once as the days pass, and again for a later release', () => {
+    const l = createLeague({ seed: 'watch-10' });
+    l.watch = [];
+    const p = pro(l);
+    const team = p.teamId!;
+    toggleWatch(l, p.id);
+    l.phase = 'freeAgency';
+    l.faDay = 1;
+    setTeam(l, p, null);
+    p.contract = null;
+    logTransaction(l, 'release', [team], 'cut', p.id);
+    const keys = new Set<string>();
+    for (let day = 1; day <= 3; day++) {
+      l.faDay = day;
+      for (const a of watchAlerts(l)) keys.add(a.key);
+    }
+    expect([...keys].filter((k) => k.includes(':released:')).length).toBe(1);
+    l.faDay = 4;
+    logTransaction(l, 'release', [team], 'cut again', p.id);
+    for (const a of watchAlerts(l)) keys.add(a.key);
+    expect([...keys].filter((k) => k.includes(':released:')).length).toBe(2);
+  });
 });

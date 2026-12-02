@@ -128,22 +128,21 @@ export function watchAlerts(league: League): WatchAlert[] {
     if (inCollege(league, p)) continue;
     const base = `watch:${league.season}:${p.id}`;
     const gone = p.teamId === null || !!p.waiver;
-    if (
-      gone &&
-      league.transactions.some(
-        (t) =>
-          t.playerId === p.id &&
-          (t.kind === 'release' || t.kind === 'waiver') &&
-          t.season === league.season &&
-          t.phase === league.phase &&
-          t.week === league.week,
-      )
-    )
-      out.push({
-        playerId: p.id,
-        kind: 'released',
-        key: `${base}:released:${league.phase}:${league.week}:${league.faDay}`,
-      });
+    // The release is told once, keyed by its own stamp (the free-agency day it happened), not the league's clock now.
+    const cut = gone
+      ? league.transactions
+          .filter(
+            (t) =>
+              t.playerId === p.id &&
+              (t.kind === 'release' || t.kind === 'waiver') &&
+              t.season === league.season &&
+              t.phase === league.phase &&
+              t.week === league.week,
+          )
+          .at(-1)
+      : undefined;
+    if (cut)
+      out.push({ playerId: p.id, kind: 'released', key: `${base}:released:${cut.phase}:${cut.week}:${cut.day ?? 0}` });
     if (
       p.teamId !== null &&
       ((league.market?.rumors ?? []).some(

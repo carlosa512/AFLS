@@ -1954,6 +1954,8 @@ export interface Transaction {
    * none, and SNN's big-day editions skip an entry without one.
    */
   playerId?: number;
+  /** Free agency's day when the move was made (`League.faDay`), set only in that phase: a release's alert is keyed by it. */
+  day?: number;
   /** A free agent's signing: the team he walked from (compensatory picks, `offseason/comp.ts`). Never set on a release-and-sign, squad or waiver move. */
   from?: number;
   /** A free agent's signing: the average yearly pay of the deal, in $K, when `from` is set. */
