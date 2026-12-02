@@ -143,7 +143,9 @@ export const RETIRE_BODY = {
   // punters sooner than kickers (a quarter of starting punters are 31 or older, a third of kickers). Punters a year
   // sooner again (2026-12-02): at 3, 31 or older read 33.8% on main and 35.4% once your head coach held your meetings
   // (careers, fails past 35.1; the NFL's 25.1%).
-  turn: { TE: 2, OL: 2, DT: 2, P: 4 } as Partial<Record<Position, number>>,
+  // Tight ends half a year less (2026-12-02): at 2 their median retirement age read 31, under the careers floor of 32,
+  // once punters retired sooner.
+  turn: { TE: 1.5, OL: 2, DT: 2, P: 4 } as Partial<Record<Position, number>>,
   // A man who started last season leans this share off his chance: a starter still on the field plays on where a backup
   // his age goes (2026-11-16: starters at 31–32 left football about twice as often as the NFL's). Tuned in careers.
   starterLean: 0.55,
