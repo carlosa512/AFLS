@@ -122,3 +122,22 @@ A fix to a Done item: version 0.5.1 to 0.5.2, a `src/ui/changelog.ts` entry, and
 
 The exact lines; the subject's wording for three or more items; whether a meeting's day varies by style (only if it
 changes nothing in how players take it); the preview's shape; the upgrade's details.
+
+## Addendum (approved 2026-12-02): the result as one paragraph, and the quiet-week letter
+
+The owner read the letters and found the meeting's result stiff and repetitive (a line each, a stock quote, "it buys
+us a little time" every time), and a season with too few letters.
+
+**The result, one paragraph.** A meeting's result is one row ("How it went") in his style, built from facts:
+- what he told them in plain reported speech tied to the meeting's own trouble (the player whose contract it was, the
+  snaps, the losing, the feud, the coordinator), never a stock quote;
+- who took it how, players with the same reaction named together ("Collins and Ruiz took it well"), one who pushed
+  back in his own clause, and what is still bothering a player who is down now;
+- one fact about the room now against when they met;
+- a look ahead only when a promise stands behind it ("Thompson expects more snaps over the next three games").
+No "it buys us time" line. A row that needs you (a contract talk) keeps its own row and button.
+
+**The quiet-week letter.** In season, when two weeks have passed without a letter, the head coach writes a short one
+with no buttons, from what his staff can see (words only, no ratings): a young player of ours coming along this year,
+a player learning a new position, a position coach's habit work or call, at most one line on a player who stood out in
+the last game, and on the bye week a line on how the team is using the rest. The letters' cap of 12 a season stays.
