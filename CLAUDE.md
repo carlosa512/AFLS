@@ -429,7 +429,7 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
     `coaching.ts`, and none of those may import it. `castSheet.ts` what a line may say about one man, the coach writing
     and the moment (`manSheet`, `coachSheet`, `momentSheet`): words and booleans only, each fact through a reader screens
     already use, so the fog of war holds. `coachWeek.ts` the editor of the head coach's weekly letter: it gathers the
-    week's items (asks and an ask still waiting, his plan for a meeting he held this step, a teammate everyone likes, a story closing, last step's meeting told a
+    week's items (asks and an ask still waiting, his plan for a meeting he held this step, a teammate everyone likes, notes from practice that file the quiet week's letter after `QUIET_AFTER` steps without one, a story closing, last step's meeting told a
     step on, a deal's or promise's clock, the rooms, the staff room), ranks them in five tiers, keeps tiers one to
     three and the notes of four and five fresher than `STALE` steps, then cuts the letter to `MAX_ROWS` rows from the lowest
     tier up (what needs your answer always stays; a result names `RESULT_MEN` men; notes alone never file a letter, and a

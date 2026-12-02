@@ -10,6 +10,7 @@ import {
   benchCloseFact,
   benchFact,
   benchStory,
+  holdsJob,
   clearedNotStarting,
   cutdownDone,
   listedWord,
@@ -30,6 +31,13 @@ import {
   SAME,
   STILL_WAITING,
   TEAMMATE_NOTE,
+  ALONG,
+  BYE,
+  LEARNING,
+  STANDOUT,
+  ROOKIE_ROLE,
+  PRACTICE_HEAD,
+  type PracticeFact,
   type OpeningFact,
   type StoryFact,
 } from './coachWeekVoice';
@@ -45,6 +53,9 @@ import {
 } from './conductVoice';
 import { employed, managesTeam } from './employment';
 import { reportTellsRooms } from './lockerReport';
+import { lastTold } from './roomFacts';
+import { NOTE_GAP } from './staffNotes';
+import type { ChemRoom } from './chemistry';
 import { dueRows, meetingCard, planId, planRow, resultRows, resultId } from './meetings/mail';
 import { SCOPE_NOUN, styleOf } from './meetings/facts';
 import { meetingsOf } from './meetings/suggest';
@@ -55,6 +66,8 @@ import { unitOf as formUnit, type Unit as FormUnit } from './slump';
 import { unitNoun } from './snnVoice';
 import { teamPlayers } from './roster';
 import { teammateWeek } from './snnConduct';
+import { playerOfTheGame } from './awards';
+import { activeLearning, familiarity } from './training';
 import { unitOf } from './standing';
 import { COVERAGE } from './coachWeekVoice';
 import { POSITION_NAMES, STARTERS } from './positions';
@@ -76,7 +89,7 @@ import {
   type TalkCause,
   type Story,
 } from './types';
-import { aroundShape, markLetter, sentencesOf, seasonSaid, say, toldKeys } from './voice';
+import { aroundShape, markLetter, type Line, sentencesOf, seasonSaid, say, toldKeys } from './voice';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -89,7 +102,7 @@ export interface WeekItem {
   tier: Tier5;
   /** What `covered` records when the item is told. */
   key: string;
-  section: 'since' | 'asks' | 'waiting' | 'rooms' | 'want' | 'plan' | 'staff';
+  section: 'since' | 'asks' | 'waiting' | 'rooms' | 'want' | 'plan' | 'staff' | 'practice';
   row: Row;
   storyId?: number;
   /** The step it came about: a tier 4 or 5 item that has waited `STALE` steps is dropped, not told stale. */
@@ -113,7 +126,21 @@ export interface WeekItem {
   closing?: true;
   /** The depth-chart call: its note key rides on the letter, and only when this row is kept. */
   call?: true;
+  /** Told only in the quiet week's letter, never riding in a busier one (the last game's standout). */
+  quietOnly?: true;
 }
+
+/**
+ * The quiet week (0.5.2): in season, when this many steps have passed since his last letter with nothing that files
+ * one, his staff's practice notes file one of their own (no buttons). Two weeks without a letter, then this one.
+ */
+export const QUIET_AFTER = 3;
+/** A young player coming along: at most this age, with at least this many rating points of growth released this year. */
+export const COMING = { age: 24, min: 3 };
+/** Steps between two notes about our rookie starters. */
+export const ROOKIE_GAP = 6;
+/** Practice notes on or off: tests about the letter's other rules turn them off (`STORIES.on` does the same). */
+export const PRACTICE = { on: true };
 
 /** Rows a letter may carry: what needs your answer always fits, and the rest is cut from the lowest tier up. */
 export const MAX_ROWS = 6;
@@ -150,6 +177,7 @@ const SECTIONS: { section: WeekItem['section']; title: string }[] = [
   { section: 'since', title: 'Since last week' },
   { section: 'rooms', title: 'The rooms' },
   { section: 'staff', title: 'From the staff room' },
+  { section: 'practice', title: 'From practice' },
 ];
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 /** What players who are waiting asked about, as one thing and as several. */
@@ -684,11 +712,19 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
     };
   });
   // A room a man's story feeds: his share of it, and what it is about, in the room's own row.
+  const memory = lastTold(told, user);
   for (const s of league.stories?.open ?? []) {
     if (s.teamId !== user || s.kind !== 'room' || !isUnit(s.unit) || !tellable(league, s, clock)) continue;
     const turn = [...s.beats].reverse().find((b) => b.kind === 'turned');
     if (!turn || (turn.how !== 'Down' && turn.how !== 'Split')) continue;
     if (!untold(league, s, COACH).some((b) => b.kind === 'turned')) continue;
+    // A room is told about once in `NOTE_GAP` steps, its link too: one told inside the gap waits its turn.
+    const last = [
+      memory.units.get(s.unit)?.clock,
+      memory.chem.get(s.unit as ChemRoom)?.clock,
+      memory.belief.get(s.unit)?.clock,
+    ];
+    if (last.some((c) => c !== undefined && clock - c < NOTE_GAP)) continue;
     const feeder = (league.stories?.open ?? []).find((m) => m.feeds?.includes(s.id) && m.playerId !== undefined);
     const p = feeder && league.players[feeder.playerId!];
     const man = sheet(p);
@@ -785,6 +821,9 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
     });
   }
 
+  // ───── tier 5: from practice (0.5.2): who is coming along, who is learning a spot, the last game, the bye ─────
+  if (inSeason) items.push(...practiceItems(league, told, said, clock));
+
   // ───── tier 5: the coverage has been on one of our units ─────
   const coverage = coverageItem(league, told, said, ctx, clock);
   if (coverage) {
@@ -795,6 +834,134 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
   const kept = fitItems(items, clock);
   const call = kept.some((i) => i.call);
   return { items: kept, quiet, ...(call && staff.coachNote ? { coachNote: staff.coachNote } : {}) };
+}
+
+/**
+ * The staff's notes from practice (0.5.2), notes that ride in any letter and file the quiet week's: a young player of
+ * ours coming along this year (growth released so far, `Player.dev`, read as words by our own staff), a player learning
+ * a new position by how far along he is (`familiarity`, as the roster shows it), the last game's standout of ours
+ * (`playerOfTheGame`), and the bye. Each once: a player coming along once a league year, a learner once a stage.
+ */
+function practiceItems(league: League, told: Set<string>, said: string[], clock: number): WeekItem[] {
+  if (!PRACTICE.on) return [];
+  const user = league.userTeamId;
+  const style = headCoachStyle(league);
+  const out: WeekItem[] = [];
+  const ctx = moraleContext(league);
+  const note = <F extends PracticeFact>(
+    bank: readonly Line<F>[],
+    fact: F,
+    key: string,
+    cells: string[],
+    head: string,
+    playerId?: number,
+  ) => {
+    const text = say(bank, { style, ...fact }, { key, slot: 'practice', ...aroundShape(league, said) });
+    if (!text) return;
+    said.push(text);
+    out.push({
+      tier: 5,
+      key,
+      section: 'practice',
+      row: { ...(playerId !== undefined ? { playerId } : {}), cells, note: text },
+      born: clock,
+      headText: head,
+    });
+  };
+  const mine = teamPlayers(league, user).filter((p) => !p.retired && !p.squad);
+  // Coming along: the young player whose year has grown him most so far.
+  const growth = (p: Player) =>
+    p.dev?.season === league.season ? p.dev.applied.reduce((a, d) => a + Math.max(0, d), 0) : 0;
+  const along = mine
+    .filter((p) => p.age <= COMING.age && growth(p) >= COMING.min && !told.has(`along:${league.season}:${p.id}`))
+    .sort((a, b) => growth(b) - growth(a) || a.id - b.id)[0];
+  const man = along && manSheet(league, along, ctx);
+  if (along && man)
+    note(
+      ALONG,
+      { man },
+      `along:${league.season}:${along.id}`,
+      [nameOf(along), 'Coming along'],
+      PRACTICE_HEAD.along(along.lastName),
+      along.id,
+    );
+  // Rookies of ours who hold a starting job (`holdsJob`), named together, each once a league year and a note at most
+  // every `ROOKIE_GAP` steps.
+  const team = league.teams[user];
+  const lastRookies = Math.max(
+    -Infinity,
+    ...[...told].flatMap((k) => {
+      const m = k.match(/^rookies:(\d+):(\d+)$/);
+      return m && Number(m[1]) === league.season ? [Number(m[2])] : [];
+    }),
+  );
+  const rookies = mine
+    .filter((p) => p.experience === 0 && holdsJob(team, p.id) && !told.has(`rookie:${league.season}:${p.id}`))
+    .sort((a, b) => a.id - b.id)
+    .slice(0, 3);
+  if (rookies.length && clock - lastRookies >= ROOKIE_GAP) {
+    const names =
+      rookies.length === 1
+        ? nameOf(rookies[0])
+        : `${rookies
+            .slice(0, -1)
+            .map((p) => p.lastName)
+            .join(', ')} and ${rookies.at(-1)!.lastName}`;
+    const before = out.length;
+    note(
+      ROOKIE_ROLE,
+      { names, many: rookies.length > 1 },
+      `rookies:${league.season}:${clock}`,
+      [names, 'Rookie'],
+      PRACTICE_HEAD.rookie(rookies.length === 1 ? rookies[0].lastName : 'Our rookies'),
+      rookies.length === 1 ? rookies[0].id : undefined,
+    );
+    if (out.length > before) out.at(-1)!.covers = rookies.map((p) => `rookie:${league.season}:${p.id}`);
+  }
+  // Learning a new position: once a stage.
+  for (const p of mine) {
+    const l = activeLearning(p);
+    const f = familiarity(p);
+    if (!l || !f || f === 'Awkward' || f === 'Unconvincing') continue;
+    const key = `learn:${league.season}:${p.id}:${f}`;
+    const m = manSheet(league, p, ctx);
+    if (told.has(key) || !m) continue;
+    note(
+      LEARNING,
+      { man: m, learning: { pos: POSITION_NAMES[l.to].toLowerCase(), ready: f === 'Ready' } },
+      key,
+      [nameOf(p), 'Learning'],
+      PRACTICE_HEAD.learning(p.lastName, POSITION_NAMES[l.to].toLowerCase()),
+      p.id,
+    );
+    break;
+  }
+  // The last game's standout of ours.
+  const last = league.games
+    .filter((g) => g.season === league.season && g.result && (g.homeId === user || g.awayId === user))
+    .sort((a, b) => b.week - a.week)[0];
+  const best = last && playerOfTheGame(league, last);
+  const star = best !== null && best !== undefined ? league.players[best] : undefined;
+  const starKey = last && `star:${league.season}:${last.id}`;
+  const sm = star && star.teamId === user && manSheet(league, star, ctx);
+  if (last && star && sm && !told.has(starKey!)) {
+    const opp = league.teams[last.homeId === user ? last.awayId : last.homeId];
+    note(
+      STANDOUT,
+      { man: sm, opp: `the ${opp.name}` },
+      starKey!,
+      [nameOf(star), 'Last game'],
+      PRACTICE_HEAD.star(star.lastName),
+      star.id,
+    );
+    // The recap already told the game: the standout is only the quiet week's.
+    if (out.at(-1)?.key === starKey) out.at(-1)!.quietOnly = true;
+  }
+  // The bye.
+  const byeKey = `bye:${league.season}`;
+  if (momentSheet(league).week === 'bye' && !told.has(byeKey))
+    note(BYE, {}, byeKey, ['The team', 'The bye'], PRACTICE_HEAD.bye());
+  return out;
 }
 
 /**
@@ -965,12 +1132,24 @@ export function coachWeekMail(league: League, have: Set<string>): Draft[] {
   const { items, quiet, coachNote } = gather(league, told, said, have);
   // Notes alone never make a letter: something to answer, a clock, or a result or a closing that cannot wait does, and
   // the rest ride along. A result with nothing owed, or a story closing, waits for the next letter, two steps at most.
-  if (!items.some(files)) return [];
+  // The quiet week: nothing files a letter, but two weeks have gone by without one and practice has something to tell.
+  const quietWeek =
+    (league.phase === 'regular' || league.phase === 'playoffs') &&
+    !Array.from({ length: QUIET_AFTER - 1 }, (_, k) => coachWeekId(league.season, clock - 1 - k)).some((k) =>
+      told.has(k),
+    ) &&
+    items.some((i) => i.section === 'practice');
+  if (!items.some(files) && !quietWeek) return [];
+  // A busier letter leaves the quiet week's own notes out.
+  if (items.some(files)) items.splice(0, items.length, ...items.filter((i) => !i.quietOnly));
   // Every other step: a letter filed last step holds this one's items (an ask is not ignored, a suggestion not lapsed, before it).
   if (told.has(coachWeekId(league.season, clock - (LETTER_GAP - 1)))) return [];
 
   const ranked = [...items].sort((a, b) => a.tier - b.tier);
+  // A busier letter's subject is about what files it: practice names the subject only of the quiet week's letter.
+  const busy = items.some(files);
   const heads = ranked
+    .filter((i) => !busy || i.section !== 'practice')
     .flatMap((i, n) =>
       i.head ? [say(HEADLINE, i.head, { key: id, slot: `head:${n}` })] : i.headText ? [i.headText] : [],
     )

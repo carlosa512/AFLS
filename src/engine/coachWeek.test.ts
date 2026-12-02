@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { answerBench, benchCard, benchKickoff, dismissReminder, restoreCard, setJobs } from './benching';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
+import { answerBench, benchCard, benchKickoff, dismissReminder, holdsJob, restoreCard, setJobs } from './benching';
 import { perceive } from './scouting';
 import { STARTERS } from './positions';
 import { adviceKey, CAMP, updateCoachAdvice } from './coachDecisions';
@@ -12,12 +12,15 @@ import {
   subjectFor,
   newestLosingLetter,
   MAX_ROWS,
+  PRACTICE,
+  QUIET_AFTER,
   STALE,
   weekItems,
   type WeekItem,
 } from './coachWeek';
-import { teamCoaches } from './coaching';
+import { ROOM_LABEL, teamCoaches } from './coaching';
 import { createLeague } from './generate';
+import { playWeek } from './league';
 import { deliverMail, mailSubject, needsYou } from './inbox';
 import { requestMeeting } from './meetings';
 import { moraleAdvance, moraleClock, moraleContext, YEAR } from './morale';
@@ -68,6 +71,8 @@ function inSeason(): League {
     });
     l.mailTold = { ...l.mailTold, [`unit:${moraleClock(l) - 5}:${l.userTeamId}:${u}:Settled`]: 1 };
   }
+  // A letter two steps back: this scene is not a quiet fortnight (the quiet-week tests take it away).
+  l.mailTold = { ...l.mailTold, [coachWeekId(l.season, moraleClock(l) - 2)]: 1 };
   const filed = { season: l.season, phase: 'regular' as const, week: 1, from: 'x', subject: '', body: '' };
   l.inbox = [
     ...(l.inbox ?? []),
@@ -101,7 +106,12 @@ describe('the head coach’s weekly letter', () => {
     const [m] = letters(l);
     expect(m.id).toBe(coachWeekId(l.season, l.moraleAt!));
     // What needs you first, then what does not: he writes it as a letter, not a form.
-    expect(m.sections!.map((s) => s.title)).toEqual(['Who came to see me', 'This week', 'The rooms']);
+    // Practice notes ride along when there are any (the quiet week's notes).
+    expect(m.sections!.map((s) => s.title).filter((t) => t !== 'From practice')).toEqual([
+      'Who came to see me',
+      'This week',
+      'The rooms',
+    ]);
     expect(m.sections!.every((s) => s.layout === 'letter')).toBe(true);
     const ask = rowsOf(m).find((r) => r.talk?.playerId === p.id)!;
     expect(ask.lead).toMatch(/^(came to see me|asked to see me|stopped by my office) about his contract\.$/);
@@ -435,6 +445,9 @@ describe('the head coach’s weekly letter', () => {
 
   it('files a closing alone only when it has waited two steps', () => {
     const l = inSeason();
+    // Practice's quiet-week letter is its own rule (below): here only the closing may file.
+    PRACTICE.on = false;
+    onTestFinished(() => void (PRACTICE.on = true));
     const id = closing(l);
     deliverMail(l);
     expect(letters(l)).toHaveLength(0);
@@ -562,6 +575,44 @@ describe('the head coach’s weekly letter', () => {
     expect(m.sections!.some((s) => s.title === 'The rooms')).toBe(true);
     // Told: the story's outlet count moves, and it is not told again.
     expect(l.stories.open.find((s) => s.id === 1)!.told?.coach).toBe(1);
+  });
+
+  it('waits to name the link while the room was told about inside three steps', () => {
+    const l = inSeason();
+    const ctx = moraleContext(l);
+    const unit: Unit = 'QB';
+    splitUnit(l, unit);
+    const p = [...men(l, unit)].sort((a, b) => weightOf(l, b, ctx) - weightOf(l, a, ctx))[0];
+    p.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'deal', at: l.moraleAt! - 3 } } };
+    const at = l.moraleAt! - 2;
+    l.stories = {
+      next: 3,
+      closed: [],
+      open: [
+        { id: 1, kind: 'room', teamId: l.userTeamId, unit, opened: at, beats: [{ at, kind: 'turned', how: 'Split' }] },
+        {
+          id: 2,
+          kind: 'deal',
+          teamId: l.userTeamId,
+          playerId: p.id,
+          opened: at,
+          feeds: [1],
+          beats: [{ at, kind: 'asked' }],
+        },
+      ],
+    };
+    l.mailTold = {
+      ...l.mailTold,
+      [`talk:${l.season}:${at - 1}:${p.id}`]: l.season,
+      // Its chemistry was told two steps ago: a room is told about once in three.
+      [`chem:${l.moraleAt! - 2}:${l.userTeamId}:QB:Out of sync`]: 1,
+    };
+    asking(l, 'snaps', 6);
+    deliverMail(l);
+    const roomsRows = letters(l)
+      .flatMap((m) => m.sections ?? [])
+      .filter((x) => x.title === 'The rooms');
+    expect(roomsRows.flatMap((x) => x.rows).some((r) => r.cells[0] === ROOM_LABEL.QB)).toBe(false);
   });
 
   it('needs you while a row is open and not after', () => {
@@ -1108,5 +1159,89 @@ describe('a subject that names two things', () => {
     expect(subjectFor(l, ['Holmes broke curfew', 'Baker benched'])).toBe('Holmes broke curfew, and Baker benched');
     // Two heads about one thing: the first alone, never "and one more".
     expect(subjectFor(l, ['A word with the secondary', 'The secondary'])).toBe('A word with the secondary');
+  });
+});
+
+describe('the quiet-week letter', () => {
+  /** Your youngest regular with a year of growth released so far: the scene a practice note needs. */
+  const grower = (l: League) => {
+    const p = activeRoster(l, l.userTeamId)
+      .filter((x) => x.age <= 24)
+      .sort((a, b) => a.age - b.age || a.id - b.id)[0];
+    p.dev = { season: l.season, done: 0.5, applied: [1, 1, 1, 1, 0, 1] };
+    return p;
+  };
+  const asks = (m: InboxMessage) =>
+    rowsOf(m).some((r) => r.talk || r.bench || r.meeting || r.negotiate || r.restore || r.conduct);
+  /** The scene with its last letter `ago` steps back instead of two. */
+  const quietFor = (l: League, ago: number) => {
+    delete l.mailTold![coachWeekId(l.season, l.moraleAt! - 2)];
+    l.mailTold![coachWeekId(l.season, l.moraleAt! - ago)] = 1;
+  };
+
+  it('writes after two weeks without a letter, from practice, with nothing to answer', () => {
+    const l = inSeason();
+    const p = grower(l);
+    quietFor(l, QUIET_AFTER);
+    deliverMail(l);
+    const [m] = letters(l);
+    expect(m).toBeDefined();
+    expect(asks(m)).toBe(false);
+    expect(textOf(m)).toContain(p.lastName);
+    expect(textOf(m)).not.toMatch(/\d/);
+    expect(m.covered).toContain(`along:${l.season}:${p.id}`);
+  });
+
+  it('waits while a letter went out inside two weeks', () => {
+    const l = inSeason();
+    grower(l);
+    quietFor(l, QUIET_AFTER - 1);
+    deliverMail(l);
+    expect(letters(l)).toHaveLength(0);
+  });
+
+  it('tells a player coming along once a league year', () => {
+    const l = inSeason();
+    const p = grower(l);
+    quietFor(l, QUIET_AFTER);
+    l.mailTold![`along:${l.season}:${p.id}`] = 1;
+    deliverMail(l);
+    expect(
+      letters(l)
+        .flatMap(rowsOf)
+        .some((r) => r.playerId === p.id && r.cells[1] === 'Coming along'),
+    ).toBe(false);
+  });
+
+  it('tells a rookie who has earned a role, with his own subject', () => {
+    // Four weeks played, so roles are on record; a starter made a rookie is the scene the note needs.
+    const l = createLeague({ seed: 'coach-week' });
+    for (let w = 0; w < 4; w++) playWeek(l);
+    const team = l.teams[l.userTeamId];
+    const p = activeRoster(l, l.userTeamId).find((x) => holdsJob(team, x.id))!;
+    expect(p).toBeDefined();
+    p.experience = 0;
+    deliverMail(l);
+    const m = letters(l).at(-1)!;
+    // Rookie starters are named together in one note.
+    const row = rowsOf(m).find((r) => r.cells[1] === 'Rookie');
+    expect(row?.note).toMatch(/rookie/);
+    expect(row?.note).toContain(p.lastName);
+    expect(m.subject).not.toMatch(/From the staff room/);
+  });
+
+  it('says how the team is using the bye', () => {
+    const l = inSeason();
+    const bye = l.games.filter((g) => g.season === l.season && g.week >= 5 && g.week <= 14);
+    const weeks = new Set(bye.filter((g) => g.homeId === l.userTeamId || g.awayId === l.userTeamId).map((g) => g.week));
+    const byeWeek = [...Array(10)].map((_, i) => i + 5).find((w) => !weeks.has(w))!;
+    l.week = byeWeek;
+    quietFor(l, QUIET_AFTER);
+    deliverMail(l);
+    expect(
+      letters(l)
+        .flatMap(rowsOf)
+        .some((r) => r.cells[1] === 'The bye'),
+    ).toBe(true);
   });
 });

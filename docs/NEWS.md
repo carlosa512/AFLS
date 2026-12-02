@@ -328,6 +328,16 @@ them himself, says how he'll put it and what is behind it, and that a contract i
 two rows of a letter are never one sentence with a name swapped (`aroundShape`). The subject names two things when
 there are two, and never says "and one more".
 
+A meeting's result is one paragraph ("How it went", `resultRows` in `meetings/mail.ts`): what he told them in his own
+report, tied to the meeting's trouble (`REPORT`, never a stock quote), players who took it the same way named together
+(`TOOK`), a player who is down now on his own with what is bothering him, the room now, and a look ahead only when a
+promise stands behind it.
+
+In season, when two weeks pass without a letter, his staff's notes from practice file a short one with nothing to
+answer ("From practice", `practiceItems` in `coachWeek.ts`, `QUIET_AFTER`): a young player coming along this year, our
+rookie starters named together, a player learning a new position, the last game's standout (the quiet week's only)
+and the bye. They ride in busier letters too, without naming the subject.
+
 SNN prints no story about a teammate everyone wants: that is inside-the-team news, and the head coach tells it about
 your own players as a note (`teammateWeek` in `snnConduct.ts`, once a player a league year).
 

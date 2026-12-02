@@ -16,7 +16,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     version: '0.5.2',
     date: '2026-12-02',
     title: 'Your coach runs the meetings',
-    text: 'Your head coach holds team meetings himself and tells you his plan and how it went, in his own voice. Inside-the-team news like a well-liked teammate comes from him, not SNN.',
+    text: 'Your head coach holds team meetings himself and tells you how they went in his own voice, and on quiet weeks he writes about practice: rookies, players coming along, the bye.',
   },
   {
     version: '0.5.1',

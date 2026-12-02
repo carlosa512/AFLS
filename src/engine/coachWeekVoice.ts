@@ -1139,3 +1139,115 @@ export const TEAMMATE_NOTE: readonly Line<TeammateFact>[] = [
     text: (f) => `I want you to know about ${full(f)}. He's the kind of teammate everyone wants.`,
   },
 ];
+
+// ───────── from practice: the quiet week's notes (0.5.2) ─────────
+
+/** What a practice note reads: the player, his group as the coach names it, the position he is learning, his style. */
+export interface PracticeFact {
+  style?: Style;
+  man?: ManSheet;
+  noun?: string;
+  /** The position he is learning, in words ("linebacker"), and how far along he is. */
+  learning?: { pos: string; ready: boolean };
+  /** The last game's opponent, by nickname ("the Steamers"). */
+  opp?: string;
+}
+
+const pname = (f: PracticeFact) => `${f.man!.first} ${f.man!.last}`;
+const st = (s: Style) => (f: PracticeFact) => (f.style ?? 'plain') === s;
+
+/** A young player of ours coming along this year, read from practice (words only). */
+export const ALONG: readonly Line<PracticeFact>[] = [
+  { when: st('terse'), text: (f) => `${pname(f)} is better than he was in camp, and it shows in practice.` },
+  { when: st('terse'), text: (f) => `${pname(f)} has put in the work this year, and he's improving.` },
+  { when: st('terse'), text: (f) => `${pname(f)} keeps getting better in practice.` },
+  { when: st('plain'), text: (f) => `${pname(f)} has made real progress since camp.` },
+  { when: st('plain'), text: (f) => `${pname(f)} is improving every week in practice, and the coaches have noticed.` },
+  { when: st('plain'), text: (f) => `${pname(f)} is coming along faster than we expected.` },
+  { when: st('warm'), text: (f) => `${pname(f)} has grown a lot since camp, and it's been fun to watch.` },
+  { when: st('warm'), text: (f) => `${pname(f)} works hard every day, and he's getting better because of it.` },
+  { when: st('warm'), text: (f) => `I'm proud of how far ${pname(f)} has come this year.` },
+];
+
+/** A player learning a new position, by how far along he is. */
+export const LEARNING: readonly Line<PracticeFact>[] = [
+  {
+    when: (f) => !!f.learning?.ready,
+    reads: 1,
+    text: (f) => `${pname(f)} is ready to play ${f.learning!.pos} whenever we need him.`,
+  },
+  {
+    when: (f) => !!f.learning?.ready && st('warm')(f),
+    reads: 1,
+    text: (f) => `${pname(f)} has really taken to ${f.learning!.pos}, and he's ready when we need him.`,
+  },
+  {
+    when: (f) => !!f.learning && !f.learning.ready,
+    text: (f) => `${pname(f)} is getting more comfortable at ${f.learning!.pos} every week.`,
+  },
+  {
+    when: (f) => !!f.learning && !f.learning.ready && st('terse')(f),
+    text: (f) => `${pname(f)} is still learning ${f.learning!.pos}, and he's getting there.`,
+  },
+  {
+    when: (f) => !!f.learning && !f.learning.ready && st('warm')(f),
+    text: (f) => `${pname(f)} has been patient learning ${f.learning!.pos}, and it's starting to pay off.`,
+  },
+];
+
+/** The last game's standout of ours, one line, no numbers. */
+export const STANDOUT: readonly Line<PracticeFact>[] = [
+  { text: (f) => `${pname(f)} was our best player against ${f.opp}.` },
+  { when: st('terse'), text: (f) => `${pname(f)} played well against ${f.opp}, and I told him so.` },
+  {
+    when: st('warm'),
+    text: (f) => `${pname(f)} played a great game against ${f.opp}, and the players let him know it.`,
+  },
+];
+
+/** How the team is using the bye. */
+export const BYE: readonly Line<PracticeFact>[] = [
+  { when: st('terse'), text: () => `We're using the bye to clean up our mistakes and get healthy.` },
+  { when: st('terse'), text: () => `The bye is for fixing what we got wrong in the first half of the year.` },
+  { when: st('plain'), text: () => `We're using the bye to rest the players who need it and work on the basics.` },
+  {
+    when: st('plain'),
+    text: () => `The players get some time off this week, and the coaches are going over the first half of the season.`,
+  },
+  { when: st('warm'), text: () => `I gave the players a few days off for the bye, and they've earned them.` },
+  {
+    when: st('warm'),
+    text: () => `The bye came at a good time, and the players are getting some rest with their families.`,
+  },
+];
+
+/** Rookies of ours who hold a starting job (`holdsJob`), named together: `names` ("Dunn and Thomas"), `many`. */
+export const ROOKIE_ROLE: readonly Line<PracticeFact & { names: string; many: boolean }>[] = [
+  { when: (f) => !f.many, text: (f) => `${f.names} is starting as a rookie, and the coaches trust him.` },
+  {
+    when: (f) => !f.many && st('terse')(f),
+    text: (f) => `${f.names} is a rookie, and he's earned his spot in the lineup.`,
+  },
+  {
+    when: (f) => !f.many && st('warm')(f),
+    text: (f) => `${f.names} is starting as a rookie, and he's handled it well.`,
+  },
+  { when: (f) => f.many, text: (f) => `${f.names} are starting as rookies, and the coaches trust them.` },
+  {
+    when: (f) => f.many && st('terse')(f),
+    text: (f) => `${f.names} are rookies, and they've earned their spots in the lineup.`,
+  },
+  {
+    when: (f) => f.many && st('warm')(f),
+    text: (f) => `${f.names} are starting as rookies, and they've handled it well.`,
+  },
+];
+
+/** The quiet week's subject for each practice note: a few words. */
+export const PRACTICE_HEAD = {
+  along: (last: string) => `${last} is coming along`,
+  rookie: (who: string) => (who === 'Our rookies' ? 'Our rookies' : `${who} as a rookie`),
+  learning: (last: string, pos: string) => `${last} at ${pos}`,
+  star: (last: string) => `${last} last week`,
+  bye: () => 'The bye week',
+};

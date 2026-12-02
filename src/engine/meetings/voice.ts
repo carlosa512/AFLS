@@ -243,6 +243,9 @@ export const PLAN_WHO: readonly Line<PlanFact>[] = [
     reads: 1,
     text: (f) => `${cap(f.noun)} and I are going to sit down ${when(f)} and talk it through.`,
   },
+  { when: (f) => f.kind !== 'moment', reads: 0, text: (f) => `I'm talking to ${f.noun} ${WHEN[f.timing]}.` },
+  { when: (f) => f.kind !== 'moment', reads: 0, text: (f) => `${cap(f.noun)} and I have a meeting ${WHEN[f.timing]}.` },
+  { when: (f) => f.kind !== 'moment', reads: 0, text: (f) => `I'm getting time with ${f.noun} ${WHEN[f.timing]}.` },
 ];
 
 const by = (a: Approach, st?: Style) => (f: PlanFact) => f.approach === a && (!st || f.style === st);
@@ -381,6 +384,14 @@ export const PLAN_HOW: readonly Line<PlanFact>[] = [
     reads: 3,
     text: (f) => `I'll make it clear that ${f.coord!.last} is staying, and that I trust him.`,
   },
+  // Any coach, any style: the fallback when his own lines are used up this year.
+  { when: by('straight'), reads: 1, text: () => `I'm going to tell them what I'm seeing and what I need from them.` },
+  { when: by('straight'), reads: 1, text: () => `I'll be direct with them.` },
+  { when: by('straight'), reads: 1, text: () => `I'll tell them where I think we are.` },
+  { when: by('losing'), reads: 1, text: () => `We'll talk about the losing and what each of us can do about it.` },
+  { when: by('losing'), reads: 1, text: () => `I'll talk to them about the losing and keep it about the next game.` },
+  { when: by('standard'), reads: 1, text: () => `I'll go over what we expect from them and why.` },
+  { when: by('standard'), reads: 1, text: () => `I'll remind them of the standard we set in camp.` },
 ];
 
 /** What is behind it: only snaps are ever his to promise. Words say nothing here. */
