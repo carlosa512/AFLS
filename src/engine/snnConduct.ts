@@ -28,10 +28,9 @@ export type ConductAngle =
   | 'spat'
   | 'teamEvent'
   | 'goodCommunity'
-  | 'goodFamily'
-  | 'goodTeammate';
+  | 'goodFamily';
 
-export const GOOD_ANGLES: readonly ConductAngle[] = ['goodCommunity', 'goodFamily', 'goodTeammate'];
+export const GOOD_ANGLES: readonly ConductAngle[] = ['goodCommunity', 'goodFamily'];
 /** Tiles, never the lead: a team's own business, a spat, and the good side. */
 export const NO_LEAD: ReadonlySet<string> = new Set(['sat', 'spat', 'teamEvent', ...GOOD_ANGLES]);
 
@@ -116,18 +115,35 @@ export function roomFine(
 
 /**
  * The good deeds nobody has told yet: none for a man already told this league year (one a man a year), and no second
- * family moment ever. A teammate story the room's read would contradict is told as community work instead.
+ * family moment ever. A teammate moment is inside-the-team news: SNN prints none, and your own head coach tells yours
+ * (`teammateWeek`). The roll itself is unchanged, so the community and family stories are the same as before.
  */
-export function freshGood(l: League, clock: number, have: Set<string>): { playerId: number; kind: GoodKind }[] {
+export function freshGood(
+  l: League,
+  clock: number,
+  have: Set<string>,
+): { playerId: number; kind: 'community' | 'family' }[] {
   const told = [...have].filter((k) => k.startsWith('good:'));
-  const ctx = moraleContext(l);
   return goodSideWeek(l, clock).flatMap((g) => {
+    if (g.kind === 'teammate') return [];
     const p = l.players[g.playerId];
     const mine = told.filter((k) => k.split(':')[3] === String(p.id));
     if (mine.some((k) => k.split(':')[1] === String(l.season))) return [];
     if (g.kind === 'family' && mine.some((k) => k.endsWith(':family'))) return [];
-    return [g.kind === 'teammate' && !roomFine(l, p, ctx) ? { ...g, kind: 'community' as const } : g];
+    return [{ playerId: g.playerId, kind: g.kind }];
   });
+}
+
+/**
+ * The teammate moments on one team at a clock, for its head coach's letter: the same roll, players whose room's read
+ * would not contradict it (`roomFine`). Ids, sorted.
+ */
+export function teammateWeek(l: League, clock: number, teamId: number): number[] {
+  const ctx = moraleContext(l);
+  return goodSideWeek(l, clock)
+    .filter((g) => g.kind === 'teammate' && l.players[g.playerId]?.teamId === teamId)
+    .filter((g) => roomFine(l, l.players[g.playerId], ctx))
+    .map((g) => g.playerId);
 }
 
 /** The clock a game week's good deeds are rolled at: its morale step in the league year. */
@@ -221,7 +237,7 @@ export function conductCandidates(
       const p = l.players[g.playerId];
       const key = `good:${l.season}:${week}:${p.id}:${g.kind}`;
       if (have.has(key) || p.teamId === null) continue;
-      const angle = g.kind === 'community' ? 'goodCommunity' : g.kind === 'family' ? 'goodFamily' : 'goodTeammate';
+      const angle = g.kind === 'community' ? 'goodCommunity' : 'goodFamily';
       out.push({
         key,
         kind: 'conduct',

@@ -1328,7 +1328,7 @@ describe('fix round 1', () => {
     moodWeek(a.l);
     const again = benchCard(a.l, { playerId: a.q[0].id, clock: 0 });
     expect(again.state).toBe('open');
-    expect(again.stands).toBe('He sat again, so your word did not hold.');
+    expect(again.stands).toBe("He sat again, so your word didn't hold.");
     // His row's facts know a word was given and broken: no line says nobody told him.
     expect(benchFact(a.l, a.q[0], moraleContext(a.l))!.wordBroken).toBe('backIn');
     expect(benchFact(c.l, c.q[0], moraleContext(c.l))!.wordBroken).toBeNull();

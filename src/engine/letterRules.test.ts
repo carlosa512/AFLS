@@ -6,6 +6,8 @@ import { LETTER_FILES, letterBreaks, WORD_FILES, wordBreaks } from './letterRule
 describe('the house rules for letters', () => {
   it('catches what a rule can check', () => {
     expect(letterBreaks('Three men are still waiting on you.')).toContain('says "men" for players');
+    expect(letterBreaks("You said to be patient. I've been.")).toContain('ends a sentence on a contraction');
+    expect(letterBreaks("He's fine now.")).toEqual([]);
     expect(letterBreaks('He is the better man right now.')).toContain('says "man" for a player');
     expect(letterBreaks('Here is the state of the locker room as I see it.')).toEqual([
       'announces what follows ("here is")',

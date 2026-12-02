@@ -31,7 +31,7 @@ export const BENCH_ASK: readonly Line<BenchFact>[] = [
   {
     when: (f) => holder(f) && !!f.other,
     reads: 1,
-    text: (f) => `${across(f)} started and I did not. Is it his job now?`,
+    text: (f) => `${across(f)} started and I didn't. Is it his job now?`,
   },
   {
     when: (f) => holder(f) && !!f.other && f.man.captain && veteran(f.man),
@@ -218,12 +218,12 @@ export const BENCH_STILL: readonly Line<BenchFact>[] = [
   {
     when: (f) => holder(f) && f.wordBroken === 'backIn',
     reads: 3,
-    text: (f) => `${f.man.last} sat after you told him he was back in, and he has not heard from you since.`,
+    text: (f) => `${f.man.last} sat after you told him he was back in, and he's heard nothing from you since.`,
   },
   {
     when: (f) => holder(f) && f.wordBroken === 'thisWeek',
     reads: 3,
-    text: (f) => `${f.man.last} sat again after you told him it was one week, and he has not heard from you since.`,
+    text: (f) => `${f.man.last} sat again after you told him it was one week, and he's heard nothing from you since.`,
   },
   {
     when: (f) => !holder(f) && !told(f),
@@ -231,7 +231,33 @@ export const BENCH_STILL: readonly Line<BenchFact>[] = [
   },
   {
     when: (f) => !holder(f) && told(f),
-    text: (f) => `${f.man.last} sat after starting, and he is still waiting to hear where he stands.`,
+    text: (f) => `${f.man.last} sat after starting, and he's still waiting to hear where he stands.`,
+  },
+  // His style (0.5.2).
+  {
+    when: (f) => holder(f) && (f.style ?? 'plain') === 'plain' && (f.weeksOpen === 'one' || f.weeksOpen === 'two'),
+    reads: 2,
+    text: (f) => `${f.man.last} is still waiting to hear about his job.`,
+  },
+  {
+    when: (f) => holder(f) && f.style === 'terse' && (f.weeksOpen === 'one' || f.weeksOpen === 'two'),
+    reads: 2,
+    text: (f) => `${f.man.last} still doesn't know where he stands. He needs an answer.`,
+  },
+  {
+    when: (f) => holder(f) && f.style === 'terse' && (f.weeksOpen === 'one' || f.weeksOpen === 'two'),
+    reads: 2,
+    text: (f) => `${f.man.last} is still waiting on a decision about his job.`,
+  },
+  {
+    when: (f) => holder(f) && f.style === 'warm' && (f.weeksOpen === 'one' || f.weeksOpen === 'two'),
+    reads: 2,
+    text: (f) => `${f.man.last} is still waiting to hear about his job, and it's weighing on him.`,
+  },
+  {
+    when: (f) => holder(f) && f.style === 'warm' && (f.weeksOpen === 'one' || f.weeksOpen === 'two'),
+    reads: 2,
+    text: (f) => `${f.man.last} keeps asking me where he stands, and I don't have an answer for him yet.`,
   },
 ];
 
@@ -246,7 +272,7 @@ export interface TookFact {
 export const BENCH_TOOK: readonly Line<TookFact>[] = [
   {
     when: (f) => f.reply === 'backIn',
-    text: (f) => `${f.man.last} heard that he is back in. We will see it at kickoff.`,
+    text: (f) => `${f.man.last} heard that he's back in. We'll see it at kickoff.`,
   },
   {
     when: (f) => f.reply === 'backIn' && f.down,
@@ -255,12 +281,12 @@ export const BENCH_TOOK: readonly Line<TookFact>[] = [
   },
   {
     when: (f) => f.reply === 'thisWeek',
-    text: (f) => `${f.man.last} accepted that it was only one week. If he sits again, that will not hold.`,
+    text: (f) => `${f.man.last} accepted that it was only one week. If he sits again, that won't hold.`,
   },
   {
     when: (f) => f.reply === 'thisWeek' && f.down,
     reads: 1,
-    text: (f) => `${f.man.last} says he understands, but he is still hurting over it.`,
+    text: (f) => `${f.man.last} says he understands, but he's still hurting over it.`,
   },
   {
     when: (f) => f.reply === 'earn',
@@ -269,12 +295,12 @@ export const BENCH_TOOK: readonly Line<TookFact>[] = [
   {
     when: (f) => f.reply === 'earn' && f.down,
     reads: 1,
-    text: (f) => `${f.man.last} did not like hearing he has to earn it back. He wants the job, but he is not happy.`,
+    text: (f) => `${f.man.last} didn't like hearing he has to earn it back. He wants the job, but he's not happy.`,
   },
   {
     when: (f) => f.reply === 'earn' && f.man.calm && !f.down,
     reads: 1,
-    text: (f) => `${f.man.last} took it as a professional. He knows the job is open and he is going to work for it.`,
+    text: (f) => `${f.man.last} took it as a professional. He knows the job is open and he's going to work for it.`,
   },
   { when: (f) => f.reply === 'yours', text: (f) => `${f.man.last} knows you told him the job is his.` },
   { when: (f) => f.reply === 'compete', text: (f) => `${f.man.last} knows he has to keep competing for it.` },
@@ -325,10 +351,10 @@ export const CLEARED: readonly Line<ClearedFact>[] = [
   {
     when: (f) => f.man.captain,
     reads: 1,
-    text: (f) => `${f.man.last} is back and still listed ${f.listed}, and he is one of our captains. Put him back?`,
+    text: (f) => `${f.man.last} is back and still listed ${f.listed}, and he's one of our captains. Put him back?`,
   },
   { text: (f) => `${f.man.last} can play again and is still listed ${f.listed}. Put him back?` },
-  { text: (f) => `${f.man.last} is available again, and he is still listed ${f.listed}. Put him back?` },
+  { text: (f) => `${f.man.last} is available again, and he's still listed ${f.listed}. Put him back?` },
 ];
 
 /** How a benching story closes, from its last beat and how it closed. Names are last names, the holder's always. */
@@ -364,12 +390,7 @@ export const BENCH_CLOSE: readonly Line<BenchCloseFact>[] = [
   ),
   closed('left', 'other', (f) => `${f.other} has left, so it's ${poss(f.holder)} job again.`, named),
   closed('left', 'holder', (f) => `${f.holder} has left, so the job is ${poss(f.other!)} now.`, named),
-  closed(
-    'left',
-    'both',
-    (f) => `${f.holder} and ${f.other} have both left, so there is nothing left to settle.`,
-    named,
-  ),
+  closed('left', 'both', (f) => `${f.holder} and ${f.other} have both left, so there's nothing left to settle.`, named),
   closed(
     'left',
     'holder',
@@ -392,21 +413,21 @@ export const BENCH_CLOSE: readonly Line<BenchCloseFact>[] = [
   closed(
     'settled',
     'out',
-    (f) => `${f.holder} is out for the rest of the season, so there is nothing left to settle this year.`,
+    (f) => `${f.holder} is out for the rest of the season, so there's nothing left to settle this year.`,
   ),
-  closed('settled', 'his', (f) => `You told ${f.holder} it is ${poss(f.other!)} job now.`, named),
+  closed('settled', 'his', (f) => `You told ${f.holder} it's ${poss(f.other!)} job now.`, named),
   closed(
     'settled',
     'his',
     (f) =>
-      `You told ${f.holder} it is ${poss(f.other!)} job now. He took it professionally, though he is not happy about it.`,
+      `You told ${f.holder} it's ${poss(f.other!)} job now. He took it professionally, though he's not happy about it.`,
     (f) => named(f) && !!f.man?.calm,
     3,
   ),
   closed(
     'settled',
     'his',
-    (f) => `You told ${f.holder} it is ${poss(f.other!)} job now. He is not the type to hide how he feels about it.`,
+    (f) => `You told ${f.holder} it's ${poss(f.other!)} job now. He's not the type to hide how he feels about it.`,
     (f) => named(f) && !!f.man?.loud,
     3,
   ),
@@ -417,7 +438,7 @@ export const BENCH_CLOSE: readonly Line<BenchCloseFact>[] = [
     (f) => !f.other,
     1,
   ),
-  closed('settled', 'keeps', (f) => `You told ${f.other} it is ${poss(f.holder)} job, so ${f.holder} keeps it.`, named),
+  closed('settled', 'keeps', (f) => `You told ${f.other} it's ${poss(f.holder)} job, so ${f.holder} keeps it.`, named),
   closed(
     'settled',
     'earned',
@@ -494,7 +515,7 @@ export const BENCH_STANDS: readonly Line<StandsFact>[] = [
   { when: (f) => f.state === 'promise', text: (f) => `${f.to ?? 'He'} is waiting on his next game.` },
   { when: (f) => f.state === 'soft', text: (f) => `${f.to ?? 'He'} is watching to see if he starts again.` },
   { when: (f) => f.state === 'open', text: () => 'The job is still open.' },
-  { when: (f) => f.state === 'brokenPromise', text: () => 'He sat again, so your word did not hold.' },
+  { when: (f) => f.state === 'brokenPromise', text: () => "He sat again, so your word didn't hold." },
   { when: (f) => f.state === 'brokenSoft', text: () => 'He sat again.' },
 ];
 

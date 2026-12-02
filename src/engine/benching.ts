@@ -17,7 +17,8 @@ import {
   type StandsFact,
   type BenchCloseFact,
 } from './benchVoice';
-import { manSheet, type ManSheet } from './castSheet';
+import { headCoachStyle, manSheet, type ManSheet } from './castSheet';
+import type { Style } from './meetings/facts';
 import { onDidNotReport } from './disputeRead';
 import { employed } from './employment';
 import { sittingAfterClear } from './injuries';
@@ -785,6 +786,8 @@ const COUNT_WORDS = ['no', 'one', 'two', 'three'];
 
 /** What a line may say about a man's open job question: both men's sheets, whose move it was, and how long it has run. */
 export interface BenchFact {
+  /** The head coach's style (0.5.2); absent reads as plain. */
+  style?: Style;
   man: ManSheet;
   /** The man across from him in the question (null when nobody was named). */
   other: ManSheet | null;
@@ -847,6 +850,7 @@ export function benchFact(league: League, p: Player, ctx: MoraleContext): BenchF
   if (acrossId !== undefined && !other) return null;
   const weeks = Math.max(0, (league.moraleAt ?? moraleClock(league)) - q.since);
   return {
+    style: headCoachStyle(league, team.id),
     man,
     other,
     by: movedBy(team),

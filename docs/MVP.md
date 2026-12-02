@@ -141,8 +141,9 @@ Not needed for alpha. Some are already built; each one shows the MVP item it hoo
       Refused and still Very poor at the next camp with a deal in reach, it hardens into a hold-in; it's withdrawn after
       four calmer steps or when his snaps come. Your letter offers shop, refuse, and the promise his cause allows. Team meetings (0.3.4, L2 engine): head coaches hold them at the calendar's moments and when a room turns, players take
       them well or bristle, commitments are kept or broken, and each head coach's credibility with his room rises and
-      wears thin (a small push on the hot seat); your coach asks you first (0.3.5): his suggestion letter with three
-      calls, the result and what we owe, due reminders in the staff notes, rooms you can ask for a meeting, your own
+      wears thin (a small push on the hot seat); your coach runs them himself (0.5.2, before that he asked you first):
+      his letter tells his plan and how it went in his own voice, the result and what we owe, due reminders in the staff
+      notes, rooms you can ask him to meet, your own
       address to the team in a crisis, a captain's word after it, and an SNN rumor when a coach is losing his room.
       Chemistry on Sunday (0.3.9, L3): a room's mood and its time together move play a little (±0.3, centred on the
       league), Sparks and Anchors rub off on their rooms, winning clubs get comfortable unless a driven voice keeps them

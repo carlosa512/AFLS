@@ -444,6 +444,17 @@ export function migrateLeague(league: League): League | null {
   // v105: who fights (`GameResult.ejections[].with`, `.started`). Optional: an old game's fight reads as started by its
   // man, alone (`startedFight`).
   if (league.version < 105) league.version = 105;
+  // v106: your head coach holds your meetings himself (0.5.2). The switch that let him goes, and a suggestion of his
+  // still waiting on your card lapses (he holds the next one himself). Your own address to the team stays.
+  if (league.version < 106) {
+    for (const team of league.teams) {
+      const m = team.meetings as (Team['meetings'] & { byCoach?: boolean }) | undefined;
+      if (!m) continue;
+      delete m.byCoach;
+      if (m.pending && m.pending.kind !== 'gm') delete m.pending;
+    }
+    league.version = 106;
+  }
   return league;
 }
 

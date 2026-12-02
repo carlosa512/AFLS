@@ -92,6 +92,10 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   settings of each bar (`scripts/dayCounts.ts`, `.check/day-counts.md`): the figures for `DAY` (`snnDays.ts`) and
   `STANDING` (`publicStanding.ts`). `--days` plays a season and its offseason and writes SNN's five big-day editions
   to `.check/day-editions.md` for reading the words (run it after changing `snnDays.ts` or `snnDayVoice.ts`).
+- `npm run coach-letters [-- seed team]` — a preview, not a check: a season of your head coach's weekly letters at each of
+  his three styles (terse, plain, warm) in `.check/coach-letters.md`, for reading his voice. Run it after changing
+  `coachWeek.ts`, `coachWeekVoice.ts` or the lines his letter uses; `voiceRange.test.ts` holds each common bank to three
+  lines a style, and `aroundShape` (`voice.ts`) keeps two rows of a letter from one sentence with a name swapped.
 - `npm run letters [-- name]` — a preview, not a check: every line the letters in the inbox can say, read from the
   source of the files that word them (`LETTER_FILES` in `letterRules.ts`), by file and line in `.check/letters.txt`,
   with the lines that break a house rule at the top (`docs/NEWS.md`, "Words in a letter"). Run it after adding or
@@ -425,7 +429,7 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
     `coaching.ts`, and none of those may import it. `castSheet.ts` what a line may say about one man, the coach writing
     and the moment (`manSheet`, `coachSheet`, `momentSheet`): words and booleans only, each fact through a reader screens
     already use, so the fog of war holds. `coachWeek.ts` the editor of the head coach's weekly letter: it gathers the
-    week's items (asks and an ask still waiting, his meeting request, a story closing, last step's meeting told a
+    week's items (asks and an ask still waiting, his plan for a meeting he held this step, a teammate everyone likes, notes from practice that file the quiet week's letter after `QUIET_AFTER` steps without one, a story closing, last step's meeting told a
     step on, a deal's or promise's clock, the rooms, the staff room), ranks them in five tiers, keeps tiers one to
     three and the notes of four and five fresher than `STALE` steps, then cuts the letter to `MAX_ROWS` rows from the lowest
     tier up (what needs your answer always stays; a result names `RESULT_MEN` men; notes alone never file a letter, and a
@@ -442,7 +446,7 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
     rooms: `talkRoom`, `answerRoomTalk`), one answer for every open losing ask, and one club-wide `LOSING_GAP` (a man asking
     inside it is answered as you last answered, `Team.losingAnswer`, `talkStep`, your club only). A meeting makes no story
     (`roomBeat` adds its beats only to a room already open because it turned), and its result rides in the next letter filed
-    for another reason, alone only when it owes something (Negotiate) or has waited `RESULT_WAIT` steps. The coach writes at most every other step (`LETTER_GAP`): the step after a letter files none and its items wait, keeping their `born`; so nothing is lost, your club's ask is ignored after three steps (`waitFor` in `playerTalks.ts`; an AI club's after two) and a suggestion to your club lives a step longer (`meetings/index.ts`, `PENDING_STEPS`, no second one while it is held). Your club has a story about at most `ROOM_STORIES` rooms a league year (`storiesStep.ts`; the last slot for a room reading Down). Room and staff stories close with the season and the league year, silently; every kind has one story a subject a league year (a beat after it closed re-opens it, keeping what was told), and a man's deal, snaps or feud story with nothing pending closes quietly after `QUIET` steps (`quiet` in `storiesStep.ts`, told so never a closing row). `coachWeek.season.test.ts` plays a
+    for another reason, alone only when it owes something (Negotiate) or has waited `RESULT_WAIT` steps. The coach writes at most every other step (`LETTER_GAP`): the step after a letter files none and its items wait, keeping their `born`; so nothing is lost, your club's ask is ignored after three steps (`waitFor` in `playerTalks.ts`; an AI club's after two) and your own address to the team lives a step longer (`meetings/index.ts`, `PENDING_STEPS`). Your club has a story about at most `ROOM_STORIES` rooms a league year (`storiesStep.ts`; the last slot for a room reading Down). Room and staff stories close with the season and the league year, silently; every kind has one story a subject a league year (a beat after it closed re-opens it, keeping what was told), and a man's deal, snaps or feud story with nothing pending closes quietly after `QUIET` steps (`quiet` in `storiesStep.ts`, told so never a closing row). `coachWeek.season.test.ts` plays a
     season and holds the letters to it: at most one every other step, no sentence twice, no room told twice inside three steps, every
     meeting held told within two steps
   - `generate.ts` league/player creation · `roster.ts` depth charts, team ratings, each club's players (`teamPlayers`,
@@ -583,9 +587,12 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
     commitments kept or broken (`commitments.ts`; AI clubs by their GM's tendencies), the GM address in a crisis
     (`address.ts`), each head coach's hidden credibility (`credibility.ts`, read in words; a worn-thin word adds up to a
     quarter to a losing coach's heat, `credibilityHeat` in `ownerBag.ts`) and AI clubs' choices (`ai.ts`).
-    `meetingsStep` runs after every morale step; your club's suggestion waits in `Team.meetings.pending` unless the head
-    coach handles them (`setMeetingsByCoach`). The letters (`mail.ts`, from `deliverMail`): the suggestion with your three
-    calls (`meetingCard`, rendered by `ui/meetings.tsx`), the result and what we owe, a captain's word after your address,
+    `meetingsStep` runs after every morale step; your head coach holds your meetings himself (0.5.2, the AI path), putting
+    only words behind them or snaps when he is warm and his staff sort the chart (`yourCoachBacking`, kept by
+    `keepSnapsPromises`), never a contract, a move or a notice; only your own address waits in `Team.meetings.pending`.
+    The letters (`mail.ts`, from `deliverMail`): his plan in the letter of the step he held it (`planRow`, `PLAN_*` in
+    `voice.ts`; a contract is your call, `MeetingRecord.owed`), your address's card (`meetingCard`, rendered by
+    `ui/meetings.tsx`), the result and what we owe, a captain's word after your address,
     due and candid rows in the staff notes, the year in the season's-end report, an SNN rumor for a worn-thin coach on a
     losing run; the Locker Room reads `meetingsView`. Facts in `facts.ts`, the head coach's words in `voice.ts`
   - `field/` the spatial engine (slice one, the open field; spec `docs/superpowers/specs/2026-11-03-spatial-open-field-design.md`),

@@ -1,3 +1,4 @@
+import { managesTeam } from '../employment';
 import { beliefOf, beliefRead, isLawyer, meetingBelief, runnerOf, sideRoleOf } from '../belief';
 import { traitLean, traitOf } from '../coachTraits';
 import { quality, sideValue } from '../staffEdge';
@@ -302,6 +303,9 @@ export function holdMeeting(
         ? { speaker: s.driver }
         : {}),
   };
+  // Your coach never promises a contract: his plan says whose it is (`planRow`).
+  if (managesTeam(league, teamId) && choice.backing !== 'talks' && s.namedFor?.talks?.length)
+    record.owed = [...s.namedFor.talks];
   m.log.push(record);
   roomBeat(league, { kind: 'room', teamId, unit: s.scope }, 'held', s.clock, {
     how: `${choice.approach}:${choice.backing}:${record.timing}`,

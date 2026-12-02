@@ -32,7 +32,6 @@ import {
 } from '../../engine/morale';
 import { MoodCell, MoodFace, ReasonChip } from '../morale';
 import { requestAddress, requestMeeting } from '../../engine/meetings';
-import { SCOPE_NOUN } from '../../engine/meetings/facts';
 import { meetingsView, type RoomMeetingView } from '../../engine/meetings/mail';
 import { ROOMS } from '../../engine/meetings/suggest';
 import type { CoachRoom, MeetingScope } from '../../engine/types';
@@ -453,11 +452,7 @@ export function LockerRoom({ league }: { league: League }) {
       >
         {meetings?.pending && (
           <div className="meeting-banner">
-            <b>
-              {league.teams[team.id].meetings?.pending?.kind === 'gm'
-                ? 'Your word to the team'
-                : `The coach wants your call on a word with ${SCOPE_NOUN[meetings.pending.scope]}`}
-            </b>
+            <b>Your word to the team</b>
             <MeetingChoices
               key={`${meetings.pending.clock}:${meetings.pending.scope}`}
               league={league}

@@ -369,7 +369,7 @@ describe('what stands out about a room', () => {
     );
   });
   it('otherwise nothing to flag', () => {
-    expect(standsOut({ members: 9, mood: 4, reasons: [] }, team)).toBe('There is nothing to flag.');
+    expect(standsOut({ members: 9, mood: 4, reasons: [] }, team)).toBe("There's nothing to flag.");
   });
 });
 

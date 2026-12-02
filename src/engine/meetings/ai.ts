@@ -1,4 +1,7 @@
 import { traitOf } from '../coachTraits';
+import { managesTeam } from '../employment';
+import { playerOvr, STARTERS } from '../positions';
+import { styleOf } from './facts';
 import { moraleContext, type MoraleContext } from '../morale';
 import type { Rng } from '../rng';
 import type { Approach, Backing, League, MeetingSuggestion } from '../types';
@@ -22,8 +25,29 @@ export const AI = {
   lean: 0.6,
 };
 
+/**
+ * What your head coach puts behind a meeting of yours (0.5.2): only what is his to give. Words, or snaps from a warm
+ * coach whose staff sort the chart, for players within a point of its last starter, so he can keep it himself
+ * (`keepSnapsPromises`). A contract, a roster move, a feud's pair parted, the jobs and a coordinator's notice are yours.
+ */
+export function yourCoachBacking(league: League, teamId: number, s: MeetingSuggestion): Backing {
+  const team = league.teams[teamId];
+  const hc = headCoachOf(league, teamId);
+  const named = s.namedFor?.snaps ?? [];
+  if (!s.backings.includes('snaps') || !team.autoDepth || !hc || !named.length) return 'words';
+  if (styleOf(traitOf(hc, 'discipline')) !== 'warm') return 'words';
+  const close = named.every((id) => {
+    const p = league.players[id];
+    const chart = p ? team.depthChart[p.position] : undefined;
+    const last = chart && league.players[chart[STARTERS[p.position] - 1]];
+    return !!p && !!last && playerOvr(last) - playerOvr(p) <= 1;
+  });
+  return close ? 'snaps' : 'words';
+}
+
 /** What the GM puts behind it: a buyer a move, a loyal GM his men's snaps, the rest words. */
 function backingFor(league: League, teamId: number, s: MeetingSuggestion): Backing {
+  if (s.kind !== 'gm' && managesTeam(league, teamId)) return yourCoachBacking(league, teamId, s);
   const gm = league.teams[teamId].gm;
   const has = (b: Backing) => s.backings.includes(b);
   if (gm.winNow >= AI.lean && has('move')) return 'move';

@@ -764,28 +764,6 @@ const FAMILY: Bank = [
   ),
 ];
 
-const TEAMMATE: Bank = [
-  L((s) => `${s.who} is the kind of teammate a locker room wants, and the ${N(s.club)} have one in him.`),
-  L((s) => `Few players are as popular in the ${N(s.club)} locker room as ${s.who}.`),
-  L(
-    (s) => `After ${w(s.seasons)} seasons with ${c(s.club)}, ${s.who} is the teammate other players want next to them.`,
-    2,
-    (s) => s.seasons >= 5,
-  ),
-  L(
-    (s) =>
-      `${s.who} is only a rookie, and he is already one of the most popular players in the ${N(s.club)} locker room.`,
-    2,
-    (s) => s.rookie,
-  ),
-  L(
-    (s) =>
-      `${s.who} is one of the three captains the ${N(s.club)} named this year, and the locker room has few players it would rather have beside it.`,
-    3,
-    (s) => s.captain,
-  ),
-];
-
 /** A line about the man's career, for a good story, which has no game behind it. */
 const ABOUT: Bank = [
   L(
@@ -1083,11 +1061,6 @@ const HEADS: Record<string, readonly Line<HeadSheet>[]> = {
       reads: 0,
     },
   ],
-  goodTeammate: [
-    { text: (s) => `${s.last} is the teammate everyone wants` },
-    { text: (s) => `${s.last} is a favorite in the ${s.club_} locker room`, reads: 0 },
-    { text: (s) => `${s.club_} ${s.pos} ${s.last} is the teammate everyone wants`, reads: 0 },
-  ],
 };
 
 const QUOTES: Record<string, readonly string[]> = {
@@ -1135,12 +1108,7 @@ const quoteFacts = (s: Sheet, key: string, at: Wording, angle: string, good: boo
   fined: s.fined || angle === 'fine',
   ...(good
     ? {
-        kind:
-          angle === 'goodCommunity'
-            ? ('community' as const)
-            : angle === 'goodFamily'
-              ? ('family' as const)
-              : ('teammate' as const),
+        kind: angle === 'goodCommunity' ? ('community' as const) : ('family' as const),
       }
     : {}),
 });
@@ -1179,7 +1147,6 @@ export const LEDES: Record<string, Bank> = {
   teamEvent: EVENT,
   goodCommunity: COMMUNITY,
   goodFamily: FAMILY,
-  goodTeammate: TEAMMATE,
 };
 /** The angles whose man is out for games: the second paragraph says which one he misses. */
 const OUT = OUT_ANGLES;
@@ -1436,7 +1403,7 @@ export function goodDayStory(
   at: Wording,
 ): EditionStory {
   const p = l.players[c0.playerId];
-  const angle = c0.kind === 'community' ? 'goodCommunity' : c0.kind === 'family' ? 'goodFamily' : 'goodTeammate';
+  const angle = c0.kind === 'community' ? 'goodCommunity' : 'goodFamily';
   const cand = {
     key: c0.key,
     kind: 'conduct',

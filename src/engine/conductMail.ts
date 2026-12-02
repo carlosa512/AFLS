@@ -3,6 +3,7 @@
  * row and notes read, the league office's letter about a ruling on one of your players, and the words of a card's
  * Discipline list. Mail-side only: it reads the record `conduct.ts` keeps and never draws or changes anything.
  */
+import { headCoachStyle } from './castSheet';
 import { YEAR } from './morale';
 import {
   countWord,
@@ -34,6 +35,7 @@ export function conductFact(league: League, p: Player, kind: ConductKind): Condu
   const answered = entries.filter((e) => e.outcome === 'fine' || e.outcome === 'sat' || e.outcome === 'letGo');
   const last = answered.at(-1)?.outcome;
   return {
+    ...(team ? { style: headCoachStyle(league, team.id) } : {}),
     kind,
     last: p.lastName,
     times: entries.filter((e) => TEAM_RULES.includes(e.kind) && e.season === league.season).length,

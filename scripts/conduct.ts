@@ -24,7 +24,6 @@ import { startedFight } from '../src/engine/match/ejection';
 import { teamCoaches } from '../src/engine/coaching';
 import { createLeague } from '../src/engine/generate';
 import { playWeek } from '../src/engine/league';
-import { setMeetingsByCoach } from '../src/engine/meetings';
 import { advanceOffseason, beginOffseason } from '../src/engine/offseason';
 import { personalityOf, trueCharacter } from '../src/engine/personality';
 import { activeRoster } from '../src/engine/roster';
@@ -94,7 +93,6 @@ const DRIVER: Partial<Record<ConductKind, (p: Player) => number>> = {
 function playLeague(seed: string): Tally {
   const league = createLeague({ seed });
   // Nobody clicks: your head coach holds your meetings and answers your discipline, as an AI club's does.
-  setMeetingsByCoach(league, true);
   setConductByCoach(league, true);
   const t: Tally = {
     seasons: SEASONS,
