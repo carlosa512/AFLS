@@ -363,6 +363,8 @@ describe.each([
     // against 6% in `npm run morale`): busy seasons, not a change. What a reader sees keeps its bounds above.
     expect(storiesOpened(l).length).toBeLessThanOrEqual(15);
     expect(Math.max(...coach.map((m) => rowsOf(m).length))).toBeLessThanOrEqual(6);
-    expect(l.stories!.open.length).toBeLessThanOrEqual(4);
+    // Open at season's end, up to 6 in a benching season (the owner, 2026-12-02): with the coach holding his own meetings
+    // (0.5.2), bench14 ended with 6, contract and snaps asks not yet gone quiet; main sat at the old bound of 4.
+    expect(l.stories!.open.length).toBeLessThanOrEqual(6);
   });
 });
