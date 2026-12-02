@@ -382,6 +382,7 @@ rounds alongside). Lines:
 | Line | Judged |
 |---|---|
 | One winner per award, every All-America spot filled once, no player on both teams | fails (also a unit test) |
+| Nonsense (the owner: anything that breaks realism is a hard stop): a kicker or punter as Player of the Year, an honoree at a spot not his position, a line not shaped for his position or with a negative count, a school with too many games, a champion outside the bracket, a prospect touched by a pro step before the draft | fails on any one |
 | Draft day as today: class strength by rank, ages, consensus error size, draft-day knowledge | fails outside ±5% of today's generator |
 | Each honor's share outside the class | warns outside its usual band, fails outside its normal band |
 | Honors by round (Player of the Year in round 1, first-team All-Americans in rounds 1–2, specialists undrafted) | warns / fails by band |
@@ -396,8 +397,10 @@ Bands live in `scripts/band.ts` as the others do; both bands are the owner's cal
 **Tuning step:** a fast probe (200 classes) to steer; stop when every line is inside its usual band, or after three
 rounds that don't move the worst line, and bring that line to the owner.
 
-**Tolerance** (the owner: aim for the average): the research shares are targets for a league's long-run average, not
-for any one class.
+**Tolerance** (the owner, 2026-12-02): anything that breaks realism outright fails (the rules and the nonsense lines
+above, and draft-day sameness). The lines matched to history warn outside their usual band and fail only outside their
+normal band: aim for the average, judged over many classes, not for any one class. Board churn without a clean source
+uses an AFLS estimate (about half of a kickoff top 32 goes in round 1), judged loosely.
 
 ## Docs, version
 
