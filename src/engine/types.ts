@@ -600,8 +600,6 @@ export interface TeamMeetings {
   }[];
   /** Last league year's meetings, kept past the log's clearing for the re-sign window's report. */
   lastYear?: { season: number; held: number; settled: NonNullable<TeamMeetings['settled']> };
-  /** Your club: the head coach holds them himself. */
-  byCoach?: boolean;
 }
 
 /** How a club answers him. */

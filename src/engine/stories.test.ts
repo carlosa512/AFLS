@@ -5,7 +5,9 @@ import { activeRoster } from './roster';
 import { addJolt, moraleAdvance, moraleContext } from './morale';
 import { answerTalk } from './playerTalks';
 import { disputeStep, endDispute } from './disputes';
-import { answerMeeting, requestMeeting } from './meetings';
+import { requestMeeting } from './meetings';
+import { holdMeeting } from './meetings/react';
+import { stepClock } from './meetings/suggest';
 import { judgeCommitments } from './meetings/commitments';
 import type { League, Player, TalkCause } from './types';
 import { benchCloseFact } from './benching';
@@ -258,40 +260,39 @@ describe('beats at the sim’s events', () => {
     expect(openStory(l, on)!.beats[0].at).toBe(p.morale.talk!.ask!.at);
   });
 
-  it('a meeting suggested, held and passed lands on the room', () => {
+  it('a meeting your coach holds lands on the room', () => {
     const l = fresh();
     const on = { kind: 'room' as const, teamId: l.userTeamId, unit: 'DL' as const };
     // A room that never turned has no story: a meeting about it makes none.
     requestMeeting(l, 'DL')!;
     expect(openStory(l, on)).toBeUndefined();
-    answerMeeting(l, 'skip');
-    expect(openStory(l, on)).toBeUndefined();
-    // A turned room's story hears what is done about it.
+    // A turned room's story hears what is done about it: suggested and held in the same step, by the coach.
     beat(l, on, 'turned', l.moraleAt!, { how: 'Down' });
     l.moraleAt = l.moraleAt! + 8;
-    const s = requestMeeting(l, 'DL')!;
-    expect(kinds(openStory(l, on)!)).toEqual(['turned', 'suggested']);
-    expect(openStory(l, on)!.beats[1].how).toBe(s.topic);
-    answerMeeting(l, 'skip');
-    expect(kinds(openStory(l, on)!)).toEqual(['turned', 'suggested', 'passed']);
-    // Held: the same room, next week.
-    l.moraleAt = l.moraleAt! + 8;
-    const t = requestMeeting(l, 'DL')!;
-    const rec = answerMeeting(l, { approach: t.approaches[0], backing: 'words', timing: t.timings[0] ?? 'monday' })!;
-    const held = openStory(l, on)!.beats.at(-1)!;
-    expect(held.kind).toBe('held');
-    expect(held.how).toBe(`${rec.approach}:words:${rec.timing}`);
+    const rec = requestMeeting(l, 'DL')!;
+    expect(kinds(openStory(l, on)!)).toEqual(['turned', 'suggested', 'held']);
+    expect(openStory(l, on)!.beats[1].how).toBe(rec.topic);
+    expect(openStory(l, on)!.beats.at(-1)!.how).toBe(`${rec.approach}:${rec.backing}:${rec.timing}`);
   });
 
   it('a meeting held with "talks" puts the clock on the room and on each named man', () => {
     const l = fresh();
     const wr = l.players[l.teams[l.userTeamId].depthChart.WR[0]];
     beat(l, { kind: 'room', teamId: l.userTeamId, unit: 'WR' }, 'turned', l.moraleAt!, { how: 'Split' });
-    const s = requestMeeting(l, 'WR')!;
-    if (!s.backings.includes('talks')) s.backings.push('talks');
-    s.namedFor = { talks: [wr.id] };
-    s.named = [wr.id];
-    answerMeeting(l, { approach: s.approaches[0], backing: 'talks', timing: s.timings[0] ?? 'monday' });
+    // Your coach never promises talks now (0.5.2): an older save's meeting could, and its clocks still run.
+    l.teams[l.userTeamId].meetings ??= { log: [], open: [] };
+    l.teams[l.userTeamId].meetings!.pending = {
+      clock: stepClock(l),
+      scope: 'WR',
+      kind: 'trouble',
+      topic: 'deal',
+      approaches: ['straight'],
+      backings: ['talks', 'words'],
+      timings: ['monday'],
+      named: [wr.id],
+      namedFor: { talks: [wr.id] },
+    };
+    holdMeeting(l, l.userTeamId, { approach: 'straight', backing: 'talks', timing: 'monday' });
     const c = l.teams[l.userTeamId].meetings!.open.at(-1)!;
     const room = openStory(l, { kind: 'room', teamId: l.userTeamId, unit: 'WR' })!;
     expect(room.due).toBe(c.closes);

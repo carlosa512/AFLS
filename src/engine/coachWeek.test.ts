@@ -371,14 +371,8 @@ describe('the head coach’s weekly letter', () => {
 
   const held = (backing: 'words' | 'other') => {
     const l = inSeason();
-    const s = requestMeeting(l, 'DL')!;
-    deliverMail(l);
-    expect(rowsOf(letters(l)[0]).some((r) => r.meeting)).toBe(true);
-    answerMeeting(l, {
-      approach: 'straight',
-      backing: backing === 'words' ? 'words' : (s.backings.find((b) => b !== 'words') ?? 'words'),
-      timing: 'monday',
-    });
+    const r = requestMeeting(l, 'DL')!;
+    if (backing === 'other') r.backing = 'talks';
     deliverMail(l);
     // The same step: the result is owed, not told, and nothing new is filed.
     expect(letters(l)).toHaveLength(1);

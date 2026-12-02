@@ -369,19 +369,30 @@ export function syncDepthChart(league: League, team: Team): void {
 
 /**
  * An AI club keeps a snaps promise (G4): a promised man just past its starters takes the last starter's place while
- * the promise runs, when he's within a point of him. Your club's chart is yours to set.
+ * the promise runs, when he's within a point of him. Your club's chart is yours to set, except that while your staff
+ * sort it your head coach keeps the snaps he promised at a meeting himself (0.5.2, `yourCoachBacking`).
  */
 function keepSnapsPromises(league: League, team: Team): void {
-  if (!MOOD_ACTS.on || team.id === league.userTeamId) return;
+  if (!MOOD_ACTS.on) return;
+  const yours = team.id === league.userTeamId;
+  if (yours && !team.autoDepth) return;
+  const coachWord = new Set(
+    yours ? (team.meetings?.open ?? []).filter((c) => c.backing === 'snaps').flatMap((c) => c.named) : [],
+  );
+  const promised = (id: number) => {
+    if (yours) return coachWord.has(id);
+    const t = league.players[id]?.morale?.talk;
+    return t?.club === team.id && t.promise?.kind === 'snaps';
+  };
+  if (yours && !coachWord.size) return;
   for (const pos of POSITIONS) {
     const chart = team.depthChart[pos];
     const n = STARTERS[pos];
     const last = league.players[chart[n - 1]];
     if (!last) continue;
-    const i = chart.findIndex((id, k) => {
-      const t = k >= n ? league.players[id]?.morale?.talk : undefined;
-      return t?.club === team.id && t.promise?.kind === 'snaps' && playerOvr(last) - playerOvr(league.players[id]) <= 1;
-    });
+    const i = chart.findIndex(
+      (id, k) => k >= n && promised(id) && playerOvr(last) - playerOvr(league.players[id]) <= 1,
+    );
     if (i < 0) continue;
     [chart[n - 1], chart[i]] = [chart[i], chart[n - 1]];
   }

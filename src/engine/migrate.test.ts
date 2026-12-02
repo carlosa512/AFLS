@@ -528,3 +528,34 @@ describe('save v103', () => {
     expect(up.compOwed).toBeUndefined();
   });
 });
+
+describe('save v106', () => {
+  const pending = (kind: 'trouble' | 'gm') => ({
+    clock: 300,
+    scope: 'team' as const,
+    kind,
+    topic: 'losing' as const,
+    approaches: ['straight' as const],
+    backings: ['words' as const],
+    timings: ['monday' as const],
+    named: [],
+  });
+  it('v106: the coach runs your meetings', () => {
+    const l = createLeague({ seed: 'v106' });
+    const m = (l.teams[l.userTeamId].meetings ??= { log: [], open: [] });
+    (m as unknown as Record<string, unknown>).byCoach = true;
+    m.pending = pending('trouble');
+    l.version = 105;
+    const up = migrateLeague(l)!;
+    expect(up.version).toBe(SAVE_VERSION);
+    expect(up.teams[l.userTeamId].meetings).not.toHaveProperty('byCoach');
+    expect(up.teams[l.userTeamId].meetings!.pending).toBeUndefined();
+  });
+  it('keeps your own address waiting', () => {
+    const l = createLeague({ seed: 'v106' });
+    const m = (l.teams[l.userTeamId].meetings ??= { log: [], open: [] });
+    m.pending = pending('gm');
+    l.version = 105;
+    expect(migrateLeague(l)!.teams[l.userTeamId].meetings!.pending?.kind).toBe('gm');
+  });
+});

@@ -9,9 +9,9 @@ import { acceptGmOffer, beginGmSearch } from '../leadership';
 import { endGmAppointment } from '../gm';
 import type { Commitment, InboxMessage, League, MeetingRecord } from '../types';
 import { noteCommitment } from './commitments';
-import { answerMeeting, requestAddress, requestMeeting, setMeetingsByCoach } from './index';
+import { answerMeeting, requestAddress, requestMeeting } from './index';
 import { stepClock } from './suggest';
-import { meetingCard, meetingNeedsYou, requestRow, resultRows, snnRumor, yearParagraphFor } from './mail';
+import { meetingCard, meetingNeedsYou, resultRows, snnRumor, yearParagraphFor } from './mail';
 import { manSheet } from '../castSheet';
 import { moraleContext } from '../morale';
 import { teamPlayers } from '../roster';
@@ -39,46 +39,38 @@ const rowsOf = (m: InboxMessage) => (m.sections ?? []).flatMap((x) => x.rows);
 const hc = (l: League) => teamCoaches(l, l.userTeamId).find((c) => c.role === 'headCoach')!;
 
 describe('meetings: the letters', () => {
-  it('a suggestion waiting on you is a row of the weekly letter, once', () => {
+  it('asking for a meeting hands it to the coach: no card, no meeting letter of its own', () => {
     const l = fresh();
     l.moraleAt = stepClock(l) + 2; // past the letter the base filed: the coach writes every other step
-    expect(requestMeeting(l, 'DL')).not.toBeNull();
+    const r = requestMeeting(l, 'DL');
+    expect(r).toMatchObject({ scope: 'DL', kind: 'trouble' });
+    expect(['words', 'snaps']).toContain(r!.backing);
+    expect(l.teams[l.userTeamId].meetings!.pending).toBeUndefined();
     deliverMail(l);
-    deliverMail(l);
-    const letters = coach(l);
-    expect(letters).toHaveLength(1);
     expect(ids(l, 'meeting:')).toHaveLength(0);
-    expect(letters[0].from).toMatch(/Head coach/);
-    expect(letters[0].body).not.toMatch(/\d/);
-    const want = letters[0].sections!.find((x) => x.title === 'What I want to do')!;
-    expect(want.rows).toHaveLength(1);
-    expect(want.rows[0].meeting).toMatchObject({ scope: 'DL' });
-    expect(want.rows[0].note).not.toMatch(/\d/);
+    expect(
+      coach(l)
+        .flatMap(rowsOf)
+        .some((x) => x.meeting),
+    ).toBe(false);
   });
 
-  it('answering tells the result a step on, in rows that name the window', () => {
+  it('tells the result in a later letter, in rows that say what he told them', () => {
     const l = fresh();
     l.moraleAt = stepClock(l) + 2; // past the letter the base filed: the coach writes every other step
-    const s = requestMeeting(l, 'DL')!;
-    deliverMail(l);
-    const backing = s.backings.find((b) => b !== 'words') ?? 'words';
-    answerMeeting(l, { approach: 'straight', backing, timing: 'monday' });
+    const r = requestMeeting(l, 'DL')!;
     deliverMail(l);
     expect(ids(l, 'meeting-result:')).toHaveLength(0);
-    // A result with nothing owed waits for a letter, two steps at most; one that owes talks files at once.
+    // A result with nothing owed waits for a letter, two steps at most.
     l.moraleAt += 2;
     deliverMail(l);
     deliverMail(l);
-    expect(coach(l)).toHaveLength(2);
-    const rows = rowsOf(coach(l)[1]).filter((r) => r.cells[0] === 'The D-line');
-    const told = rows.find((r) => r.cells[1] === 'What I told them')!;
-    const owed = rows.find((r) => r.cells[1] === 'Where that leaves us')!;
-    expect(told.note).toMatch(/“/);
-    if (backing !== 'words') expect(owed.note).toMatch(/within|before|by the/);
-    else
-      expect(owed.note).toMatch(
-        /bothering|fix what is wrong|little room|not gone away|enough alone|still there|short quiet/,
-      );
+    const rows = rowsOf(coach(l).at(-1)!).filter((x) => x.cells[0] === 'The D-line');
+    const told = rows.find((x) => x.cells[1] === 'What I told them')!;
+    const owed = rows.find((x) => x.cells[1] === 'Where that leaves us')!;
+    expect(told.note).toBeTruthy();
+    expect(owed.note).toBeTruthy();
+    if (r.backing !== 'words') expect(owed.note).toMatch(/within|before|by the/);
     expect(ids(l, 'meeting-result:')).toHaveLength(0);
   });
 
@@ -189,7 +181,6 @@ describe('meetings: the letters', () => {
 
   it("the season's-end report tells the year's meetings", () => {
     const l = createLeague({ seed: 'meeting-year' });
-    setMeetingsByCoach(l, true);
     simToEndOfSeason(l);
     beginOffseason(l);
     deliverMail(l);
@@ -208,24 +199,26 @@ describe('meetings: one letter per suggestion', () => {
     expect(requestMeeting(l, 'team')).toBeNull();
   });
 
-  it('your address never takes over the coach’s letter for the same week and scope', () => {
+  it('your address never takes over the coach’s meeting for the same week and scope', () => {
     const l = fresh();
-    const s = requestMeeting(l, 'team')!;
+    const r = requestMeeting(l, 'team')!;
     deliverMail(l);
-    answerMeeting(l, 'skip');
     // A crisis opens the address the same week.
     const m = l.teams[l.userTeamId].meetings!;
     m.pending = {
-      ...s,
+      clock: r.clock,
+      scope: 'team',
       kind: 'gm',
+      topic: 'losing',
       approaches: ['ownIt', 'raiseBar'],
       backings: ['jobs', 'words'],
       timings: ['monday'],
+      named: [],
     };
-    expect(meetingCard(l, { clock: s.clock, scope: 'team' }).state).toBe('passed');
-    expect(meetingNeedsYou(l, { clock: s.clock, scope: 'team' })).toBe(false);
+    expect(meetingCard(l, { clock: r.clock, scope: 'team' }).state).toBe('held');
+    expect(meetingNeedsYou(l, { clock: r.clock, scope: 'team' })).toBe(false);
     answerMeeting(l, { approach: 'ownIt', backing: 'words', timing: 'monday' });
-    expect(meetingCard(l, { clock: s.clock, scope: 'team' }).state).toBe('passed');
+    expect(meetingCard(l, { clock: r.clock, scope: 'team' }).state).toBe('held');
   });
 });
 
@@ -282,14 +275,26 @@ describe('meetings: letters from a new club', () => {
 });
 
 describe('meetings: a result told a week on', () => {
+  const dl = (l: League) => teamPlayers(l, l.userTeamId).filter((p) => unitOf(p.position) === 'DL');
   /** A meeting held with the room, then its record in hand. */
   const held = (l: League, backing: 'talks' | 'words' = 'words') => {
-    const s = requestMeeting(l, 'DL')!;
-    const b = backing === 'talks' ? (s.backings.find((x) => x !== 'words') ?? 'words') : 'words';
-    answerMeeting(l, { approach: 'straight', backing: b, timing: 'monday' });
-    return l.teams[l.userTeamId].meetings!.log.at(-1)!;
+    const r = requestMeeting(l, 'DL')!;
+    // Your coach never promises talks (0.5.2): an old save's meeting may have, and its rows still read.
+    if (backing === 'talks') {
+      r.backing = 'talks';
+      const man = dl(l)[0];
+      l.teams[l.userTeamId].meetings!.open.push({
+        backing: 'talks',
+        scope: 'DL',
+        opened: r.clock,
+        closes: r.clock + 4,
+        named: [man.id],
+        boughtIn: [],
+        by: 'coach',
+      });
+    }
+    return r;
   };
-  const dl = (l: League) => teamPlayers(l, l.userTeamId).filter((p) => unitOf(p.position) === 'DL');
 
   it('tells a result from where each man is now', () => {
     const l = fresh();
@@ -338,15 +343,5 @@ describe('meetings: a result told a week on', () => {
       return row.note!.match(/“(.+)”/)![1];
     });
     expect(new Set(told).size).toBe(4);
-  });
-
-  it('the pending suggestion is a row that carries its meeting', () => {
-    const l = fresh();
-    expect(requestRow(l)).toBeNull();
-    const s = requestMeeting(l, 'DL')!;
-    const row = requestRow(l)!;
-    expect(row.meeting).toEqual({ clock: s.clock, scope: 'DL' });
-    expect(row.note).toBeTruthy();
-    expect(row.note).not.toMatch(/\d/);
   });
 });

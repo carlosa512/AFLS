@@ -340,8 +340,6 @@ export interface MeetingCardView {
   gm?: boolean;
   /** The time it's held when there's no choosing (a moment, your address). */
   timing?: Timing;
-  /** Your club leaves these to the head coach. */
-  byCoach?: boolean;
   /** What you went ahead with, in a sentence. */
   said?: string;
   /** Held: when it is set for, in the coach's words. The result comes in a later letter, never here. */
@@ -387,7 +385,6 @@ export function meetingCard(league: League, s: { clock: number; scope: MeetingSc
     timings: p.timings.length > 1 ? p.timings.map((value) => ({ value, label: TIMING_LABEL[value] })) : [],
     timing: p.timings[0] ?? 'monday',
     ...(gm ? { gm: true } : {}),
-    ...(m.byCoach ? { byCoach: true } : {}),
   };
 }
 
@@ -439,7 +436,6 @@ export interface MeetingsView {
   address: boolean;
   /** What waits on your call, if anything: its letter's key. */
   pending?: { clock: number; scope: MeetingScope };
-  byCoach: boolean;
 }
 
 /** What the Locker Room shows of meetings: each room's ask and what we owe it. Your club only. */
@@ -454,7 +450,7 @@ export function meetingsView(league: League): MeetingsView | null {
   const blocked = !hc
     ? "We don't have a head coach to hold one."
     : m?.pending
-      ? 'Answer what the coach suggested first.'
+      ? 'Your word to the team is waiting first.'
       : metThisWeek
         ? "We've already had a meeting this week."
         : m?.lastOffer !== undefined && clock - m.lastOffer < COOLDOWN.week
@@ -490,7 +486,6 @@ export function meetingsView(league: League): MeetingsView | null {
     ...(blocked ? { blocked } : {}),
     address: !m?.pending && gmAddressOpen(league, teamId),
     ...(m?.pending ? { pending: { clock: m.pending.clock, scope: m.pending.scope } } : {}),
-    byCoach: !!m?.byCoach,
   };
 }
 
