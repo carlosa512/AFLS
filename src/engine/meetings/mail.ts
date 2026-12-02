@@ -2,7 +2,7 @@ import { MONTHS } from '../awards';
 import { employed } from '../employment';
 import { moraleContext, YEAR, type MoraleContext } from '../morale';
 import { captainsNow, weightOf } from '../standing';
-import { headCoach, type Draft } from '../senders';
+import { type Draft } from '../senders';
 import { computeRecords } from '../season/standings';
 import type {
   Approach,
@@ -20,44 +20,42 @@ import type {
 import { manSheet } from '../castSheet';
 import { readsDown, RESULT_MAN, RESULT_ROOM, SET_FOR, type ResultFact } from '../coachWeekVoice';
 import { unitRead } from '../standing';
-import { around, say, seasonSaid } from '../voice';
+import { around, say } from '../voice';
 import { credibilityRead, type CredibilityRead } from './credibility';
 import { deadlineClock } from './commitments';
-import { manFact, SCOPE_NOUN, styleOf, suggestFact, type ManFact, type SuggestFact } from './facts';
+import { manFact, SCOPE_NOUN, styleOf, suggestFact, type ManFact } from './facts';
 
 import { gmAddressOpen } from './address';
 import { COOLDOWN, headCoachOf, meetingsOf, membersOf, offCooldown, ROOMS, stepClock } from './suggest';
 import { traitOf } from '../coachTraits';
 import {
   approachLabel,
-  ASK,
-  ASK_CALL,
-  ASK_CALL_MOMENT,
-  ASK_OPEN,
-  ASKED,
   backingLabel,
   CANDID,
   CAPTAIN_CLOSE,
   CAPTAIN_OPEN,
   DUE,
-  MOMENT_LEAD,
   NEXT,
   promisePhrase,
   QUESTION,
+  PLAN_BEHIND,
+  PLAN_HOW,
+  PLAN_WHO,
+  PLAN_YOURS,
+  type PlanFact,
   READ_LEAD,
-  READ_ROOM,
   READ_WHY,
+  READ_ROOM,
   SNN_RUMOR,
   TIMING_LABEL,
   TOLD,
-  verb,
   yearParagraph,
   type YearFact,
 } from './voice';
 
 /**
  * The meetings' mail (L2, spec §5): the head coach's suggestion and a meeting's result are rows of his weekly letter
- * (`requestRow`, `resultRows`; what a choice shows is read off the league as it is: `meetingCard`); a captain's word
+ * (`planRow`, `resultRows`; what a choice shows is read off the league as it is: `meetingCard`); a captain's word
  * after your address and SNN's rumor are letters of their own; and what the staff notes and the season's-end report add.
  */
 
@@ -69,15 +67,6 @@ export const resultId = (season: number, clock: number, scope: MeetingScope) =>
   `meeting-result:${season}:${clock}:${scope}`;
 export const captainId = (season: number, clock: number) => `meeting-captain:${season}:${clock}`;
 
-const SUBJECT_MOMENT = {
-  camp: 'Camp: a word with the team',
-  newCoach: 'A first word with the team',
-  deadline: 'Deadline week: a word with the team',
-  push: 'The push: a word with the team',
-  final: 'The final: a word the night before',
-  end: "The season's end: a word with the team",
-} as const;
-
 const base = (league: League) => ({
   season: league.season,
   phase: league.phase,
@@ -85,61 +74,41 @@ const base = (league: League) => ({
   category: 'staff' as const,
 });
 
-/** The subject a suggestion goes by. */
-const requestSubject = (s: MeetingSuggestion): string =>
-  s.moment
-    ? SUBJECT_MOMENT[s.moment]
-    : s.asked
-      ? `About ${SCOPE_NOUN[s.scope]}`
-      : `${cap(SCOPE_NOUN[s.scope])} ${s.scope === 'team' ? 'needs' : verb(SCOPE_NOUN[s.scope], 'wants', 'want')} a word`;
-
-/** What the head coach says of a suggestion: his lead and read, then what he wants to do about it. */
-function requestWords(league: League, s: MeetingSuggestion, id: string, said: string[]): string[] {
-  const f = suggestFact(league, league.userTeamId, s);
-  const key = { key: id, ...around(league, said) };
-  // His read is a plus: once he has said it this year he says no more, and the ask stands without it.
-  const read = (): string => {
-    const t = say(ASK, f, { ...key, slot: 'ask' });
-    return t && !key.skip(t) ? t : '';
-  };
-  const ask = (): string =>
-    [
-      s.kind === 'moment' ? '' : say(ASK_OPEN, f, { ...key, slot: 'open' }),
-      say(s.kind === 'moment' ? ASK_CALL_MOMENT : ASK_CALL, f, { ...key, slot: 'call' }),
-      read(),
-    ]
-      .filter(Boolean)
-      .join(' ');
-  if (s.kind === 'moment' && s.moment) return [MOMENT_LEAD[s.moment], ask()];
-  const lead = say(READ_LEAD, f, { ...key, slot: 'lead' });
-  const why = f.driver && lead.includes(f.driver.last) ? say(READ_WHY, f, { ...key, slot: 'why' }) : '';
-  return [
-    [s.asked ? say(ASKED, f, { ...key, slot: 'asked' }) : '', lead, why].filter(Boolean).join(' '),
-    say(READ_ROOM, f, { ...key, slot: 'room' }),
-    ask(),
-  ];
-}
+/** His plan for a meeting he held this step: its row's key in the letter. */
+export const planId = (season: number, clock: number, scope: MeetingScope) =>
+  `meeting-plan:${season}:${clock}:${scope}`;
 
 /**
- * The pending suggestion as a row of the weekly letter ("What I want to do"): his lead, his read and his ask as its
- * note, and the suggestion it asks about, so the letter draws its choices from the league as it is.
+ * His plan, a row of the weekly letter filed the step he held it (0.5.2): his read of a room in trouble, who and when,
+ * how he'll put it, the snaps he promised, and whose call a contract is. Read off the record: the meeting is held, and
+ * its result comes in a later letter.
  */
-export function requestRow(league: League): MailSection['rows'][number] | null {
-  const s = meetingsOf(league.teams[league.userTeamId]).pending;
-  if (!s || s.kind === 'gm' || !employed(league)) return null;
-  const said = seasonSaid(league, headCoach(league).from, 'coach:');
-  const id = suggestionId(league.season, s.clock, s.scope);
-  return {
-    cells: [requestSubject(s)],
-    note: requestWords(league, s, id, said).filter(Boolean).join(' '),
-    meeting: { clock: s.clock, scope: s.scope },
+export function planRow(league: League, r: MeetingRecord, said: string[]): MailSection['rows'][number] {
+  const s = pendingFrom(league, r);
+  const base = suggestFact(league, league.userTeamId, s);
+  const f: PlanFact = {
+    ...base,
+    dealMen: men(league, r.owed ?? []),
+    approach: r.approach,
+    backing: r.backing,
+    timing: r.timing,
   };
-}
-
-/** The letter's opening and, only right after a lead that named him, why the man driving it matters ("He's…"). */
-export function leadAndWhy(f: SuggestFact, key: { key: string; recent?: readonly string[] }): [string, string] {
-  const lead = say(READ_LEAD, f, { ...key, slot: 'lead' });
-  return [lead, f.driver && lead.includes(f.driver.last) ? say(READ_WHY, f, { ...key, slot: 'why' }) : ''];
+  const id = planId(league.season, r.clock, r.scope);
+  const key = { key: id, ...around(league, said) };
+  const lead = r.kind === 'trouble' ? say(READ_LEAD, f, { ...key, slot: 'lead' }) : '';
+  // Why the player driving it matters, only right after a lead that named him.
+  const why = lead && f.driver && lead.includes(f.driver.last) ? say(READ_WHY, f, { ...key, slot: 'why' }) : '';
+  const read = r.kind === 'trouble' ? [lead, why, say(READ_ROOM, f, { ...key, slot: 'room' })] : [];
+  const note = [
+    ...read,
+    say(PLAN_WHO, f, { ...key, slot: 'who' }),
+    say(PLAN_HOW, f, { ...key, slot: 'how' }),
+    say(PLAN_BEHIND, f, { ...key, slot: 'behind' }),
+    f.dealMen.length ? say(PLAN_YOURS, f, { ...key, slot: 'yours' }) : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return { cells: [cap(SCOPE_NOUN[r.scope]), 'This week'], note };
 }
 
 const WEEKS = ['', 'a week', 'two weeks', 'three weeks', 'four weeks', 'five weeks', 'six weeks'];

@@ -4,12 +4,14 @@ import type { Backing, Moment } from '../types';
 import type { ManFact, SuggestFact } from './facts';
 import {
   approachLabel,
-  ASK,
   backingLabel,
   CANDID,
   CAPTAIN_OPEN,
   DUE,
-  MOMENT_LEAD,
+  PLAN_HOW,
+  PLAN_WHO,
+  PLAN_YOURS,
+  type PlanFact,
   NEXT,
   READ_LEAD,
   READ_ROOM,
@@ -17,7 +19,6 @@ import {
   TOLD,
   yearParagraph,
 } from './voice';
-import { leadAndWhy } from './mail';
 
 const man = (last: string, o: Partial<ManFact> = {}): ManFact => ({
   id: 1,
@@ -58,7 +59,8 @@ describe('meetings: the coach’s words', () => {
     );
     expect(say(READ_WHY, f, at)).toMatch(/third-year player starting for us on a rookie wage/);
     expect(say(READ_ROOM, f, at)).toMatch(/with his deal running out it won't settle by itself/);
-    expect(say(ASK, f, at)).toMatch(/the only thing that will reach him on the money/);
+    const plan: PlanFact = { ...f, approach: 'straight', backing: 'words', timing: 'monday' };
+    expect(say(PLAN_YOURS, plan, at)).toMatch(/Mitchell.*your call/);
   });
 
   it('has a line for every case, and none uses an engine word or a digit', () => {
@@ -77,9 +79,21 @@ describe('meetings: the coach’s words', () => {
             });
             const lead = say(READ_LEAD, f, at);
             expect(lead.length).toBeGreaterThan(0);
-            for (const s of [lead, say(READ_WHY, f, at), say(READ_ROOM, f, at), say(ASK, f, at)]) clean(s);
+            const plan: PlanFact = { ...f, approach: 'straight', backing: 'words', timing: 'monday' };
+            const who = say(PLAN_WHO, plan, at);
+            if (kind === 'trouble') expect(who.length).toBeGreaterThan(0);
+            for (const s of [lead, say(READ_WHY, f, at), say(READ_ROOM, f, at), who, say(PLAN_HOW, plan, at)]) clean(s);
           }
-    for (const m of Object.keys(MOMENT_LEAD) as Moment[]) clean(MOMENT_LEAD[m]);
+    for (const m of ['camp', 'newCoach', 'deadline', 'push', 'final', 'end'] as Moment[]) {
+      const plan: PlanFact = {
+        ...fact({ kind: 'moment', moment: m }),
+        approach: 'straight',
+        backing: 'words',
+        timing: 'monday',
+      };
+      expect(say(PLAN_WHO, plan, at).length).toBeGreaterThan(0);
+      clean(say(PLAN_WHO, plan, at));
+    }
   });
 
   it('the specific line beats the general one', () => {
@@ -203,14 +217,5 @@ describe('meetings: the review’s fixes', () => {
     expect(
       say(NEXT, { backing: 'talks', noun: 'the receivers', named: [man('Mitchell')], window: 'within four weeks' }, at),
     ).toMatch(/The receivers expect us/);
-  });
-
-  it('"He\'s…" follows only a lead that named him', () => {
-    const losing = fact({ scope: 'team', noun: 'the team', topic: 'losing', losingRun: true });
-    const [lead, why] = leadAndWhy(losing, at);
-    expect(lead).not.toMatch(/Mitchell/);
-    expect(why).toBe('');
-    const [, named] = leadAndWhy(fact(), at);
-    expect(named).toMatch(/^He's /);
   });
 });

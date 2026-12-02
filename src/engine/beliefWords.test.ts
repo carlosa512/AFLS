@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { runnerOf, shiftBelief } from './belief';
 import { createLeague } from './generate';
 import { playWeek } from './league';
-import { approachLabel, backingLabel, READ_LEAD, ASK } from './meetings/voice';
+import { approachLabel, backingLabel, READ_LEAD, PLAN_HOW } from './meetings/voice';
 import { suggestFact } from './meetings/facts';
 import { choicesFor } from './meetings/suggest';
 import { moraleClock, moraleContext } from './morale';
@@ -100,7 +100,8 @@ describe('backing the staff in the coach’s words (L4)', () => {
     expect(say(READ_LEAD, f, { key: 'k', slot: 'lead' })).toBe(
       `The receivers have doubts about ${oc.lastName}'s calls.`,
     );
-    expect(say(ASK, f, { key: 'k', slot: 'ask' })).toContain(`stand behind ${oc.lastName}`);
+    const plan = { ...f, approach: 'backHim' as const, backing: 'words' as const, timing: 'monday' as const };
+    expect(say(PLAN_HOW, plan, { key: 'k', slot: 'how' })).toContain(oc.lastName);
     expect(approachLabel('backHim', f)).toBe('Stand behind him');
     expect(backingLabel('notice', f)).toBe("He's on notice");
   });

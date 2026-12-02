@@ -11,7 +11,8 @@ import type { Commitment, InboxMessage, League, MeetingRecord } from '../types';
 import { noteCommitment } from './commitments';
 import { answerMeeting, requestAddress, requestMeeting } from './index';
 import { stepClock } from './suggest';
-import { meetingCard, meetingNeedsYou, resultRows, snnRumor, yearParagraphFor } from './mail';
+import { meetingCard, meetingNeedsYou, planId, planRow, resultRows, snnRumor, yearParagraphFor } from './mail';
+import { setTrait } from '../coachTraits';
 import { manSheet } from '../castSheet';
 import { moraleContext } from '../morale';
 import { teamPlayers } from '../roster';
@@ -108,14 +109,21 @@ describe('meetings: the letters', () => {
   it("a change in the coach's word adds his candid line once", () => {
     const l = fresh();
     hc(l).credibility = -0.6;
+    const found = () =>
+      (l.inbox ?? [])
+        .flatMap((m) => m.sections ?? [])
+        .flatMap((s) => s.rows)
+        .filter((r) => /worn thin/.test(r.note ?? ''));
+    // Your coach holds his own meetings now (0.5.2), and a busy letter can carry the note a week later: play on until
+    // it has been said, then on, to see it is said once.
+    for (let w = 0; w < 6 && !found().length; w++) {
+      hc(l).credibility = Math.min(hc(l).credibility ?? 0, -0.6);
+      playWeek(l);
+      deliverMail(l);
+    }
     playWeek(l);
     deliverMail(l);
-    playWeek(l);
-    deliverMail(l);
-    const candid = (l.inbox ?? [])
-      .flatMap((m) => m.sections ?? [])
-      .flatMap((s) => s.rows)
-      .filter((r) => /worn thin/.test(r.note ?? ''));
+    const candid = found();
     expect(candid).toHaveLength(1);
     // The row says what it's about, and so does the letter when it's the only thing in it.
     expect(candid[0].cells[0]).toBe('My word with the players');
@@ -343,5 +351,64 @@ describe('meetings: a result told a week on', () => {
       return row.note!.match(/“(.+)”/)![1];
     });
     expect(new Set(told).size).toBe(4);
+  });
+});
+
+describe("meetings: the coach's plan in his letter", () => {
+  const thisWeek = (m: InboxMessage) => rowsOf(m).filter((r) => r.cells[1] === 'This week');
+
+  it('tells his plan in the letter of the step he held it', () => {
+    const l = fresh();
+    l.moraleAt = stepClock(l) + 2; // past the letter the base filed: the coach writes every other step
+    const r = requestMeeting(l, 'DL')!;
+    deliverMail(l);
+    const letters = coach(l);
+    expect(letters).toHaveLength(1);
+    const rows = thisWeek(letters[0]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].note).toMatch(/the D-line/i);
+    expect(rows[0].note).not.toMatch(/\d/);
+    expect(rows[0].meeting).toBeUndefined();
+    expect(letters[0].covered).toContain(planId(l.season, r.clock, 'DL'));
+  });
+
+  it('says money is yours when the trouble is a contract', () => {
+    const l = fresh();
+    const r = requestMeeting(l, 'DL')!;
+    const man = teamPlayers(l, l.userTeamId).find((p) => unitOf(p.position) === 'DL')!;
+    const said = seasonSaid(l, 'x');
+    expect(planRow(l, { ...r, owed: [man.id] }, said).note).toMatch(/your call/i);
+    expect(planRow(l, { ...r, owed: [man.id] }, said).note).toContain(man.lastName);
+    expect(planRow(l, { ...r, owed: undefined }, said).note).not.toMatch(/your call/i);
+  });
+
+  it('never tells a plan late', () => {
+    const l = fresh();
+    l.moraleAt = stepClock(l) + 2;
+    // A letter this step (his plan for the D-line), so next step files none.
+    requestMeeting(l, 'DL');
+    deliverMail(l);
+    l.moraleAt += 1;
+    // A meeting held in a step with no letter.
+    const late = requestMeeting(l, 'team');
+    deliverMail(l);
+    expect(coach(l)).toHaveLength(1);
+    l.moraleAt += 1;
+    deliverMail(l);
+    const all = coach(l);
+    if (late) {
+      expect(all.flatMap(thisWeek).some((x) => x.cells[0] === 'The team')).toBe(false);
+      expect(all.some((m) => m.covered?.includes(planId(l.season, late.clock, 'team')))).toBe(false);
+    }
+  });
+
+  it('reads by his style', () => {
+    const l = fresh();
+    const r = requestMeeting(l, 'DL')!;
+    const notes = [16, 10, 4].map((d) => {
+      setTrait(hc(l), 'discipline', d);
+      return planRow(l, r, []).note;
+    });
+    expect(new Set(notes).size).toBe(3);
   });
 });

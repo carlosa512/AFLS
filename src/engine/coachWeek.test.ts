@@ -17,7 +17,7 @@ import {
 import { teamCoaches } from './coaching';
 import { createLeague } from './generate';
 import { deliverMail, mailSubject, needsYou } from './inbox';
-import { answerMeeting, meetingsStep, requestMeeting } from './meetings';
+import { requestMeeting } from './meetings';
 import { moraleAdvance, moraleClock, moraleContext } from './morale';
 import { answerRoomTalk, answerTalk } from './playerTalks';
 import { activeRoster, teamPlayers } from './roster';
@@ -98,14 +98,15 @@ describe('the head coach’s weekly letter', () => {
     const [m] = letters(l);
     expect(m.id).toBe(coachWeekId(l.season, l.moraleAt!));
     // What needs you first, then what does not: he writes it as a letter, not a form.
-    expect(m.sections!.map((s) => s.title)).toEqual(['Who came to see me', 'What I want to do', 'The rooms']);
+    expect(m.sections!.map((s) => s.title)).toEqual(['Who came to see me', 'This week', 'The rooms']);
     expect(m.sections!.every((s) => s.layout === 'letter')).toBe(true);
     const ask = rowsOf(m).find((r) => r.talk?.playerId === p.id)!;
     expect(ask.lead).toMatch(/^(came to see me|asked to see me|stopped by my office) about his contract\.$/);
     // The rest is told with a word that it asks nothing.
-    expect(m.sections!.find((s) => s.title === 'The rooms')!.lead).toBe('The rest needs nothing from you.');
+    expect(m.sections!.find((s) => s.title === 'This week')!.lead).toBe('The rest needs nothing from you.');
     expect(rowsOf(m).some((r) => r.talk?.playerId === p.id)).toBe(true);
-    expect(rowsOf(m).some((r) => r.meeting)).toBe(true);
+    // His meeting is his plan, told: nothing for you to answer.
+    expect(rowsOf(m).some((r) => r.cells[1] === 'This week' && !r.meeting)).toBe(true);
     expect(m.actions).toEqual([{ kind: 'locker' }]);
     expect(mailSubject(m)).toEqual({ kind: 'coachWeek', season: l.season, clock: l.moraleAt });
     expect(m.body).not.toMatch(/\d/);
@@ -205,26 +206,20 @@ describe('the head coach’s weekly letter', () => {
     expect(a.morale!.talk!.ask).toBeDefined();
   });
 
-  it('a suggestion made the step after a letter is held, carried in the next letter and still answerable', () => {
+  it('a meeting held the step after a letter is told by its result, never as a late plan', () => {
     const l = inSeason();
     asking(l, 'deal', 0);
     deliverMail(l);
     expect(letters(l)).toHaveLength(1);
     nextStep(l);
-    expect(requestMeeting(l, 'DL')).not.toBeNull();
+    const r = requestMeeting(l, 'DL')!;
+    expect(r).not.toBeNull();
     deliverMail(l);
     expect(letters(l)).toHaveLength(1);
     nextStep(l);
-    meetingsStep(l);
-    const pending = l.teams[l.userTeamId].meetings!.pending!;
-    expect(pending.scope).toBe('DL');
     deliverMail(l);
-    expect(letters(l)).toHaveLength(2);
-    const want = rowsOf(letters(l)[1]).find((r) => r.meeting);
-    expect(want?.meeting).toMatchObject({ scope: 'DL', clock: pending.clock });
-    expect(
-      answerMeeting(l, { approach: pending.approaches[0], backing: pending.backings[0], timing: pending.timings[0] }),
-    ).not.toBeNull();
+    const later = letters(l).slice(1);
+    expect(later.flatMap(rowsOf).some((x) => x.cells[1] === 'This week')).toBe(false);
   });
 
   /** An open commitment at your club, coming due `left` steps from now. */
@@ -372,9 +367,22 @@ describe('the head coach’s weekly letter', () => {
   const held = (backing: 'words' | 'other') => {
     const l = inSeason();
     const r = requestMeeting(l, 'DL')!;
-    if (backing === 'other') r.backing = 'talks';
+    // Your coach never promises talks now (0.5.2): an older save's meeting could, with the players it named.
+    if (backing === 'other') {
+      r.backing = 'talks';
+      const man = activeRoster(l, l.userTeamId).find((p) => unitOf(p.position) === 'DL')!;
+      l.teams[l.userTeamId].meetings!.open.push({
+        backing: 'talks',
+        scope: 'DL',
+        opened: r.clock,
+        closes: r.clock + 4,
+        named: [man.id],
+        boughtIn: [],
+        by: 'coach',
+      });
+    }
     deliverMail(l);
-    // The same step: the result is owed, not told, and nothing new is filed.
+    // The same step: his plan is told, the result is owed.
     expect(letters(l)).toHaveLength(1);
     expect(textOf(letters(l)[0])).not.toMatch(/What I told them/);
     return l;
@@ -565,13 +573,12 @@ describe('the head coach’s weekly letter', () => {
     expect(needsYou(l, m)).toBe(false);
   });
 
-  it('needs you while its meeting request is the one waiting', () => {
+  it('his plan for a meeting needs nothing from you', () => {
     const l = inSeason();
     requestMeeting(l, 'DL');
     deliverMail(l);
     const [m] = letters(l);
-    expect(needsYou(l, m)).toBe(true);
-    answerMeeting(l, 'skip');
+    expect(rowsOf(m).some((r) => r.cells[1] === 'This week')).toBe(true);
     expect(needsYou(l, m)).toBe(false);
   });
 

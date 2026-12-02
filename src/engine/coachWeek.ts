@@ -44,7 +44,7 @@ import {
 } from './conductVoice';
 import { employed, managesTeam } from './employment';
 import { reportTellsRooms } from './lockerReport';
-import { dueRows, meetingCard, requestRow, resultRows, suggestionId, resultId } from './meetings/mail';
+import { dueRows, meetingCard, planId, planRow, resultRows, resultId } from './meetings/mail';
 import { SCOPE_NOUN, styleOf } from './meetings/facts';
 import { meetingsOf } from './meetings/suggest';
 import { moraleContext, moraleClock, YEAR } from './morale';
@@ -86,7 +86,7 @@ export interface WeekItem {
   tier: Tier5;
   /** What `covered` records when the item is told. */
   key: string;
-  section: 'since' | 'asks' | 'waiting' | 'rooms' | 'want' | 'staff';
+  section: 'since' | 'asks' | 'waiting' | 'rooms' | 'want' | 'plan' | 'staff';
   row: Row;
   storyId?: number;
   /** The step it came about: a tier 4 or 5 item that has waited `STALE` steps is dropped, not told stale. */
@@ -143,6 +143,7 @@ const SECTIONS: { section: WeekItem['section']; title: string }[] = [
   { section: 'asks', title: 'Who came to see me' },
   { section: 'waiting', title: 'Still waiting on you' },
   { section: 'want', title: 'What I want to do' },
+  { section: 'plan', title: 'This week' },
   { section: 'since', title: 'Since last week' },
   { section: 'rooms', title: 'The rooms' },
   { section: 'staff', title: 'From the staff room' },
@@ -399,25 +400,6 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
     });
   }
 
-  // ───── tier 1: the meeting request ─────
-  const pending = meetingsOf(league.teams[user]).pending;
-  if (pending && pending.kind !== 'gm' && !told.has(suggestionId(league.season, pending.clock, pending.scope))) {
-    const row = requestRow(league);
-    if (row?.meeting) {
-      remember(row.note);
-      const story = openStory(league, { kind: 'room', teamId: user, unit: row.meeting.scope });
-      items.push({
-        tier: 1,
-        key: suggestionId(league.season, row.meeting.clock, row.meeting.scope),
-        section: 'want',
-        row,
-        born: row.meeting.clock,
-        ...(story ? { storyId: story.id } : {}),
-        head: { kind: 'room', beat: 'suggested', noun: SCOPE_NOUN[row.meeting.scope] },
-      });
-    }
-  }
-
   // A meeting held last step is told in this letter: its rows, once.
   const job = league.gms[league.userGmId]?.appointments.at(-1);
   const arrived = job?.teamId === user ? (job.clock ?? -Infinity) : -Infinity;
@@ -429,6 +411,25 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
       clock > r.clock &&
       !told.has(resultId(league.season, r.clock, r.scope)),
   );
+
+  // ───── tier 3: his plan for a meeting he held this step (0.5.2) ─────
+  // Told only in the letter of the step he held it: a step with no letter leaves it to the result, never late.
+  for (const r of meetingsOf(league.teams[user]).log) {
+    const key = planId(league.season, r.clock, r.scope);
+    if (r.kind === 'gm' || r.clock !== clock || r.clock <= arrived || told.has(key)) continue;
+    const row = planRow(league, r, said);
+    remember(row.note);
+    const story = openStory(league, { kind: 'room', teamId: user, unit: r.scope });
+    items.push({
+      tier: 3,
+      key,
+      section: 'plan',
+      row,
+      born: clock,
+      ...(story ? { storyId: story.id } : {}),
+      head: { kind: 'room', beat: 'suggested', noun: SCOPE_NOUN[r.scope] },
+    });
+  }
 
   // ───── tier 2: a story closing ─────
   for (const s of league.stories?.closed ?? []) {

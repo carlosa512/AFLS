@@ -25,7 +25,7 @@ const list = (men: ManFact[]) =>
         .map((m) => m.last)
         .join(', ')} and ${men.at(-1)!.last}`;
 
-// ───────── the suggestion: his read, then his ask ─────────
+// ───────── his read of a room in trouble, before his plan ─────────
 
 /** Who and what: the opening line of a trouble letter. */
 export const READ_LEAD: readonly Line<SuggestFact>[] = [
@@ -170,95 +170,281 @@ export const READ_ROOM: readonly Line<SuggestFact>[] = [
   { text: () => '' },
 ];
 
-/** His answer when you asked for the meeting: it comes first. */
-export const ASKED: readonly Line<Pick<SuggestFact, 'style' | 'noun'>>[] = [
-  { when: (f) => f.style === 'terse', reads: 1, text: (f) => `You asked about ${f.noun}.` },
-  { when: (f) => f.style === 'warm', reads: 1, text: (f) => `Glad you asked about ${f.noun}.` },
-  { reads: 0, text: (f) => `You asked about ${f.noun}.` },
-];
+// ───────── his plan: a meeting he holds himself (0.5.2) ─────────
 
-/** A calendar moment's opening. */
-export const MOMENT_LEAD: Record<Moment, string> = {
-  camp: 'Camp opens this week, and I want to set the tone with the whole team before we start.',
-  newCoach: 'This is my first week with this group, and I want them to hear from me before anything else.',
-  deadline:
-    "It's deadline week and we're still in it. I want the team to hear where we stand before the trade calls start.",
-  push: "We've got something to play for now. I want the team together before the last stretch.",
-  final: 'There is one game left, and I want a word with the team the night before.',
-  end: "The season's over. I want a word with the team before they scatter.",
+/** What his plan reads: the suggestion's facts and what he chose. */
+export type PlanFact = SuggestFact & { approach: Approach; backing: Backing; timing: Timing };
+
+const WHEN: Record<Timing, string> = {
+  afterGame: 'right after the game',
+  monday: 'on Monday',
+  wednesday: 'on Wednesday',
 };
+const when = (f: PlanFact) => WHEN[f.timing];
+const are = (f: PlanFact) => verb(f.noun, 'is', 'are');
+const style = (st: Style) => (f: PlanFact) => f.kind !== 'moment' && f.style === st;
+const moment = (m: Moment) => (f: PlanFact) => f.kind === 'moment' && f.moment === m;
 
-/** How he says he wants the meeting. Each line is its own sentence, so the next letter can word it another way. */
-export const ASK_OPEN: readonly Line<SuggestFact>[] = [
-  { when: (f) => f.style === 'terse', reads: 1, text: (f) => `I want ${f.noun} in a room this week.` },
-  { text: (f) => `I want to get ${f.noun} together this week.` },
-  { text: (f) => `I think I should sit down with ${f.noun} soon.` },
-  { text: (f) => `${cap(f.noun)} should hear from me before the weekend.` },
-  { text: (f) => `I'd like a few minutes with ${f.noun} before the next game.` },
-  { text: (f) => `It is time ${f.noun} heard it from me.` },
-  { text: (f) => `I want ${f.noun} in front of me for this.` },
-  { text: (f) => `I'd rather talk to ${f.noun} face to face.` },
-];
-
-/** His ask of you before he does it. */
-export const ASK_CALL: readonly Line<SuggestFact>[] = [
-  { when: (f) => f.style === 'terse', reads: 1, text: () => `How I do it is your call.` },
-  { text: () => `Before I do, I need your call.` },
-  { text: () => `I won't do it without your say.` },
-  { text: () => `Tell me how you want it handled.` },
-  { text: () => `How hard I go is up to you.` },
-  { text: () => `I need to know where you stand first.` },
-  { text: () => `You set the tone, and I'll follow it.` },
-  { text: () => `Give me the word, and tell me what to say.` },
-];
-
-/** The same ask at a calendar moment, where the choices are several. */
-export const ASK_CALL_MOMENT: readonly Line<SuggestFact>[] = [
-  { text: () => `Before I do, I need your call on a couple of things.` },
-  { text: () => `A couple of choices are yours before I start.` },
-  { text: () => `I need you to decide a couple of things first.` },
-  { text: () => `There are a couple of things only you can settle first.` },
-  { text: () => `Give me your word on a couple of things, and I'll go ahead.` },
-  { text: () => `Two or three calls are yours to make before I speak.` },
-];
-
-/** His read on what would reach the room, when one thing would. Nothing fits for the plain case. */
-export const ASK: readonly Line<SuggestFact>[] = [
+/** Who and when. A calendar moment says why now; trouble says who. */
+export const PLAN_WHO: readonly Line<PlanFact>[] = [
   {
-    when: (f) => !!f.coord,
+    when: moment('camp'),
     reads: 3,
-    text: (f) => `My read is that we either stand behind ${f.coord!.last} or tell them it changes.`,
+    text: () => `Camp opens this week, so I'm getting the whole team together to set the tone.`,
+  },
+  { when: moment('camp'), reads: 3, text: () => `Before camp starts, the whole team is hearing from me.` },
+  {
+    when: moment('newCoach'),
+    reads: 3,
+    text: () => `It's my first week with this group, so they'll hear from me before anything else.`,
+  },
+  { when: moment('newCoach'), reads: 3, text: () => `I'm new here, and the players are hearing from me first thing.` },
+  {
+    when: moment('deadline'),
+    reads: 3,
+    text: () => `It's deadline week and we're still in it, so I'm talking to the team before the trade calls start.`,
   },
   {
-    when: (f) => !!f.coord,
+    when: moment('deadline'),
     reads: 3,
-    text: (f) => `I think we either stand behind ${f.coord!.last} or tell them that something changes.`,
+    text: () => `With the deadline here, I'm getting the team together so nobody reads the rumors as the plan.`,
   },
   {
-    when: (f) => f.advice === 'talks' && f.dealMen.length === 1,
+    when: moment('push'),
     reads: 3,
+    text: () => `We've got something to play for now, so I'm getting the team together before the last stretch.`,
+  },
+  {
+    when: moment('push'),
+    reads: 3,
+    text: () => `We're in the race, and I'm talking to the team before the last stretch starts.`,
+  },
+  {
+    when: moment('final'),
+    reads: 3,
+    text: () => `There's one game left, and I'm talking to the team the night before.`,
+  },
+  { when: moment('final'), reads: 3, text: () => `The night before the final, the team is hearing from me.` },
+  {
+    when: moment('end'),
+    reads: 3,
+    text: () => `The season's over, and I'm getting the team together before they scatter.`,
+  },
+  { when: moment('end'), reads: 3, text: () => `Before everyone heads home, I'm talking to the team one more time.` },
+  { when: style('terse'), reads: 1, text: (f) => `I'm meeting with ${f.noun} ${when(f)}.` },
+  { when: style('terse'), reads: 1, text: (f) => `I've called ${f.noun} in ${when(f)}.` },
+  { when: style('terse'), reads: 1, text: (f) => `${cap(f.noun)} ${are(f)} in the film room with me ${when(f)}.` },
+  { when: style('terse'), reads: 1, text: (f) => `I'm sitting ${f.noun} down ${when(f)}.` },
+  { when: style('plain'), reads: 1, text: (f) => `I'm sitting down with ${f.noun} ${when(f)}.` },
+  { when: style('plain'), reads: 1, text: (f) => `I'll meet with ${f.noun} ${when(f)} in the film room.` },
+  { when: style('plain'), reads: 1, text: (f) => `${cap(f.noun)} ${are(f)} hearing from me ${when(f)}.` },
+  { when: style('plain'), reads: 1, text: (f) => `I've set up a meeting with ${f.noun} ${when(f)}.` },
+  { when: style('warm'), reads: 1, text: (f) => `I'm getting ${f.noun} together ${when(f)}.` },
+  { when: style('warm'), reads: 1, text: (f) => `I want some time with ${f.noun}, so we're meeting ${when(f)}.` },
+  { when: style('warm'), reads: 1, text: (f) => `I'm bringing ${f.noun} in to talk ${when(f)}.` },
+  {
+    when: style('warm'),
+    reads: 1,
+    text: (f) => `${cap(f.noun)} and I are going to sit down ${when(f)} and talk it through.`,
+  },
+];
+
+const by = (a: Approach, st?: Style) => (f: PlanFact) => f.approach === a && (!st || f.style === st);
+
+/** How he'll put it, in his style. */
+export const PLAN_HOW: readonly Line<PlanFact>[] = [
+  { when: by('straight', 'terse'), reads: 2, text: () => `I'll tell them where things stand and what I expect.` },
+  { when: by('straight', 'terse'), reads: 2, text: () => `They'll get it straight from me.` },
+  { when: by('straight', 'terse'), reads: 2, text: () => `I won't dress it up for them.` },
+  {
+    when: by('straight', 'plain'),
+    reads: 2,
+    text: () => `I'm going to be straight with them about where things stand.`,
+  },
+  { when: by('straight', 'plain'), reads: 2, text: () => `I'll tell them plainly what I'm seeing.` },
+  { when: by('straight', 'plain'), reads: 2, text: () => `They'll hear exactly where things stand.` },
+  {
+    when: by('straight', 'warm'),
+    reads: 2,
+    text: () => `I'll be honest with them about where things stand, and I'll listen too.`,
+  },
+  {
+    when: by('straight', 'warm'),
+    reads: 2,
+    text: () => `I'm going to tell them the truth and give them a chance to answer.`,
+  },
+  { when: by('straight', 'warm'), reads: 2, text: () => `I'll be straight with them, and I'll hear them out.` },
+  {
+    when: (f) => f.approach === 'callout' && !!f.driver,
+    reads: 3,
+    text: (f) => `${f.driver!.last} has been stirring this up, and I'm calling him out in front of them.`,
+  },
+  {
+    when: (f) => f.approach === 'callout' && !!f.driver,
+    reads: 3,
+    text: (f) => `I'm naming ${f.driver!.last} in front of everyone. He's been part of the problem.`,
+  },
+  {
+    when: (f) => f.approach === 'callout' && !!f.driver,
+    reads: 3,
+    text: (f) => `${f.driver!.last} is going to hear about it with the others in the room.`,
+  },
+  {
+    when: by('callout'),
+    reads: 2,
+    text: () => `Whoever has been stirring this up is going to hear it in front of everyone.`,
+  },
+  {
+    when: (f) => f.approach === 'leader' && !!f.leader && f.style !== 'warm',
+    reads: 3,
+    text: (f) => `${f.leader!.last} will speak first. They listen to him.`,
+  },
+  {
+    when: (f) => f.approach === 'leader' && !!f.leader && f.style !== 'warm',
+    reads: 3,
+    text: (f) => `I'm asking ${f.leader!.last} to say it. They'll take it better from him.`,
+  },
+  {
+    when: (f) => f.approach === 'leader' && !!f.leader && f.style !== 'warm',
+    reads: 3,
+    text: (f) => `${f.leader!.last} is going to lead it, and I'll back him up.`,
+  },
+  {
+    when: (f) => f.approach === 'leader' && !!f.leader && f.style === 'warm',
+    reads: 3,
+    text: (f) => `I'd rather ${f.leader!.last} lead it. He's the one they listen to.`,
+  },
+  {
+    when: (f) => f.approach === 'leader' && !!f.leader && f.style === 'warm',
+    reads: 3,
+    text: (f) => `${f.leader!.last} is going to do most of the talking, and I'll be there with him.`,
+  },
+  {
+    when: (f) => f.approach === 'leader' && !!f.leader && f.style === 'warm',
+    reads: 3,
+    text: (f) => `I've asked ${f.leader!.last} to speak for me. It means more coming from him.`,
+  },
+  { when: by('losing', 'terse'), reads: 2, text: () => `We'll talk about the losing and what has to change.` },
+  { when: by('losing', 'terse'), reads: 2, text: () => `The losing stops being anyone else's fault in that meeting.` },
+  { when: by('losing', 'terse'), reads: 2, text: () => `I'll tell them the losing is on all of us, me first.` },
+  { when: by('losing', 'plain'), reads: 2, text: () => `I'll talk to them about the losing and what we do about it.` },
+  {
+    when: by('losing', 'plain'),
+    reads: 2,
+    text: () => `I'm going to own the losing with them and tell them what changes.`,
+  },
+  { when: by('losing', 'plain'), reads: 2, text: () => `We're going to talk about the losing head on.` },
+  {
+    when: by('losing', 'warm'),
+    reads: 2,
+    text: () => `I'll tell them the losing is on me as much as anyone, and we'll work through it together.`,
+  },
+  {
+    when: by('losing', 'warm'),
+    reads: 2,
+    text: () => `I want them to know I see how hard they're working, losing or not.`,
+  },
+  {
+    when: by('losing', 'warm'),
+    reads: 2,
+    text: () => `We'll talk about the losing, and I'll make sure nobody carries it alone.`,
+  },
+  {
+    when: by('standard', 'terse'),
+    reads: 2,
+    text: () => `I'll remind them what we expect, and that it doesn't change.`,
+  },
+  { when: by('standard', 'terse'), reads: 2, text: () => `They'll hear the standard again.` },
+  { when: by('standard', 'terse'), reads: 2, text: () => `I'm going to remind them how we do things here.` },
+  { when: by('standard', 'plain'), reads: 2, text: () => `I'm going to remind them what we expect from them.` },
+  { when: by('standard', 'plain'), reads: 2, text: () => `I'll go over what we expect, week in and week out.` },
+  { when: by('standard', 'plain'), reads: 2, text: () => `I'll walk them back through what we expect.` },
+  {
+    when: by('standard', 'warm'),
+    reads: 2,
+    text: () => `I'll remind them what we expect, and that I believe they can do it.`,
+  },
+  { when: by('standard', 'warm'), reads: 2, text: () => `I want them to remember what we said we'd be this year.` },
+  { when: by('standard', 'warm'), reads: 2, text: () => `I'll remind them who we want to be, and that I'm with them.` },
+  {
+    when: (f) => f.approach === 'backHim' && !!f.coord,
+    reads: 3,
+    text: (f) => `I'm going to tell them I'm behind ${f.coord!.last}.`,
+  },
+  {
+    when: (f) => f.approach === 'backHim' && !!f.coord,
+    reads: 3,
+    text: (f) => `They'll hear from me that ${f.coord!.last} has my full support.`,
+  },
+  {
+    when: (f) => f.approach === 'backHim' && !!f.coord,
+    reads: 3,
+    text: (f) => `I'll make it clear that ${f.coord!.last} is staying, and that I trust him.`,
+  },
+];
+
+/** What is behind it: only snaps are ever his to promise. Words say nothing here. */
+export const PLAN_BEHIND: readonly Line<PlanFact>[] = [
+  {
+    when: (f) => f.backing === 'snaps' && !!f.snapsMan,
+    reads: 2,
+    text: (f) => `${f.snapsMan!.last} is getting more snaps, and I'll tell him so.`,
+  },
+  {
+    when: (f) => f.backing === 'snaps' && !!f.snapsMan,
+    reads: 2,
+    text: (f) => `I'm promising ${f.snapsMan!.last} more snaps, and I'll keep my word.`,
+  },
+  {
+    when: (f) => f.backing === 'snaps' && !!f.snapsMan,
+    reads: 2,
+    text: (f) => `I'll tell ${f.snapsMan!.last} he's getting more snaps, and I'll make sure he does.`,
+  },
+];
+
+/** A contract in it: the money is yours, and he says he promised nothing. */
+export const PLAN_YOURS: readonly Line<PlanFact>[] = [
+  {
+    when: (f) => f.dealMen.length === 1 && f.style === 'terse',
+    reads: 2,
+    text: (f) => `${possessive(f.dealMen[0].last)} contract is your call, so I'm promising him nothing on it.`,
+  },
+  {
+    when: (f) => f.dealMen.length === 1 && f.style === 'terse',
+    reads: 2,
+    text: (f) => `${f.dealMen[0].last} wants a new deal. That's your call, not mine.`,
+  },
+  {
+    when: (f) => f.dealMen.length === 1 && f.style === 'plain',
+    reads: 2,
+    text: (f) => `${f.dealMen[0].last} wants a new deal. That's your call, so I won't promise him anything on it.`,
+  },
+  {
+    when: (f) => f.dealMen.length === 1 && f.style === 'plain',
+    reads: 2,
+    text: (f) => `${possessive(f.dealMen[0].last)} contract is your call, and I'll tell him I can't speak to it.`,
+  },
+  {
+    when: (f) => f.dealMen.length === 1 && f.style === 'warm',
+    reads: 2,
     text: (f) =>
-      `My read is that telling ${f.dealMen[0].last} we're talking to his agent is the only thing that will reach him on the money.`,
+      `I know ${f.dealMen[0].last} wants a new deal. That part is your call, and I'll tell him I can't promise it.`,
   },
   {
-    when: (f) => f.advice === 'talks',
+    when: (f) => f.dealMen.length === 1 && f.style === 'warm',
     reads: 2,
-    text: () => `My read is that only talks with their agents will reach them on the money.`,
+    text: (f) =>
+      `${f.dealMen[0].last} is hoping for a new deal. I'll tell him that's your call and not something I can promise.`,
   },
   {
-    when: (f) => f.advice === 'snaps' && !!f.snapsMan,
-    reads: 3,
-    text: (f) => `My read is that words won't do it for ${f.snapsMan!.last}, and snaps will.`,
+    when: (f) => f.dealMen.length > 1,
+    reads: 1,
+    text: (f) => `${list(f.dealMen)} want new deals. That's your call, so I won't promise them anything on money.`,
   },
   {
-    when: (f) => f.advice === 'move',
-    reads: 2,
-    text: () => `My read is that they want to see us do something, not hear about it.`,
-  },
-  {
-    when: (f) => f.advice === 'move',
-    reads: 2,
-    text: () => `I think they need a move from us more than a speech.`,
+    when: (f) => f.dealMen.length > 1,
+    reads: 1,
+    text: (f) => `The contracts for ${list(f.dealMen)} are your call, and I'll tell them I can't speak to money.`,
   },
 ];
 
