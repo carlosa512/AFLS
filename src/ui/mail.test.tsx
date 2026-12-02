@@ -18,7 +18,7 @@ import { noteTone, OfferCard, showNote } from './offers';
 import { nameIndex } from './moves';
 import { aboutOf, clubOf, Folded, MessageBody, sender, SenderAvatar } from './screens/Inbox';
 import { badgeOn, contrast } from './color';
-import { answerMeeting, requestMeeting } from '../engine/meetings';
+import { requestMeeting } from '../engine/meetings';
 import { activeRoster } from '../engine/roster';
 import { adviceDraft, MailCards, MailSections, MatchupsCard, Person, weekBack, weeksMissed } from './mail';
 import { answerBench, benchKickoff, dismissReminder, setJobs } from '../engine/benching';
@@ -1177,28 +1177,12 @@ describe('the head coach’s weekly letter on screen', () => {
     expect(html).toMatch(new RegExp(`class="linklike"><span>[^<]*${p.lastName}`));
   });
 
-  it('shows a man’s answers in his row and the request’s choices in "What I want to do"', () => {
+  it('shows a man’s answers in his row, and no card for the coach’s meeting', () => {
     const { l, m } = weekLetter();
     const html = show(l, m);
-    const asks = html.slice(html.indexOf('Who came to see me'), html.indexOf('What I want to do'));
-    expect(asks).toContain('Reassure him');
-    expect(asks).not.toContain('Go ahead');
-    const want = html.slice(html.indexOf('What I want to do'));
-    expect(want).toContain('Go ahead');
-    expect(want).not.toContain('Reassure him');
-  });
-
-  it('after Go ahead the row says when it is set for, and no result yet', () => {
-    const { l, s, m } = weekLetter();
-    answerMeeting(l, {
-      approach: s.approaches[0],
-      backing: s.backings[0],
-      timing: s.timings[0],
-    });
-    const html = show(l, m);
-    expect(html).toMatch(/(I'll tell you|You will hear) how it went/);
-    expect(html).toContain('You went ahead');
+    expect(html).toContain('Reassure him');
     expect(html).not.toContain('Go ahead');
+    expect(html).not.toContain('You went ahead');
   });
 
   it('renders no rating anywhere in the letter', () => {

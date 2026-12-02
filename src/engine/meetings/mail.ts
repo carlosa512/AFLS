@@ -346,14 +346,21 @@ export interface MeetingCardView {
   setFor?: string;
 }
 
-/** What a suggestion letter shows now, read off the league: your club only. */
-export function meetingCard(league: League, s: { clock: number; scope: MeetingScope }): MeetingCardView {
+/**
+ * What a meeting's card shows now, read off the league: your club only. Your own address (`kind: 'gm'`) is the only
+ * card that still asks; an old letter's card for one of the coach's meetings shows what was held. The two never stand
+ * in for each other, though they can share a week and a scope.
+ */
+export function meetingCard(
+  league: League,
+  s: { clock: number; scope: MeetingScope; kind?: MeetingSuggestion['kind'] },
+): MeetingCardView {
   const teamId = league.userTeamId;
   const m = league.teams[teamId]?.meetings;
   if (!m || !employed(league)) return { state: 'passed' };
-  // The coach's letter: never your own address, which can share its week and scope.
-  const held = m.log.find((r) => r.clock === s.clock && r.scope === s.scope && r.kind !== 'gm');
-  const p = m.pending?.kind === 'gm' ? undefined : m.pending;
+  const address = s.kind === 'gm';
+  const held = m.log.find((r) => r.clock === s.clock && r.scope === s.scope && (r.kind === 'gm') === address);
+  const p = (m.pending?.kind === 'gm') === address ? m.pending : undefined;
   const sugg = held ? pendingFrom(league, held) : p && p.clock === s.clock && p.scope === s.scope ? p : null;
   const f = sugg ? suggestFact(league, teamId, sugg) : null;
   if (held && f) {
@@ -434,8 +441,8 @@ export interface MeetingsView {
   blocked?: string;
   /** A crisis has opened your address to the team, and nothing else waits on you. */
   address: boolean;
-  /** What waits on your call, if anything: its letter's key. */
-  pending?: { clock: number; scope: MeetingScope };
+  /** Your address to the team waiting on your call, if it is. */
+  pending?: { clock: number; scope: MeetingScope; kind: 'gm' };
 }
 
 /** What the Locker Room shows of meetings: each room's ask and what we owe it. Your club only. */
@@ -485,7 +492,9 @@ export function meetingsView(league: League): MeetingsView | null {
     rooms,
     ...(blocked ? { blocked } : {}),
     address: !m?.pending && gmAddressOpen(league, teamId),
-    ...(m?.pending ? { pending: { clock: m.pending.clock, scope: m.pending.scope } } : {}),
+    ...(m?.pending?.kind === 'gm'
+      ? { pending: { clock: m.pending.clock, scope: m.pending.scope, kind: 'gm' as const } }
+      : {}),
   };
 }
 
