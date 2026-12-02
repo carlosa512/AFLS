@@ -17,7 +17,7 @@ import { manSheet } from '../castSheet';
 import { moraleContext } from '../morale';
 import { teamPlayers } from '../roster';
 import { unitOf } from '../standing';
-import { seasonSaid } from '../voice';
+import { echoes, seasonSaid, sentencesOf } from '../voice';
 
 const base = (() => {
   const l = createLeague({ seed: 'meeting-mail' });
@@ -67,11 +67,9 @@ describe('meetings: the letters', () => {
     deliverMail(l);
     deliverMail(l);
     const rows = rowsOf(coach(l).at(-1)!).filter((x) => x.cells[0] === 'The D-line');
-    const told = rows.find((x) => x.cells[1] === 'What I told them')!;
-    const owed = rows.find((x) => x.cells[1] === 'Where that leaves us')!;
-    expect(told.note).toBeTruthy();
-    expect(owed.note).toBeTruthy();
-    if (r.backing !== 'words') expect(owed.note).toMatch(/within|before|by the/);
+    const how = rows.find((x) => x.cells[1] === 'How it went')!;
+    expect(how.note).toMatch(/D-line/);
+    if (r.backing !== 'words') expect(how.note).toMatch(/within|before|by the/);
     expect(ids(l, 'meeting-result:')).toHaveLength(0);
   });
 
@@ -270,7 +268,7 @@ describe('meetings: letters from a new club', () => {
     const told = () =>
       coach(l)
         .flatMap(rowsOf)
-        .filter((r) => r.cells[1] === 'What I told them');
+        .filter((r) => r.cells[1] === 'How it went');
     expect(told()).toHaveLength(0);
     // The next one is yours, and is told a step on.
     l.teams[1].meetings!.log.push(held(stepClock(l)));
@@ -315,10 +313,10 @@ describe('meetings: a result told a week on', () => {
     const man = manSheet(l, a, moraleContext(l))!;
     expect(man.mood).toBe('Poor');
     const rows = resultRows(l, r, []);
-    const his = rows.find((x) => x.playerId === a.id)!;
-    expect(his.note).toBeTruthy();
+    const how = rows.find((x) => x.cells[1] === 'How it went')!;
     expect(man.reason).toBe('Wants a new deal');
-    expect(his.note).toMatch(/deal/);
+    // A player who is down now is told on his own, with what is bothering him.
+    expect(how.note).toMatch(new RegExp(`${a.lastName}[^.]*deal`));
     expect(JSON.stringify(rows)).not.toMatch(/shrug/i);
   });
 
@@ -328,27 +326,26 @@ describe('meetings: a result told a week on', () => {
     r.word = 'Down';
     for (const p of dl(l)) p.morale!.level = 3;
     const rows = resultRows(l, r, []);
-    const row = rows.find((x) => x.cells[1] === 'What I told them')!;
-    expect(row.note).toMatch(/steadier|tight now|were down|was down/i);
-    expect(row.note).toMatch(/“.+”/);
+    const row = rows.find((x) => x.cells[1] === 'How it went')!;
+    expect(row.note).toMatch(/steadier|tight now|were down|was down|doing better/i);
+    expect(row.note).not.toMatch(/[“”]/);
   });
 
-  it('names the men a commitment owes, with the Negotiate row, and files the quote on its own row', () => {
+  it('names the players a commitment owes, with the Negotiate row', () => {
     const l = fresh();
     const r = held(l, 'talks');
     const rows = resultRows(l, r, []);
-    expect(rows.some((x) => x.cells[1] === 'Where that leaves us')).toBe(true);
+    expect(rows.find((x) => x.cells[1] === 'How it went')!.note).toMatch(/expect/);
     if (r.backing === 'talks') expect(rows.some((x) => x.negotiate)).toBe(true);
   });
 
-  it('four meetings in a season give four different "what I told them"', () => {
+  it('four meetings in a season are four different paragraphs', () => {
     const l = fresh();
     const r = held(l);
     const said: string[] = seasonSaid(l, 'x');
     const told = [0, 1, 2, 3].map((i) => {
       const rec = { ...r, clock: r.clock + i };
-      const row = resultRows(l, rec, said).find((x) => x.cells[1] === 'What I told them')!;
-      return row.note!.match(/“(.+)”/)![1];
+      return resultRows(l, rec, said).find((x) => x.cells[1] === 'How it went')!.note!;
     });
     expect(new Set(told).size).toBe(4);
   });
@@ -424,11 +421,59 @@ describe('meetings: a result names each player his own way', () => {
     r.outcomes = { lands: men.map((p) => p.id), bristles: [] };
     for (let i = 0; i < 40; i++) {
       setTrait(hc(l), 'discipline', [16, 10, 4][i % 3]);
-      const notes = resultRows(l, { ...r, clock: r.clock + i }, [], 3)
-        .filter((x) => x.playerId !== undefined)
-        .map((x) => x.note!.split(' ').slice(1).join(' '));
-      expect(notes.length).toBeGreaterThan(1);
-      expect(new Set(notes).size, notes.join(' | ')).toBe(notes.length);
+      const note = resultRows(l, { ...r, clock: r.clock + i }, [], 3)[0].note!;
+      const said = sentencesOf(note);
+      const echo = said.flatMap((a, j) => said.slice(j + 1).filter((b) => echoes(a, b)));
+      expect(echo, note).toEqual([]);
     }
+  });
+});
+
+describe('meetings: the result is one paragraph of facts', () => {
+  const dlMen = (l: League) => teamPlayers(l, l.userTeamId).filter((p) => unitOf(p.position) === 'DL');
+  const paragraph = (l: League, r: MeetingRecord) => resultRows(l, r, []).find((x) => x.cells[1] === 'How it went')!;
+
+  it('tells how it went in one row, names players who took it the same way together, and quotes nobody', () => {
+    const l = fresh();
+    const r = requestMeeting(l, 'DL')!;
+    const [a, b] = dlMen(l);
+    for (const p of [a, b]) p.morale!.level = 2;
+    r.outcomes = { lands: [a.id, b.id], bristles: [] };
+    const rows = resultRows(l, r, []);
+    expect(rows.filter((x) => x.playerId === undefined && !x.negotiate)).toHaveLength(1);
+    const note = paragraph(l, r).note!;
+    expect(note).toMatch(/D-line/);
+    expect(note).toMatch(new RegExp(`(${a.lastName} and ${b.lastName}|${b.lastName} and ${a.lastName})`));
+    expect(note).not.toMatch(/[“”]/);
+    expect(note).not.toMatch(/buys us|a little time|a little room|some patience/);
+    expect(note).not.toMatch(/\d/);
+  });
+
+  it('says whose contract the trouble was about', () => {
+    const l = fresh();
+    const r = requestMeeting(l, 'DL')!;
+    const [p] = dlMen(l);
+    const note = paragraph(l, { ...r, topic: 'deal', approach: 'straight', owed: [p.id] }).note!;
+    expect(note).toContain(p.lastName);
+    expect(note).toMatch(/contract/);
+  });
+
+  it('looks ahead only when a promise stands behind it', () => {
+    const l = fresh();
+    const r = requestMeeting(l, 'DL')!;
+    expect(paragraph(l, { ...r, backing: 'words' }).note).not.toMatch(/expects?/);
+    const [p] = dlMen(l);
+    l.teams[l.userTeamId].meetings!.open.push({
+      backing: 'snaps',
+      scope: 'DL',
+      opened: r.clock,
+      closes: r.clock + 3,
+      named: [p.id],
+      boughtIn: [],
+      by: 'coach',
+    });
+    expect(paragraph(l, { ...r, backing: 'snaps', topic: 'snaps' }).note).toMatch(
+      new RegExp(`${p.lastName} expects more snaps`),
+    );
   });
 });

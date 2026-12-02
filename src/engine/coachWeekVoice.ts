@@ -245,21 +245,6 @@ export const OPENING: readonly Line<OpeningFact>[] = [
     text: () => `Our season is done, and some things are still open with the players.`,
   },
   {
-    when: (f) => f.result && f.moment.streak?.kind === 'lost',
-    reads: 3,
-    text: (f) => `We've lost ${f.moment.streak!.games} straight, and I held the meeting.`,
-  },
-  {
-    when: (f) => f.result,
-    reads: 2,
-    text: () => `I held the meeting.`,
-  },
-  {
-    when: (f) => f.result,
-    reads: 2,
-    text: () => `I had my meeting with the players.`,
-  },
-  {
     when: (f) => f.moment.streak?.kind === 'lost',
     reads: 2,
     text: (f) => `We've lost ${f.moment.streak!.games} straight.`,
@@ -331,12 +316,6 @@ export const OPENING: readonly Line<OpeningFact>[] = [
     reads: 2,
     text: (f) => `We've won ${f.moment.streak!.games} straight, and the players are enjoying it.`,
   },
-  {
-    when: (f) => f.result && f.style === 'terse',
-    reads: 2,
-    text: () => `The meeting with the players is done.`,
-  },
-  { when: (f) => f.result && f.style === 'warm', reads: 2, text: () => `I sat down with the players.` },
 ];
 
 // ───────── the others of a room who said the same ─────────
@@ -1024,6 +1003,21 @@ export const RESULT_ROOM: readonly Line<ResultRoomFact>[] = [
     when: (f) => bad(f.then) && f.now !== null && !bad(f.now) && f.style === 'warm',
     reads: 3,
     text: (f) => `${cap(f.noun)} ${isOf(f.noun)} doing better since we talked, and I'm glad to see it.`,
+  },
+  {
+    when: (f) => f.now === 'Settled' || f.now === 'Tight',
+    reads: 1,
+    text: (f) => `${cap(f.noun)} ${isOf(f.noun)} getting along well this week.`,
+  },
+  {
+    when: (f) => (f.now === 'Settled' || f.now === 'Tight') && f.style === 'terse',
+    reads: 1,
+    text: (f) => `No problems in ${f.noun} right now.`,
+  },
+  {
+    when: (f) => (f.now === 'Settled' || f.now === 'Tight') && f.style === 'warm',
+    reads: 1,
+    text: (f) => `${cap(f.noun)} ${isOf(f.noun)} getting along well, and I'm glad to see it.`,
   },
 ];
 

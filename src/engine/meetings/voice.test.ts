@@ -16,7 +16,6 @@ import {
   READ_LEAD,
   READ_ROOM,
   READ_WHY,
-  TOLD,
   yearParagraph,
 } from './voice';
 
@@ -124,22 +123,6 @@ describe('meetings: the coach’s words', () => {
       expect(line).not.toMatch(/\b(fixed|sorted|solved|settled|done deal)\b/i);
       clean(line);
     }
-    for (const approach of ['straight', 'callout', 'leader', 'losing', 'standard'] as const)
-      clean(
-        say(
-          TOLD,
-          {
-            style: 'plain',
-            approach,
-            backing: 'words',
-            topic: 'deal',
-            noun: 'the D-line',
-            named: [],
-            speaker: man('Mitchell'),
-          },
-          at,
-        ),
-      );
   });
 
   it('the staff notes, the year and the captain read plainly', () => {
@@ -171,36 +154,7 @@ describe('meetings: the coach’s words', () => {
   });
 });
 
-describe('meetings: what I told them', () => {
-  it('has four or more lines for every approach, with a speaker and without', () => {
-    const approaches = [
-      'straight',
-      'callout',
-      'leader',
-      'losing',
-      'standard',
-      'ownIt',
-      'raiseBar',
-      'freshStart',
-      'backHim',
-    ] as const;
-    for (const approach of approaches)
-      for (const speaker of [man('Mitchell'), undefined]) {
-        const f = {
-          style: 'plain' as const,
-          approach,
-          backing: 'words' as const,
-          topic: 'none' as const,
-          noun: 'the D-line',
-          named: [],
-          speaker,
-        };
-        const fits = TOLD.filter((l) => !l.when || l.when(f)).map((l) => l.text(f));
-        expect(new Set(fits).size, `${approach} ${speaker ? 'with' : 'without'} a speaker`).toBeGreaterThanOrEqual(4);
-        for (const t of fits) clean(t);
-      }
-  });
-});
+describe('meetings: what I told them', () => {});
 
 describe('meetings: the review’s fixes', () => {
   it('a plural room takes a plural verb, in every line and the subject', () => {

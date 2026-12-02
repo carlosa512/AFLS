@@ -390,9 +390,7 @@ describe('the head coach’s weekly letter', () => {
     expect(textOf(letters(l)[0])).not.toMatch(/What I told them/);
     return l;
   };
-  const told = (m: InboxMessage) =>
-    rowsOf(m).some((r) => r.cells[1] === 'What I told them') &&
-    rowsOf(m).some((r) => r.cells[1] === 'Where that leaves us');
+  const told = (m: InboxMessage) => rowsOf(m).some((r) => r.cells[1] === 'How it went');
 
   it('rides a meeting’s result in the next letter filed for something else', () => {
     const l = held('words');

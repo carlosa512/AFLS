@@ -23,11 +23,10 @@ import { unitRead } from '../standing';
 import { aroundShape, say } from '../voice';
 import { credibilityRead, type CredibilityRead } from './credibility';
 import { deadlineClock } from './commitments';
-import { manFact, SCOPE_NOUN, styleOf, suggestFact, type ManFact } from './facts';
+import { manFact, SCOPE_NOUN, suggestFact, type ManFact } from './facts';
 
 import { gmAddressOpen } from './address';
 import { COOLDOWN, headCoachOf, meetingsOf, membersOf, offCooldown, ROOMS, stepClock } from './suggest';
-import { traitOf } from '../coachTraits';
 import {
   approachLabel,
   backingLabel,
@@ -48,7 +47,8 @@ import {
   READ_ROOM,
   SNN_RUMOR,
   TIMING_LABEL,
-  TOLD,
+  TOOK,
+  REPORT,
   yearParagraph,
   type YearFact,
 } from './voice';
@@ -149,80 +149,80 @@ function namedByResult(
   return picked.filter((p, i) => picked.indexOf(p) === i).map((p) => ({ p, outcome: outcomeOf(p) }));
 }
 
-/** What he told them, in quotes: the same words however the result is filed. */
-function toldWords(league: League, r: MeetingRecord, key: string, said: string[]): string {
-  const teamId = league.userTeamId;
-  const hc = headCoachOf(league, teamId);
-  const c = commitmentOf(league, r);
-  const speaker =
-    r.speaker !== undefined && league.players[r.speaker] ? manFact(league, league.players[r.speaker]) : undefined;
-  const told = say(
-    TOLD,
-    {
-      style: styleOf(hc ? traitOf(hc, 'discipline') : 10.5),
-      approach: r.approach,
-      backing: r.backing,
-      topic: r.topic ?? 'none',
-      noun: SCOPE_NOUN[r.scope],
-      named: men(league, c?.named ?? []),
-      speaker,
-      ...(r.moment ? { moment: r.moment } : {}),
-    },
-    { key, slot: 'told', ...aroundShape(league, said) },
-  );
-  said.push(told);
-  return told;
-}
+/** The players a list names: "Collins", "Collins and Ruiz", "Collins, Ruiz and Hart". */
+const names = (ps: Player[]) =>
+  ps.length === 1
+    ? ps[0].lastName
+    : `${ps
+        .slice(0, -1)
+        .map((p) => p.lastName)
+        .join(', ')} and ${ps.at(-1)!.lastName}`;
 
 /**
- * A result told from where each man is now, a step after the meeting: the commitment's men and the heaviest who took it
- * well or bristled, each by how he took it then and how he reads now; the room by its read now against its read then.
- * `said` is what the sender has already said this league year; every sentence used goes onto it.
+ * A meeting's result, a step or two after it was held (0.5.2: one paragraph of facts, the owner's call): what he told
+ * them in his own report, tied to the meeting's trouble (`REPORT`, never a stock quote), who took it how (players who
+ * took it the same way and are fine now named together, `TOOK`; one who is down now in his own sentence, with what is
+ * bothering him, `RESULT_MAN`), the room now against when they met (`RESULT_ROOM`), and a look ahead only when a promise
+ * stands behind it (`NEXT`). `said` is what the sender said this league year, and grows as it is written.
  */
-function resultParts(league: League, r: MeetingRecord, said: string[], limit = Infinity) {
+function resultParagraph(league: League, r: MeetingRecord, said: string[], limit = Infinity) {
   const teamId = league.userTeamId;
   const ctx = moraleContext(league);
   const key = resultId(league.season, r.clock, r.scope);
   const c = commitmentOf(league, r);
   const noun = SCOPE_NOUN[r.scope];
-  const mens: MailSection['rows'] = [];
+  const style = headCoachStyle(league);
+  const wording = (slot: string) => ({ key, slot, ...aroundShape(league, said) });
+  const add = (text: string) => {
+    if (text) said.push(text);
+    return text;
+  };
+  const base = suggestFact(league, teamId, pendingFrom(league, r), ctx);
+  const owed = [...new Set([...(r.owed ?? []), ...(c?.backing === 'talks' ? c.named : [])])];
+  const report = add(
+    say(
+      REPORT,
+      { ...base, style, dealMen: men(league, owed), approach: r.approach, backing: r.backing, timing: r.timing },
+      wording('report'),
+    ),
+  );
+  // Who took it how: the fine ones grouped by how they took it, a player who is down now told on his own.
+  const fine: Record<'well' | 'bristled', Player[]> = { well: [], bristled: [] };
+  const alone: string[] = [];
   for (const { p, outcome } of namedByResult(league, r, ctx).slice(0, limit)) {
     const man = manSheet(league, p, ctx);
-    if (!man) continue;
-    const note = say(
-      RESULT_MAN,
-      {
-        style: headCoachStyle(league),
-        man,
-        outcome,
-        named: !!c?.named.includes(p.id),
-        nowDown: readsDown(man),
-        topic: r.topic ?? 'none',
-      },
-      { key, slot: `man:${p.id}`, ...aroundShape(league, said) },
+    if (!man || outcome === 'none') continue;
+    if (!readsDown(man)) {
+      fine[outcome === 'lands' ? 'well' : 'bristled'].push(p);
+      continue;
+    }
+    alone.push(
+      add(
+        say(
+          RESULT_MAN,
+          { style, man, outcome, named: !!c?.named.includes(p.id), nowDown: true, topic: r.topic ?? 'none' },
+          wording(`man:${p.id}`),
+        ),
+      ),
     );
-    said.push(note);
-    mens.push({ playerId: p.id, cells: [`${p.firstName} ${p.lastName}`], note });
   }
+  const took = (['well', 'bristled'] as const).flatMap((how) =>
+    fine[how].length
+      ? [add(say(TOOK, { style, names: names(fine[how]), many: fine[how].length > 1, how }, wording(`took:${how}`)))]
+      : [],
+  );
   const now = r.scope === 'team' ? null : (unitRead(league, teamId, r.scope as CoachRoom, ctx)?.word ?? null);
-  const room = say(
-    RESULT_ROOM,
-    { style: headCoachStyle(league), noun, then: r.word ?? null, now },
-    { key, slot: 'room', ...aroundShape(league, said) },
-  );
-  if (room) said.push(room);
-  const next = say(
-    NEXT,
-    {
-      style: headCoachStyle(league),
-      backing: r.backing,
-      noun,
-      named: men(league, c?.named ?? []),
-      window: c ? windowWords(c.opened, c.closes) : 'within a few weeks',
-    },
-    { key, slot: 'next', ...aroundShape(league, said) },
-  );
-  said.push(next);
+  const room = add(say(RESULT_ROOM, { style, noun, then: r.word ?? null, now }, wording('room')));
+  const ahead =
+    c && r.backing !== 'words'
+      ? add(
+          say(
+            NEXT,
+            { style, backing: r.backing, noun, named: men(league, c.named), window: windowWords(c.opened, c.closes) },
+            wording('next'),
+          ),
+        )
+      : '';
   const talks: MailSection['rows'] =
     r.backing === 'talks' && c
       ? men(league, c.named).map((n) => ({
@@ -232,25 +232,18 @@ function resultParts(league: League, r: MeetingRecord, said: string[], limit = I
           negotiate: { playerId: n.id },
         }))
       : [];
-  return { key, noun, mens, room, next, talks };
+  const note = [report, ...took, ...alone, room, ahead].filter(Boolean).join(' ');
+  return { noun, note, talks };
 }
 
 /**
- * A meeting's result as rows of the weekly letter: what he told the room and where that leaves us, as two paragraphs
- * that name the room themselves (the letter draws no label over them), then each player named and the Negotiate rows
- * for what we owe. A leader's words are the coach's report of them, so only the coach's own are quoted. `said` is what
- * the sender said this league year (`seasonSaid`), and grows as rows are written.
+ * A meeting's result as rows of the weekly letter: one paragraph that says how it went (`resultParagraph`), then the
+ * Negotiate rows for what we owe. `said` is what the sender said this league year (`seasonSaid`), and grows as it is
+ * written.
  */
 export function resultRows(league: League, r: MeetingRecord, said: string[], men = Infinity): MailSection['rows'] {
-  const { key, noun, mens, room, next, talks } = resultParts(league, r, said, men);
-  const told = toldWords(league, r, key, said);
-  const words = r.approach === 'leader' ? told : `${room ? 'I told them' : `I told ${noun}`}, “${told}”`;
-  return [
-    { cells: [cap(noun), 'What I told them'], note: `${room ? `${room} ` : ''}${words}` },
-    { cells: [cap(noun), 'Where that leaves us'], note: next },
-    ...mens,
-    ...talks,
-  ];
+  const { noun, note, talks } = resultParagraph(league, r, said, men);
+  return [{ cells: [cap(noun), 'How it went'], note }, ...talks];
 }
 
 /** After your address: the captain the room listens to most, for the players. */

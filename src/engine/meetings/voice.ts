@@ -473,6 +473,277 @@ export const PLAN_YOURS: readonly Line<PlanFact>[] = [
   },
 ];
 
+// ───────── how it went: what he told them, in his own report (0.5.2) ─────────
+
+/** What his report of a meeting reads: the plan's facts (who, the trouble, his approach) and when it was. */
+export type ReportFact = PlanFact;
+
+const at = (f: ReportFact) => WHEN[f.timing];
+const trouble = (t: MeetingTopic) => (f: ReportFact) => f.kind === 'trouble' && f.topic === t;
+const momentOf = (m: Moment) => (f: ReportFact) => f.kind === 'moment' && f.moment === m;
+
+/**
+ * What he told them, in plain reported speech tied to the meeting's own trouble: never a stock quote. The most specific
+ * line wins: a leader or a player called out, then the trouble (whose contract, whose snaps, the losing, the feud, the
+ * coordinator), then the calendar's moment, then his approach.
+ */
+export const REPORT: readonly Line<ReportFact>[] = [
+  // A leader said it, or a player was called out.
+  {
+    when: (f) => f.approach === 'leader' && !!f.leader,
+    reads: 5,
+    text: (f) => `I had ${f.leader!.first} ${f.leader!.last} speak to ${f.noun} ${at(f)}, because they listen to him.`,
+  },
+  {
+    when: (f) => f.approach === 'leader' && !!f.leader,
+    reads: 5,
+    text: (f) => `${f.leader!.first} ${f.leader!.last} spoke to ${f.noun} for me ${at(f)}.`,
+  },
+  {
+    when: (f) => f.approach === 'leader' && !!f.leader && f.style === 'warm',
+    reads: 5,
+    text: (f) =>
+      `I let ${f.leader!.first} ${f.leader!.last} do most of the talking with ${f.noun} ${at(f)}, and I backed him up.`,
+  },
+  {
+    when: (f) => f.approach === 'callout' && !!f.driver,
+    reads: 5,
+    text: (f) =>
+      `I called ${f.driver!.first} ${f.driver!.last} out in front of ${f.noun} ${at(f)} for what he's been stirring up.`,
+  },
+  {
+    when: (f) => f.approach === 'callout' && !!f.driver && f.style === 'terse',
+    reads: 5,
+    text: (f) => `I named ${f.driver!.first} ${f.driver!.last} in front of ${f.noun} ${at(f)}, and he knew why.`,
+  },
+  // The trouble itself.
+  {
+    when: (f) => trouble('deal')(f) && f.dealMen.length === 1,
+    reads: 4,
+    text: (f) =>
+      `I met with ${f.noun} ${at(f)} and told them ${possessive(f.dealMen[0].last)} contract is between him and you, and it stays out of the film room.`,
+  },
+  {
+    when: (f) => trouble('deal')(f) && f.dealMen.length === 1 && f.style === 'warm',
+    reads: 4,
+    text: (f) =>
+      `I sat down with ${f.noun} ${at(f)} and told them I know ${f.dealMen[0].last} wants a new deal, but that's for him and you to settle.`,
+  },
+  {
+    when: (f) => trouble('deal')(f) && f.dealMen.length > 1,
+    reads: 4,
+    text: (f) =>
+      `I met with ${f.noun} ${at(f)} and told them the contracts of ${list(f.dealMen)} are for you to settle, and they stay off the field.`,
+  },
+  {
+    when: (f) => trouble('deal')(f),
+    reads: 3,
+    text: (f) =>
+      `I met with ${f.noun} ${at(f)} and told them contracts are your business, and they stay off the field.`,
+  },
+  {
+    when: (f) => trouble('snaps')(f) && f.backing === 'snaps' && !!f.snapsMan,
+    reads: 4,
+    text: (f) => `I met with ${f.noun} ${at(f)} and told them ${f.snapsMan!.last} is getting more snaps.`,
+  },
+  {
+    when: (f) => trouble('snaps')(f) && !!f.snapsMan,
+    reads: 3,
+    text: (f) =>
+      `I met with ${f.noun} ${at(f)} and told them ${f.snapsMan!.last} earns his snaps in practice like everyone else.`,
+  },
+  {
+    when: (f) => trouble('snaps')(f),
+    reads: 2,
+    text: (f) => `I met with ${f.noun} ${at(f)} and told them snaps are earned in practice.`,
+  },
+  {
+    when: (f) => f.topic === 'losing' && f.style === 'warm',
+    reads: 3,
+    text: (f) =>
+      `I sat down with ${f.noun} ${at(f)} and told them I see how hard they're working, and we'll turn it around together.`,
+  },
+  {
+    when: (f) => f.topic === 'losing' && f.style === 'terse',
+    reads: 3,
+    text: (f) => `I told ${f.noun} ${at(f)} that nobody gets to blame anyone else for the losing.`,
+  },
+  {
+    when: (f) => f.topic === 'losing',
+    reads: 3,
+    text: (f) => `I met with ${f.noun} ${at(f)} and told them the losing is on all of us, starting with me.`,
+  },
+  {
+    when: (f) => trouble('feud')(f) && !!f.feud,
+    reads: 4,
+    text: (f) =>
+      `I met with ${f.noun} ${at(f)} and told ${both(f.feud![0], f.feud![1])} to settle their problem away from the field.`,
+  },
+  {
+    when: (f) => f.topic === 'coordinator' && !!f.coord,
+    reads: 4,
+    text: (f) => `I met with ${f.noun} ${at(f)} and told them I'm behind ${f.coord!.last}.`,
+  },
+  {
+    when: (f) => f.topic === 'coordinator' && !!f.coord && f.style === 'warm',
+    reads: 4,
+    text: (f) =>
+      `I talked with ${f.noun} ${at(f)} about their doubts, and I told them ${f.coord!.last} has my full support.`,
+  },
+  // A calendar moment.
+  {
+    when: momentOf('camp'),
+    reads: 3,
+    text: (f) => `I talked to the team ${at(f)} and told them what I expect from this camp.`,
+  },
+  {
+    when: momentOf('newCoach'),
+    reads: 3,
+    text: (f) => `I talked to the team ${at(f)} and told them how I want things done here.`,
+  },
+  {
+    when: momentOf('deadline'),
+    reads: 3,
+    text: (f) => `I talked to the team ${at(f)} and told them where we stand before the trade calls start.`,
+  },
+  {
+    when: momentOf('push'),
+    reads: 3,
+    text: (f) => `I talked to the team ${at(f)} and told them what's at stake down the stretch.`,
+  },
+  {
+    when: momentOf('final'),
+    reads: 3,
+    text: () => `I talked to the team the night before the final and told them to play the way they have all year.`,
+  },
+  {
+    when: momentOf('end'),
+    reads: 3,
+    text: (f) => `I talked to the team ${at(f)} about what this season meant and what we need from next year.`,
+  },
+  // His approach, when nothing above fits.
+  {
+    when: (f) => f.approach === 'standard',
+    reads: 1,
+    text: (f) => `I met with ${f.noun} ${at(f)} and reminded them what we expect.`,
+  },
+  {
+    when: (f) => f.style === 'terse',
+    reads: 0,
+    text: (f) => `I met with ${f.noun} ${at(f)} and told them plainly what I've been seeing.`,
+  },
+  {
+    when: (f) => f.style === 'warm',
+    reads: 0,
+    text: (f) => `I sat down with ${f.noun} ${at(f)} and asked them what's been bothering them.`,
+  },
+  { reads: 0, text: (f) => `I met with ${f.noun} ${at(f)} and told them what I've been seeing.` },
+  // A room in trouble with no one cause: divided, or down.
+  {
+    when: (f) => f.word === 'Split' && f.topic === 'none',
+    reads: 2,
+    text: (f) => `I met with ${f.noun} ${at(f)} and told them to settle their differences inside the room.`,
+  },
+  {
+    when: (f) => f.word === 'Split' && f.topic === 'none' && f.style === 'terse',
+    reads: 2,
+    text: (f) => `I told ${f.noun} ${at(f)} that I won't have two camps in one room.`,
+  },
+  {
+    when: (f) => f.word === 'Split' && f.topic === 'none' && f.style === 'warm',
+    reads: 2,
+    text: (f) => `I sat down with ${f.noun} ${at(f)} and asked them to talk out whatever is splitting them.`,
+  },
+  {
+    when: (f) => f.word === 'Down' && f.topic === 'none',
+    reads: 2,
+    text: (f) => `I met with ${f.noun} ${at(f)} and told them I know they're frustrated, and the work doesn't change.`,
+  },
+  {
+    when: (f) => f.word === 'Down' && f.topic === 'none' && f.style === 'terse',
+    reads: 2,
+    text: (f) => `I told ${f.noun} ${at(f)} that being frustrated is fine and being careless isn't.`,
+  },
+  {
+    when: (f) => f.word === 'Down' && f.topic === 'none' && f.style === 'warm',
+    reads: 2,
+    text: (f) => `I sat down with ${f.noun} ${at(f)} and told them I can see they're frustrated and I'm with them.`,
+  },
+  {
+    when: (f) => f.style === 'terse',
+    reads: 0,
+    text: (f) => `I had ${f.noun} in the film room ${at(f)} and told them what has to get better.`,
+  },
+  { when: (f) => f.style === 'terse', reads: 0, text: (f) => `I told ${f.noun} ${at(f)} exactly where they stand.` },
+  {
+    when: (f) => (f.style ?? 'plain') === 'plain',
+    reads: 0,
+    text: (f) => `I met with ${f.noun} ${at(f)} and went over what I need from them.`,
+  },
+  {
+    when: (f) => (f.style ?? 'plain') === 'plain',
+    reads: 0,
+    text: (f) => `I talked to ${f.noun} ${at(f)} about where they are and where I want them.`,
+  },
+  {
+    when: (f) => f.style === 'warm',
+    reads: 0,
+    text: (f) => `I spent time with ${f.noun} ${at(f)} and let them tell me what's on their minds.`,
+  },
+  {
+    when: (f) => f.style === 'warm',
+    reads: 0,
+    text: (f) => `I talked with ${f.noun} ${at(f)} and made sure they know I'm on their side.`,
+  },
+];
+
+/** Players who took it the same way, named together ("Collins and Ruiz took it well."); `many` when more than one. */
+export const TOOK: readonly Line<{ style?: Style; names: string; many: boolean; how: 'well' | 'bristled' }>[] = [
+  { when: (f) => f.how === 'well', text: (f) => `${f.names} took it well.` },
+  { when: (f) => f.how === 'well' && f.style === 'terse', reads: 1, text: (f) => `${f.names} got the message.` },
+  {
+    when: (f) => f.how === 'well' && f.style === 'warm',
+    reads: 1,
+    text: (f) => `${f.names} ${f.many ? 'were' : 'was'} glad we talked.`,
+  },
+  {
+    when: (f) => f.how === 'bristled',
+    text: (f) => `${f.names} didn't like hearing it, but ${f.many ? "they've" : "he's"} come around.`,
+  },
+  {
+    when: (f) => f.how === 'bristled' && f.style === 'terse',
+    reads: 1,
+    text: (f) => `${f.names} pushed back at first and ${f.many ? 'have' : 'has'} settled down since.`,
+  },
+  { when: (f) => f.how === 'well', text: (f) => `${f.names} listened, and ${f.many ? "they're" : "he's"} fine.` },
+  { when: (f) => f.how === 'well', text: (f) => `It went over well with ${f.names}.` },
+  {
+    when: (f) => f.how === 'well' && f.style === 'terse',
+    reads: 1,
+    text: (f) => `${f.names} heard it and went back to work.`,
+  },
+  { when: (f) => f.how === 'well' && f.style === 'terse', reads: 1, text: (f) => `No complaints from ${f.names}.` },
+  {
+    when: (f) => f.how === 'well' && f.style === 'warm',
+    reads: 1,
+    text: (f) => `${f.names} thanked me for being straight with them.`,
+  },
+  {
+    when: (f) => f.how === 'well' && f.style === 'warm',
+    reads: 1,
+    text: (f) => `${f.names} came by afterward, and ${f.many ? 'they were' : 'he was'} in a good mood.`,
+  },
+  {
+    when: (f) => f.how === 'bristled',
+    text: (f) => `${f.names} pushed back in the room, and ${f.many ? "they're" : "he's"} fine now.`,
+  },
+  {
+    when: (f) => f.how === 'bristled' && f.style === 'warm',
+    reads: 1,
+    text: (f) => `${f.names} didn't like it at first, so we talked it through after.`,
+  },
+];
+
 // ───────── the choices: a question each, short answers ─────────
 
 export const QUESTION = {
@@ -538,301 +809,6 @@ export const TIMING_LABEL: Record<Timing, string> = {
 
 // ───────── the result: what I told them, how it went, where that leaves us ─────────
 
-export interface ToldFact {
-  style: Style;
-  approach: Approach;
-  backing: Backing;
-  topic: MeetingTopic;
-  noun: string;
-  speaker?: ManFact;
-  named: ManFact[];
-  moment?: Moment;
-}
-
-/** The line he used, in quotes: what the room heard. */
-export const TOLD: readonly Line<ToldFact>[] = [
-  {
-    when: (f) => f.approach === 'straight' && f.backing === 'talks' && f.named.length === 1,
-    reads: 3,
-    text: (f) =>
-      `We know about ${f.named[0].first}'s deal, and the front office is on it. Until then, it stays in-house and off the field.`,
-  },
-  {
-    when: (f) => f.approach === 'straight' && f.backing === 'talks',
-    reads: 2,
-    text: () =>
-      `We know about the deals, and the front office is on them. Until then, it stays in-house and off the field.`,
-  },
-  {
-    when: (f) => f.approach === 'callout' && !!f.speaker && f.topic === 'deal',
-    reads: 3,
-    text: (f) =>
-      `${f.speaker!.first}, if you've got something to say about your deal, you say it to me, not to this room.`,
-  },
-  {
-    when: (f) => f.approach === 'callout' && !!f.speaker,
-    reads: 2,
-    text: (f) => `${f.speaker!.first}, whatever this is, it stops here. You bring it to me.`,
-  },
-  {
-    when: (f) => f.approach === 'leader' && !!f.speaker,
-    reads: 2,
-    text: (f) =>
-      `I let ${f.speaker!.first} do the talking with ${f.noun}. He told them to keep it in-house and play for each other.`,
-  },
-  {
-    when: (f) => f.approach === 'straight' && f.backing === 'snaps' && f.named.length === 1,
-    reads: 3,
-    text: (f) => `${f.named[0].first} is getting his chance. For everybody else, nothing about your job changes.`,
-  },
-  {
-    when: (f) => f.approach === 'straight' && f.backing === 'feud',
-    reads: 2,
-    text: () => `Whatever's between you two ends here, or one of you won't be here to finish it.`,
-  },
-  {
-    when: (f) => f.approach === 'losing' && f.backing === 'move',
-    reads: 2,
-    text: () => `We're better than our record, and the front office is working on it. Help is coming.`,
-  },
-  {
-    when: (f) => f.approach === 'losing',
-    reads: 1,
-    text: () => `We're better than our record. Nobody gets to quit on the season in this room.`,
-  },
-  {
-    when: (f) => f.approach === 'standard' && f.moment === 'camp',
-    reads: 2,
-    text: () => `Nobody's job is promised. Earn it every day and we'll be fine.`,
-  },
-  {
-    when: (f) => f.approach === 'standard' && f.moment === 'final',
-    reads: 2,
-    text: () => `Nothing changes tomorrow. Do your job, and do it like you've done it all year.`,
-  },
-  {
-    when: (f) => f.approach === 'standard',
-    reads: 1,
-    text: () => `Who we are doesn't change with the week. Do your job and trust the player next to you.`,
-  },
-  {
-    when: (f) => f.approach === 'straight',
-    reads: 1,
-    text: () => `Nobody is going to fix this for us, so keep it in this room and work.`,
-  },
-  {
-    when: (f) => f.approach === 'straight',
-    reads: 1,
-    text: () => `I'll say it plainly. Some of you are unhappy, and I know it. Say it to me, not to each other.`,
-  },
-  {
-    when: (f) => f.approach === 'straight',
-    reads: 1,
-    text: () => `You know what's bothering you, and so do I. Bring it to me and we'll deal with it.`,
-  },
-  {
-    when: (f) => f.approach === 'straight',
-    reads: 1,
-    text: () => `What's said in this room stays in this room. What's done on Sunday is what counts.`,
-  },
-  {
-    when: (f) => f.approach === 'callout' && !!f.speaker,
-    reads: 2,
-    text: (f) => `${f.speaker!.first}, I'm talking to you. Whatever's on your mind, you bring it to me first.`,
-  },
-  {
-    when: (f) => f.approach === 'callout' && !!f.speaker,
-    reads: 2,
-    text: (f) => `${f.speaker!.first}, you've said enough to everyone but me. Come see me.`,
-  },
-  {
-    when: (f) => f.approach === 'callout' && !!f.speaker,
-    reads: 2,
-    text: (f) => `Everybody here knows what ${f.speaker!.first} has been saying. It ends today.`,
-  },
-  {
-    when: (f) => f.approach === 'callout' && !f.speaker,
-    reads: 2,
-    text: () => `Somebody in this room has been talking everywhere but to me. It ends today.`,
-  },
-  {
-    when: (f) => f.approach === 'callout' && !f.speaker,
-    reads: 2,
-    text: () => `If you've got something to say, I'm the one you say it to.`,
-  },
-  {
-    when: (f) => f.approach === 'callout' && !f.speaker,
-    reads: 2,
-    text: () => `I'm not naming anyone. You know who you are, and you know what to do.`,
-  },
-  {
-    when: (f) => f.approach === 'callout' && !f.speaker,
-    reads: 2,
-    text: () => `It stops with this meeting. I'm not going to say it twice.`,
-  },
-  {
-    when: (f) => f.approach === 'leader' && !!f.speaker,
-    reads: 2,
-    text: (f) => `I asked ${f.speaker!.last} to speak to ${f.noun}, and he has earned the right.`,
-  },
-  {
-    when: (f) => f.approach === 'leader' && !!f.speaker,
-    reads: 2,
-    text: (f) => `${f.speaker!.last} spoke to ${f.noun} for me, and he said it better than I would have.`,
-  },
-  {
-    when: (f) => f.approach === 'leader' && !!f.speaker,
-    reads: 2,
-    text: (f) => `${f.speaker!.last} has been through this before, so I had ${f.noun} hear it from him.`,
-  },
-  {
-    when: (f) => f.approach === 'leader' && !f.speaker,
-    reads: 2,
-    text: (f) => `One of their own did the talking with ${f.noun}, and they took it from him as they would from me.`,
-  },
-  {
-    when: (f) => f.approach === 'leader' && !f.speaker,
-    reads: 2,
-    text: (f) => `The leaders spoke to ${f.noun} today. They said what I'd have said.`,
-  },
-  {
-    when: (f) => f.approach === 'leader' && !f.speaker,
-    reads: 2,
-    text: (f) => `What ${f.noun} heard came from the players they follow, not from me.`,
-  },
-  {
-    when: (f) => f.approach === 'leader' && !f.speaker,
-    reads: 2,
-    text: (f) => `I stepped back and let the leaders talk to ${f.noun}. It means more from them.`,
-  },
-  {
-    when: (f) => f.approach === 'losing',
-    reads: 1,
-    text: () => `Losing is on all of us, me first. Nobody in here gets to hide from it.`,
-  },
-  {
-    when: (f) => f.approach === 'losing',
-    reads: 1,
-    text: () => `The record is what it is. The next game is the only one we can change.`,
-  },
-  {
-    when: (f) => f.approach === 'losing',
-    reads: 1,
-    text: () => `I've seen teams quit in a spot like this, and this one won't.`,
-  },
-  {
-    when: (f) => f.approach === 'losing',
-    reads: 1,
-    text: () => `We're losing, and you all know it. Stop looking for someone to blame and play.`,
-  },
-  {
-    when: (f) => f.approach === 'standard',
-    reads: 1,
-    text: () => `This is how we do things here, and it doesn't change when the results do.`,
-  },
-  {
-    when: (f) => f.approach === 'standard',
-    reads: 1,
-    text: () => `The standard doesn't change. Meet it, or the player behind you will.`,
-  },
-  {
-    when: (f) => f.approach === 'standard',
-    reads: 1,
-    text: () => `We know what's expected on this team. Nothing about the week changes that.`,
-  },
-  {
-    when: (f) => f.approach === 'standard',
-    reads: 1,
-    text: () => `Do it the way we've always done it. Everything else follows.`,
-  },
-  {
-    when: (f) => f.approach === 'ownIt',
-    reads: 1,
-    text: () => `This one is on me. If it's wrong, I'll fix it, and nobody else carries it.`,
-  },
-  {
-    when: (f) => f.approach === 'ownIt',
-    reads: 1,
-    text: () => `I put us here, and I'll take the blame for it. Your job is to play.`,
-  },
-  {
-    when: (f) => f.approach === 'ownIt',
-    reads: 1,
-    text: () => `If you want to blame somebody, blame me. Then get back to work.`,
-  },
-  {
-    when: (f) => f.approach === 'ownIt',
-    reads: 1,
-    text: () => `That mistake is mine. I should have seen it sooner.`,
-  },
-  {
-    when: (f) => f.approach === 'raiseBar',
-    reads: 1,
-    text: () => `The bar just went up. I expect more from every one of you starting today.`,
-  },
-  {
-    when: (f) => f.approach === 'raiseBar',
-    reads: 1,
-    text: () => `What was good enough last week isn't good enough now.`,
-  },
-  {
-    when: (f) => f.approach === 'raiseBar',
-    reads: 1,
-    text: () => `I'm asking for more, and I'm asking it of everyone, starters included.`,
-  },
-  {
-    when: (f) => f.approach === 'raiseBar',
-    reads: 1,
-    text: () => `You can do more than you've been doing. I'm not going to ask politely again.`,
-  },
-  {
-    when: (f) => f.approach === 'freshStart',
-    reads: 1,
-    text: () => `Everybody starts clean today. What happened before is over.`,
-  },
-  {
-    when: (f) => f.approach === 'freshStart',
-    reads: 1,
-    text: () => `It's a new week and a clean slate. Show me something I haven't seen.`,
-  },
-  {
-    when: (f) => f.approach === 'freshStart',
-    reads: 1,
-    text: () => `I'm leaving the past behind. Nobody here is judged by it.`,
-  },
-  {
-    when: (f) => f.approach === 'freshStart',
-    reads: 1,
-    text: () => `Whatever was said before, forget it. We start over here.`,
-  },
-  {
-    when: (f) => f.approach === 'backHim',
-    reads: 1,
-    text: () => `I stand behind my coordinator, and so will you. He has my full backing.`,
-  },
-  {
-    when: (f) => f.approach === 'backHim',
-    reads: 1,
-    text: () => `The plan is sound. Run it the way he drew it.`,
-  },
-  {
-    when: (f) => f.approach === 'backHim',
-    reads: 1,
-    text: () => `If you've got a problem with the calls, bring it to me. He's not going anywhere this week.`,
-  },
-  {
-    when: (f) => f.approach === 'backHim',
-    reads: 1,
-    text: () => `He works harder than anyone on this team. Give him your attention.`,
-  },
-  {
-    when: (f) => f.style === 'terse',
-    reads: 1,
-    text: () => `Whatever it is, it stays in-house. Do your job.`,
-  },
-  { text: () => `I know what's on your minds. It stays in-house and off the field.` },
-];
-
 export interface NextFact {
   /** The head coach's style (0.5.2); absent reads as plain. */
   style?: Style;
@@ -878,29 +854,6 @@ export const NEXT: readonly Line<NextFact>[] = [
     when: (f) => f.backing === 'jobs',
     reads: 1,
     text: (f) => `They expect the depth chart to move ${f.window}. If it doesn't, they won't believe the next one.`,
-  },
-  { text: () => `It buys us a little time. It doesn't change what's bothering them.` },
-  { text: () => `That gets us some patience. It doesn't fix what is wrong.` },
-  { text: () => `They'll give us a little room, and no more than that.` },
-  { text: (f) => `What is bothering ${f.noun} hasn't gone away because I said a few words.` },
-  { text: () => `It was worth saying. It was never going to be enough alone.` },
-  { text: () => `A speech settles a room for a while. The trouble underneath is still there.` },
-  { text: () => `We've gained a little time, and we should use it.` },
-  {
-    when: (f) => f.backing === 'words' && f.style === 'terse',
-    text: () => `That buys us a week or two, and nothing more.`,
-  },
-  {
-    when: (f) => f.backing === 'words' && f.style === 'terse',
-    text: () => `Talking helps for a while. We still have to fix what's wrong.`,
-  },
-  {
-    when: (f) => f.backing === 'words' && f.style === 'warm',
-    text: () => `They needed to hear it, and I think it helped. We still have work to do.`,
-  },
-  {
-    when: (f) => f.backing === 'words' && f.style === 'warm',
-    text: () => `I think it helped for now, and I'll keep checking on them.`,
   },
 ];
 

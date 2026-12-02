@@ -503,7 +503,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
         covers: [key],
         ...(rows.some((x) => x.negotiate) || waited(clock, r.clock) ? { forces: true as const } : {}),
         result: true,
-        part: row.negotiate ? 'talks' : row.cells[1] === 'What I told them' ? 'told' : row.cells[1] ? 'next' : 'man',
+        part: row.negotiate ? 'talks' : 'told',
         head: { kind: 'room', beat: 'held', noun: SCOPE_NOUN[r.scope] },
       }),
     );

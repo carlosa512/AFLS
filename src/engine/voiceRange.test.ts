@@ -10,7 +10,7 @@ import { CLOCK, CLOSING, LINK, OPENING, RESULT_MAN, RESULT_ROOM, STILL_WAITING, 
 import type { ManFact, Style } from './meetings/facts';
 import { CONDUCT_READ } from './conductVoice';
 import { BENCH_STILL } from './benchVoice';
-import { NEXT, PLAN_BEHIND, PLAN_HOW, PLAN_WHO, PLAN_YOURS, TOLD, type PlanFact } from './meetings/voice';
+import { PLAN_BEHIND, PLAN_HOW, PLAN_WHO, PLAN_YOURS, REPORT, TOOK, type PlanFact } from './meetings/voice';
 import type { Line } from './voice';
 
 const STYLES: Style[] = ['terse', 'plain', 'warm'];
@@ -112,12 +112,8 @@ const CASES: [string, readonly Line<never>[], { style: Style } & Record<string, 
     { style: 'plain', man, outcome: 'lands', named: false, nowDown: false, topic: 'none' },
   ],
   ['RESULT_ROOM', RESULT_ROOM as never, { style: 'plain', noun: 'the offensive line', then: 'Down', now: 'Settled' }],
-  [
-    'TOLD',
-    TOLD as never,
-    { style: 'plain', approach: 'straight', backing: 'words', topic: 'none', noun: 'the offensive line', named: [] },
-  ],
-  ['NEXT', NEXT as never, { style: 'plain', backing: 'words', noun: 'the offensive line', named: [], window: '' }],
+  ['REPORT', REPORT as never, { ...plan, topic: 'none', backing: 'words', word: 'Down' }],
+  ['TOOK', TOOK as never, { style: 'plain', names: 'Collins and Ruiz', many: true, how: 'well' }],
   ['PLAN_WHO', PLAN_WHO as never, plan],
   ['PLAN_HOW', PLAN_HOW as never, plan],
   ['PLAN_BEHIND', PLAN_BEHIND as never, plan],
