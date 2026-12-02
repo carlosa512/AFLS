@@ -315,7 +315,7 @@ describe('the head coach’s weekly lines', () => {
     expect(every(OPENING, { moment: moment(), coach, items: 2, asks: 0, result: false, closing: false })).toEqual([]);
     // A story with nobody to name says nothing about him.
     for (const l of every(CLOSING, { kind: 'deal', beat: 'kept' }))
-      expect(l).toMatch(/^(That one|We can stop|That is)/);
+      expect(l).toMatch(/^(That one|We can stop|That is|That's)/);
     // A plural room takes a plural verb at its close.
     for (const l of every(CLOSING, { kind: 'room', beat: 'recovered', noun: 'the receivers' }))
       expect(l).not.toMatch(/receivers is|itself/);

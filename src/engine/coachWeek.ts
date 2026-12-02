@@ -17,7 +17,7 @@ import {
   restoreKey,
 } from './benching';
 import { BENCH_BEFORE, BENCH_CLOSE, BENCH_STILL, BENCH_TOOK, CLEARED, JOBS_ROW, type JobsFact } from './benchVoice';
-import { manSheet, momentSheet, coachSheet, type CoachSheet, type ManSheet } from './castSheet';
+import { manSheet, momentSheet, coachSheet, headCoachStyle, type CoachSheet, type ManSheet } from './castSheet';
 import { coachName, coachTitle, ROOM_LABEL, teamCoaches } from './coaching';
 import {
   BEFORE,
@@ -326,7 +326,11 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
     const man = sheet(p);
     if (!man) continue;
     const key = `waiting:${clock}:${p.id}`;
-    const note = say(STILL_WAITING, { man }, { key, slot: 'waiting', ...around(league, said) });
+    const note = say(
+      STILL_WAITING,
+      { man, style: headCoachStyle(league) },
+      { key, slot: 'waiting', ...around(league, said) },
+    );
     remember(note);
     const story = openStory(league, talkStoryOn(league, p, ask.cause));
     items.push({
@@ -449,6 +453,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
     const coach = s.coachId === undefined ? undefined : league.coaches[s.coachId];
     const key = `story:${s.id}:${s.beats.length - 1}`;
     const fact = {
+      style: headCoachStyle(league),
       kind: s.kind,
       beat: b.kind,
       ...(man ? { man } : {}),
@@ -521,7 +526,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
     if (manKind && !man) continue;
     const note = say(
       CLOCK,
-      { kind: s.kind, at, ...(man ? { man } : {}), ...(noun ? { noun } : {}) },
+      { style: headCoachStyle(league), kind: s.kind, at, ...(man ? { man } : {}), ...(noun ? { noun } : {}) },
       {
         key,
         slot: 'clock',
@@ -686,7 +691,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
     const noun = SCOPE_NOUN[s.unit];
     const note = say(
       LINK,
-      { man, share, kind: feeder.kind, noun, word: turn.how },
+      { style: headCoachStyle(league), man, share, kind: feeder.kind, noun, word: turn.how },
       { key: `room:${s.unit}:${turn.at}`, slot: 'link', ...around(league, said) },
     );
     remember(note);
@@ -725,7 +730,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
       TEAMMATE_NOTE,
       {
         man,
-        style: coachFact(league).style,
+        style: headCoachStyle(league),
         noun: unit === 'ST' ? 'the team' : SCOPE_NOUN[unit],
         rookie: p.experience === 0,
         veteran: p.experience >= 5,
@@ -957,6 +962,7 @@ export function coachWeekMail(league: League, have: Set<string>): Draft[] {
   const asks = items.filter((i) => (i.section === 'asks' || i.section === 'want') && i.tier === 1).length;
   const link = items.find((i) => i.link)?.link;
   const fact: OpeningFact = {
+    style: coachFact(league).style,
     moment: momentSheet(league),
     coach: coachFact(league),
     items: items.length - asks,

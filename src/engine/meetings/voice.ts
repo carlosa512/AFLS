@@ -67,7 +67,7 @@ export const READ_LEAD: readonly Line<SuggestFact>[] = [
   {
     when: (f) => f.scope === 'team' && f.losingRun,
     reads: 2,
-    text: () => `We keep losing, and it is affecting the whole team.`,
+    text: () => `We keep losing, and it's affecting the whole team.`,
   },
   {
     when: (f) => f.topic === 'losing',
@@ -102,18 +102,14 @@ export const READ_LEAD: readonly Line<SuggestFact>[] = [
   },
   // After "You asked about the secondary", the noun again would echo.
   {
-    text: (f) =>
-      f.asked
-        ? `They've got something on their minds.`
-        : `${cap(f.noun)} ${verb(f.noun, 'has something on its mind', 'have something on their minds')}.`,
+    text: (f) => (f.asked ? `Something is bothering them.` : `Something is bothering ${f.noun}.`),
   },
   {
     text: (f) =>
       f.asked ? `I don't like what I'm seeing in there.` : `I don't like what I'm seeing from ${f.noun} lately.`,
   },
   {
-    text: (f) =>
-      f.asked ? `There is something in there that needs saying.` : `Something with ${f.noun} needs saying.`,
+    text: (f) => (f.asked ? `There's something in there that needs saying.` : `Something with ${f.noun} needs saying.`),
   },
   {
     text: (f) =>
@@ -255,7 +251,7 @@ const by = (a: Approach, st?: Style) => (f: PlanFact) => f.approach === a && (!s
 export const PLAN_HOW: readonly Line<PlanFact>[] = [
   { when: by('straight', 'terse'), reads: 2, text: () => `I'll tell them where things stand and what I expect.` },
   { when: by('straight', 'terse'), reads: 2, text: () => `They'll get it straight from me.` },
-  { when: by('straight', 'terse'), reads: 2, text: () => `I won't dress it up for them.` },
+  { when: by('straight', 'terse'), reads: 2, text: () => `I won't soften it for them.` },
   {
     when: by('straight', 'plain'),
     reads: 2,
@@ -325,7 +321,11 @@ export const PLAN_HOW: readonly Line<PlanFact>[] = [
     text: (f) => `I've asked ${f.leader!.last} to speak for me. It means more coming from him.`,
   },
   { when: by('losing', 'terse'), reads: 2, text: () => `We'll talk about the losing and what has to change.` },
-  { when: by('losing', 'terse'), reads: 2, text: () => `The losing stops being anyone else's fault in that meeting.` },
+  {
+    when: by('losing', 'terse'),
+    reads: 2,
+    text: () => `I'll tell them nobody gets to blame anyone else for the losing.`,
+  },
   { when: by('losing', 'terse'), reads: 2, text: () => `I'll tell them the losing is on all of us, me first.` },
   { when: by('losing', 'plain'), reads: 2, text: () => `I'll talk to them about the losing and what we do about it.` },
   {
@@ -333,7 +333,7 @@ export const PLAN_HOW: readonly Line<PlanFact>[] = [
     reads: 2,
     text: () => `I'm going to own the losing with them and tell them what changes.`,
   },
-  { when: by('losing', 'plain'), reads: 2, text: () => `We're going to talk about the losing head on.` },
+  { when: by('losing', 'plain'), reads: 2, text: () => `We're going to talk about the losing directly.` },
   {
     when: by('losing', 'warm'),
     reads: 2,
@@ -347,7 +347,7 @@ export const PLAN_HOW: readonly Line<PlanFact>[] = [
   {
     when: by('losing', 'warm'),
     reads: 2,
-    text: () => `We'll talk about the losing, and I'll make sure nobody carries it alone.`,
+    text: () => `We'll talk about the losing, and I'll make sure nobody thinks it's all on him.`,
   },
   {
     when: by('standard', 'terse'),
@@ -358,7 +358,7 @@ export const PLAN_HOW: readonly Line<PlanFact>[] = [
   { when: by('standard', 'terse'), reads: 2, text: () => `I'm going to remind them how we do things here.` },
   { when: by('standard', 'plain'), reads: 2, text: () => `I'm going to remind them what we expect from them.` },
   { when: by('standard', 'plain'), reads: 2, text: () => `I'll go over what we expect, week in and week out.` },
-  { when: by('standard', 'plain'), reads: 2, text: () => `I'll walk them back through what we expect.` },
+  { when: by('standard', 'plain'), reads: 2, text: () => `I'll go back over what we expect from them.` },
   {
     when: by('standard', 'warm'),
     reads: 2,
@@ -399,6 +399,16 @@ export const PLAN_BEHIND: readonly Line<PlanFact>[] = [
     when: (f) => f.backing === 'snaps' && !!f.snapsMan,
     reads: 2,
     text: (f) => `I'll tell ${f.snapsMan!.last} he's getting more snaps, and I'll make sure he does.`,
+  },
+  {
+    when: (f) => f.backing === 'snaps' && !!f.snapsMan && f.style === 'terse',
+    reads: 2,
+    text: (f) => `${f.snapsMan!.last} gets more snaps this week, and I'll tell him myself.`,
+  },
+  {
+    when: (f) => f.backing === 'snaps' && !!f.snapsMan && f.style === 'warm',
+    reads: 2,
+    text: (f) => `I'm giving ${f.snapsMan!.last} more snaps. He's earned a look.`,
   },
 ];
 
@@ -445,6 +455,21 @@ export const PLAN_YOURS: readonly Line<PlanFact>[] = [
     when: (f) => f.dealMen.length > 1,
     reads: 1,
     text: (f) => `The contracts for ${list(f.dealMen)} are your call, and I'll tell them I can't speak to money.`,
+  },
+  {
+    when: (f) => f.dealMen.length === 1 && f.style === 'terse',
+    reads: 2,
+    text: (f) => `Money is your call, and I'll tell ${f.dealMen[0].last} that.`,
+  },
+  {
+    when: (f) => f.dealMen.length === 1 && f.style === 'plain',
+    reads: 2,
+    text: (f) => `I won't make ${f.dealMen[0].last} any promise on his contract. That's your call.`,
+  },
+  {
+    when: (f) => f.dealMen.length === 1 && f.style === 'warm',
+    reads: 2,
+    text: (f) => `I'll be honest with ${f.dealMen[0].last} that his contract is your call, not mine.`,
   },
 ];
 
@@ -708,7 +733,7 @@ export const TOLD: readonly Line<ToldFact>[] = [
   {
     when: (f) => f.approach === 'standard',
     reads: 1,
-    text: () => `The standard does not change. Meet it, or the player behind you will.`,
+    text: () => `The standard doesn't change. Meet it, or the player behind you will.`,
   },
   {
     when: (f) => f.approach === 'standard',
@@ -809,6 +834,8 @@ export const TOLD: readonly Line<ToldFact>[] = [
 ];
 
 export interface NextFact {
+  /** The head coach's style (0.5.2); absent reads as plain. */
+  style?: Style;
   backing: Backing;
   noun: string;
   named: ManFact[];
@@ -853,12 +880,28 @@ export const NEXT: readonly Line<NextFact>[] = [
     text: (f) => `They expect the depth chart to move ${f.window}. If it doesn't, they won't believe the next one.`,
   },
   { text: () => `It buys us a little time. It doesn't change what's bothering them.` },
-  { text: () => `That gets us some patience. It does not fix what is wrong.` },
-  { text: () => `They will give us a little room, and no more than that.` },
-  { text: (f) => `What is bothering ${f.noun} has not gone away because I said a few words.` },
+  { text: () => `That gets us some patience. It doesn't fix what is wrong.` },
+  { text: () => `They'll give us a little room, and no more than that.` },
+  { text: (f) => `What is bothering ${f.noun} hasn't gone away because I said a few words.` },
   { text: () => `It was worth saying. It was never going to be enough alone.` },
   { text: () => `A speech settles a room for a while. The trouble underneath is still there.` },
-  { text: () => `We have gained a little time, and we should use it.` },
+  { text: () => `We've gained a little time, and we should use it.` },
+  {
+    when: (f) => f.backing === 'words' && f.style === 'terse',
+    text: () => `That buys us a week or two, and nothing more.`,
+  },
+  {
+    when: (f) => f.backing === 'words' && f.style === 'terse',
+    text: () => `Talking helps for a while. We still have to fix what's wrong.`,
+  },
+  {
+    when: (f) => f.backing === 'words' && f.style === 'warm',
+    text: () => `They needed to hear it, and I think it helped. We still have work to do.`,
+  },
+  {
+    when: (f) => f.backing === 'words' && f.style === 'warm',
+    text: () => `I think it helped for now, and I'll keep checking on them.`,
+  },
 ];
 
 // ───────── the staff notes: a commitment coming due, his word ─────────

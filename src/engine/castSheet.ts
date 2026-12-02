@@ -15,6 +15,7 @@ import { POSITION_NAMES } from './positions';
 import { QUIRKS } from './quirks';
 import { clubFeeling } from './relationships';
 import { teamPlayers } from './roster';
+import { teamCoaches } from './coaching';
 import { quirkNotes, seasonNote } from './scouting';
 import { computeRecords } from './season/standings';
 import { REGULAR_SEASON_WEEKS } from './season/schedule';
@@ -217,6 +218,15 @@ export interface CoachSheet {
   isNew: boolean;
   word: CredibilityRead;
   room?: CoachRoom;
+}
+
+/**
+ * The head coach's style, for every line he writes (0.5.2): terse, plain or warm by his discipline (`styleOf`), plain
+ * with the chair empty. Your team by default.
+ */
+export function headCoachStyle(league: League, teamId = league.userTeamId): Style {
+  const hc = teamCoaches(league, teamId).find((c) => c.role === 'headCoach' && c.teamId === teamId);
+  return styleOf(hc ? traitOf(hc, 'discipline') : 10.5);
 }
 
 /** What a line may say about the coach writing it. */

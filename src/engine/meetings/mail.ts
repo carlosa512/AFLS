@@ -17,7 +17,7 @@ import type {
   Player,
   TeamMeetings,
 } from '../types';
-import { manSheet } from '../castSheet';
+import { headCoachStyle, manSheet } from '../castSheet';
 import { readsDown, RESULT_MAN, RESULT_ROOM, SET_FOR, type ResultFact } from '../coachWeekVoice';
 import { unitRead } from '../standing';
 import { around, say } from '../voice';
@@ -191,18 +191,30 @@ function resultParts(league: League, r: MeetingRecord, said: string[], limit = I
     if (!man) continue;
     const note = say(
       RESULT_MAN,
-      { man, outcome, named: !!c?.named.includes(p.id), nowDown: readsDown(man), topic: r.topic ?? 'none' },
+      {
+        style: headCoachStyle(league),
+        man,
+        outcome,
+        named: !!c?.named.includes(p.id),
+        nowDown: readsDown(man),
+        topic: r.topic ?? 'none',
+      },
       { key, slot: `man:${p.id}`, ...around(league, said) },
     );
     said.push(note);
     mens.push({ playerId: p.id, cells: [`${p.firstName} ${p.lastName}`], note });
   }
   const now = r.scope === 'team' ? null : (unitRead(league, teamId, r.scope as CoachRoom, ctx)?.word ?? null);
-  const room = say(RESULT_ROOM, { noun, then: r.word ?? null, now }, { key, slot: 'room', ...around(league, said) });
+  const room = say(
+    RESULT_ROOM,
+    { style: headCoachStyle(league), noun, then: r.word ?? null, now },
+    { key, slot: 'room', ...around(league, said) },
+  );
   if (room) said.push(room);
   const next = say(
     NEXT,
     {
+      style: headCoachStyle(league),
       backing: r.backing,
       noun,
       named: men(league, c?.named ?? []),
