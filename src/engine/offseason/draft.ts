@@ -157,7 +157,7 @@ export function generateDraftClass(league: League, rng: Rng): void {
 }
 
 /** How far each team got in `season`'s playoffs (0 = missed them; 6 = champion). */
-function playoffDepth(league: League, season: number): Map<number, number> {
+export function playoffDepth(league: League, season: number): Map<number, number> {
   const depth = new Map<number, number>();
   const tier = { WC: 2, DIV: 3, CONF: 4, FINAL: 5 } as const;
   for (const g of league.games) {
