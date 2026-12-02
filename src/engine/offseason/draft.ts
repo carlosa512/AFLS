@@ -19,6 +19,7 @@ import { POSITION_PREMIUM, specialistPenalty } from './positionValue';
 import { computeRecords, winPct } from '../season/standings';
 import type { DraftPick, League, Player, Position } from '../types';
 import { POSITIONS } from '../types';
+import { owedCompCount } from './comp';
 import { habitOn, logMove } from '../gmHabits';
 import { ensureService } from '../personnel/service';
 import { tradeContext } from '../trade/context';
@@ -67,11 +68,29 @@ export const CONSENSUS_SD = { grade: 1, ceiling: 1.4 };
 /** Share of a draft class at each position (kickers and punters are rare). */
 const CLASS_MIX: [Position, number][] = POSITIONS.map((p) => [p, p === 'K' || p === 'P' ? 0.6 : ROSTER_TEMPLATE[p]]);
 
+/** The year of the draft the incoming class is headed for: next year's from kickoff until the new league year. */
+export function draftYear(league: League): number {
+  return league.phase === 'regular' || league.phase === 'playoffs' || league.phase === 'complete'
+    ? league.season + 1
+    : league.season;
+}
+
+/**
+ * Kickoff: the incoming class is made, on its own stream so no other draw in the league moves with it (and later
+ * changes to the class can't reshuffle the world again).
+ */
+export function startDraftClass(league: League): void {
+  const rng = new Rng(`${league.seed}:class:${league.season}`);
+  generateDraftClass(league, rng);
+}
+
 export function generateDraftClass(league: League, rng: Rng): void {
   league.draftClass = [];
   // A compensatory pick is a pick more than 224: the class grows by as many prospects, on the same curve (the quality
-  // is read against `DRAFT_CLASS_SIZE`), so a draft with none is the class it always was.
-  const size = DRAFT_CLASS_SIZE + league.draftPicks.filter((p) => p.season === league.season && p.comp).length;
+  // is read against `DRAFT_CLASS_SIZE`), so a draft with none is the class it always was. The picks aren't awarded
+  // until the new league year, so at kickoff the frozen tally is the count.
+  const size = DRAFT_CLASS_SIZE + owedCompCount(league);
+  const year = draftYear(league);
   for (let i = 0; i < size; i++) {
     // A steep top, a long flat middle: a few day-one starters, many projects.
     // A class a little stronger than a new league's roster would need on its own (14.1 at the top): once the
@@ -106,7 +125,7 @@ export function generateDraftClass(league: League, rng: Rng): void {
     // The generator makes the class best first, so the loop index is his rank (the consensus below reads origin).
     p.origin = collegeOrigin(league.seed, p.id, bandForRank(i + 1));
     p.jersey = favoriteJersey(league.seed, p);
-    ensureService(p, league.season);
+    ensureService(p, year);
     // Most prospects grow a point or three; a few boom, some never move.
     const growth =
       ready *
@@ -122,7 +141,7 @@ export function generateDraftClass(league: League, rng: Rng): void {
       grade: Math.round((playerOvr(p) + rng.normal(0, CONSENSUS_SD.grade / film)) * 2) / 2,
       ceiling: Math.round((p.potential + rng.normal(0, CONSENSUS_SD.ceiling / film)) * 2) / 2,
     };
-    recordRatings(p, league.season);
+    recordRatings(p, year);
     addPlayer(league, p);
     league.draftClass.push(p.id);
   }

@@ -48,6 +48,7 @@ import { ensureService } from './personnel/service';
 import { formPracticeSquads } from './personnel/squadMarket';
 import { squadFormationCost } from './personnel/eligibility';
 import { inSeasonReserve } from './offseason/ai';
+import { startDraftClass } from './offseason/draft';
 import type { Contract, DraftPick, GmTraits, League, Personality, Player, Position, Ratings, Team } from './types';
 import { ATTRIBUTES, POSITIONS } from './types';
 
@@ -992,5 +993,7 @@ export function createLeague(options: NewLeagueOptions = {}): League {
   league.personnel.enabled = options.personnel ?? false;
   for (const p of Object.values(league.players)) ensureService(p, season);
   if (options.personnel) formPracticeSquads(league, true);
+  // A new league starts in week 1 of a season: the class for next year's draft is already in college.
+  startDraftClass(league);
   return league;
 }

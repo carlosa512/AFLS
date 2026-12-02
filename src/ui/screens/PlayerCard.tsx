@@ -111,6 +111,7 @@ import {
 import { ConductTag, DisciplineSection } from '../conductTag';
 import { DisputeTag } from '../disputeTag';
 import { disputeView } from '../../engine/disputes';
+import { draftYear } from '../../engine/offseason/draft';
 
 type Col = [label: string, value: (s: StatLine) => string | number];
 
@@ -121,7 +122,7 @@ function DraftLine({ league, player: p }: { league: League; player: Player }) {
   if (isProspect(p))
     return (
       <p className="muted small" style={{ margin: 0 }}>
-        {league.season} draft class: consensus #{consensusRank(league, p)} ({read}).
+        {draftYear(league)} draft class: consensus #{consensusRank(league, p)} ({read}).
       </p>
     );
   const d = p.draft;

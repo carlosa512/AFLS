@@ -58,7 +58,7 @@ import { minSalary } from '../finance/market';
 import { isExpired, trimPast } from '../finance/contract';
 import { playerOvr, STARTERS } from '../positions';
 import { Rng } from '../rng';
-import { activeRoster, retirePlayer, setTeam, slimRetired, syncDepthChart, teamPlayers } from '../roster';
+import { activeRoster, inCollege, retirePlayer, setTeam, slimRetired, syncDepthChart, teamPlayers } from '../roster';
 import { quirkOffseason } from '../quirks';
 import { resetScouting } from '../scouting';
 import { developStaff, ensureStaffed, staffWindowCloses } from '../staff';
@@ -87,7 +87,7 @@ import {
   draftComplete,
   draftPlayer,
   finishDraft,
-  generateDraftClass,
+  startDraftClass,
   nextPick,
   setDraftOrder,
   simDraft,
@@ -177,7 +177,8 @@ export function beginOffseason(league: League): void {
   // Who started the season just played: a starter still on the field leans away from retiring (`retireChance`).
   const started = startedLastSeason(league, last);
   for (const p of Object.values(league.players)) {
-    if (p.retired) continue;
+    // A prospect is still in college: no pro year, no aging, no retiring (the class is his own world until the draft).
+    if (p.retired || inCollege(league, p)) continue;
     // Close the season's service before calendar experience advances; service is not experience.
     rollService(p, last);
     // Each player's year runs on his own stream: tuning development never reshuffles drafts or
@@ -252,7 +253,6 @@ export function beginOffseason(league: League): void {
   if (league.personnel && !league.personnel.enabled && league.personnel.offered === undefined)
     league.personnel.offered = league.season;
   injuriesNewYear(league);
-  resetScouting(league);
   developStaff(league);
   developCoaches(league, retirees);
   // His draft grade has locked and a club may have hired him to coach, just above: from here his card shows his career
@@ -266,7 +266,6 @@ export function beginOffseason(league: League): void {
   developMedics(league);
   crewsNewYear(league);
 
-  generateDraftClass(league, rng);
   habitsNewYear(league);
   storiesNewYear(league);
   cflArrivals(league);
@@ -490,6 +489,9 @@ function advanceOffseasonControlled(league: League, opts: { autoUser?: boolean }
       }
       league.phase = 'regular';
       league.week = 1;
+      // Kickoff: a fresh scouting budget and the incoming class arrives (the draft year reads the phase, set above).
+      resetScouting(league);
+      startDraftClass(league);
       league.faDay = 0;
       league.negotiations = {};
       for (const team of league.teams) syncDepthChart(league, team);
