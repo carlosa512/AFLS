@@ -15,7 +15,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createLeague } from '../src/engine/generate';
 import { deliverMail } from '../src/engine/inbox';
 import { playWeek } from '../src/engine/league';
-import { buildEdition, SNN } from '../src/engine/snnWeek';
+import { buildEdition, editionId, SNN } from '../src/engine/snnWeek';
 import { ruleBreaks } from '../src/engine/storyRules';
 import type { Edition, EditionStory } from '../src/engine/types';
 
@@ -75,7 +75,7 @@ for (let week = 1; week <= weeks; week++) {
   deliverMail(league);
   // Once the edition is filed as mail it is read from the inbox; until then it is built here and filed by hand, so the
   // next week's words step around this week's.
-  const filed = (league.inbox ?? []).find((m) => m.id === `snn:${league.season}:w${week}`)?.edition;
+  const filed = (league.inbox ?? []).find((m) => m.id === editionId(league, week))?.edition;
   const e: Edition | null = filed ?? buildEdition(league, week);
   if (!e) continue;
   const all = [e.lead, ...(e.club ? [e.club] : []), ...e.tiles];

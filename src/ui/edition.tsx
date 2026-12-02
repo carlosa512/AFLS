@@ -22,9 +22,12 @@ import { StaffAvatar } from './staffAvatar';
 import { Icon } from './icons';
 
 const club = (league: League, id: number) => league.teams[id];
+/** A story about no club (the college tile, `clubId` -1) wears a neutral palette. */
+const NEUTRAL = ['#3b4a5a', '#8896a6'];
+const paletteOf = (league: League, id: number) => league.teams[id]?.colors ?? NEUTRAL;
 /** A club's colours as the two custom properties the edition's bands and borders read. */
 const colours = (league: League, id: number) =>
-  ({ '--c1': club(league, id).colors[0], '--c2': club(league, id).colors[1] }) as CSSProperties;
+  ({ '--c1': paletteOf(league, id)[0], '--c2': paletteOf(league, id)[1] }) as CSSProperties;
 
 export function EditionCards({
   league,
@@ -170,7 +173,7 @@ function Front({
   index: MoveIndex;
   onOpen: (key: string) => void;
 }) {
-  const ink = inkOn(club(league, story.clubId).colors[0]);
+  const ink = inkOn(paletteOf(league, story.clubId)[0]);
   return (
     <section className="ed-front" style={colours(league, story.clubId)}>
       <div className="ed-front-text">
@@ -217,7 +220,9 @@ function Tile({
       style={colours(league, story.yours ? league.userTeamId : story.clubId)}
     >
       <div className="ed-kicker">
-        <TeamChip team={club(league, story.yours ? league.userTeamId : story.clubId)} />
+        {(story.yours || story.clubId >= 0) && (
+          <TeamChip team={club(league, story.yours ? league.userTeamId : story.clubId)} />
+        )}
         {story.yours ? `Your team${resultFor(league, story)}` : story.kicker}
       </div>
       <h4 className="ed-tile-head">{story.headline}</h4>
@@ -276,7 +281,7 @@ export function StoryBlock({
 }) {
   const nav = useNav();
   const s = story.score;
-  const ink = inkOn(club(league, story.clubId).colors[0]);
+  const ink = inkOn(paletteOf(league, story.clubId)[0]);
   const act = (a: InboxAction) => {
     if (a.kind === 'game') nav.openGame(a.gameId);
     else if (a.kind === 'player') nav.openPlayer(a.playerId);

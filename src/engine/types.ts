@@ -2169,7 +2169,9 @@ export type EditionKind =
   /** A story of one of the calendar's big days (`snnDays.ts`): a pick, a signing, a release, a change at the top. */
   | 'day'
   /** The season's awards, told in the final's edition (`snnTitle.ts`). */
-  | 'award';
+  | 'award'
+  /** The draft class's college semifinals and title game, buzz only (`snnCollege.ts`). */
+  | 'college';
 
 /** The calendar's big days SNN gives an edition of their own (`snnDays.ts`). */
 export type EditionDay = 'year' | 'market' | 'draft' | 'cuts' | 'kickoff';
