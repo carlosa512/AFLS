@@ -6,6 +6,7 @@
 import { employed } from './employment';
 import { boardRankNow } from './collegeBoard';
 import { disputeView } from './disputes';
+import { adviceNeeds } from './directorAdvice';
 import { fillsNeed, fitsScheme, ourProjectedPicks } from './draftRead';
 import { isExpired } from './finance/contract';
 import { freeAgents } from './offseason/negotiation';
@@ -89,10 +90,11 @@ export function seedWatch(league: League): number[] {
   );
   if (picks.some((k) => k.round >= 4)) {
     let left: number = SEED.dayThree;
+    const needs = adviceNeeds(league);
     for (const x of ranked) {
       if (left === 0 || added.length >= SEED.total) break;
       if (x.rank < SEED.dayThreeFrom || taken.has(x.p.id)) continue;
-      if (fillsNeed(league, x.p) || fitsScheme(league, x.p)) {
+      if (fillsNeed(league, x.p, needs) || fitsScheme(league, x.p)) {
         take(x.p);
         left--;
       }

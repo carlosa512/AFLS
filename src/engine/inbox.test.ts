@@ -173,6 +173,7 @@ describe('inbox', () => {
         'coachWeek',
       ],
       contracts: ['waivers', 'contract'],
+      scouting: ['draftNotes', 'watchAlert', 'combine', 'draftClass', 'draftDay'],
     };
     for (const m of league.inbox!) {
       const s = mailSubject(m)!;

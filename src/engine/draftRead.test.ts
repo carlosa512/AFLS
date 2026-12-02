@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { boardRankAt } from './collegeBoard';
 import { createLeague } from './generate';
-import { riseCall, projectedOrder, ourProjectedPicks } from './draftRead';
+import { adviceNeeds } from './directorAdvice';
+import { fillsNeed, fitsScheme, riseCall, projectedOrder, ourProjectedPicks } from './draftRead';
 import { MIN_KNOWLEDGE } from './directorAdvice';
 import { knowledge } from './scouting';
 import { teamStaff } from './staff';
@@ -126,5 +127,69 @@ describe('where we would pick today', () => {
     const ones = mine().filter((p) => p.round === 1);
     expect(ones).toHaveLength(2);
     expect(ones.every((p) => p.overall >= 1 && p.overall <= l.teams.length)).toBe(true);
+  });
+});
+
+describe('a rank that moved only because others did', () => {
+  it('is hype when he did not change and overdone when a fall is only others rising', () => {
+    const { l, ps } = hypeScene('draft-read-4');
+    const season = l.college!;
+    const top = new Set(ps.filter((p) => boardRankAt(l, p, 0) <= 50).map((p) => p.id));
+    // Nobody changes except the top fifty, whose draft-day grade is eight points under their kickoff one: everybody
+    // else climbs the board without a change of their own. Then the mirror, the top lifted and the rest still.
+    for (const p of ps) {
+      const cp = season.prospects[p.id];
+      const t = p.scouting!.grade;
+      cp.hype = 0;
+      cp.kickoff = { grade: t, ceiling: p.scouting!.ceiling };
+      cp.draft = { grade: t - (top.has(p.id) ? 8 : 0), ceiling: p.scouting!.ceiling };
+      l.knowledge[p.id] = 0.6;
+    }
+    season.revealed = 20;
+    const risers = ps.filter((p) => !top.has(p.id)).map((p) => riseCall(l, p, 0));
+    const moved = risers.filter((c) => c && c.move > 0);
+    expect(moved.length).toBeGreaterThan(10);
+    expect(moved.every((c) => c!.call === 'hype')).toBe(true);
+    // The top fifty really did fall, and say so when our read agrees: never overdone by default.
+    const fell = ps.filter((p) => top.has(p.id)).map((p) => riseCall(l, p, 0));
+    expect(fell.some((c) => c && c.move < 0)).toBe(true);
+  });
+
+  it('a fall in rank with his own grade up is overdone', () => {
+    const { l, ps } = hypeScene('draft-read-4');
+    const season = l.college!;
+    const top = new Set(ps.filter((p) => boardRankAt(l, p, 0) <= 50).map((p) => p.id));
+    // The top fifty hold still, the rest are lifted four points: the top fall in rank and none of them changed.
+    for (const p of ps) {
+      const cp = season.prospects[p.id];
+      const t = p.scouting!.grade;
+      cp.hype = 0;
+      cp.kickoff = { grade: t, ceiling: p.scouting!.ceiling };
+      cp.draft = { grade: t + (top.has(p.id) ? 0 : 4), ceiling: p.scouting!.ceiling };
+      l.knowledge[p.id] = 0.6;
+    }
+    season.revealed = 20;
+    const fell = ps.filter((p) => top.has(p.id)).map((p) => riseCall(l, p, 0));
+    const moved = fell.filter((c) => c && c.move < 0);
+    expect(moved.length).toBeGreaterThan(5);
+    expect(moved.every((c) => c!.call === 'overdone')).toBe(true);
+  });
+});
+
+describe('needs and fits', () => {
+  it('fillsNeed reads the needs it is given, and the roster when it is given none', () => {
+    const l = createLeague({ seed: 'draft-read-5' });
+    const p = l.players[l.draftClass[0]];
+    expect(fillsNeed(l, p, [{ position: p.position }])).toBe(true);
+    expect(fillsNeed(l, p, [])).toBe(false);
+    const needs = adviceNeeds(l);
+    expect(fillsNeed(l, p)).toBe(needs.some((n) => n.position === p.position));
+  });
+
+  it('fitsScheme is true for some of the class and false for others', () => {
+    const l = createLeague({ seed: 'draft-read-5' });
+    const fits = l.draftClass.map((id) => fitsScheme(l, l.players[id]));
+    expect(fits.some(Boolean)).toBe(true);
+    expect(fits.some((f) => !f)).toBe(true);
   });
 });

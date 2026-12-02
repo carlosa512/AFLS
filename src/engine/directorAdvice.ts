@@ -5,6 +5,7 @@
  */
 import { teamCoaches } from './coaching';
 import { employed } from './employment';
+import { MIN_KNOWLEDGE } from './minKnowledge';
 import { isExpired, lastSeason, yearsLeft } from './finance/contract';
 import { leagueMarket, marketApy } from './finance/market';
 import { availableProspects, availableRanks, boardOf, boardScore, positionDepth } from './offseason/draft';
@@ -57,8 +58,7 @@ export function pickRoundFor(_league: League, value: number): string {
   return round < 0 ? 'a late-round pick' : `likely a ${ROUNDS[round]}`;
 }
 
-/** Below this, our scouts don't know a player well enough to put his name in a recommendation. */
-export const MIN_KNOWLEDGE = 0.35;
+export { MIN_KNOWLEDGE };
 /** An upgrade has to clear our current starter by this much on our read. */
 const MIN_GAIN = 0.5;
 /** The stances the market shows as selling: their players are fair game to ask about. */

@@ -2080,6 +2080,10 @@ export interface MailSection {
     conduct?: { playerId: number; clock: number };
     /** His row speaks for the club's losing: the one answer goes to every man with an open ask (`answerRoomTalk`). */
     talkRoom?: { unit: 'team'; clock: number };
+    /** A prospect the row offers a Scout button for (the director's draft letter). */
+    scout?: { playerId: number };
+    /** A player the row puts on your watch list or takes off it (the director's draft letter and the pro alert). */
+    watch?: { playerId: number };
   }[];
 }
 

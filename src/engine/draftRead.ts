@@ -10,14 +10,15 @@ import { COLLEGE_WEEKS, ratingsAtWeek, asRatings } from './college';
 import { boardRankAt, consensusAt, finishThrough } from './collegeBoard';
 import { honorsOf } from './collegeHonors';
 import { COLLEGE } from './collegeTuning';
-import { adviceNeeds, MIN_KNOWLEDGE } from './directorAdvice';
+import { adviceNeeds } from './directorAdvice';
+import { MIN_KNOWLEDGE } from './minKnowledge';
 import { draftYear, playoffDepth } from './offseason/draft';
 import { overall } from './positions';
 import { Rng } from './rng';
 import { fitContests, fitGrade } from './schemes';
 import { knowledge, perceive, readUncertainty } from './scouting';
 import { computeRecords, conferenceSeeds, winPct } from './season/standings';
-import type { Attribute, CollegeFinish, League, Player } from './types';
+import type { Attribute, CollegeFinish, League, Player, Position } from './types';
 
 /** What drove a move, as the director would say it: a public fact, or what our own read found. */
 export type RiseReason = 'honor' | 'run' | 'line' | 'stronger' | 'same' | 'slipped';
@@ -77,7 +78,12 @@ export function riseCall(league: League, p: Player, sinceWeek: number): RiseCall
   const rng = new Rng(`${league.seed}:riseRead:${teamId}:${p.id}:${now}`);
   const ours = truth(now) - truth(sinceWeek) + rng.normal() * COLLEGE.call.error * readUncertainty(league, teamId, p);
   const graded = consensusAt(league, p, now).grade - consensusAt(league, p, sinceWeek).grade;
-  const backed = move > 0 ? ours >= COLLEGE.call.realShare * graded : ours <= COLLEGE.call.realShare * graded;
+  // A rise or fall is real only when our graded read of him changed the same way: a rank that moved because other
+  // prospects did (his own grade unchanged or the other way) is hype, or overdone, whatever our film says.
+  const backed =
+    move > 0
+      ? graded > 0 && ours >= COLLEGE.call.realShare * graded
+      : graded < 0 && ours <= COLLEGE.call.realShare * graded;
   const call = move > 0 ? (backed ? 'real' : 'hype') : backed ? 'real' : 'overdone';
   const fact = move > 0 ? publicFact(league, p, sinceWeek, now) : null;
   const reason: RiseReason = fact ?? (backed ? (move > 0 ? 'stronger' : 'slipped') : 'same');
@@ -122,9 +128,12 @@ export function ourProjectedPicks(league: League): { round: number; overall: num
     .sort((a, b) => a.overall - b.overall);
 }
 
-/** He plays a position we need, on our director's read of the roster. */
-export const fillsNeed = (league: League, p: Player): boolean =>
-  adviceNeeds(league).some((n) => n.position === p.position);
+/**
+ * He plays a position we need, on our director's read of the roster. A letter loops the class: pass `needs` once
+ * (`adviceNeeds(league)`) rather than have every prospect read the roster again.
+ */
+export const fillsNeed = (league: League, p: Player, needs: { position: Position }[] = adviceNeeds(league)): boolean =>
+  needs.some((n) => n.position === p.position);
 
 /** Our coordinators' schemes lean on skills he has, on our read of him: a Good or better fit. */
 export function fitsScheme(league: League, p: Player): boolean {
