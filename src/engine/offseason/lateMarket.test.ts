@@ -240,8 +240,14 @@ describe('the market clears', () => {
     const dead = capSheet(l, club.id, l.season).dead;
     aiFreeAgencyDay(l, new Rng('funded'), { rosterMax: OFFSEASON_ROSTER_MAX, lastCall: true });
     expect(l.players[star.id].teamId).toBe(club.id);
-    // A prove-it deal: two years for a man 28 or younger (the owner, Nov 8), one for a veteran.
-    expect(l.players[star.id].contract!.length).toBe(l.players[star.id].age <= 28 ? YOUNG_PROVE_IT_YEARS : 1);
+    // A prove-it deal (`fitOffer`: two years for a man 28 or younger, the owner, Nov 8; one for a veteran) when his price
+    // fits the club's books but not this year's room; when its books can't carry his price either, the market that
+    // passed him by keeps his years at a lower price (`priceToBooks`, 2026-11-18). Which one depends on the world's
+    // books (0.5.2: the head coach holding your meetings reshuffled it from the first to the second); both are designed.
+    const signed = l.players[star.id].contract!;
+    const proveIt = signed.length === (l.players[star.id].age <= 28 ? YOUNG_PROVE_IT_YEARS : 1);
+    const pricedToBooks = signed.length > 1 && signed.years[0].base < marketApy(leagueMarket(l), l.players[star.id]);
+    expect(proveIt || pricedToBooks).toBe(true);
     // An open spot's minimum comes back with him (2026-11-18): nobody is cut to make room the club already has. A full
     // club swaps its weakest minimum man for him (the next test).
     expect(l.players[cut.id].teamId).toBe(club.id);

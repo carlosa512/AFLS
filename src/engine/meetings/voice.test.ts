@@ -154,8 +154,6 @@ describe('meetings: the coach’s words', () => {
   });
 });
 
-describe('meetings: what I told them', () => {});
-
 describe('meetings: the review’s fixes', () => {
   it('a plural room takes a plural verb, in every line and the subject', () => {
     const f = fact({ scope: 'WR', noun: 'the receivers' });

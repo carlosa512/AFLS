@@ -507,6 +507,8 @@ describe('the re-sign call', () => {
   // again with who fights (0.5.1, 2026-11-28): fights start after catches and runs too, the man who started one is
   // suspended and the one who hit back fined, so who plays moved, and with it who each club keeps (257 kept and 6
   // tagged before, 273 and 2 after, one world's season).
+  // again with the head coach running your meetings (0.5.2, 2026-12-02): your team's meetings, which in a test world
+  // nobody answered, are now held, so moods and with them who plays moved (273 kept and 2 tagged before, 259 and 6 after).
   it("the AI's re-sign window decides as it always has (pinned)", () => {
     const league = fresh();
     beginOffseason(league);
