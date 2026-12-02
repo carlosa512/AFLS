@@ -8,7 +8,7 @@
  * Each settle runs on its own stream (`${seed}:ceiling:${season}:${id}`), so development, retirement and every game
  * draw exactly what they drew before.
  */
-import { activePlayers } from './roster';
+import { activePlayers, inCollege } from './roster';
 import { coachingForPlayer } from './coaching';
 import { CEILING_SWING, playedShare, settleYear } from './development';
 import { overall } from './positions';
@@ -174,7 +174,9 @@ export function settleFinished(league: League): void {
   const alive = league.phase === 'playoffs' ? stillPlaying(league) : new Set<number>();
   let peers: PeerTable | undefined;
   for (const p of activePlayers(league)) {
-    if (p.retired || settleYear(p) === null || p.ceilingShifts?.[season] !== undefined) continue;
+    // A prospect is in college until the draft: his ceiling settles with his first pro seasons, not before.
+    if (p.retired || inCollege(league, p) || settleYear(p) === null || p.ceilingShifts?.[season] !== undefined)
+      continue;
     if (p.teamId !== null && alive.has(p.teamId)) continue;
     settleCeiling(league, p, season, (peers ??= peerTable(league, season)));
   }

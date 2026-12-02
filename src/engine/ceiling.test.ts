@@ -12,6 +12,7 @@ import { CEILING_SWING, settleYear } from './development';
 import { simToEndOfRegularSeason, simToEndOfSeason } from './league';
 import { beginOffseason } from './offseason';
 import { allSeeds } from './season/playoffs';
+import { inCollege } from './roster';
 import { createLeague } from './generate';
 import { playerOvr } from './positions';
 import { Rng } from './rng';
@@ -166,7 +167,9 @@ describe("when a team's season ends", () => {
   // One league played through its season in steps; each test picks up where the last left off.
   const league = createLeague({ seed: 'ceiling-season' });
   const season = league.season;
-  const young = () => Object.values(league.players).filter((p) => !p.retired && settleYear(p) !== null);
+  // A prospect is in college until the draft: his ceiling settles with his first pro seasons.
+  const young = () =>
+    Object.values(league.players).filter((p) => !p.retired && !inCollege(league, p) && settleYear(p) !== null);
   let cut: Player;
 
   it('week 18 settles the teams out of the playoffs, not a bye team', () => {
