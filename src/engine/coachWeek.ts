@@ -29,6 +29,7 @@ import {
   readsDown,
   SAME,
   STILL_WAITING,
+  TEAMMATE_NOTE,
   type OpeningFact,
   type StoryFact,
 } from './coachWeekVoice';
@@ -53,6 +54,8 @@ import { weightOf } from './standing';
 import { unitOf as formUnit, type Unit as FormUnit } from './slump';
 import { unitNoun } from './snnVoice';
 import { teamPlayers } from './roster';
+import { teammateWeek } from './snnConduct';
+import { unitOf } from './standing';
 import { COVERAGE } from './coachWeekVoice';
 import { POSITION_NAMES, STARTERS } from './positions';
 import { perceive } from './scouting';
@@ -710,6 +713,34 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
     });
   }
   items.push(...roomItems);
+
+  // ───── tier 5: a teammate everyone likes (0.5.2): SNN prints none, so the coach tells yours, once a league year ─────
+  for (const id of inSeason ? teammateWeek(league, clock, user) : []) {
+    const p = league.players[id];
+    const key = `mate:${league.season}:${id}`;
+    const man = sheet(p);
+    if (!p || p.teamId !== user || told.has(key) || !man) continue;
+    const unit = unitOf(p.position);
+    const note = say(
+      TEAMMATE_NOTE,
+      {
+        man,
+        style: coachFact(league).style,
+        noun: unit === 'ST' ? 'the team' : SCOPE_NOUN[unit],
+        rookie: p.experience === 0,
+        veteran: p.experience >= 5,
+      },
+      { key, slot: 'mate', ...around(league, said) },
+    );
+    remember(note);
+    items.push({
+      tier: 5,
+      key,
+      section: 'rooms',
+      row: { playerId: id, cells: [nameOf(p), 'Teammate'], note },
+      born: clock,
+    });
+  }
   const callKey = staff.coachNote?.coachNoteKey;
   let callSeen = false;
   staff.staff.forEach((row, i) => {
@@ -857,9 +888,14 @@ export function weekItems(league: League, told: Set<string>, said: string[]): We
 const AGAIN = ['again', 'still', 'once more', 'one more time'];
 
 const MORE = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
+/** A headline after "and": a common word at its start goes lower case, a name keeps its capital. */
+export const lowerLead = (h: string): string =>
+  /^(A|An|The|My|Our|We)\b/.test(h) ? h.charAt(0).toLowerCase() + h.slice(1) : h;
+/** The longest subject that names two things. */
+const SUBJECT_MAX = 60;
 /**
- * The subject: the top item's headline, and how many more matters the letter holds ("Rhodes's deal, and two more").
- * One thing a subject, never two headlines joined; never one already used this year.
+ * The subject: two things are both named ("Holmes broke curfew, and a word with the D-line"); more is the top item's
+ * headline and how many more ("Rhodes's deal, and two more"). Never one already used this year.
  */
 function subjectFor(league: League, heads: string[]): string {
   const used = new Set(
@@ -868,7 +904,9 @@ function subjectFor(league: League, heads: string[]): string {
   const unique = [...new Set(heads)];
   if (!unique.length) unique.push('This week');
   const more = unique.length - 1;
+  const both = more === 1 ? `${unique[0]}, and ${lowerLead(unique[1])}` : '';
   const cands = [
+    ...(both && both.length <= SUBJECT_MAX ? [both] : []),
     ...(more > 0 ? [`${unique[0]}, and ${MORE[more] ?? more} more`] : []),
     ...unique,
     ...unique.slice(1).map((h, n) => `${h}, and ${MORE[n + 1] ?? n + 1} more`),

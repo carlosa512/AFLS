@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { answerBench, benchCard, benchKickoff, dismissReminder, restoreCard, setJobs } from './benching';
 import { perceive } from './scouting';
 import { STARTERS } from './positions';
@@ -8,6 +8,7 @@ import {
   LETTER_GAP,
   fitItems,
   jobsFact,
+  lowerLead,
   newestLosingLetter,
   MAX_ROWS,
   STALE,
@@ -18,9 +19,10 @@ import { teamCoaches } from './coaching';
 import { createLeague } from './generate';
 import { deliverMail, mailSubject, needsYou } from './inbox';
 import { requestMeeting } from './meetings';
-import { moraleAdvance, moraleClock, moraleContext } from './morale';
+import { moraleAdvance, moraleClock, moraleContext, YEAR } from './morale';
 import { answerRoomTalk, answerTalk } from './playerTalks';
-import { activeRoster, teamPlayers } from './roster';
+import { activeRoster, setTeam, teamPlayers } from './roster';
+import { GOOD, teammateWeek } from './snnConduct';
 import { UNITS, unitOf, weightOf, type Unit } from './standing';
 import { beat, closeStory, COACH, markTold } from './stories';
 import { seasonSaid, toldKeys } from './voice';
@@ -1016,5 +1018,77 @@ describe('men still waiting on an answer', () => {
       .at(-1)!
       .sections!.find((s) => s.title === 'Still waiting on you')!;
     expect(mixed.lead).toBe('Two players are still waiting on an answer from you.');
+  });
+});
+
+describe('the teammate note and the subject', () => {
+  // A busier roll, so this world has a teammate moment on your team (the roll is a pure function of the knob).
+  const usual = GOOD.perWeek;
+  beforeAll(() => void (GOOD.perWeek = 30));
+  afterAll(() => void (GOOD.perWeek = usual));
+  /** A step this league year when the roll gives your team a teammate moment, or none in this world. */
+  const teammateStep = (l: League) => {
+    for (let c = l.season * YEAR + 9; c < (l.season + 1) * YEAR; c++) {
+      const ids = teammateWeek(l, c, l.userTeamId);
+      if (ids.length) return { clock: c, id: ids[0] };
+    }
+    return null;
+  };
+  const mateRows = (l: League) =>
+    letters(l)
+      .flatMap(rowsOf)
+      .filter((r) => r.cells[1] === 'Teammate');
+
+  it('tells a teammate moment on your team as a note', () => {
+    const l = inSeason();
+    const at = teammateStep(l)!;
+    expect(at).not.toBeNull();
+    l.moraleAt = at.clock;
+    asking(l, 'deal', 5); // a note never files a letter alone
+    deliverMail(l);
+    const rows = mateRows(l);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].playerId).toBe(at.id);
+    expect(rows[0].note).toContain(l.players[at.id].lastName);
+    expect(rows[0].note).not.toMatch(/\d/);
+    expect(letters(l)[0].covered).toContain(`mate:${l.season}:${at.id}`);
+  });
+
+  it('tells him once a league year', () => {
+    const l = inSeason();
+    const at = teammateStep(l)!;
+    l.moraleAt = at.clock;
+    l.mailTold = { ...l.mailTold, [`mate:${l.season}:${at.id}`]: 1 };
+    asking(l, 'deal', 5);
+    deliverMail(l);
+    expect(mateRows(l).some((r) => r.playerId === at.id)).toBe(false);
+  });
+
+  it('says nothing for a player who has left', () => {
+    const l = inSeason();
+    const at = teammateStep(l)!;
+    l.moraleAt = at.clock;
+    const other = l.teams.find((t) => t.id !== l.userTeamId)!;
+    setTeam(l, l.players[at.id], other.id);
+    asking(l, 'deal', 5);
+    deliverMail(l);
+    expect(mateRows(l).some((r) => r.playerId === at.id)).toBe(false);
+  });
+
+  it('names two items in the subject', () => {
+    const l = inSeason();
+    // Trouble waiting on your ruling, and his plan for the D-line: two things, both named.
+    const p = activeRoster(l, l.userTeamId).find((x) => x.position === 'WR')!;
+    l.teams[l.userTeamId].conduct = { pending: [{ playerId: p.id, kind: 'curfew', clock: l.moraleAt! }] };
+    requestMeeting(l, 'DL');
+    deliverMail(l);
+    const [m] = letters(l);
+    const parts = m.subject.split(', and ');
+    expect(parts[0]).toContain(p.lastName);
+    expect(parts).toHaveLength(2);
+    expect(parts[1]).not.toMatch(/^(one|two|three|four|five|six) more$/);
+    expect(parts[1]).toMatch(/D-line/);
+    expect(lowerLead('A word with the D-line')).toBe('a word with the D-line');
+    expect(lowerLead('Holmes broke curfew')).toBe('Holmes broke curfew');
   });
 });

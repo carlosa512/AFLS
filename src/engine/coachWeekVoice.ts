@@ -9,6 +9,7 @@
  */
 import { talkAnswer, type CoachSheet, type ManSheet, type MomentSheet } from './castSheet';
 import { verb } from './meetings/voice';
+import type { Style } from './meetings/facts';
 import { CAUSE_OF } from './playerTalks';
 import type { UnitWord } from './standing';
 import type { Backing, BeatKind, MeetingScope, MeetingTopic, StoryKind, TalkCause, Timing } from './types';
@@ -868,5 +869,84 @@ export const COVERAGE: Line<CoverageFact>[] = [
   {
     text: (f) =>
       `${f.last} has seen what is being written about the ${f.noun}. He has not brought it to me, and I have not raised it.`,
+  },
+];
+
+// ───────── a teammate everyone likes: inside-the-team news, your team only (0.5.2) ─────────
+
+/** What a teammate note reads: the player, his room by name, and the head coach's style. */
+export interface TeammateFact {
+  man: ManSheet;
+  style: Style;
+  /** His position group as the coach names it ("the offensive line"). */
+  noun: string;
+  rookie: boolean;
+  /** Five seasons or more in the league. */
+  veteran: boolean;
+}
+
+const full = (f: TeammateFact) => `${f.man.first} ${f.man.last}`;
+const as = (st: Style) => (f: TeammateFact) => f.style === st;
+
+export const TEAMMATE_NOTE: readonly Line<TeammateFact>[] = [
+  {
+    when: (f) => f.rookie,
+    reads: 2,
+    text: (f) =>
+      `${full(f)} has been great for ${f.noun}. He's a rookie, and the veterans already like having him around.`,
+  },
+  {
+    when: (f) => f.rookie && f.style === 'terse',
+    reads: 2,
+    text: (f) => `${f.man.last} is a rookie, and the veterans already trust him.`,
+  },
+  {
+    when: (f) => f.rookie && f.style === 'warm',
+    reads: 2,
+    text: (f) => `${full(f)} is only a rookie, and he's already one of the most popular players on the team.`,
+  },
+  {
+    when: (f) => f.veteran,
+    reads: 2,
+    text: (f) => `${full(f)} has been around a long time, and the younger players go to him for advice.`,
+  },
+  {
+    when: (f) => f.veteran && f.style === 'warm',
+    reads: 2,
+    text: (f) => `The younger players in ${f.noun} go to ${full(f)} for everything, and he always makes time for them.`,
+  },
+  {
+    when: (f) => f.man.captain,
+    reads: 2,
+    text: (f) => `The players listen to ${full(f)}, and it's easy to see why he's a captain.`,
+  },
+  {
+    when: as('terse'),
+    reads: 1,
+    text: (f) => `${full(f)} has been good for ${f.noun}. The players like having him around.`,
+  },
+  { when: as('terse'), reads: 1, text: (f) => `${full(f)} is popular with ${f.noun}, and he's earned it.` },
+  { when: as('terse'), reads: 1, text: (f) => `${full(f)} does things the right way, and ${f.noun} notice it.` },
+  {
+    when: as('plain'),
+    reads: 1,
+    text: (f) => `${full(f)} has been great for ${f.noun}. The players like having him around.`,
+  },
+  { when: as('plain'), reads: 1, text: (f) => `${full(f)} has become one of the most liked players on the team.` },
+  { when: as('plain'), reads: 1, text: (f) => `${full(f)} is the kind of teammate the players want next to them.` },
+  {
+    when: as('warm'),
+    reads: 1,
+    text: (f) => `${full(f)} has been great for ${f.noun}. Everyone likes having him around.`,
+  },
+  {
+    when: as('warm'),
+    reads: 1,
+    text: (f) => `${full(f)} looks out for everyone in ${f.noun}, and the players love him for it.`,
+  },
+  {
+    when: as('warm'),
+    reads: 1,
+    text: (f) => `I want you to know about ${full(f)}. He's the kind of teammate everyone wants.`,
   },
 ];
