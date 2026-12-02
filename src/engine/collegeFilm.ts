@@ -1,4 +1,4 @@
-import { COLLEGE } from './collegeTuning';
+import { COLLEGE, COLLEGE_WEEKS } from './collegeTuning';
 import type { League } from './types';
 
 /**
@@ -8,5 +8,5 @@ import type { League } from './types';
 export function collegeFilm(league: League): number {
   const c = league.college;
   if (!c) return 1;
-  return COLLEGE.film.kickoff + (1 - COLLEGE.film.kickoff) * Math.min(1, c.revealed / 20);
+  return COLLEGE.film.kickoff + (1 - COLLEGE.film.kickoff) * Math.min(1, c.revealed / COLLEGE_WEEKS.final);
 }

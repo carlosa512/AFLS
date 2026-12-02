@@ -1,4 +1,5 @@
 import type { AgingFamily } from './attributes';
+import type { OriginTier } from './data/origins';
 import type { CollegeAward, CollegeFinish, CollegeStat, Position } from './types';
 
 /**
@@ -8,7 +9,44 @@ import type { CollegeAward, CollegeFinish, CollegeStat, Position } from './types
  */
 type Honor = CollegeAward | 'aa1' | 'aa2';
 
+/** AFLS `league.week` values for the college calendar (19 and 20 are the wild card and divisional rounds). */
+export const COLLEGE_WEEKS = {
+  lastRegular: 13,
+  byeFrom: 5,
+  byeTo: 10,
+  championship: 14,
+  honors: 15,
+  first: 16,
+  quarter: 17,
+  semi: 19,
+  final: 20,
+} as const;
+
 export const COLLEGE = {
+  /**
+   * The schools' strength and games (`college.ts`, AFLS estimates): a school's strength is its tier's base, how much it
+   * sends to the NFL (`weightLean` on the log of its weight over `weightRef`), the class's talent there (`talentLean`
+   * a point, to `talentCap`) and a draw (`strengthSd`); a strength point is worth `pointsPerStrength` in a game, with a
+   * spread of `marginSd`; `unnamedOdds` is the share of a school's games against a team outside the list.
+   */
+  schools: {
+    tierBase: { power: 1.2, group5: -0.2, fcs: -2, small: -3.2 } as Record<OriginTier, number>,
+    weightLean: 0.55,
+    weightRef: 20,
+    talentLean: 0.3,
+    talentCap: 2.2,
+    strengthSd: 0.7,
+    pointsPerStrength: 7,
+    marginSd: 13,
+    unnamedOdds: 0.3,
+  },
+  /**
+   * How a game's line is shaped (`collegeLines.ts`, AFLS estimates): the overall a first-round starter holds (`refOvr`),
+   * each rating point above it lifts a volume stat by `skillLean`, a typical school's points in a game, how much a
+   * strength gap moves the offense's (`offDiff`) and the defense's (`defDiff`) day, and the punter's least share of
+   * a punt count (`puntLow`, a school that scores a lot punts less).
+   */
+  lineShape: { refOvr: 12.5, skillLean: 0.14, typicalPoints: 32, offDiff: 0.05, defDiff: 0.04, puntLow: 0.7 },
   /**
    * A senior's change from the spring film to the draft, overall points (`Δ`): most gain `up` (a half-normal's mean
    * scale), a few boom, some stay flat, some slip. AFLS estimate, tuned in Task 13.
@@ -124,8 +162,8 @@ export const COLLEGE = {
     poyRound1: 0.9,
     /** Consensus All-Americans drafted that spring who go in rounds 1-2: 148 of 213, selections 2015-2025 (measured). */
     aa1Rounds12: 0.69,
-    /** Kickers and punters drafted 2011-2026 who go in round 4 or later: 58 of 61 (3 went in rounds 2-3), measured. */
-    specialistsUndrafted: 0.95,
+    /** Kickers and punters drafted 2011-2026 who go in round 4 or later (among those drafted): 58 of 61 (3 went in rounds 2-3), measured. */
+    specialistsLate: 0.95,
     /** A kickoff top 32 still in the draft-day top 32: AFLS estimate (the owner's), no clean source. */
     churnTop32: 0.5,
     /**

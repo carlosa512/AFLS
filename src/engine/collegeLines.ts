@@ -9,12 +9,6 @@ import { COLLEGE } from './collegeTuning';
 import type { Rng } from './rng';
 import type { CollegeLine, CollegeStat, Position } from './types';
 
-/** The overall a first-round starter holds at his position (AFLS estimate, read off the class and tuned in Task 13). */
-export const REF_OVR = 12.5;
-/** Each rating point above the reference lifts a volume stat by this share (AFLS estimate). */
-const SKILL_LEAN = 0.14;
-/** A typical school's points in a game, for the offense's share (AFLS estimate). */
-const TYPICAL_POINTS = 32;
 const GAMES = 12;
 
 /** The stats a position's line carries (the spec's table). */
@@ -69,11 +63,12 @@ const whole = (x: number) => Math.max(0, Math.round(x));
 
 export function rollLine(rng: Rng, s: LineScene): CollegeLine {
   const L = COLLEGE.lines[s.position] ?? {};
-  const f = Math.exp(SKILL_LEAN * (s.ovr - REF_OVR));
-  const gap = s.ovr - REF_OVR;
+  const { refOvr, skillLean, typicalPoints, offDiff, defDiff, puntLow } = COLLEGE.lineShape;
+  const f = Math.exp(skillLean * (s.ovr - refOvr));
+  const gap = s.ovr - refOvr;
   // The offense's day (his school's strength and what it scored) and the defense's (the other side's points kept down).
-  const off = Math.exp(0.05 * s.diff) * clamp((s.us + 12) / (TYPICAL_POINTS + 12), 0.5, 1.6) ** 0.8;
-  const def = Math.exp(0.04 * s.diff) * clamp((TYPICAL_POINTS + 12) / (s.them + 12), 0.6, 1.5) ** 0.5;
+  const off = Math.exp(offDiff * s.diff) * clamp((s.us + 12) / (typicalPoints + 12), 0.5, 1.6) ** 0.8;
+  const def = Math.exp(defDiff * s.diff) * clamp((typicalPoints + 12) / (s.them + 12), 0.6, 1.5) ** 0.5;
   const per = (stat: CollegeStat) => (L[stat] ?? 0) / GAMES;
   switch (s.position) {
     case 'QB': {
@@ -125,7 +120,7 @@ export function rollLine(rng: Rng, s: LineScene): CollegeLine {
       return line;
     }
     case 'K': {
-      const fga = count(rng, per('fga') * s.role * clamp((s.us + 12) / (TYPICAL_POINTS + 12), 0.5, 1.6));
+      const fga = count(rng, per('fga') * s.role * clamp((s.us + 12) / (typicalPoints + 12), 0.5, 1.6));
       const pct = clamp(rng.normal(0.8 + 0.02 * gap, 0.1), 0.3, 1);
       const fgm = Math.min(fga, whole(fga * pct));
       return {
@@ -135,7 +130,7 @@ export function rollLine(rng: Rng, s: LineScene): CollegeLine {
       };
     }
     case 'P': {
-      const punts = count(rng, per('punts') * s.role * clamp((TYPICAL_POINTS + 12) / (s.us + 12), 0.7, 1.4));
+      const punts = count(rng, per('punts') * s.role * clamp((typicalPoints + 12) / (s.us + 12), puntLow, 1.4));
       return {
         punts,
         ...(punts > 0

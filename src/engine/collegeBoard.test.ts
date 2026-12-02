@@ -10,6 +10,7 @@ import {
 } from './collegeBoard';
 import { collegeCard } from './collegeView';
 import { collegeFilm } from './collegeFilm';
+import { COLLEGE } from './collegeTuning';
 import { CONSENSUS_SD } from './consensus';
 import { createLeague } from './generate';
 import { simToEndOfSeason } from './league';
@@ -135,8 +136,8 @@ describe('the consensus over the college season', () => {
     const me = l.userTeamId;
     const p = l.players[l.draftClass[0]];
     const today = () => (0.2 + 0.15 * clamp((p.scouting!.grade - 6) / 8, 0, 1)) * filmScale(p);
-    expect(collegeFilm(l)).toBeCloseTo(0.6);
-    expect(knowledge(l, me, p)).toBeCloseTo(today() * 0.6, 5);
+    expect(collegeFilm(l)).toBeCloseTo(COLLEGE.film.kickoff);
+    expect(knowledge(l, me, p)).toBeCloseTo(today() * COLLEGE.film.kickoff, 5);
     for (let w = 1; w <= 20; w++) revealCollegeWeek(l, w);
     expect(collegeFilm(l)).toBe(1);
     expect(knowledge(l, me, p)).toBeCloseTo(today(), 5);

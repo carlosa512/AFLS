@@ -7,7 +7,7 @@
  */
 import { ATTRIBUTE_INFO, type AgingFamily } from './attributes';
 import { rollLine, roleShare } from './collegeLines';
-import { COLLEGE } from './collegeTuning';
+import { COLLEGE, COLLEGE_WEEKS } from './collegeTuning';
 import { recordRatings } from './development';
 import { COLLEGES_BY_TIER, ORIGINS, type OriginTier } from './data/origins';
 import { OVR_WEIGHTS, overall, STARTERS } from './positions';
@@ -26,33 +26,10 @@ import {
   type Ratings,
 } from './types';
 
-/** AFLS `league.week` values for the college calendar (19 and 20 are the wild card and divisional rounds). */
-export const COLLEGE_WEEKS = {
-  lastRegular: 13,
-  byeFrom: 5,
-  byeTo: 10,
-  championship: 14,
-  honors: 15,
-  first: 16,
-  quarter: 17,
-  semi: 19,
-  final: 20,
-} as const;
+export { COLLEGE_WEEKS };
 
 /** FBS schools in a season, at least (power and Group of 5; the bracket needs 12 and the championship 10). */
 const MIN_FBS = 24;
-/** A school's strength: its tier's base, how much it sends to the NFL, the class's talent there and a draw (AFLS estimates). */
-const TIER_BASE: Record<OriginTier, number> = { power: 1.2, group5: -0.2, fcs: -2, small: -3.2 };
-const WEIGHT_LEAN = 0.55;
-const WEIGHT_REF = 20;
-const TALENT_LEAN = 0.3;
-const TALENT_CAP = 2.2;
-const STRENGTH_SD = 0.7;
-/** Points a strength point is worth in a game, and the spread around it (AFLS estimates). */
-const POINTS_PER_STRENGTH = 7;
-const MARGIN_SD = 13;
-/** Share of a school's games against a team outside the list (the league names a few dozen of 130). */
-const UNNAMED_ODDS = 0.3;
 
 const isFbs = (tier: OriginTier | undefined) => tier === 'power' || tier === 'group5';
 const tierOf = (origin: number): OriginTier => ORIGINS[origin].tier ?? 'power';
@@ -124,12 +101,12 @@ function pickSchools(rng: Rng, talent: Map<number, number>): Draft {
   const schools: CollegeSchool[] = [...origins]
     .sort((a, b) => a - b)
     .map((origin) => {
-      const lean = WEIGHT_LEAN * Math.log((ORIGINS[origin].weight ?? 1) / WEIGHT_REF);
+      const lean = COLLEGE.schools.weightLean * Math.log((ORIGINS[origin].weight ?? 1) / COLLEGE.schools.weightRef);
       const strength =
-        TIER_BASE[tierOf(origin)] +
+        COLLEGE.schools.tierBase[tierOf(origin)] +
         lean +
-        Math.min(TALENT_CAP, (talent.get(origin) ?? 0) * TALENT_LEAN) +
-        rng.normal(0, STRENGTH_SD);
+        Math.min(COLLEGE.schools.talentCap, (talent.get(origin) ?? 0) * COLLEGE.schools.talentLean) +
+        rng.normal(0, COLLEGE.schools.strengthSd);
       return { origin, strength: Math.round(strength * 100) / 100, games: [], finish: 'none' as const };
     });
   return { schools, byOrigin: new Map(schools.map((s, i) => [s.origin, i])) };
@@ -138,13 +115,13 @@ function pickSchools(rng: Rng, talent: Map<number, number>): Draft {
 /** A strength for a school outside the list, by the kind of school playing it: FBS teams buy some FCS games. */
 function unnamedStrength(rng: Rng, tier: OriginTier): number {
   const fcs = isFbs(tier) ? rng.chance(0.35) : !rng.chance(0.2);
-  return fcs ? rng.normal(TIER_BASE.fcs, 0.9) : rng.normal(0.1, 1);
+  return fcs ? rng.normal(COLLEGE.schools.tierBase.fcs, 0.9) : rng.normal(0.1, 1);
 }
 
 /** A game's score from the two strengths: no ties (an overtime field goal goes to the stronger). */
 function score(rng: Rng, a: number, b: number): [number, number] {
   const total = Math.max(22, rng.normal(54, 11));
-  const margin = POINTS_PER_STRENGTH * (a - b) + rng.normal(0, MARGIN_SD);
+  const margin = COLLEGE.schools.pointsPerStrength * (a - b) + rng.normal(0, COLLEGE.schools.marginSd);
   let us = Math.max(0, Math.round((total + margin) / 2));
   let them = Math.max(0, Math.round((total - margin) / 2));
   if (us === them) a >= b ? (us += 3) : (them += 3);
@@ -158,7 +135,7 @@ function playRegular(rng: Rng, schools: CollegeSchool[], oppStrength: Map<Colleg
     const playing: number[] = [];
     schools.forEach((s, i) => {
       if (byes[i] === week) return;
-      if (rng.chance(UNNAMED_ODDS)) {
+      if (rng.chance(COLLEGE.schools.unnamedOdds)) {
         const them = unnamedStrength(rng, tierOf(s.origin));
         const [us, other] = score(rng, s.strength, them);
         s.games.push({ week, opp: -1, us, them: other });
