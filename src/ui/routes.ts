@@ -34,6 +34,7 @@ const OFFICE_TABS: readonly OfficeTab[] = [
   'squad',
   'waivers',
   'draft',
+  'watchlist',
   'trades',
   'coaches',
   'staff',

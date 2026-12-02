@@ -5892,6 +5892,21 @@ button.tip-pill {
 .report-after {
   margin-top: 8px;
 }
+/* The Scout and Watch buttons a draft letter's row carries. */
+.report-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+/* The director's pick on the Watch list. */
+.director-mark {
+  margin-left: 6px;
+  color: color-mix(in srgb, var(--tie) 75%, var(--ink));
+}
+.move-pill {
+  white-space: nowrap;
+}
 /* The pick a group of draft options belongs to. */
 .report-pick {
   margin: 0 0 6px;

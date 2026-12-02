@@ -29,6 +29,11 @@ export function watchList(league: League): WatchEntry[] {
 export const isWatched = (league: League, playerId: number): boolean =>
   watchList(league).some((e) => e.playerId === playerId);
 
+/** Whether a toggle could add him: not someone on your own team, not a retired player. Screens offer none where it would be refused. */
+export function canWatch(league: League, p: Player): boolean {
+  return !p.retired && !onYourTeam(league, p);
+}
+
 /** Add or remove one player; true when he is on the list afterwards. Never adds someone on your own team. */
 export function toggleWatch(league: League, playerId: number): boolean {
   const list = (league.watch ??= []);

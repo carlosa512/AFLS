@@ -112,6 +112,8 @@ import { ConductTag, DisciplineSection } from '../conductTag';
 import { DisputeTag } from '../disputeTag';
 import { disputeView } from '../../engine/disputes';
 import { draftYear } from '../../engine/offseason/draft';
+import { collegeCard, showsCollege } from '../../engine/collegeView';
+import { CollegeLine, CollegeSection, combineOpen, WatchToggle } from '../college';
 
 type Col = [label: string, value: (s: StatLine) => string | number];
 
@@ -972,9 +974,10 @@ function RetiredCard({ league, player: p, onClose }: CardProps) {
           </ul>
         </Section>
       )}
-      {p.draft && (
+      {(p.draft || p.college) && (
         <Section id="draft" title="Draft">
           <DraftLine league={league} player={p} />
+          <CollegeLine league={league} player={p} />
         </Section>
       )}
       {Object.keys(p.stats).length > 0 && (
@@ -990,7 +993,10 @@ function ActiveCard({ league, player: p, onClose }: CardProps) {
   const nav = useNav();
   const team = p.teamId !== null ? league.teams[p.teamId] : null;
   const view = viewOf(league, p);
-  const draftDay = isProspect(p) || (league.phase === 'draft' && p.draft?.season === league.season);
+  // His college season stays on his card until his first kickoff, and folds into one line after.
+  const collegeOpen = showsCollege(league, p);
+  const hasCollege = !!collegeCard(league, p);
+  const draftDay = isProspect(p) || (league.phase === 'draft' && p.draft?.season === league.season) || collegeOpen;
   const [scale, setScale] = useStarScale();
   const stars = starsOf(league, p, scale, view);
   const report = scoutReportParts(league, league.userTeamId, p);
@@ -1263,6 +1269,7 @@ function ActiveCard({ league, player: p, onClose }: CardProps) {
             'Compare'
           )}
         </button>
+        <WatchToggle league={league} player={p} />
         {!view.exact && (
           <>
             <ScoutButton league={league} player={p} label="Send a scout" />
@@ -1329,6 +1336,17 @@ function ActiveCard({ league, player: p, onClose }: CardProps) {
 
       {hasPositionWork(league, p) && <PositionSection league={league} player={p} />}
 
+      {hasCollege && (
+        <Section
+          key={collegeOpen ? 'college-open' : 'college'}
+          id={collegeOpen ? 'college-open' : 'college'}
+          title="College"
+          defaultOpen={collegeOpen}
+        >
+          {collegeOpen ? <CollegeSection league={league} player={p} /> : <CollegeLine league={league} player={p} />}
+        </Section>
+      )}
+
       {/* Open while he's on the board (or just off it); a settled pro's draft day folds away. Each keeps its own fold. */}
       <Section
         key={draftDay ? 'draft-open' : 'draft'}
@@ -1337,7 +1355,13 @@ function ActiveCard({ league, player: p, onClose }: CardProps) {
         defaultOpen={draftDay}
       >
         <DraftLine league={league} player={p} />
-        <CombinePanel player={p} />
+        {isProspect(p) && !combineOpen(league) ? (
+          <p className="muted small" style={{ margin: 0 }}>
+            The combine is in the spring.
+          </p>
+        ) : (
+          <CombinePanel player={p} />
+        )}
       </Section>
 
       {!isProspect(p) && (

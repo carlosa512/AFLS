@@ -22,6 +22,8 @@ export const ICON_NAMES = [
   'check',
   'trend-up',
   'trend-down',
+  'eye',
+  'star',
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
@@ -37,6 +39,13 @@ const LINES: Partial<Record<IconName, ReactNode>> = {
   check: <polyline points="4 12.5 9.5 18 20 6" />,
   'trend-up': <path d="M5 17L17 5M9 5h8v8" />,
   'trend-down': <path d="M5 7l12 12M17 11v8H9" />,
+  eye: (
+    <>
+      <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  star: <polygon points="12 3 14.8 8.8 21 9.6 16.5 14 17.6 20.3 12 17.3 6.4 20.3 7.5 14 3 9.6 9.2 8.8" />,
 };
 
 /** Solid icons: the carets and the playback controls. */

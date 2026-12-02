@@ -49,6 +49,7 @@ import { MedicalScreen } from './Medical';
 import { StaffScreen } from './Staff';
 import { Trades, type TradeTab } from './Trades';
 import { Waivers } from './Waivers';
+import { WatchList } from './WatchList';
 import { LinkedText, type Who } from '../moves';
 import { store } from '../store';
 
@@ -58,6 +59,7 @@ export type OfficeTab =
   | 'squad'
   | 'waivers'
   | 'draft'
+  | 'watchlist'
   | 'trades'
   | 'coaches'
   | 'staff'
@@ -664,6 +666,7 @@ export function FrontOffice({
     ['resign', 'Re-sign'],
     ['fa', 'Free agents'],
     ['draft', 'Draft'],
+    ['watchlist', 'Watch list'],
     ['trades', 'Trades'],
     ['coaches', 'Coaches'],
     ['staff', 'Scouts'],
@@ -756,6 +759,7 @@ export function FrontOffice({
           <FreeAgents key={pos ?? 'ALL'} league={league} start={pos} negotiate={(p) => setTalking(p.id)} />
         )}
         {active === 'draft' && <Draft league={league} />}
+        {active === 'watchlist' && <WatchList league={league} />}
         {active === 'waivers' && <Waivers league={league} />}
         {active === 'squad' && <PracticeSquad league={league} />}
         {active === 'trades' && <Trades league={league} tab={sub} />}

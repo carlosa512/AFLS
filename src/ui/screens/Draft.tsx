@@ -13,7 +13,8 @@ import {
   type Risk,
 } from '../../engine/draftGrade';
 import { draftForUser, draftNextPick, draftToEnd, draftToUserPick } from '../../engine/offseason';
-import { availableProspects, draftOrder, reachOrSteal, ROUNDS } from '../../engine/offseason/draft';
+import { collegeCard } from '../../engine/collegeView';
+import { availableProspects, draftOrder, draftYear, reachOrSteal, ROUNDS } from '../../engine/offseason/draft';
 import { callAhead, draftDayOffers, shopPick } from '../../engine/trade/draft';
 import type { DraftPick, League, PickDeal, Player, Position } from '../../engine/types';
 import { POSITIONS } from '../../engine/types';
@@ -30,6 +31,7 @@ import {
   TeamPicker,
   useSort,
 } from '../components';
+import { combineOpen, inCollegeSeason, Move, weekMove, WatchToggle } from '../college';
 import { OfferCard } from '../offers';
 import { CardRow, Fact, Facts, OfficeCard, OfficeHero } from '../office';
 import { OriginTag, originName } from '../origin';
@@ -60,7 +62,18 @@ import { shownNeeds } from '../../engine/draftNeeds';
 import { store } from '../store';
 import { Icon } from '../icons';
 
-type BoardSort = 'rank' | 'mine' | 'pos' | 'school' | 'drill' | 'grade' | 'ceiling' | 'gap' | 'known';
+type BoardSort =
+  | 'rank'
+  | 'mine'
+  | 'pos'
+  | 'school'
+  | 'drill'
+  | 'grade'
+  | 'ceiling'
+  | 'gap'
+  | 'known'
+  | 'week'
+  | 'kickoff';
 
 /** The combine drills the board's drill column can show, with their short headers. */
 const BOARD_DRILLS = [
@@ -93,6 +106,10 @@ export function Draft({ league }: { league: League }) {
     (room ? shownNeeds(room.mine) : []).filter((n) => !n.filled && n.tier !== 'minor').map((n) => [n.position, n.tier]),
   );
   const all = availableProspects(league);
+  // The class is still in its college season: its weekly moves show, and the drills wait for the combine.
+  const weekly = inCollegeSeason(league) && (league.college?.revealed ?? 0) >= 1;
+  const sinceKickoff = !!league.college;
+  const drills = combineOpen(league);
   // Both boards across the whole class: the consensus rank is roughly where the league will take him.
   const gaps = staffGaps(league, all);
   // Sort the whole class before paging it, so "fastest" or "best ceiling" reaches past the first page.
@@ -101,23 +118,30 @@ export function Draft({ league }: { league: League }) {
     sort,
     (p, key) => {
       const v = viewOf(league, p);
-      return key === 'mine'
-        ? staffBoardValue(league, p)
-        : key === 'pos'
-          ? POSITIONS.indexOf(p.position)
-          : key === 'school'
-            ? originName(p)
-            : key === 'drill'
-              ? (p.combine?.[drill] ?? (sort.desc ? -Infinity : Infinity))
-              : key === 'grade'
-                ? v.ovr
-                : key === 'ceiling'
-                  ? v.potMid
-                  : key === 'gap'
-                    ? gaps.get(p.id)!.diff
-                    : key === 'known'
-                      ? v.knowledge
-                      : gaps.get(p.id)!.consensus;
+      switch (key) {
+        case 'mine':
+          return staffBoardValue(league, p);
+        case 'pos':
+          return POSITIONS.indexOf(p.position);
+        case 'school':
+          return originName(p);
+        case 'week':
+          return weekMove(league, p) ?? 0;
+        case 'kickoff':
+          return collegeCard(league, p)?.moveSinceKickoff ?? 0;
+        case 'drill':
+          return p.combine?.[drill] ?? (sort.desc ? -Infinity : Infinity);
+        case 'grade':
+          return v.ovr;
+        case 'ceiling':
+          return v.potMid;
+        case 'gap':
+          return gaps.get(p.id)!.diff;
+        case 'known':
+          return v.knowledge;
+        default:
+          return gaps.get(p.id)!.consensus;
+      }
     },
   );
   const clock = clockState(league);
@@ -169,22 +193,24 @@ export function Draft({ league }: { league: League }) {
                     Your board
                   </button>
                 </div>
-                <select
-                  aria-label="Combine drill to show"
-                  value={drill}
-                  onChange={(e) => {
-                    const next = e.target.value as BoardDrill;
-                    setDrill(next);
-                    // Sorted by the drill: keep sorting by it, best first (times low, reps and jumps high).
-                    if (sort.key === 'drill') setSort({ key: 'drill', desc: !isTimed(next) });
-                  }}
-                >
-                  {BOARD_DRILLS.map(([k, , label]) => (
-                    <option key={k} value={k}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                {drills && (
+                  <select
+                    aria-label="Combine drill to show"
+                    value={drill}
+                    onChange={(e) => {
+                      const next = e.target.value as BoardDrill;
+                      setDrill(next);
+                      // Sorted by the drill: keep sorting by it, best first (times low, reps and jumps high).
+                      if (sort.key === 'drill') setSort({ key: 'drill', desc: !isTimed(next) });
+                    }}
+                  >
+                    {BOARD_DRILLS.map(([k, , label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 {room && (
                   <div className="seg seg-sm" role="group" aria-label="Show">
                     <button
@@ -232,17 +258,21 @@ export function Draft({ league }: { league: League }) {
                     <SortTh label="Player" k="rank" sort={sort} onSort={onSort} desc={false} className="sticky-col" />
                     <SortTh label="Pos" k="pos" sort={sort} onSort={onSort} desc={false} />
                     <SortTh label="School" k="school" sort={sort} onSort={onSort} desc={false} />
-                    <SortTh
-                      label={BOARD_DRILLS.find(([k]) => k === drill)![1]}
-                      k="drill"
-                      sort={sort}
-                      onSort={onSort}
-                      desc={!isTimed(drill)}
-                      className="num"
-                    />
+                    {drills && (
+                      <SortTh
+                        label={BOARD_DRILLS.find(([k]) => k === drill)![1]}
+                        k="drill"
+                        sort={sort}
+                        onSort={onSort}
+                        desc={!isTimed(drill)}
+                        className="num"
+                      />
+                    )}
                     <SortTh label="Your grade" k="grade" sort={sort} onSort={onSort} className="num" />
                     <SortTh label="Risk" k="ceiling" sort={sort} onSort={onSort} />
                     <SortTh label="Consensus" k="gap" sort={sort} onSort={onSort} />
+                    {weekly && <SortTh label="Week" k="week" sort={sort} onSort={onSort} />}
+                    {sinceKickoff && <SortTh label="Since kickoff" k="kickoff" sort={sort} onSort={onSort} />}
                     <SortTh label="Known" k="known" sort={sort} onSort={onSort} />
                     <th>Notes</th>
                     <th className="sticky-end" />
@@ -265,7 +295,7 @@ export function Draft({ league }: { league: League }) {
                         <td>
                           <OriginTag player={p} />
                         </td>
-                        <BoardDrillCell player={p} drill={drill} />
+                        {drills && <BoardDrillCell player={p} drill={drill} />}
                         <td className="num">
                           <Ovr league={league} player={p} />
                         </td>
@@ -275,6 +305,16 @@ export function Draft({ league }: { league: League }) {
                         <td>
                           <GapPill gap={gaps.get(p.id)!} />
                         </td>
+                        {weekly && (
+                          <td>
+                            <Move places={weekMove(league, p) ?? 0} />
+                          </td>
+                        )}
+                        {sinceKickoff && (
+                          <td>
+                            <Move places={collegeCard(league, p)?.moveSinceKickoff ?? 0} />
+                          </td>
+                        )}
                         <td>
                           <KnowledgeMeter value={v.knowledge} />
                         </td>
@@ -283,7 +323,7 @@ export function Draft({ league }: { league: League }) {
                         </td>
                         {/* Pinned right, so Scout and Draft stay in reach on a phone without scrolling the table. */}
                         <td className="sticky-end">
-                          <ScoutButton league={league} player={p} />{' '}
+                          <WatchToggle league={league} player={p} /> <ScoutButton league={league} player={p} />{' '}
                           {userUp && (
                             <button
                               className="btn btn-sm btn-primary"
@@ -623,7 +663,7 @@ function DraftClock({
   const visits = <Fact label="Scouting visits left">{league.scoutPoints}</Fact>;
   if (clock.kind === 'preview')
     return (
-      <OfficeHero headline={`${league.season} draft class`}>
+      <OfficeHero headline={`${draftYear(league)} draft class`}>
         {strip && <PickStrip league={league} room={room} />}
         {room && <NeedsLine room={room} />}
         <Facts>
