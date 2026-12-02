@@ -10,12 +10,11 @@ import { deliverMail } from './inbox';
 import { employed } from './employment';
 import { acceptGmOffer, pendingGmOffers } from './leadership';
 import { playWeek } from './league';
-import { answerMeeting } from './meetings';
 import { advanceOffseason } from './offseason';
 import { answerBench, couldPlay, holdsJob, questionOf } from './benching';
 import { answerRoomTalk, answerTalk } from './playerTalks';
 import type { CoachRoom, InboxMessage, League } from './types';
-import { sentencesOf } from './voice';
+import { echoes, sentencesOf } from './voice';
 import { ROOM_STORIES } from './storiesStep';
 
 const rowsOf = (m: InboxMessage) => (m.sections ?? []).flatMap((s) => s.rows);
@@ -84,13 +83,6 @@ function playSeason(seed: string, userTeamId: number): League {
         answerBench(l, p.id, questionOf(l.teams[l.userTeamId], p.id)?.holder === p.id ? 'thisWeek' : 'compete');
       else answerTalk(l, p.id, 'reassure');
     }
-    const pend = l.teams[l.userTeamId].meetings?.pending;
-    if (pend)
-      answerMeeting(l, {
-        approach: pend.approaches[0],
-        backing: pend.backings[pend.backings.length - 1],
-        timing: pend.timings[0],
-      });
     deliverMail(l);
   }
   return l;
@@ -148,6 +140,29 @@ describe.each([
     expect(heldWithoutResult(l)).toEqual([]);
   });
   it('letters', () => expect(coach.length).toBeLessThanOrEqual(12));
+  it('never tells two rows of a letter in one sentence with a name swapped', () => {
+    const echo = coach.flatMap((m) => {
+      const said = rowsOf(m).flatMap((r) => sentencesOf(r.note));
+      return said.flatMap((a, i) =>
+        said
+          .slice(i + 1)
+          .filter((b) => echoes(a, b))
+          .map((b) => `${m.id}: ${a} / ${b}`),
+      );
+    });
+    expect(echo).toEqual([]);
+  });
+  it('never opens two letters in a row the same way', () => {
+    const opening = (m: InboxMessage) => {
+      const first = sentencesOf(m.body)[0] ?? sentencesOf(rowsOf(m)[0]?.note)[0] ?? '';
+      return first.split(/\s+/).slice(0, 4).join(' ').toLowerCase();
+    };
+    const sorted = [...coach].sort((a, b) => clockOf(a) - clockOf(b));
+    const repeats = sorted
+      .slice(1)
+      .flatMap((m, i) => (opening(m) === opening(sorted[i]) ? [`${m.id}: ${opening(m)}`] : []));
+    expect(repeats).toEqual([]);
+  });
   it('stories the coach told', () => expect(storiesTold(coach)).toBeLessThanOrEqual(10));
   it('stories opened', () => expect(storiesOpened(l).length).toBeLessThanOrEqual(12));
   it('rows', () => expect(Math.max(...coach.map((m) => rowsOf(m).length))).toBeLessThanOrEqual(6));
@@ -239,13 +254,6 @@ function playBenchSeason(seed: string, userTeamId: number) {
       answered = answerBench(l, sat.other, 'his');
       if (answered) answeredAt = l.moraleAt;
     }
-    const pend = team.meetings?.pending;
-    if (pend)
-      answerMeeting(l, {
-        approach: pend.approaches[0],
-        backing: pend.backings[pend.backings.length - 1],
-        timing: pend.timings[0],
-      });
     deliverMail(l);
     readFiled();
   }

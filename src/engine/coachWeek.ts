@@ -76,7 +76,7 @@ import {
   type TalkCause,
   type Story,
 } from './types';
-import { around, sentencesOf, seasonSaid, say, toldKeys } from './voice';
+import { aroundShape, sentencesOf, seasonSaid, say, toldKeys } from './voice';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -271,14 +271,14 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
       // A benched ask is his job question's: the coach's line before it reads the question, not his history.
       const bench = row.bench ? benchFact(league, p, ctx) : null;
       if (bench) {
-        const wording = around(league, said);
+        const wording = aroundShape(league, said);
         out.before = say(BENCH_BEFORE, bench, { key, slot: 'before', ...wording }) || undefined;
         // The line is optional: said already this year, it is left out rather than said again.
         if (out.before && wording.skip(out.before)) out.before = undefined;
         if (!out.before) delete out.before;
         remember(out.before);
       } else if (man && hasHistory(man)) {
-        out.before = say(BEFORE, { man, cause }, { key, slot: 'before', ...around(league, said) });
+        out.before = say(BEFORE, { man, cause }, { key, slot: 'before', ...aroundShape(league, said) });
         remember(out.before);
       }
       remember(out.note);
@@ -291,7 +291,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
           const same = say(
             SAME,
             { names: others.map((m) => m.lastName) },
-            { key, slot: 'same', ...around(league, said) },
+            { key, slot: 'same', ...aroundShape(league, said) },
           );
           remember(same);
           out.note = `${out.note ?? ''} ${same}`.trim();
@@ -329,7 +329,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
     const note = say(
       STILL_WAITING,
       { man, style: headCoachStyle(league) },
-      { key, slot: 'waiting', ...around(league, said) },
+      { key, slot: 'waiting', ...aroundShape(league, said) },
     );
     remember(note);
     const story = openStory(league, talkStoryOn(league, p, ask.cause));
@@ -359,7 +359,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
     const note = say(
       CLEARED,
       { man, listed: listedWord(league, p) },
-      { key, slot: 'cleared', ...around(league, said) },
+      { key, slot: 'cleared', ...aroundShape(league, said) },
     );
     remember(note);
     items.push({
@@ -380,7 +380,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
     const key = `conduct:${r.clock}:${r.playerId}`;
     if (!p || p.retired || p.teamId !== user || told.has(key)) continue;
     const fact = conductFact(league, p, r.kind);
-    const wording = (slot: string) => ({ key, slot, ...around(league, said) });
+    const wording = (slot: string) => ({ key, slot, ...aroundShape(league, said) });
     const lead = say(CONDUCT_LEAD, fact, wording('lead'));
     if (!lead) continue;
     remember(lead);
@@ -463,8 +463,8 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
     };
     const note =
       s.kind === 'benched'
-        ? say(BENCH_CLOSE, benchCloseFact(league, s), { key, slot: 'closing', ...around(league, said) })
-        : say(CLOSING, fact, { key, slot: 'closing', ...around(league, said) });
+        ? say(BENCH_CLOSE, benchCloseFact(league, s), { key, slot: 'closing', ...aroundShape(league, said) })
+        : say(CLOSING, fact, { key, slot: 'closing', ...aroundShape(league, said) });
     remember(note);
     items.push({
       tier: 2,
@@ -530,7 +530,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
       {
         key,
         slot: 'clock',
-        ...around(league, said),
+        ...aroundShape(league, said),
       },
     );
     remember(note);
@@ -589,7 +589,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
         const note = say(
           BENCH_TOOK,
           { man, reply: q.answered.reply, down: readsDown(man) },
-          { key, slot: 'took', ...around(league, said) },
+          { key, slot: 'took', ...aroundShape(league, said) },
         );
         remember(note);
         items.push({
@@ -605,7 +605,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
       const fact = benchFact(league, holder, ctx);
       if (!fact) continue;
       const key = `still:${league.season}:${clock}:${q.holder}`;
-      const note = say(BENCH_STILL, fact, { key, slot: 'still', ...around(league, said) });
+      const note = say(BENCH_STILL, fact, { key, slot: 'still', ...aroundShape(league, said) });
       remember(note);
       items.push({
         tier: 4,
@@ -644,7 +644,11 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
           ? { ruling: e.outcome as 'leagueFine' | 'suspended', ...(e.games ? { games: e.games } : {}) }
           : { answer: e.outcome as 'fine' | 'sat' | 'letGo' }),
       };
-      const note = say(isRuling ? CONDUCT_RULED : CONDUCT_DONE, fact, { key, slot: 'note', ...around(league, said) });
+      const note = say(isRuling ? CONDUCT_RULED : CONDUCT_DONE, fact, {
+        key,
+        slot: 'note',
+        ...aroundShape(league, said),
+      });
       if (!note) continue;
       remember(note);
       items.push({
@@ -692,7 +696,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
     const note = say(
       LINK,
       { style: headCoachStyle(league), man, share, kind: feeder.kind, noun, word: turn.how },
-      { key: `room:${s.unit}:${turn.at}`, slot: 'link', ...around(league, said) },
+      { key: `room:${s.unit}:${turn.at}`, slot: 'link', ...aroundShape(league, said) },
     );
     remember(note);
     const own = roomItems.find((i) => i.storyId === s.id);
@@ -735,7 +739,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
         rookie: p.experience === 0,
         veteran: p.experience >= 5,
       },
-      { key, slot: 'mate', ...around(league, said) },
+      { key, slot: 'mate', ...aroundShape(league, said) },
     );
     remember(note);
     items.push({
@@ -768,7 +772,7 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
   const jobsKey = `jobs:${league.season}`;
   if (cutdownDone(league) && !told.has(jobsKey)) {
     const fact = jobsFact(league);
-    const note = say(JOBS_ROW, fact, { key: jobsKey, slot: 'jobs', ...around(league, said) });
+    const note = say(JOBS_ROW, fact, { key: jobsKey, slot: 'jobs', ...aroundShape(league, said) });
     remember(note);
     items.push({
       tier: 5,
@@ -835,7 +839,7 @@ function coverageItem(
           loud: sheet.loud,
           captain: sheet.captain,
         },
-        { key, slot: 'coverage', ...around(league, said) },
+        { key, slot: 'coverage', ...aroundShape(league, said) },
       );
       if (!note) continue;
       return {
@@ -902,14 +906,23 @@ const SUBJECT_MAX = 60;
  * The subject: two things are both named ("Holmes broke curfew, and a word with the D-line"); more is the top item's
  * headline and how many more ("Rhodes's deal, and two more"). Never one already used this year.
  */
-function subjectFor(league: League, heads: string[]): string {
+export function subjectFor(league: League, heads: string[]): string {
   const used = new Set(
     (league.inbox ?? []).filter((m) => m.id.startsWith('coach:') && m.season === league.season).map((m) => m.subject),
   );
   const unique = [...new Set(heads)];
   if (!unique.length) unique.push('This week');
   const more = unique.length - 1;
-  const both = more === 1 ? `${unique[0]}, and ${lowerLead(unique[1])}` : '';
+  // Two heads about one thing ("A word with the secondary" and "The secondary") are not two things.
+  const same = (a: string, b: string) => lowerLead(a).toLowerCase().includes(lowerLead(b).toLowerCase());
+  const two = more === 1 && !same(unique[0], unique[1]) && !same(unique[1], unique[0]);
+  // A second head that is only a group's name ("The linebackers") reads as a note on it, not as a second thing.
+  const bare = unique[1] !== undefined && unique[1].split(' ').length <= 2;
+  const both = !two
+    ? ''
+    : bare
+      ? `${unique[0]}, plus a note on ${lowerLead(unique[1])}`
+      : `${unique[0]}, and ${lowerLead(unique[1])}`;
   const cands = [
     ...(both && both.length <= SUBJECT_MAX ? [both] : []),
     ...(more > 0 ? [`${unique[0]}, and ${MORE[more] ?? more} more`] : []),
@@ -976,8 +989,8 @@ export function coachWeekMail(league: League, have: Set<string>): Draft[] {
   };
   // The letter opens on a fact of the week when there is one it has not said this year, and otherwise on its first
   // item: a line that only announces the letter is left out.
-  const opener = say(OPENING, fact, { key: id, slot: 'opening', ...around(league, said) });
-  const body = opener && !around(league, said).skip(opener) ? opener : '';
+  const opener = say(OPENING, fact, { key: id, slot: 'opening', ...aroundShape(league, said) });
+  const body = opener && !aroundShape(league, said).skip(opener) ? opener : '';
 
   const sections: MailSection[] = SECTIONS.flatMap(({ section, title }) => {
     const rows = items.filter((i) => i.section === section).map((i) => i.row);

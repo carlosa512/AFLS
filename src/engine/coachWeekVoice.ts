@@ -257,7 +257,7 @@ export const OPENING: readonly Line<OpeningFact>[] = [
   {
     when: (f) => f.result,
     reads: 2,
-    text: () => `The meeting has been held.`,
+    text: () => `I had my meeting with the players this week.`,
   },
   {
     when: (f) => f.moment.streak?.kind === 'lost',
@@ -994,8 +994,7 @@ export const RESULT_ROOM: readonly Line<ResultRoomFact>[] = [
   {
     when: (f) => f.now === 'Tight' || f.now === 'Settled',
     reads: 1,
-    text: (f) =>
-      `${cap(f.noun)} ${isOf(f.noun)} ${f.now === 'Tight' ? 'tight' : 'settled'}, and I have nothing to add.`,
+    text: (f) => `${cap(f.noun)} ${isOf(f.noun)} ${f.now === 'Tight' ? 'tight' : 'settled'} now.`,
   },
   {
     when: (f) => f.now === 'Restless',

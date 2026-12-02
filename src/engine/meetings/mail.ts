@@ -20,7 +20,7 @@ import type {
 import { headCoachStyle, manSheet } from '../castSheet';
 import { readsDown, RESULT_MAN, RESULT_ROOM, SET_FOR, type ResultFact } from '../coachWeekVoice';
 import { unitRead } from '../standing';
-import { around, say } from '../voice';
+import { aroundShape, say } from '../voice';
 import { credibilityRead, type CredibilityRead } from './credibility';
 import { deadlineClock } from './commitments';
 import { manFact, SCOPE_NOUN, styleOf, suggestFact, type ManFact } from './facts';
@@ -94,7 +94,7 @@ export function planRow(league: League, r: MeetingRecord, said: string[]): MailS
     timing: r.timing,
   };
   const id = planId(league.season, r.clock, r.scope);
-  const key = { key: id, ...around(league, said) };
+  const key = { key: id, ...aroundShape(league, said) };
   const lead = r.kind === 'trouble' ? say(READ_LEAD, f, { ...key, slot: 'lead' }) : '';
   // Why the player driving it matters, only right after a lead that named him.
   const why = lead && f.driver && lead.includes(f.driver.last) ? say(READ_WHY, f, { ...key, slot: 'why' }) : '';
@@ -168,7 +168,7 @@ function toldWords(league: League, r: MeetingRecord, key: string, said: string[]
       speaker,
       ...(r.moment ? { moment: r.moment } : {}),
     },
-    { key, slot: 'told', ...around(league, said) },
+    { key, slot: 'told', ...aroundShape(league, said) },
   );
   said.push(told);
   return told;
@@ -199,7 +199,7 @@ function resultParts(league: League, r: MeetingRecord, said: string[], limit = I
         nowDown: readsDown(man),
         topic: r.topic ?? 'none',
       },
-      { key, slot: `man:${p.id}`, ...around(league, said) },
+      { key, slot: `man:${p.id}`, ...aroundShape(league, said) },
     );
     said.push(note);
     mens.push({ playerId: p.id, cells: [`${p.firstName} ${p.lastName}`], note });
@@ -208,7 +208,7 @@ function resultParts(league: League, r: MeetingRecord, said: string[], limit = I
   const room = say(
     RESULT_ROOM,
     { style: headCoachStyle(league), noun, then: r.word ?? null, now },
-    { key, slot: 'room', ...around(league, said) },
+    { key, slot: 'room', ...aroundShape(league, said) },
   );
   if (room) said.push(room);
   const next = say(
@@ -220,7 +220,7 @@ function resultParts(league: League, r: MeetingRecord, said: string[], limit = I
       named: men(league, c?.named ?? []),
       window: c ? windowWords(c.opened, c.closes) : 'within a few weeks',
     },
-    { key, slot: 'next', ...around(league, said) },
+    { key, slot: 'next', ...aroundShape(league, said) },
   );
   said.push(next);
   const talks: MailSection['rows'] =
@@ -520,7 +520,7 @@ export function dueRows(league: League, told: Set<string>, said: string[], windo
     const note = say(
       DUE,
       { backing: c.backing, noun: SCOPE_NOUN[c.scope], named, when, ...(c.by === 'gm' ? { you: true } : {}) },
-      { key, slot: 'due', ...around(league, said) },
+      { key, slot: 'due', ...aroundShape(league, said) },
     );
     if (!note) continue;
     said.push(note);
@@ -558,7 +558,7 @@ export function meetingStaffRows(league: League, told: Set<string>, said?: strin
         note: say(
           CANDID,
           { read, better: !!lastRead && CRED_RANK[read] > CRED_RANK[lastRead] },
-          { key, slot: 'candid', ...(said ? around(league, said) : {}) },
+          { key, slot: 'candid', ...(said ? aroundShape(league, said) : {}) },
         ),
       });
       if (said) said.push(rows.at(-1)!.note);

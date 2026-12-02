@@ -412,3 +412,23 @@ describe("meetings: the coach's plan in his letter", () => {
     expect(new Set(notes).size).toBe(3);
   });
 });
+
+describe('meetings: a result names each player his own way', () => {
+  it('never tells two players in one sentence with the name swapped', () => {
+    const l = fresh();
+    const r = requestMeeting(l, 'DL')!;
+    const men = teamPlayers(l, l.userTeamId)
+      .filter((p) => unitOf(p.position) === 'DL')
+      .slice(0, 3);
+    for (const p of men) p.morale!.level = 2;
+    r.outcomes = { lands: men.map((p) => p.id), bristles: [] };
+    for (let i = 0; i < 40; i++) {
+      setTrait(hc(l), 'discipline', [16, 10, 4][i % 3]);
+      const notes = resultRows(l, { ...r, clock: r.clock + i }, [], 3)
+        .filter((x) => x.playerId !== undefined)
+        .map((x) => x.note!.split(' ').slice(1).join(' '));
+      expect(notes.length).toBeGreaterThan(1);
+      expect(new Set(notes).size, notes.join(' | ')).toBe(notes.length);
+    }
+  });
+});

@@ -18,7 +18,7 @@ import { headCoach } from './senders';
 import type { CoachRoom, InboxMessage, League, MailSection } from './types';
 import { openStory } from './stories';
 import { tellable } from './storiesStep';
-import { say, seasonSaid, wording, type Line } from './voice';
+import { say, seasonSaid, shapeWording, type Line } from './voice';
 
 interface HabitFact {
   coach: string;
@@ -153,7 +153,7 @@ function chemistryNotes(
     const note = say(CHEM_NOTE, chemFact(league, c, ctx), {
       key,
       slot: 'chem',
-      ...wording(league, headCoach(league).from, said),
+      ...shapeWording(league, headCoach(league).from, said),
     });
     said?.push(note);
     rows.push({ key, unit, note });
@@ -188,7 +188,7 @@ export function beliefRows(
       key,
       unit,
       coachId: coach.id,
-      note: say(BELIEF_WARN, fact, { key, slot: 'belief', ...wording(league, headCoach(league).from, said) }),
+      note: say(BELIEF_WARN, fact, { key, slot: 'belief', ...shapeWording(league, headCoach(league).from, said) }),
     });
     if (said) said.push(out.at(-1)!.note);
   }
@@ -258,7 +258,7 @@ export function staffRows(
         habit: found.habit,
         receptive: found.receptive,
       },
-      { key, slot: 'habit', ...wording(league, sender.from, said) },
+      { key, slot: 'habit', ...shapeWording(league, sender.from, said) },
     );
     said.push(note);
     covered.push(habitKey!);
@@ -314,7 +314,11 @@ export function staffRows(
     // isn't told here either (the owner: the same amount shown, the best of it).
     const sour = turn && (turn.word === 'Split' || turn.word === 'Down');
     if (turn && !rested(turn.unit) && (story ? tellable(league, story, clock) : !sour)) {
-      const note = say(UNIT_TURN, turn.fact, { key, slot: `unit:${turn.unit}`, ...wording(league, sender.from, said) });
+      const note = say(UNIT_TURN, turn.fact, {
+        key,
+        slot: `unit:${turn.unit}`,
+        ...shapeWording(league, sender.from, said),
+      });
       said.push(note);
       covered.push(turn.key);
       const row = room(turn.unit as CoachRoom, turn.coachId);

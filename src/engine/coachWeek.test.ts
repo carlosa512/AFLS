@@ -9,6 +9,7 @@ import {
   fitItems,
   jobsFact,
   lowerLead,
+  subjectFor,
   newestLosingLetter,
   MAX_ROWS,
   STALE,
@@ -1090,5 +1091,20 @@ describe('the teammate note and the subject', () => {
     expect(parts[1]).toMatch(/D-line/);
     expect(lowerLead('A word with the D-line')).toBe('a word with the D-line');
     expect(lowerLead('Holmes broke curfew')).toBe('Holmes broke curfew');
+  });
+});
+
+describe('a subject that names two things', () => {
+  it('never names the same thing twice', () => {
+    const l = inSeason();
+    // The plan for a room and the room's own row are one thing: the subject counts the rest instead.
+    expect(subjectFor(l, ['A word with the secondary', 'The secondary'])).not.toMatch(/secondary, and the secondary/);
+    expect(subjectFor(l, ['Holmes broke curfew', 'A word with the D-line'])).toBe(
+      'Holmes broke curfew, and a word with the D-line',
+    );
+    // A second head that is only a group's name is a note on it.
+    expect(subjectFor(l, ['The team: we met', 'The linebackers'])).toBe(
+      'The team: we met, plus a note on the linebackers',
+    );
   });
 });

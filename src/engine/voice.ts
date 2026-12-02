@@ -127,6 +127,33 @@ export const around = (league: League, said: readonly string[]) => ({
 });
 
 /**
+ * Two sentences of one shape: the same words but for a name or a room ("Baker got the message, and he's fine now." and
+ * "Sanford got the message, and he's fine now."). Five words or more, and two words apart at most.
+ */
+export function echoes(a: string, b: string): boolean {
+  const x = a.split(/\s+/);
+  const y = b.split(/\s+/);
+  if (x.length !== y.length || x.length < 5) return false;
+  return x.filter((w, i) => w !== y[i]).length <= 2;
+}
+
+/**
+ * `around` for rows that tell several players or rooms in one letter (0.5.2): it also passes over a line of the same
+ * shape as one already said, so two players in a letter are not told in one sentence with the name swapped.
+ */
+export const aroundShape = (league: League, said: readonly string[]) => ({
+  // When every line has a shape already said, the fallback still never repeats a sentence word for word.
+  recent: said,
+  skip: (text: string) =>
+    around(league, said).skip(text) ||
+    sentencesOf(text).some((s) => said.some((b) => sentencesOf(b).some((t) => echoes(t, s)))),
+});
+
+/** `wording` with `aroundShape`: the staff notes' rows, several rooms to a letter. */
+export const shapeWording = (league: League, from: string, said?: readonly string[]) =>
+  said ? aroundShape(league, said) : { recent: recentBodies(league, from) };
+
+/**
  * Everything the inbox has already told: each message's id, whatever a digest says it covered, and the covered keys
  * kept after their letters left a full inbox (`League.mailTold`).
  */
