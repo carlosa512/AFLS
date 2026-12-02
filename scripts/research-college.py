@@ -6,13 +6,15 @@ Wikipedia's award lists (Heisman, Davey O'Brien, Doak Walker, Biletnikoff, Macke
 for seasons 2010-2025 against nflverse `draft_picks.csv`: for each award, how many winners were in that year's draft (the
 draft after the season) and the round they went in (undrafted counted), by position group; specialists' drafted share
 from the draft file itself. A table that will not parse is printed as such and skipped (Wikipedia's layout changes), never
-guessed. Consensus All-America teams are not parsed here (their pages change shape by year): their figures in
-docs/research/college-honors.md are from published summaries. Spec: docs/superpowers/specs/2026-12-02-draft-class-season-design.md.
+guessed. Consensus All-America selections come from each season's Wikipedia page (Name, Position, Year, School table); a year whose
+table will not parse is printed and skipped. Spec: docs/superpowers/specs/2026-12-02-draft-class-season-design.md.
 """
 import io
 import re
 import sys
+import time
 import unicodedata
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -55,8 +57,15 @@ picks['k'] = picks.pfr_player_name.map(key)
 
 def fetch(page):
     req = urllib.request.Request(f'https://en.wikipedia.org/wiki/{page}', headers={'User-Agent': 'afls-research'})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read().decode()
+    for wait in (0, 5, 15, 40):  # Wikipedia answers 429 to a quick run of pages: wait and retry
+        time.sleep(wait + 0.5)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read().decode()
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                raise
+    raise RuntimeError('rate limited')
 
 
 def winners(page):
@@ -123,3 +132,33 @@ print('Share of each draft by round and position group (first round, all picks 2
 d = picks[picks.season.between(FIRST + 1, LAST + 1)].copy()
 d['g'] = d.position.map(group)
 print(d[d['round'] == 1].groupby('g').size().to_string())
+
+
+print()
+print('Consensus All-Americans (Wikipedia, each season\'s selections) against the next spring\'s draft:')
+print('class | selections | drafted | round 1 | rounds 1-2 | rounds 3-7 | not drafted')
+rows = []
+for season in range(FIRST, LAST + 1):
+    try:
+        tabs = pd.read_html(io.StringIO(fetch(f'{season}_College_Football_All-America_Team')))
+    except Exception as e:
+        print(f'  {season}: could not read ({e})')
+        continue
+    t = next((x for x in tabs if {'Name', 'Position', 'Year'} <= set(map(str, x.columns)) and len(x) >= 15), None)
+    if t is None:
+        print(f'  {season}: no selections table parsed')
+        continue
+    for nm, pos, yr in zip(t['Name'], t['Position'], t['Year']):
+        hit = picks[(picks.season == season + 1) & (picks.k == key(str(nm).replace('*', '')))]
+        rows.append((season, str(yr), str(pos), int(hit.iloc[0]['round']) if not hit.empty else 0))
+cons = pd.DataFrame(rows, columns=['season', 'yr', 'pos', 'rd'])
+for label, d in (('Seniors', cons[cons.yr.str.contains('Senior|Graduate')]), ('Underclassmen', cons[~cons.yr.str.contains('Senior|Graduate')]), ('All', cons)):
+    dr = d[d.rd > 0]
+    print(f'{label} | {len(d)} | {len(dr)} | {(dr.rd == 1).sum()} | {(dr.rd <= 2).sum()} | {(dr.rd >= 3).sum()} | {len(d) - len(dr)}')
+print('Seasons parsed:', sorted(cons.season.unique().tolist()))
+sp = cons[cons.pos.str.contains('Kicker|Punter|Placekicker', case=False)]
+print(f'Kickers and punters among them: {len(sp)}, drafted {(sp.rd > 0).sum()}, by round {sp[sp.rd > 0].rd.value_counts().sort_index().to_dict()}')
+
+print()
+print('Final college season totals by position and draft round: NOT MEASURED. nflverse draft_picks carries pro stats only;')
+print('college season stats need cfbfastR or Sports Reference, which this script does not fetch. See the note\'s gap list.')

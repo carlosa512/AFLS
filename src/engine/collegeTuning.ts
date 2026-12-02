@@ -51,7 +51,8 @@ export const COLLEGE = {
   /**
    * The share of each honor that goes outside the class (an underclassman): the ceiling is the share of winners not
    * drafted the next spring, 3-5 of 16 for a star award (measured, `docs/research/college-honors.md`), so stars take
-   * about a quarter; kickers are seniors; All-America spots a little less.
+   * about a quarter (AFLS estimate under that ceiling); All-America first team 0.2 (measured upper bound: underclassmen not
+   * drafted that spring); second team and kicker are AFLS estimates (kickers are seniors, so rarely outside).
    */
   outside: {
     player: 0.3,
@@ -85,7 +86,8 @@ export const COLLEGE = {
   } as Partial<Record<Position, Partial<Record<CollegeStat, number>>>>,
   /**
    * Season totals a typical first-round starter reaches, by position (the check judges the class's lines against these).
-   * Rounded from FBS leaders' pages; AFLS estimate, tuned in Task 13.
+   * Unresearched: college season totals by round are not measured (`docs/research/college-honors.md`, gaps), so these
+   * are AFLS estimates, tuned in Task 13; the check's season-totals line stays a warning until they are sourced.
    */
   lines: {
     QB: { passYds: 3400, passTd: 28, att: 400, cmp: 260 },
@@ -102,15 +104,19 @@ export const COLLEGE = {
   } as Partial<Record<Position, Partial<Record<CollegeStat, number>>>>,
   /** The check's research lines (`docs/research/college-honors.md`). */
   targets: {
-    /** Player of the Year in the class who go in round 1: 10 of 11 (measured). */
+    /** Player of the Year drafted that spring who go in round 1: 10 of 11 (measured). */
     poyRound1: 0.9,
-    /** First-team All-Americans in the class who go in rounds 1-2: published summaries. */
-    aa1Rounds12: 0.6,
-    /** Kickers and punters of the year not drafted before round 4: 0.97 (measured: no kicker or punter in rounds 1-3 but 2 of 61). */
-    specialistsUndrafted: 0.97,
+    /** Consensus All-Americans drafted that spring who go in rounds 1-2: 148 of 213, selections 2015-2025 (measured). */
+    aa1Rounds12: 0.69,
+    /** Kickers and punters drafted 2011-2026 who go in round 4 or later: 58 of 61 (3 went in rounds 2-3), measured. */
+    specialistsUndrafted: 0.95,
     /** A kickoff top 32 still in the draft-day top 32: AFLS estimate (the owner's), no clean source. */
     churnTop32: 0.5,
-    /** Each honor's share outside the class, the research ceiling (3-5 of 16 not drafted the next spring: measured). */
+    /**
+     * Each honor's share outside the class. Stars: AFLS estimate under a measured ceiling (3-5 of 16 winners not drafted
+     * that spring). aa1: measured upper bound, 61 of 298 consensus selections were underclassmen not drafted that spring.
+     * aa2 and kicker: AFLS estimate (a Lou Groza winner is rarely outside the class; 14 of 16 were just undrafted).
+     */
     outside: {
       player: 0.31,
       qb: 0.25,
