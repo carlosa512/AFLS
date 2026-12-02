@@ -352,7 +352,7 @@ twice a season), public facts only, mail-side only: nothing in the sim reads it.
 
 ## Save
 
-`SAVE_VERSION` 105 → 106, with a `migrate.ts` step:
+`SAVE_VERSION` 106 → 107, with a `migrate.ts` step:
 
 - `League.watch = []`.
 - A save in season (`regular`, `playoffs`, `complete`) with no class: create the class now, roll its season and reveal it
@@ -408,7 +408,7 @@ uses an AFLS estimate (about half of a kickoff top 32 goes in round 1), judged l
 - `docs/GAME_DESIGN.md` (scouting and the draft), `docs/NEWS.md` (the director's draft letter, the pro alert, SNN's
   college stories), `CLAUDE.md` (the new modules, `npm run college`).
 - `docs/MVP.md`: the Deep scouting network line stays Partial and names the season-long class and the watch list.
-- `package.json` patch bump (0.5.1 → 0.5.2, no MVP item finished) and a `src/ui/changelog.ts` entry.
+- `package.json` patch bump (0.5.2 → 0.5.3, no MVP item finished) and a `src/ui/changelog.ts` entry.
 
 ## Tests
 
@@ -425,7 +425,7 @@ uses an AFLS estimate (about half of a kickoff top 32 goes in round 1), judged l
 - Watch list: prospects clear at `finishDraft`; pros roll over; kept through a job change; a player joining your team
   leaves it; each alert fires once.
 - SNN: the two college tiles fire in their rounds, buzz only, pass `storyRules`.
-- Save upgrade from 105 at each phase.
+- Save upgrade from 106 at each phase.
 - UI: the screen contract tests (`ui/ui.test.ts`); `npm run copy` read for every new line.
 
 ## Left to the builder

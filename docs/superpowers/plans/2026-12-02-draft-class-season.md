@@ -16,12 +16,14 @@ at a time: ratings step toward draft day, `p.scouting` moves along its path. Let
 
 **Spec:** `docs/superpowers/specs/2026-12-02-draft-class-season-design.md` (read it first; this plan argues from it).
 
+**Base:** this branch carries PR 198 (`claude/fervent-fermi-g1gspz`, save 106, version 0.5.2) merged in; this work lands after it. Before opening the PR, merge that branch (or main, once 198 has merged) again.
+
 ## Global Constraints
 
 - No `Math.random`: every draw through a seeded `Rng`. The class and its season draw only from
   `new Rng(`${league.seed}:class:${season}`)`; a real-or-hype read only from
   `new Rng(`${league.seed}:riseRead:${teamId}:${playerId}:${week}`)`.
-- `League` stays plain JSON. `SAVE_VERSION` 105 → 106 with a `migrate.ts` step (Task 12).
+- `League` stays plain JSON. `SAVE_VERSION` 106 → 107 with a `migrate.ts` step (Task 12).
 - **Draft day is today's class:** draft-day ratings, `potential`, size, ages and consensus error size as today's
   generator. Post-draft growth room unchanged.
 - Fog of war: screens and letters read `perceive`/`viewOf`/`viewCache` and public facts only; never `player.ratings`,
@@ -532,30 +534,30 @@ at a time: ratings step toward draft day, `p.scouting` moves along its path. Let
 
 ---
 
-### Task 12: Save upgrade to v106
+### Task 12: Save upgrade to v107
 
 **Files:**
-- Modify: `src/engine/generate.ts` (`SAVE_VERSION = 106`), `src/engine/migrate.ts` (`toV106`)
+- Modify: `src/engine/generate.ts` (`SAVE_VERSION = 107`), `src/engine/migrate.ts` (`toV107`)
 - Test: `src/engine/migrate.test.ts`
 
 **Interfaces:**
-- `toV106(league: League): void`: `league.watch ??= []`; in `regular`, `playoffs` or `complete` with an empty
+- `toV107(league: League): void`: `league.watch ??= []`; in `regular`, `playoffs` or `complete` with an empty
   `draftClass`: `startDraftClass(league)` (it seeds the watch list only at week 1, as at kickoff), then `revealCollegeWeek` for each week from 1
   up to the last played (`complete`: through 20); in `resign`, `freeAgency` or `draft` the class made the old way stays,
   with no `league.college`; in `preseason` nothing.
 
-- [ ] **Step 1: Write the failing tests** (build a league, take it to the phase, strip it to a v105 shape the way the
+- [ ] **Step 1: Write the failing tests** (build a league, take it to the phase, strip it to a v106 shape the way the
   file's other tests do):
-  - `a v105 save at week 7 gets a class revealed through week 6`
-  - `a v105 save at the divisional round gets a class and files no kickoff or week-5 letter` (run `deliverMail`)
-  - `a v105 save in the draft phase keeps its class with no college season`
-  - `a v105 save in preseason gets no class until kickoff`
+  - `a v106 save at week 7 gets a class revealed through week 6`
+  - `a v106 save at the divisional round gets a class and files no kickoff or week-5 letter` (run `deliverMail`)
+  - `a v106 save in the draft phase keeps its class with no college season`
+  - `a v106 save in preseason gets no class until kickoff`
   - `every upgraded save has a watch list`
 - [ ] **Step 2:** Run `npx vitest run src/engine/migrate.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement.** Nothing back-files: `draftNoteMoment` matches an exact week, so a moment already gone
   never comes due (the divisional-round test proves it).
 - [ ] **Step 4:** Run it. Expected: PASS.
-- [ ] **Step 5: Commit** `save v106: the class's season and the watch list`.
+- [ ] **Step 5: Commit** `save v107: the class's season and the watch list`.
 
 ---
 
@@ -597,7 +599,7 @@ at a time: ratings step toward draft day, `p.scouting` moves along its path. Let
 - Modify: tests moved by the reshuffle; `docs/GAME_DESIGN.md` (scouting and the draft), `docs/NEWS.md` (the director's
   draft letter, the pro alert, SNN's college stories), `CLAUDE.md` (the new modules in Architecture, `npm run college`
   in Commands), `docs/MVP.md` (the Deep scouting network line stays Partial and names the season-long class and the
-  watch list), `package.json` (`0.5.1` → `0.5.2`), `src/ui/changelog.ts` (entry: title ≤ 40 characters, text ≤ 200)
+  watch list), `package.json` (`0.5.2` → `0.5.3`), `src/ui/changelog.ts` (entry: title ≤ 40 characters, text ≤ 200)
 
 - [ ] **Step 1:** Run `npm test`. Fix each moved test so it finds its scene instead of a pinned seed (`CLAUDE.md`,
   lessons). A failure that isn't a reshuffle is a bug: fix the code.
@@ -606,7 +608,7 @@ at a time: ratings step toward draft day, `p.scouting` moves along its path. Let
   fails at 6; ejections 10.4, warns under 10; one-game suspensions 0.95; the quotes check's most printed line at 3). A
   line that moved with no path from this change is the reshuffle: report it to the owner rather than tuning it.
 - [ ] **Step 3:** Update the docs, the version and the changelog. `npm run format`, `npm run typecheck`.
-- [ ] **Step 4: Commit** `docs, version 0.5.2 and the tests the reshuffle moved`.
+- [ ] **Step 4: Commit** `docs, version 0.5.3 and the tests the reshuffle moved`.
 - [ ] **Step 5:** A fresh reviewer reads the whole branch against the spec (`superpowers:requesting-code-review`).
   Fix what it finds, run the touched tests, commit.
 - [ ] **Step 6:** Push to `claude/dreamy-noether-l46z6x` and open the one pull request the owner asked for, then read
