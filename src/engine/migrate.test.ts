@@ -497,7 +497,8 @@ describe('save v101', () => {
         marks[p.id] && marks[p.id]!.verdict ? { verdict: marks[p.id]!.verdict, locked: true } : null,
       );
     }
-    expect(active.map((p) => up.players[p.id])).toEqual(before);
+    // Through JSON as a save is: a grade of -0 reads 0 once saved.
+    expect(JSON.parse(JSON.stringify(active.map((p) => up.players[p.id])))).toEqual(before);
   });
 });
 

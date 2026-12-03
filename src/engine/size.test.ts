@@ -142,8 +142,10 @@ describe('generation', () => {
 
   it("a new league's players sit inside the founding bounds", () => {
     const l = createLeague({ seed: 'real-heights' });
+    // The class in college at kickoff is arrivals, not founders: it sits inside the arrival bounds.
+    const inClass = new Set(l.draftClass);
     for (const p of Object.values(l.players)) {
-      const lim = sizeLimits(p.position, 'founding');
+      const lim = sizeLimits(p.position, inClass.has(p.id) ? 'arrival' : 'founding');
       expect(p.heightIn, p.position).toBeGreaterThanOrEqual(lim.h[0]);
       expect(p.heightIn, p.position).toBeLessThanOrEqual(lim.h[1]);
       expect(p.weightLb, p.position).toBeGreaterThanOrEqual(lim.w[0]);

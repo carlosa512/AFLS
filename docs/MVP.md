@@ -94,7 +94,9 @@ Not needed for alpha. Some are already built; each one shows the MVP item it hoo
 - [x] **Void years** · **Already in** (hooks into #7): proration parked in void years, accelerating as dead money
       when the deal voids (`finance/contract.ts`).
 - [ ] **Deep scouting network** · **Partial** (hooks into #9): scouting departments with ratings, budgets and a
-      market (`staff.ts`) and per-scout reads (`readFor`). No regional network yet.
+      market (`staff.ts`) and per-scout reads (`readFor`). The incoming draft class plays a season-long final college
+      season from kickoff (0.5.3: schools, lines, honors, a moving consensus, real-or-hype reads) and you keep a watch
+      list of prospects and pros. No regional network yet.
 - [ ] **Owner and job security** · **Partial** (hooks into #11 and #12): owners have market budgets, patience and a
       yearly letter, and AI head coaches get fired from the hot seat (`coaching.ts`). Phase 1 adds persistent GM
       identities and appointment histories, scout → director → GM promotion functions, and per-game GM/coach

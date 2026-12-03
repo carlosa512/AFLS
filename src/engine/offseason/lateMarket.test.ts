@@ -209,7 +209,17 @@ describe('the market clears', () => {
     l.phase = 'preseason';
     const market = leagueMarket(l);
     const star = Object.values(l.players)
-      .filter((p) => p.teamId !== null && p.teamId !== l.userTeamId && p.contract && !p.injury && p.age <= 26)
+      // Not a quarterback: his price (a world's best young passer asks over 60M) is more than the books of a club with no
+      // room carry even stretched, which is a different scene (the star nobody could afford) from the one tested here.
+      .filter(
+        (p) =>
+          p.teamId !== null &&
+          p.teamId !== l.userTeamId &&
+          p.contract &&
+          !p.injury &&
+          p.age <= 26 &&
+          p.position !== 'QB',
+      )
       .sort((a, b) => marketApy(market, b) - marketApy(market, a))[0];
     setTeam(l, star, null);
     star.contract = null;

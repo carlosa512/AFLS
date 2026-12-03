@@ -818,6 +818,7 @@ export type MailSubject =
   | { kind: 'positionMoved'; season: number; playerId: number }
   | { kind: 'ceiling'; season: number; playerId: number }
   | { kind: 'ceilingReview'; season: number }
+  | { kind: 'conductRuling'; season: number; playerId: number }
   | { kind: 'covering'; season: number; week: number; playerId: number; pos: Position }
   | { kind: 'shortHanded'; season: number; week: number; pos: Position }
   | { kind: 'squadPoach'; season: number; week: number; playerId: number }
@@ -983,6 +984,9 @@ export function mailSubject(m: InboxMessage): MailSubject | null {
       return { kind: 'ceiling', season, playerId: Number(a) };
     case 'ceilingReview':
       return { kind: 'ceilingReview', season };
+    // The league office's ruling on one of your players (`conduct:{season}:{week}:{playerId}:{kind}:{outcome}`).
+    case 'conduct':
+      return { kind: 'conductRuling', season, playerId: Number(b) };
     case 'mentor':
     case 'persona':
     case 'captains':

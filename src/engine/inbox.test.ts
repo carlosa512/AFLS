@@ -159,7 +159,7 @@ describe('inbox', () => {
       medical: ['injury', 'cleared', 'covering', 'shortHanded'],
       awards: ['award'],
       trades: ['trade', 'deadline', 'market', 'marketRecap', 'advice'],
-      league: ['race', 'news', 'leadership', 'gazette', 'locker', 'rumor', 'edition'],
+      league: ['race', 'news', 'leadership', 'gazette', 'locker', 'rumor', 'edition', 'conductRuling'],
       staff: [
         'leadership',
         'gmOffer',

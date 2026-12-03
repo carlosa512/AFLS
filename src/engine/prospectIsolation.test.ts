@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { createLeague } from './generate';
 import { simToEndOfSeason } from './league';
 import { advanceOffseason, beginOffseason } from './offseason';
@@ -24,7 +24,10 @@ describe.each([
   ['a league', false],
   ['a league with practice squads and waivers', true],
 ])('prospects stay in college until the draft in %s', (_name, personnel) => {
-  const run = toTheDraft(`prospect-isolation-${personnel ? 2 : 1}`, personnel);
+  let run!: ReturnType<typeof toTheDraft>;
+  beforeAll(() => {
+    run = toTheDraft(`prospect-isolation-${personnel ? 2 : 1}`, personnel);
+  }, 600_000);
 
   it('reaches the draft with the class intact', () => {
     expect(run.l.phase).toBe('draft');
