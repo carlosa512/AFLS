@@ -218,9 +218,12 @@ describe('freeze, award and the draft order', () => {
     const base = l.draftClass.length;
     walk(l, 1, 2, 3);
     freezeComp(l);
-    l.season++;
-    awardComp(l);
+    // The class is made at kickoff, when the frozen tally is the count (the picks are awarded at the new league year).
     generateDraftClass(l, new Rng('class'));
     expect(l.draftClass.length).toBe(base + 1);
+    // Awarded at the new league year, the same picks, and the class already holds their prospects.
+    l.season++;
+    awardComp(l);
+    expect(l.draftPicks.filter((p) => p.season === l.season && p.comp).length).toBe(1);
   });
 });

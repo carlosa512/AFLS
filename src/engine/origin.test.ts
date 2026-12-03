@@ -100,11 +100,15 @@ describe('every new player has an origin', () => {
   // class's top went from 13.95 to 14.1 (taken on main with only that change), and again when prospects came in nearer
   // their ceilings (2026-11-14: `DRAFT_CLASS`, its only change to the class): origins still move none of its ratings.
   const MAIN_LEAGUE = 44280957;
-  const MAIN_CLASS = 813416229;
+  // Taken again at 0.5.3, when a class arrives at kickoff: the one made here comes after it, so its ids moved (the
+  // hash reads them) and nothing else.
+  const MAIN_CLASS = 342310792;
 
   it('gives every player of a new league and a draft class a college, without moving a rating', () => {
     const l = createLeague({ seed: 'fp-origins' });
-    expect(hash(Object.values(l.players))).toBe(MAIN_LEAGUE);
+    // The league's founding players: the class that arrives at kickoff is made after them on its own stream.
+    const inClass = new Set(l.draftClass);
+    expect(hash(Object.values(l.players).filter((p) => !inClass.has(p.id)))).toBe(MAIN_LEAGUE);
     generateDraftClass(l, new Rng('fp-class'));
     expect(hash(l.draftClass.map((id) => l.players[id]))).toBe(MAIN_CLASS);
     for (const p of Object.values(l.players)) expect(ORIGINS[p.origin!]?.kind).not.toBeUndefined();

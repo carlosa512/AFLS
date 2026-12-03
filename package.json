@@ -1,7 +1,7 @@
 {
   "name": "afls",
   "private": true,
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "AFLS — a deep American football management simulation",
   "type": "module",
   "scripts": {
@@ -31,6 +31,7 @@
     "parity-fit": "tsx scripts/parity-fit.ts",
     "size": "tsx scripts/size.ts",
     "crews": "tsx scripts/crews.ts",
+    "college": "tsx scripts/college.ts",
     "morale": "tsx scripts/morale.ts",
     "conduct": "tsx scripts/conduct.ts",
     "trades": "tsx scripts/trades.ts",

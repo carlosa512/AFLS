@@ -104,7 +104,12 @@ describe('offseason calendar', () => {
       expect(capSpace(league, team.id)).toBeGreaterThanOrEqual(0);
       for (const p of roster) expect(isExpired(p.contract!, league.season)).toBe(false);
     }
-    expect(league.draftClass).toEqual([]);
+    // The draft emptied the class; kickoff brings the next one in, undrafted and on no team.
+    expect(league.draftClass.length).toBeGreaterThan(0);
+    for (const id of league.draftClass) {
+      expect(league.players[id].draft).toBeUndefined();
+      expect(league.players[id].teamId).toBeNull();
+    }
     expect(league.draftPicks.some((p) => p.season === league.season + 3)).toBe(true);
     // Every pick's entry in the log names the player taken (SNN's Draft day edition reads it).
     const picks = league.transactions.filter((t) => t.season === league.season && t.kind === 'draft');
@@ -509,6 +514,8 @@ describe('the re-sign call', () => {
   // tagged before, 273 and 2 after, one world's season).
   // again with the head coach running your meetings (0.5.2, 2026-12-02): your team's meetings, which in a test world
   // nobody answered, are now held, so moods and with them who plays moved (273 kept and 2 tagged before, 259 and 6 after).
+  // again with the class's own season (0.5.3, 2026-12-02): the incoming class is made at kickoff on its own stream, so
+  // every seeded world's later draws moved and with them who plays and who each club keeps.
   it("the AI's re-sign window decides as it always has (pinned)", () => {
     const league = fresh();
     beginOffseason(league);

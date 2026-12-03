@@ -11,6 +11,8 @@ import { disputeMail, disputeNeedsYou } from './disputeMail';
 import { promiseMail, promisesNeedYou } from './promiseMail';
 import { director, doctor, headCoach, type Draft } from './senders';
 import { waiverLetterNeedsYou, waiverMail } from './waiverMail';
+import { draftNotesMail } from './draftNotes';
+import { watchAlertMail } from './watchMail';
 import { contractLetterNeedsYou, contractMail } from './contractMail';
 import { lettersSentences, recentBodies, saidKey, say, toldKeys, type Line } from './voice';
 import { settleYear } from './development';
@@ -816,6 +818,7 @@ export type MailSubject =
   | { kind: 'positionMoved'; season: number; playerId: number }
   | { kind: 'ceiling'; season: number; playerId: number }
   | { kind: 'ceilingReview'; season: number }
+  | { kind: 'conductRuling'; season: number; playerId: number }
   | { kind: 'covering'; season: number; week: number; playerId: number; pos: Position }
   | { kind: 'shortHanded'; season: number; week: number; pos: Position }
   | { kind: 'squadPoach'; season: number; week: number; playerId: number }
@@ -847,7 +850,10 @@ export type MailSubject =
   | { kind: 'meeting'; season: number; clock: number; scope?: MeetingScope; result?: true; captain?: true }
   | { kind: 'rumor'; season: number; coachId: number }
   // The head coach's weekly letter (coachWeek.ts): it needs you while any of its rows waits on your answer.
-  | { kind: 'coachWeek'; season: number; clock: number };
+  | { kind: 'coachWeek'; season: number; clock: number }
+  // The director's draft letters (draftNotes.ts) and his alert on a watched pro (watchMail.ts): they ask nothing.
+  | { kind: 'draftNotes'; season: number; moment: string }
+  | { kind: 'watchAlert'; season: number };
 
 /** One of our coaches, scouts or medical staff, as a staff message names him. */
 export interface StaffRef {
@@ -869,6 +875,8 @@ export function mailSubject(m: InboxMessage): MailSubject | null {
   if (category === 'leadership-week') return { kind: 'leadership', season, eventId: Number(b.split('-')[0]) };
   if (category === 'leadership-phase') return { kind: 'frontOffice', season };
   if (category === 'advice') return { kind: 'advice', season, moment: a };
+  if (category === 'draftnotes') return { kind: 'draftNotes', season, moment: a };
+  if (category === 'watchalert') return { kind: 'watchAlert', season };
   if (category === 'gazette') return { kind: 'gazette', season };
   // SNN's weekly edition: `snn:{season}:w{week}`, or `snn:{season}:p{round}` in the playoffs; a big day's is
   // `snn:{season}:d:{day}`.
@@ -976,6 +984,9 @@ export function mailSubject(m: InboxMessage): MailSubject | null {
       return { kind: 'ceiling', season, playerId: Number(a) };
     case 'ceilingReview':
       return { kind: 'ceilingReview', season };
+    // The league office's ruling on one of your players (`conduct:{season}:{week}:{playerId}:{kind}:{outcome}`).
+    case 'conduct':
+      return { kind: 'conductRuling', season, playerId: Number(b) };
     case 'mentor':
     case 'persona':
     case 'captains':
@@ -3207,6 +3218,10 @@ export function deliverMail(league: League): void {
     // The week-18 settle runs in the same step that starts the playoffs.
     if (league.phase === 'regular' || league.phase === 'playoffs') fresh.push(...squadPoachMail(league, have));
     fresh.push(...directorAdviceMail(league, have));
+    // The class's college season: the director's draft letters, and his alerts on the pros you watch.
+    if (league.phase === 'regular' || league.phase === 'playoffs' || league.phase === 'complete')
+      fresh.push(...draftNotesMail(league, have));
+    fresh.push(...watchAlertMail(league, have));
     if (league.phase === 'regular' || league.phase === 'playoffs' || league.phase === 'complete')
       fresh.push(...marketRecapMail(league, have));
   }

@@ -106,6 +106,11 @@ export function freezeComp(league: League): void {
   league.compFrozen = league.season;
 }
 
+/** Picks frozen for the next new league year's draft: the comp picks a class at kickoff makes room for. */
+export function owedCompCount(league: League): number {
+  return (league.compOwed ?? []).filter((c) => c.season === league.season).length;
+}
+
 /**
  * At the new league year (after `league.season++`): last year's frozen entries become this draft's compensatory
  * picks, each owned by the team that lost the player. Awarded once: the entries leave `compOwed`.

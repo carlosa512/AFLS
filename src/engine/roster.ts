@@ -201,6 +201,7 @@ export const RETIRED_KEEP: readonly (keyof Player)[] = [
   'statTeams',
   'splitStats',
   'origin',
+  'college',
   'portrait',
   'gear',
   'captainSeasons',
@@ -617,4 +618,18 @@ export function spotNotes(league: League, teamId: number): { playerId: number; t
 /** How many receivers a team's offense lines up (two in 12 personnel), for where spot fit may move them. */
 export function wrSpotsOf(league: League, teamId: number): number {
   return spotsFor(teamScheme(league, teamId), 'WR').length;
+}
+
+/** Each draft class as a set, built once per `draftClass` array (a new class is a new array) and checked by length. */
+const collegeSets = new WeakMap<number[], Set<number>>();
+
+/** Is he still in college: a member of the incoming draft class, not yet drafted. */
+export function inCollege(league: League, p: Player): boolean {
+  const list = league.draftClass;
+  let set = collegeSets.get(list);
+  if (!set || set.size !== list.length) {
+    set = new Set(list);
+    collegeSets.set(list, set);
+  }
+  return set.has(p.id);
 }

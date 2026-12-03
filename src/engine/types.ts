@@ -17,10 +17,133 @@ import type {
 import type { Weather } from './weather';
 import type { Offer } from './offseason/negotiation';
 import type { FieldFacts } from './field/moment';
+import type { AgingFamily } from './attributes';
 import type { FieldSnapshot } from './field/snapshot';
 
 export const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DT', 'EDGE', 'LB', 'CB', 'S', 'K', 'P'] as const;
 export type Position = (typeof POSITIONS)[number];
+
+/** A college award (plain names of our own, `docs/superpowers/specs/2026-12-02-draft-class-season-design.md`). */
+export type CollegeAward = 'player' | 'qb' | 'rb' | 'receiver' | 'lineman' | 'defense' | 'kicker';
+
+/** How far a school went in its postseason, best first. */
+export type CollegeFinish = 'champion' | 'final' | 'semi' | 'quarter' | 'first' | 'none';
+
+/** A stat in a prospect's college line (a game's or a season's). */
+export type CollegeStat =
+  | 'cmp'
+  | 'att'
+  | 'passYds'
+  | 'passTd'
+  | 'int'
+  | 'rushAtt'
+  | 'rushYds'
+  | 'rushTd'
+  | 'rec'
+  | 'recYds'
+  | 'recTd'
+  | 'gs'
+  | 'tkl'
+  | 'tfl'
+  | 'sacks'
+  | 'defInt'
+  | 'pd'
+  | 'fgm'
+  | 'fga'
+  | 'fgLong'
+  | 'punts'
+  | 'puntAvg';
+
+/** A round of the college season after the regular games: the championship weekend and the 12-team bracket. */
+export type CollegeRound = 'championship' | 'first' | 'quarter' | 'semi' | 'final';
+
+/** One game's (or a season's) stats for a prospect; only his position's stats are present. */
+export type CollegeLine = Partial<Record<CollegeStat, number>>;
+
+/** One game of a school's season. */
+export interface CollegeGame {
+  /** An AFLS week (`COLLEGE_WEEKS`). */
+  week: number;
+  /** Index into `ORIGINS` (`data/origins.ts`) of the opponent, -1 for a school the league does not name. */
+  opp: number;
+  us: number;
+  them: number;
+  round?: CollegeRound;
+}
+
+/** A school's season. */
+export interface CollegeSchool {
+  /** Index into `ORIGINS`. */
+  origin: number;
+  /** Rating-like (0 = an average Group of 5 school), higher is better; hidden from screens. */
+  strength: number;
+  /** In week order; the schools' mutual games are stored on both sides. */
+  games: CollegeGame[];
+  /** The bracket seed, 1-12, for a school that made it. */
+  seed?: number;
+  finish: CollegeFinish;
+}
+
+/** A prospect's college season: his draft-day self, the senior-year change and his game lines. */
+export interface CollegeProspect {
+  id: number;
+  /** His draft-day ratings, in `ATTRIBUTES` order: what the class generator rolled, reached at week 20. */
+  target: number[];
+  /** The change over the season, in rating points an attribute of each aging family carries (`college.ts`). */
+  delta: Record<AgingFamily, number>;
+  /** Index into `CollegeSeason.schools`. */
+  school: number;
+  /** One line per game of his school's, in the same order. */
+  lines: (CollegeLine | null)[];
+  kickoff?: { grade: number; ceiling: number };
+  hype?: number;
+  draft?: { grade: number; ceiling: number };
+  kickoffRank?: number;
+}
+
+/** An All-America spot (the AP's shape, `ALL_AMERICA_SPOTS` in `collegeBoard.ts`). */
+export type AllAmericaSpot = 'QB' | 'RB' | 'WR' | 'TE' | 'OL' | 'DL' | 'LB' | 'CB' | 'S' | 'K' | 'P';
+
+/** One honor a prospect holds: an award, or a place on an All-America team. */
+export type CollegeHonor = { award: CollegeAward } | { team: 1 | 2; spot: AllAmericaSpot };
+
+/** The season's awards and All-America teams; `null` is an honor that went outside the class (an underclassman). */
+export interface CollegeHonors {
+  awards: Record<CollegeAward, number | null>;
+  allAmerica: { team: 1 | 2; spot: AllAmericaSpot; playerId: number | null }[];
+}
+
+/** What a class member keeps of his college season once the draft is over (`Player.college`). */
+export interface CollegeRecord {
+  /** The league year it was played in. */
+  season: number;
+  /** Index into `ORIGINS`: his school. */
+  school: number;
+  w: number;
+  l: number;
+  finish: CollegeFinish;
+  /** His season totals. */
+  line: CollegeLine;
+  honors: CollegeHonor[];
+  /** His consensus rank at kickoff and on draft day (1 = best). */
+  rankKickoff: number;
+  rankDraft: number;
+}
+
+/** The draft class's final college season, kept on the league until the draft. */
+export interface CollegeSeason {
+  /** The league year it is played in. */
+  season: number;
+  /** The league year of the draft this class goes into. */
+  draftYear: number;
+  /** AFLS weeks revealed so far. */
+  revealed: number;
+  schools: CollegeSchool[];
+  prospects: Record<number, CollegeProspect>;
+  honors?: CollegeHonors;
+  /** Index into `schools` of the champion. */
+  champion: number;
+}
 
 /** How a draft pick turned out against what its round should produce (`draftGrade.ts`). */
 export type PickVerdict = 'steal' | 'hit' | 'miss';
@@ -367,6 +490,8 @@ export interface Player {
   splitStats?: Record<number, Record<number, StatLine>>;
   /** Index into `ORIGINS` (`data/origins.ts`): his college, Pathway country or the CFL. Public; never read by play. */
   origin?: number;
+  /** His last college season, kept after the draft (`writeCollegeRecords`): public, never read by play. */
+  college?: CollegeRecord;
   /** CFL arrivals with no NFL season yet: seasons up north, counted as half film by `knowledge`. */
   cflSeasons?: number;
   /** Optional picture URL (or data: URI) supplied by a roster mod; the UI shows a placeholder otherwise. */
@@ -1338,6 +1463,13 @@ export interface TradeInterest {
   at: number;
 }
 
+/** One player on the GM's watch list: when it was added and by whom (you, or the director's starting ten). */
+export interface WatchEntry {
+  playerId: number;
+  added: { season: number; week: number };
+  by: 'you' | 'director';
+}
+
 /** Public talk about the market, from what front offices are really doing (see `trade/market.ts`). */
 export interface Rumor {
   id: string;
@@ -1822,6 +1954,8 @@ export interface Transaction {
    * none, and SNN's big-day editions skip an entry without one.
    */
   playerId?: number;
+  /** Free agency's day when the move was made (`League.faDay`), set only in that phase: a release's alert is keyed by it. */
+  day?: number;
   /** A free agent's signing: the team he walked from (compensatory picks, `offseason/comp.ts`). Never set on a release-and-sign, squad or waiver move. */
   from?: number;
   /** A free agent's signing: the average yearly pay of the deal, in $K, when `from` is set. */
@@ -1946,6 +2080,10 @@ export interface MailSection {
     conduct?: { playerId: number; clock: number };
     /** His row speaks for the club's losing: the one answer goes to every man with an open ask (`answerRoomTalk`). */
     talkRoom?: { unit: 'team'; clock: number };
+    /** A prospect the row offers a Scout button for (the director's draft letter). */
+    scout?: { playerId: number };
+    /** A player the row puts on your watch list or takes off it (the director's draft letter and the pro alert). */
+    watch?: { playerId: number };
   }[];
 }
 
@@ -2031,7 +2169,9 @@ export type EditionKind =
   /** A story of one of the calendar's big days (`snnDays.ts`): a pick, a signing, a release, a change at the top. */
   | 'day'
   /** The season's awards, told in the final's edition (`snnTitle.ts`). */
-  | 'award';
+  | 'award'
+  /** The draft class's college semifinals and title game, buzz only (`snnCollege.ts`). */
+  | 'college';
 
 /** The calendar's big days SNN gives an edition of their own (`snnDays.ts`). */
 export type EditionDay = 'year' | 'market' | 'draft' | 'cuts' | 'kickoff';
@@ -2523,6 +2663,8 @@ export interface LeagueSettings {
 }
 
 export interface League {
+  /** The incoming draft class's final college season, from kickoff to the draft (`college.ts`). */
+  college?: CollegeSeason;
   settings?: LeagueSettings;
   /** Foundation profile; transactions stay disabled until the complete personnel lifecycle ships. */
   personnel?: PersonnelState;
@@ -2571,6 +2713,8 @@ export interface League {
   nextPickId: number;
   /** Prospects for the upcoming draft (player ids, teamId null until drafted). */
   draftClass: number[];
+  /** The user GM's watch list (`watch.ts`): kept through job changes. Unset in older saves, read as empty. */
+  watch?: WatchEntry[];
   transactions: Transaction[];
   /** The user's mail, oldest first (see `inbox.ts`). Unset until the first delivery. */
   inbox?: InboxMessage[];

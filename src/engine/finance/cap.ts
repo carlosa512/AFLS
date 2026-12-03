@@ -146,6 +146,7 @@ export function logTransaction(
 ): void {
   const t: Transaction = { season: league.season, phase: league.phase, week: league.week, teamIds, kind, text };
   if (playerId !== undefined) t.playerId = playerId;
+  if (league.phase === 'freeAgency') t.day = league.faDay;
   if (walk) {
     t.from = walk.from;
     t.apy = walk.apy;

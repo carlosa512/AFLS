@@ -128,9 +128,11 @@ describe('riskOf', () => {
   });
 
   it('gives each word to roughly a fifth of a class', () => {
-    const l = createLeague({ seed: 'risk' });
-    generateDraftClass(l, new Rng('risk-class'));
-    const words = availableProspects(l).map((p) => riskOf(perceive(l, l.userTeamId, p)).word);
+    // The classes of three new leagues pooled (each arrives at kickoff), so no one world's draw decides a share.
+    const words = ['risk', 'risk-b', 'risk-c'].flatMap((seed) => {
+      const l = createLeague({ seed });
+      return availableProspects(l).map((p) => riskOf(perceive(l, l.userTeamId, p)).word);
+    });
     const share = (w: string) => words.filter((x) => x === w).length / words.length;
     expect(share('safe')).toBeGreaterThan(0.12);
     expect(share('safe')).toBeLessThan(0.3);
@@ -190,9 +192,11 @@ describe('clockState', () => {
     return l;
   };
 
-  it('has no class to show in a new league before its first offseason', () => {
+  it('previews the class in a new league from kickoff, and shows none when there is no class', () => {
     const l = createLeague({ seed: 'clock-new' });
-    expect(l.draftClass).toHaveLength(0);
+    expect(l.draftClass.length).toBeGreaterThan(0);
+    expect(clockState(l).kind).toBe('preview');
+    l.draftClass = [];
     expect(clockState(l)).toEqual({ kind: 'none' });
   });
 

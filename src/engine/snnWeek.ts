@@ -33,6 +33,7 @@ import type {
   Player,
   StatLine,
 } from './types';
+import { collegeCandidates, type CollegeFacts } from './snnCollege';
 import { conductCandidates, NO_LEAD, type ConductFacts } from './snnConduct';
 import { seasonSaid, stableHash, toldKeys } from './voice';
 
@@ -65,6 +66,8 @@ export interface Candidate {
   mentor?: { mentorId: number; discipleId: number; homeId: number; awayId: number };
   /** A player in trouble or doing good (`snnConduct.ts`). */
   conduct?: ConductFacts;
+  /** The class's college semifinals or title game (`snnCollege.ts`): a tile, never the lead. */
+  college?: CollegeFacts;
   /** One of the reader's club's public storylines: the beat it tells, and the story's men. */
   storyline?: {
     beat: BeatKind;
@@ -507,12 +510,12 @@ export function cutEdition(
   const leadYours = !!own && ranked[0] === own && own.tier <= 3;
   // A team's own business, a spat and the good side fill tiles and never lead.
   const leads = (x: Candidate) =>
-    !mine(x) && x.clubId !== userTeamId && !(x.kind === 'conduct' && NO_LEAD.has(x.angle));
+    !mine(x) && x.clubId !== userTeamId && x.kind !== 'college' && !(x.kind === 'conduct' && NO_LEAD.has(x.angle));
   const lead = leadYours ? own! : ranked.find(leads);
   if (!lead) {
     // Only the reader's own club made news (a bye week's lone candidate, a one-game round): it leads.
     return {
-      lead: ranked.find((x) => !(x.kind === 'conduct' && NO_LEAD.has(x.angle))) ?? ranked[0],
+      lead: ranked.find((x) => x.kind !== 'college' && !(x.kind === 'conduct' && NO_LEAD.has(x.angle))) ?? ranked[0],
       leadYours: userTeamId !== null,
       tiles: [],
     };
@@ -544,14 +547,17 @@ export function cutEdition(
         );
   // The limit is on tiles: a trade that leads does not use it up.
   let trades = ownNews?.kind === 'trade' ? 1 : 0;
-  const picked: Candidate[] = ownNews ? [ownNews] : [];
+  // The class's college game has a tile by right too (one a round): it has no club, so nothing else would give it one.
+  const college = ranked.find((x) => x.kind === 'college');
+  const picked: Candidate[] = [...(ownNews ? [ownNews] : []), ...(college ? [college] : [])];
   // Variety: an edition tells one angle twice at most among its lead and tiles (three "scores three" stories read as
   // one story three times).
   const told = new Map<string, number>([[lead.angle, 1]]);
   if (ownNews) told.set(ownNews.angle, (told.get(ownNews.angle) ?? 0) + 1);
+  if (college) told.set(college.angle, 1);
   for (const x of ranked) {
     if (picked.length >= TILES + (leadYours ? 1 : 0)) break;
-    if (x === lead || x === club || mine(x) || x.clubId === userTeamId || used.has(x.clubId)) continue;
+    if (x === lead || x === club || x === college || mine(x) || x.clubId === userTeamId || used.has(x.clubId)) continue;
     if ((told.get(x.angle) ?? 0) >= SAME_ANGLE) continue;
     if (x.kind === 'trade' && trades >= 1 && x.tier !== 1) continue;
     if (x.kind === 'trade') trades++;
@@ -751,6 +757,7 @@ export function buildEdition(l: League, week: number): Edition | null {
       ...starOutCandidates(l, week),
       ...newsCandidates(l, week, have),
       ...conductCandidates(l, week, have, stakesIn(l, week)),
+      ...collegeCandidates(l, week, have),
       // Not in the playoffs: there is no race or page for them there, and the season's questions are closed.
       ...(week <= 18 ? storylineCandidates(l, week, have) : []),
       ...(bye ? [bye] : []),

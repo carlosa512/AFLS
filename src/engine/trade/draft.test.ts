@@ -369,6 +369,8 @@ describe('AI trades before each pick', () => {
  * 2026-11-25: the final review fixes (suspensions served and reviewed before the injury week, a team's sitting ending with the
  * year) reshuffled every season again and 'draft-offers-e' drew none. The world is now found rather than pinned: the first
  * of these seeds whose draft day walks to a pick that draws offers (the order is fixed, so the same world every run).
+ * 0.5.3: the check below walked a world with habits on while every test walks it with them off (`draftDayOf` leaves them
+ * on), which the class made at kickoff reshuffled into showing; it now walks as the tests do.
  */
 const OFFER_SEEDS = [
   'draft-offers-e',
@@ -394,6 +396,8 @@ function walkToOffer(l: League): boolean {
 function findOffersWorld(): string {
   for (const seed of OFFER_SEEDS) {
     const world = JSON.stringify(draftDayOf(seed));
+    // Walked with habits off, as every test below walks it (`draftDayOf` leaves them on when it returns).
+    habitsForce.off = true;
     if (walkToOffer(JSON.parse(world))) return world;
   }
   throw new Error('No pick of yours drew an offer');

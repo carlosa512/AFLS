@@ -19,6 +19,7 @@ import type { Claim, ClubContext } from './snnColumn';
 import { CUT, type ClubRecord, type GameFacts } from './snnStory';
 import { TRADE_DEADLINE_WEEK } from './trade/rules';
 import { draw, speaks } from './playerQuote';
+import { collegeStory } from './snnCollegeVoice';
 import { conductStory } from './snnConductVoice';
 import { gmPiece } from './snnGmVoice';
 import type { Candidate } from './snnWeek';
@@ -1951,6 +1952,7 @@ function write(l: League, cand: Candidate, at: Wording, opt: StoryOptions): Edit
   if (cand.kind === 'speak') return speakStory(l, cand, at);
   // A tile carries no word from the head coach, but the player a conduct story is about may still speak.
   if (cand.kind === 'conduct') return conductStory(l, cand, at, { ...opt, voice: true });
+  if (cand.kind === 'college') return collegeStory(l, cand, at);
   if (cand.kind === 'room') return roomStory(l, cand, at);
   if (cand.kind === 'mentor') return mentorStory(l, cand, at);
   if (cand.kind === 'storyline') return storylineStory(l, cand, at);

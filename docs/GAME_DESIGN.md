@@ -61,6 +61,11 @@ The engine always plays the true ratings. Every screen shows **what your front o
 - **Draft prospects** are mostly guesswork. Each league year you get 30 **scouting visits**; each one
   removes about a third of the remaining uncertainty on one player. Your grade sits next to the
   league **consensus**, so a gap is either a sleeper or a bust you avoid.
+- **The class has a season.** The next draft class is made when the league kicks off and plays its final college
+  season while yours plays the NFL's (`college.ts`): schools, a player's line game by game, the playoff, the honors.
+  A prospect's consensus rises and falls on what he does and on hype, and your scouts say whether a move is real or
+  hype. You keep a **watch list** of prospects and pros (`watch.ts`) and your director writes about the class at the
+  moments that matter. Draft day is today's class: draft-day ratings and growth room are unchanged.
 - **Who reads him matters.** Every team has a scouting department: a Director of scouting, college
   scouts (prospects) and pro scouts (everyone in the league), each rated 1–20 on **Evaluation**
   (today) and **Projection** (ceiling), scouts with a position-group focus. A specialist reads his

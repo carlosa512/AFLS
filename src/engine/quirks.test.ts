@@ -358,6 +358,9 @@ describe('quirks', () => {
     }
     const up = migrateLeague(old)!;
     expect(up.version).toBe(SAVE_VERSION);
-    for (const p of Object.values(up.players)) if (!p.retired) expect(p.quirks).toEqual(fresh.players[p.id].quirks);
+    // A prospect's habits come from the class's own stream, not the marble bag a v10 save re-rolls from.
+    const inClass = new Set(league.draftClass);
+    for (const p of Object.values(up.players))
+      if (!p.retired && !inClass.has(p.id)) expect(p.quirks).toEqual(fresh.players[p.id].quirks);
   });
 });

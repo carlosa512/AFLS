@@ -333,7 +333,8 @@ describe('migration and collection', () => {
     // `players`, `charts` and `result` again with a wider camp through the prime (0.4.56: `CAMP.prime`): who starts at
     // 25-28 moves, so the charts, what a player carries from them and the game move; the stream and schedule still match.
     expect({
-      players: hash(l.players),
+      // The class in college at kickoff is made after the founding league on its own stream: left out, the founders match.
+      players: hash(Object.fromEntries(Object.entries(l.players).filter(([id]) => !l.draftClass.includes(Number(id))))),
       rng: l.rngState,
       games: hash(l.games),
       result: hash(withoutAnalytics(result)),

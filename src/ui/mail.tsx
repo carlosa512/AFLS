@@ -151,7 +151,8 @@ import { staffCall } from '../engine/staffCall';
 import { StaffAvatar } from './staffAvatar';
 import { band, money, ordinal, recordText, weekLabel } from './format';
 import { InjuryTag } from './injuries';
-import { seenOvr } from './scouting';
+import { ScoutButton, seenOvr } from './scouting';
+import { WatchToggle } from './college';
 import { honorLine } from './screens/Stats';
 import { OfferCard } from './offers';
 import { employed } from '../engine/employment';
@@ -3706,6 +3707,9 @@ function ReportSection({ league, section }: { league: League; section: MailSecti
           const facts = r.cells.slice(1, -1).join(' · ');
           const about = (r.cast ?? []).map((id) => ({ kind: 'player' as const, id }));
           const pill = side && <span className={`tag-pill ${REPORT_TONE[side] ?? ''}`}>{side}</span>;
+          // The director's draft letter and the pro alert: a Scout button and a Watch toggle on the player's row.
+          const scout = r.scout ? league.players[r.scout.playerId] : undefined;
+          const watch = r.watch ? league.players[r.watch.playerId] : undefined;
           return (
             <li key={j} className="report-row">
               {group ? (
@@ -3728,6 +3732,12 @@ function ReportSection({ league, section }: { league: League; section: MailSecti
                     {pill}
                   </div>
                   {r.note && <p className="report-note">{r.note}</p>}
+                  {(scout || watch) && (
+                    <div className="report-buttons">
+                      {scout && <ScoutButton league={league} player={scout} />}
+                      {watch && <WatchToggle league={league} player={watch} />}
+                    </div>
+                  )}
                 </>
               )}
             </li>

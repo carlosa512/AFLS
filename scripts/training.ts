@@ -29,6 +29,7 @@ import { createLeague } from '../src/engine/generate';
 import { gamesInWeek, playWeek } from '../src/engine/league';
 import { advanceOffseason, beginOffseason } from '../src/engine/offseason';
 import { QUIRKS_FOR } from '../src/engine/quirks';
+import { inCollege } from '../src/engine/roster';
 import { Rng } from '../src/engine/rng';
 import {
   activeLearning,
@@ -122,6 +123,8 @@ const takeOnce = () => {
   once = new Map();
   const season = league.season + 1;
   for (const p of live(league)) {
+    // A prospect still in college has no pro year at the new league year (`beginOffseason` skips him): nothing to compare.
+    if (inCollege(league, p)) continue;
     const clone = structuredClone(p);
     trueUp(league, clone);
     developPlayer(

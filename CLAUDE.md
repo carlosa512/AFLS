@@ -62,7 +62,7 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   per check (`.github/workflows/ci.yml`), so a red ✗ here is a red PR there. Every check fails on its
   own (non-zero exit) when a number leaves its range (`offseason` included: it judges its numbers per
   season and first vs last): never loosen a range to get green. A few lines swing with the league (trade requests, rooms in doubt and Tight rooms in
-  `morale`, trade requests resolved by a trade and meeting reactions that bristle in `morale`, live trees, the biggest tree, leagues with no founding tree left and QB rushing leaders in `careers`, head-coach retreads, median dead money and median kickoff room in `offseason`, a habit's most held share in `gm-habits`, draft day's trades, QB trade-ups,
+  `morale`, trade requests resolved by a trade and meeting reactions that bristle in `morale`, live trees, the biggest tree, leagues with no founding tree left and QB rushing leaders in `careers`, head-coach retreads, head coaches fired in one offseason, median dead money and median kickoff room in `offseason`, a habit's most held share in `gm-habits`, draft day's trades, QB trade-ups,
   deals with a future pick and starting quarterbacks traded in season in `trades`, win spread, the margin spread around strength, long scrambles pushed out and a bucket's scramble share in `sim`): outside their usual band they warn (⚠: this league drifted),
   outside their normal band they fail (`scripts/band.ts`; both bands the owner's call, never moved to get green). `⚠` lines are warnings that don't fail
   a run: outlier record seasons (luck in small samples) and known engine issues, each gone once fixed.
@@ -238,6 +238,10 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   league suspensions and their one-game share, the bottom fifth's share of off-field trouble and a first suspension past one game
   (never); prints trouble by personality, AI head coaches' answers and the ladder. Run it after changing `conduct.ts`,
   `match/ejection.ts` or the ejection code in `match/gameSim.ts`. Nothing may be ✗. `npm run quotes -- --check` is its own check too.
+- `npm run college [-- classes] [--full]` — the draft class's final college season judged against history (`scripts/research-college.py`,
+  `docs/research/college-honors.md`): schools, standout lines, honors, the consensus's moves and what a class carries
+  into draft day. Run it after changing `college.ts`, `collegeBoard.ts`, `collegeHonors.ts`, `collegeTuning.ts` or
+  `collegeLines.ts`. Nothing may be ✗.
 - `npm run build` — web build to `dist/`
 - `npm run build:single` — one self-contained page at `dist-single/afls.html` (for sharing/previews)
 
@@ -396,6 +400,17 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
     champions' regular season and who they beat; how many titles that makes), a tile for the league's most valuable
     player and the other awards, and two lists (the season's awards, the champions' road). A storyline about your team
     is told the week it happens or the week after and never late (`STORY_FRESH` in `snnWeek.ts`)
+  - `college.ts` the draft class's season (spec `docs/superpowers/specs/2026-12-02-draft-class-season-design.md`): the class is
+    made at kickoff (`generateDraftClass`, on its own `${seed}:class:${season}` stream, so every seeded world's later draws
+    moved in 0.5.3) and `rollCollegeSeason` plays its final college year: schools, each player's line by week
+    (`lineThrough`), `ratingsAtWeek` for what he showed. `collegeTuning.ts` (`COLLEGE`, `COLLEGE_WEEKS`) holds every knob,
+    `collegeLines.ts` the line shapes, `collegeHonors.ts` the honors, `collegeFilm.ts` the film weeks. `collegeBoard.ts`
+    the consensus over the season (`rollKickoffConsensus`, `rollReputation`, `consensusAt`, `boardRankAt`, `revealThrough`,
+    `settleConsensus`, `writeCollegeRecords`); a screen reads it through `collegeView.ts` (`collegeCard`, `showsCollege`).
+    `draftRead.ts` our scouts' real-or-hype call on a move (`riseCall`, its own `riseRead` stream), the projected order and
+    our projected picks. `watch.ts` your watch list (`toggleWatch`, `watchAlerts`) and `watchMail.ts` its letters;
+    `draftNotes.ts` and `draftNotesVoice.ts` the director's draft letters; `snnCollege.ts` and `snnCollegeVoice.ts` SNN's
+    college stories (buzz only). A prospect stays in college and on no team until the draft (`prospectIsolation.test.ts`).
   - `conduct.ts` discipline (spec `docs/superpowers/specs/2026-11-23-discipline-design.md`): the league's weekly review of
     dangerous fouls and ejections (`reviewWeek`, `REVIEW`: a pattern, not one foul, earns a suspension, `LADDER` 1, 2, 4
     games over two league years), trouble off the field drawn from character (`troubleWeek`, `TROUBLE`: curfew, meetings,

@@ -20,6 +20,8 @@ import { knockFor } from './familiarity';
 import { activePlayers, headline, slotOf, starters, teamRatings, UNIT_POSITIONS } from './roster';
 import { accuracy, FOCUS_OF, readFor, teamStaff, type Domain } from './staff';
 import { filmScale } from './origin';
+import { collegeFilm } from './collegeFilm';
+import { consensusEpoch } from './consensus';
 import { passerRating } from './stats';
 import { effectiveTraits, poiseOf, TEMPER_POSITIONS, temperamentOf, TRAIT_MEAN, workEthicOf } from './traits';
 import type {
@@ -59,7 +61,7 @@ export function knowledge(league: League, teamId: number, p: Player): number {
   // Higher-graded prospects get more exposure (bowl games, TV), so start better known; a small school or the
   // Pathway gets less of it (`filmScale`). A CFL veteran's seasons up north count half until he plays one here.
   const film = isProspect(p)
-    ? (0.2 + 0.15 * clamp((p.scouting!.grade - 6) / 8, 0, 1)) * filmScale(p)
+    ? (0.2 + 0.15 * clamp((p.scouting!.grade - 6) / 8, 0, 1)) * filmScale(p) * collegeFilm(league)
     : p.experience === 0
       ? // A rookie off the board or the Pathway: his origin's share of film still counts until he plays.
         Math.min(0.9, 0.45 + 0.04 * (p.cflSeasons ?? 0)) * filmScale(p)
@@ -80,7 +82,7 @@ const draftCache = new WeakMap<League, { key: string; ctx: DraftContext }>();
 
 function draftContext(league: League): DraftContext {
   const last = league.transactions.at(-1);
-  const key = `${league.season}|${league.draftClass.length}|${league.draftClass[0]}|${league.transactions.length}|${last?.text ?? ''}`;
+  const key = `${consensusEpoch(league)}|${league.season}|${league.draftClass.length}|${league.draftClass[0]}|${league.transactions.length}|${last?.text ?? ''}`;
   const hit = draftCache.get(league);
   if (hit && hit.key === key) return hit.ctx;
   const rank = new Map(
@@ -156,6 +158,31 @@ export interface PlayerView {
   potReaderId: number | null;
 }
 
+/** How much of an attribute stays hidden at a level of knowledge (0 seen, 1 not at all). */
+const missOf = (k: number, attr: Attribute) => 1 - clamp(k + VISIBILITY[ATTRIBUTE_INFO[attr].aging], 0, 1);
+
+/**
+ * How far `teamId`'s read of a player's overall is from the truth, in the weighted `miss x accuracy` that `perceive`
+ * scales its errors by (0 when he is known exactly). A sharper department and a better known player both read lower.
+ */
+export function readUncertainty(league: League, teamId: number, p: Player): number {
+  const k = knowledge(league, teamId, p);
+  if (k >= 1) return 0;
+  const domain: Domain = isProspect(p) ? 'college' : 'pro';
+  const staff = league.teams[teamId] ? teamStaff(league, teamId) : null;
+  const evalRead = staff && readFor(staff, domain, FOCUS_OF[p.position], 'evaluation');
+  const acc = evalRead ? accuracy(evalRead.rating) : 1;
+  const weights = OVR_WEIGHTS[p.position];
+  let missSum = 0;
+  let weightSum = 0;
+  for (const attr of ATTRIBUTES) {
+    const w = weights[attr] ?? 0;
+    missSum += w * missOf(k, attr);
+    weightSum += w;
+  }
+  return weightSum ? (acc * missSum) / weightSum : 0;
+}
+
 /** `teamId`'s view of a player. */
 export function perceive(league: League, teamId: number, p: Player): PlayerView {
   const k = knowledge(league, teamId, p);
@@ -192,7 +219,7 @@ export function perceive(league: League, teamId: number, p: Player): PlayerView 
   for (const attr of ATTRIBUTES) {
     const z = mix();
     const truth = p.ratings[attr];
-    const miss = exact ? 0 : 1 - clamp(k + VISIBILITY[ATTRIBUTE_INFO[attr].aging], 0, 1);
+    const miss = exact ? 0 : missOf(k, attr);
     // A sharper reader is both closer to the truth and surer of it, so ranges stay honest.
     const center = clamp(truth + ERROR * miss * acc * (0.6 * zPlayer + 0.8 * z), 1, 20);
     const half = SPREAD * miss * acc;

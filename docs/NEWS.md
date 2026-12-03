@@ -314,6 +314,21 @@ no draws, and the sim never reads it (`snnDays.season.test.ts` plays an offseaso
   (`npm run editions -- --offseasons n`). `npm run editions -- --days` writes a played offseason's five editions to
   `.check/day-editions.md` for reading the words.
 
+## The draft class's season
+
+Spec: `docs/superpowers/specs/2026-12-02-draft-class-season-design.md`. The class is made at kickoff and plays its
+final college season through the NFL's weeks. Three things in the mail and on SNN tell it, all from public facts and your
+scouts' read, never a rating.
+
+- **The director's draft letters** (`draftNotes.ts`, words in `draftNotesVoice.ts`): at the moments of the college year
+  and before the draft, who is rising and falling on our board, which of those our scouts call real and which hype
+  (`draftRead.ts`), and three options at each of our first picks.
+- **The pro alert and the watch list** (`watch.ts`, `watchMail.ts`): a prospect or a pro you watch moving gets one short
+  letter from the director, once a move, in his voice (analytical and hedged).
+- **SNN's college stories** (`snnCollege.ts`, `snnCollegeVoice.ts`): the college semifinals and title game and the
+  week's standouts, buzz only: a prospect's bad game is never printed. Public record, no draws, nothing in the sim
+  reads it. `npm run college` judges the season against history.
+
 ## The head coach's weekly letter and the story store
 
 The head coach writes to you once a step or not at all (`coachWeek.ts`, id `coach:{season}:{clock}`). It replaced the
