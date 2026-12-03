@@ -89,6 +89,14 @@ export const SAVE_FEATURE_ALLOWANCES = {
   // (the owner, Nov 14). A new league built as a settled one (A2) retires its founding veterans a year sooner: 371 in
   // its second offseason, fewer after (1,522 over five seasons against 1,617). Twenty more in all (the owner, Nov 14).
   leagueAge: { firstSeason: 0, retainedSeasons: 0, games: 0, annualGrowth: 0, playersGrowth: 0, retiredAdded: 20 },
+  // The draft class's season (0.5.3): the ~260 prospects, their college season (schools, game lines, honors, consensus
+  // path) and the director's watch list live in the save from kickoff, where main holds no class until the draft.
+  // Measured on offseason-audit: first season 9,628 KB against 9,000 (main 8,903), all of it this line; the retained
+  // seasons, games, players growth (mean 648 KB against 1,150), retired added (344 against 380) and annual growth
+  // all pass inside their budgets. `Player.college` is kept for life on every class member (about 40 KB a season), which
+  // those growth lines already hold. Rounded up to the next 10 KB, plus 10. Agreed by the owner (Dec 3: allow it as
+  // measured, no trims).
+  draftClassSeason: { firstSeason: 640, retainedSeasons: 0, games: 0, annualGrowth: 0, playersGrowth: 0 },
 };
 
 export const SAVE_SIZE_BUDGET = Object.fromEntries(
