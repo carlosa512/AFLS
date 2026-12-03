@@ -171,6 +171,13 @@ function check(label: string, value: number, lo: number, hi: number, digits = 2,
  */
 const DEAD_MEDIAN_NORMAL: [number, number] = [0, 9];
 /**
+ * Head coaches fired in one offseason swing with the league: ⚠ past 11, fail past 14 (the owner's call, Dec 3). Owners'
+ * marbles cluster (`ownerBag.ts`), so one review can clear a dozen chairs: the draft class's season (0.5.3) reshuffled
+ * the default seed into 12 in one year, every one a club that missed the playoffs. Over four seeds and six seasons each
+ * the branch averaged 5.8 a season (max 12) and main 5.5 (max 10); the NFL fires about 6-7 a year.
+ */
+const HC_FIRED_NORMAL: [number, number] = [0, 14];
+/**
  * Median kickoff room swings with the league: ⚠ under 1% of the cap once steady, fail under 0.5% (the owner's call,
  * Nov 9): main read 1.0 and 0.9% on two other seeds, at the floor; under half a point the league has spent itself flat.
  */
@@ -688,7 +695,7 @@ for (let s = 0; s < seasons; s++) {
   // means no replacements).
   const [hc, oc, dc, sc, st, pc] = roles;
   console.log(
-    `  checks ${year} coaching: ${check('growth', rate, 0.94, 1.06, 3)} · ${check('body', body, 0.96, 1.04, 3)} · ${check('craft', craft, 0.96, 1.04, 3)} · ${check('team growth min', Math.min(...teamRate), 0.6, 0.95)} · ${check('max', Math.max(...teamRate), 1.03, 1.4)} · ${check('payroll mean %', 100 * avg(pay), 65, 95, 0)} · ${check('min %', 100 * Math.min(...pay), 25, Infinity, 0)} · ${check('max %', 100 * Math.max(...pay), 0, 130, 0)} · ${check('over budget', coachOver, 0, 4, 0)} · ${check('chairs filled', Math.min(...filled), CHAIRS.length, CHAIRS.length, 0)} · ${check('HCs fired', hcFired, 0, 11, 0)} · ${check('hired − fired', hcHired - hcFired, 0, league.teams.length, 0)} · ${check('market', coachMkt, 80, 135, 0)} · ${[hc, oc, dc, sc, st, pc].map((v, i) => check(`${ROLE_NAMES[i]} value`, v, 9, 12, 1)).join(' · ')}`,
+    `  checks ${year} coaching: ${check('growth', rate, 0.94, 1.06, 3)} · ${check('body', body, 0.96, 1.04, 3)} · ${check('craft', craft, 0.96, 1.04, 3)} · ${check('team growth min', Math.min(...teamRate), 0.6, 0.95)} · ${check('max', Math.max(...teamRate), 1.03, 1.4)} · ${check('payroll mean %', 100 * avg(pay), 65, 95, 0)} · ${check('min %', 100 * Math.min(...pay), 25, Infinity, 0)} · ${check('max %', 100 * Math.max(...pay), 0, 130, 0)} · ${check('over budget', coachOver, 0, 4, 0)} · ${check('chairs filled', Math.min(...filled), CHAIRS.length, CHAIRS.length, 0)} · ${check('HCs fired', hcFired, 0, 11, 0, HC_FIRED_NORMAL)} · ${check('hired − fired', hcHired - hcFired, 0, league.teams.length, 0)} · ${check('market', coachMkt, 80, 135, 0)} · ${[hc, oc, dc, sc, st, pc].map((v, i) => check(`${ROLE_NAMES[i]} value`, v, 9, 12, 1)).join(' · ')}`,
   );
 
   // Scouting staffs. Accuracy multiplier: mean x1.01-1.03 (all seeds 0.94-1.04), best x0.76-0.81 (0.59-0.83), worst
