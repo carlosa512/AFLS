@@ -251,7 +251,7 @@ export function draftNotesMail(league: League, have: Set<string>): Draft[] {
   }
 
   // 2. Your list: the director's starting ten at kickoff, then the moves of the prospects on it since the last letter.
-  const listed = klass.filter((p) => watched.has(p.id));
+  const listed = klass.filter((p) => watched.has(p.id) && !shown.has(p.id));
   const place = (p: Player): PlaceFacts => {
     const rank = rankOf(p);
     const near = nearPick(picks, rank);

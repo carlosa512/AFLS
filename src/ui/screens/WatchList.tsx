@@ -51,26 +51,26 @@ export function WatchList({ league }: { league: League }) {
   const byDirector = new Set(entries.filter((e) => e.by === 'director').map((e) => e.playerId));
   const players = entries.map((e) => league.players[e.playerId]);
   const inClass = new Set(league.draftClass);
-  const prospects = players.filter((p) => inClass.has(p.id) && league.college?.prospects[p.id]);
+  const prospects = players.filter((p) => inClass.has(p.id));
   const pros = players.filter((p) => !prospects.includes(p));
 
-  const cardOf = new Map(prospects.map((p) => [p.id, collegeCard(league, p)!]));
+  const cardOf = new Map(prospects.map((p) => [p.id, collegeCard(league, p)]));
   const callOf = new Map(prospects.map((p) => [p.id, riseCall(league, p, 0)]));
   const prospectRows = sortRows(prospects, pSort, (p, key) => {
-    const c = cardOf.get(p.id)!;
+    const c = cardOf.get(p.id);
     switch (key) {
       case 'player':
         return `${p.lastName} ${p.firstName}`.toLowerCase();
       case 'pos':
         return POSITIONS.indexOf(p.position);
       case 'school':
-        return c.school;
+        return c?.school ?? '';
       case 'rank':
-        return c.rank;
+        return c?.rank ?? 9999;
       case 'move':
-        return c.moveSinceKickoff;
+        return c?.moveSinceKickoff ?? 0;
       case 'honors':
-        return c.honors.length;
+        return c?.honors.length ?? 0;
       case 'call':
         return callOf.get(p.id) ? CALL_ORDER[callOf.get(p.id)!.call] : 9;
     }
@@ -116,7 +116,7 @@ export function WatchList({ league }: { league: League }) {
               </thead>
               <tbody>
                 {prospectRows.map((p) => {
-                  const c = cardOf.get(p.id)!;
+                  const c = cardOf.get(p.id);
                   const call = callOf.get(p.id);
                   return (
                     <tr key={p.id}>
@@ -125,13 +125,11 @@ export function WatchList({ league }: { league: League }) {
                         {byDirector.has(p.id) && <DirectorMark />}
                       </td>
                       <td>{p.position}</td>
-                      <td>{c.school}</td>
-                      <td className="num">{c.rank}</td>
+                      <td>{c?.school ?? <span className="muted">–</span>}</td>
+                      <td className="num">{c?.rank ?? <span className="muted">–</span>}</td>
+                      <td>{c ? <Move places={c.moveSinceKickoff} /> : <span className="muted">–</span>}</td>
                       <td>
-                        <Move places={c.moveSinceKickoff} />
-                      </td>
-                      <td>
-                        {c.honors.length ? (
+                        {c && c.honors.length ? (
                           c.honors.map(collegeHonorWords).join(', ')
                         ) : (
                           <span className="muted">–</span>

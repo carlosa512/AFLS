@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createLeague } from './generate';
+import { playWeek } from './league';
 import { endGmAppointment, appointGm } from './gm';
 import { boardRankNow } from './collegeBoard';
 import { ourProjectedPicks } from './draftRead';
@@ -150,10 +151,42 @@ describe('alerts', () => {
     const second = watchAlerts(l);
     expect(second.length).toBe(1);
     expect(second[0].key).not.toBe(first[0].key);
-    // and a release from the earlier week does not fire this week
+    // a release from an earlier week still reads as that release (its own stamp), never as a new one
     l.week += 1;
-    expect(watchAlerts(l)).toEqual([]);
+    expect(watchAlerts(l)[0].key).toBe(second[0].key);
   });
+
+  it('an AI club cutting a watched pro in a played week alerts once, after the week has turned', () => {
+    const l = createLeague({ seed: 'watch-week-1' });
+    l.watch = [];
+    for (const p of Object.values(l.players)) if (p.teamId !== null && p.teamId !== l.userTeamId) toggleWatch(l, p.id);
+    while (l.phase === 'preseason') playWeek(l);
+    let scene: { id: number; key: string } | null = null;
+    for (let i = 0; i < 18 && l.phase === 'regular' && !scene; i++) {
+      const n = l.transactions.length;
+      const w = l.week;
+      playWeek(l);
+      const cut = l.transactions
+        .slice(n)
+        .find(
+          (t) =>
+            (t.kind === 'release' || t.kind === 'waiver') &&
+            t.playerId !== undefined &&
+            t.week === w &&
+            (l.players[t.playerId].teamId === null || l.players[t.playerId].waiver),
+        );
+      if (!cut) continue;
+      // read after the week turned: the cut's stamp is no longer the league's clock
+      expect(l.week).not.toBe(cut.week);
+      const alerts = watchAlerts(l).filter((a) => a.playerId === cut.playerId && a.kind === 'released');
+      expect(alerts.length).toBe(1);
+      scene = { id: cut.playerId!, key: alerts[0].key };
+    }
+    expect(scene).not.toBeNull();
+    // the same cut keeps its key on a later read, so the told set holds it to one alert
+    const again = watchAlerts(l).filter((a) => a.playerId === scene!.id && a.kind === 'released');
+    expect(again[0].key).toBe(scene!.key);
+  }, 120_000);
 
   it('a public rumor, a free agent and an expiring deal alert on their own keys', () => {
     const l = createLeague({ seed: 'watch-9' });

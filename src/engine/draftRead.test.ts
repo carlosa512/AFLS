@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { boardRankAt } from './collegeBoard';
+import { COLLEGE } from './collegeTuning';
+import { boardRankAt, revealThrough } from './collegeBoard';
 import { createLeague } from './generate';
 import { adviceNeeds } from './directorAdvice';
 import { fillsNeed, fitsScheme, riseCall, projectedOrder, ourProjectedPicks } from './draftRead';
@@ -97,6 +98,25 @@ describe('our read of a riser', () => {
     const still = ps.find((p) => Math.abs(boardRankAt(l, p, 0) - boardRankAt(l, p, 20)) < 5)!;
     expect(still).toBeTruthy();
     expect(riseCall(l, still, 0)).toBeNull();
+  });
+});
+
+describe('the call on a scouted mover', () => {
+  it('a prospect who moved the minimum and whom we know to the floor gets a call and a reason', () => {
+    const l = createLeague({ seed: 'draft-read-9' });
+    revealThrough(l, 20);
+    const movers = l.draftClass
+      .map((id) => l.players[id])
+      .filter((p) => Math.abs(boardRankAt(l, p, 0) - boardRankAt(l, p, 20)) >= COLLEGE.call.minMove);
+    expect(movers.length).toBeGreaterThan(0);
+    // A visit's worth of scouting: knowledge at the floor and above it.
+    for (const p of movers) l.knowledge[p.id] = Math.max(MIN_KNOWLEDGE, 0.5);
+    const calls = movers.map((p) => riseCall(l, p, 0));
+    for (const [i, p] of movers.entries()) {
+      expect(knowledge(l, l.userTeamId, p)).toBeGreaterThanOrEqual(MIN_KNOWLEDGE);
+      expect(calls[i], `prospect ${p.id}`).not.toBeNull();
+      expect(['real', 'hype', 'overdone']).toContain(calls[i]!.call);
+    }
   });
 });
 

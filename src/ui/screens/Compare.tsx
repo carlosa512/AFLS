@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { combineOpen } from '../college';
 import { relevantAttributes } from '../../engine/attributes';
 import { capHit } from '../../engine/finance/contract';
 import type { Attribute, League, Player } from '../../engine/types';
@@ -68,6 +69,8 @@ export function Compare({ league }: { league: League }) {
   );
 
   const drills = combineRows(players[0]);
+  // A prospect's drills are not in until the combine is run (the board and the card hold the same line).
+  const combineOf = (p: Player) => (league.draftClass.includes(p.id) && !combineOpen(league) ? undefined : p.combine);
 
   return (
     <Panel
@@ -184,16 +187,16 @@ export function Compare({ league }: { league: League }) {
             </tr>
             {row(
               'Arms',
-              players.map((p) => <span className="num">{p.combine ? inches(p.combine.arms) : '–'}</span>),
-              bestOf(players.map((p) => p.combine?.arms)),
+              players.map((p) => <span className="num">{combineOf(p) ? inches(combineOf(p)!.arms) : '–'}</span>),
+              bestOf(players.map((p) => combineOf(p)?.arms)),
             )}
             {drills
-              .filter((d) => players.some((p) => p.combine?.[d.key] !== undefined))
+              .filter((d) => players.some((p) => combineOf(p)?.[d.key] !== undefined))
               .map((d) =>
                 row(
                   d.label,
                   players.map((p) => {
-                    const v = p.combine?.[d.key];
+                    const v = combineOf(p)?.[d.key];
                     if (v === undefined) return <span className="muted">–</span>;
                     const verdict = drillVerdict(combineRows(p).find((x) => x.key === d.key)!, v);
                     return (
@@ -209,7 +212,7 @@ export function Compare({ league }: { league: League }) {
                     );
                   }),
                   bestOf(
-                    players.map((p) => p.combine?.[d.key]),
+                    players.map((p) => combineOf(p)?.[d.key]),
                     d.lowerIsBetter,
                   ),
                 ),

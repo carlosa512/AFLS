@@ -5,7 +5,8 @@ import { advanceOffseason, beginOffseason } from './offseason';
 import type { League, Player } from './types';
 
 // What later tasks legitimately change on a prospect (his college season, his scouting) stays out of the snapshot.
-const LEGIT = new Set(['ratings', 'scouting', 'ratingHistory', 'college']);
+// `ratingHistory` is not among them: the kickoff row (the college year's) and the draft year's row stay as made.
+const LEGIT = new Set(['ratings', 'scouting', 'college']);
 const snap = (p: Player): string => JSON.stringify(p, (k, v) => (LEGIT.has(k) ? undefined : v));
 
 /** One league played from kickoff to the draft phase, before the first pick. */
@@ -57,4 +58,17 @@ describe.each([
       expect(p.waiver).toBeUndefined();
     }
   });
+
+  it('after the draft no class member keeps a ratings row from before his draft year, so entry overalls are draft day', () => {
+    const l = run.l;
+    const draftYear = l.college!.draftYear;
+    let guard = 0;
+    while (l.college && guard++ < 20) advanceOffseason(l, { autoUser: true });
+    expect(l.college).toBeUndefined();
+    for (const id of run.ids) {
+      const keys = Object.keys(l.players[id].ratingHistory ?? {}).map(Number);
+      // the one row left is the draft year's (`generateDraftClass`): the kickoff row went with the college season
+      for (const k of keys) expect(k).toBeGreaterThanOrEqual(draftYear);
+    }
+  }, 240_000);
 });

@@ -123,8 +123,7 @@ export interface WatchAlert {
 }
 
 /**
- * Watched pros who are available now, from public facts only: a release or waiver this step (the same season, phase
- * and week as the league's clock), a rumor or a public trade request, a deal ending with no new one in the re-sign
+ * Watched pros who are available now, from public facts only: a release or waiver this season since he went on the list, a rumor or a public trade request, a deal ending with no new one in the re-sign
  * window, and the free-agent pool once free agency is open. Each has a key so it is told once.
  */
 export function watchAlerts(league: League): WatchAlert[] {
@@ -135,21 +134,24 @@ export function watchAlerts(league: League): WatchAlert[] {
     if (inCollege(league, p)) continue;
     const base = `watch:${league.season}:${p.id}`;
     const gone = p.teamId === null || !!p.waiver;
-    // The release is told once, keyed by its own stamp (the free-agency day it happened), not the league's clock now.
-    const cut = gone
-      ? league.transactions
-          .filter(
-            (t) =>
-              t.playerId === p.id &&
-              (t.kind === 'release' || t.kind === 'waiver') &&
-              t.season === league.season &&
-              t.phase === league.phase &&
-              t.week === league.week,
-          )
-          .at(-1)
-      : undefined;
+    // The release is told once, keyed by its own stamp: an AI team's cut in week w is read after the week turns, so
+    // any release or waiver this season since he went on the list counts, while he is still unattached.
+    const cuts = gone
+      ? league.transactions.filter(
+          (t) =>
+            t.playerId === p.id &&
+            (t.kind === 'release' || t.kind === 'waiver') &&
+            t.season === league.season &&
+            (e.added.season < league.season || t.week >= e.added.week),
+        )
+      : [];
+    const cut = cuts.at(-1);
     if (cut)
-      out.push({ playerId: p.id, kind: 'released', key: `${base}:released:${cut.phase}:${cut.week}:${cut.day ?? 0}` });
+      out.push({
+        playerId: p.id,
+        kind: 'released',
+        key: `${base}:released:${cut.phase}:${cut.week}:${cut.day ?? 0}:${cuts.length}`,
+      });
     if (
       p.teamId !== null &&
       ((league.market?.rumors ?? []).some(

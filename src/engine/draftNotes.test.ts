@@ -10,6 +10,7 @@ import { playWeek } from './league';
 import { MIN_KNOWLEDGE } from './minKnowledge';
 import { knowledge } from './scouting';
 import { teamStaff } from './staff';
+import { toggleWatch } from './watch';
 import { sentencesOf } from './voice';
 import { letterBreaks } from './letterRules';
 import type { InboxMessage, League } from './types';
@@ -119,6 +120,20 @@ describe('the director draft letters', () => {
     expect(draftNotesMail(t, new Set([m.id]))).toEqual([]);
     // the moves are counted from kickoff, so the class's season has risers and fallers to tell
     expect(rows(m, 'Risers').length + rows(m, 'Fallers').length).toBeGreaterThan(0);
+  });
+
+  it('a watched honoree is on the title letter once, not under his honor and again on your list', () => {
+    const t = scouted('draft-notes-3');
+    t.phase = 'playoffs';
+    t.week = 21;
+    revealThrough(t, 20);
+    const qb = t.draftClass.map((id) => t.players[id]).find((p) => p.position === 'QB')!;
+    t.college!.honors!.awards.qb = qb.id;
+    toggleWatch(t, qb.id);
+    const m = letterOf(t)!;
+    expect(rows(m, 'Honors in the class').some((r) => r.playerId === qb.id)).toBe(true);
+    const count = (m.sections ?? []).flatMap((s) => s.rows).filter((r) => r.playerId === qb.id).length;
+    expect(count).toBe(1);
   });
 
   it('risers and fallers come only from prospects we know', () => {

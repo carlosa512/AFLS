@@ -163,6 +163,23 @@ describe('the consensus over the college season', () => {
     expect(() => writeCollegeRecords(l)).not.toThrow();
   });
 
+  it('the kickoff ratings row serves the college year and goes when its record is written, so a rookie enters as draft day', () => {
+    const l = createLeague({ seed: 'college-rep-11' });
+    const season = l.college!.season;
+    const ids = [...l.draftClass];
+    for (const id of ids) {
+      const p = l.players[id];
+      // the in-college chart keeps its kickoff point and the draft year's row is draft day's
+      expect(p.ratingHistory![season]).toBeTruthy();
+      expect(p.ratingHistory![season + 1]).toBeTruthy();
+    }
+    writeCollegeRecords(l);
+    for (const id of ids) {
+      const keys = Object.keys(l.players[id].ratingHistory ?? {}).map(Number);
+      expect(keys).toEqual([season + 1]);
+    }
+  });
+
   it('a retired player keeps his college record', () => {
     const l = createLeague({ seed: 'college-rep-10' });
     const p = l.players[l.draftClass[0]];

@@ -291,6 +291,9 @@ export function writeCollegeRecords(league: League): void {
     const p = league.players[id];
     const cp = season.prospects[id];
     if (!p || !cp) continue;
+    // The kickoff ratings row served the in-college chart; a rookie's first ratings row is his draft year's
+    // (`entryOvr`, `hypeLean` in `ceiling.ts` read the first key), so it goes with the college season.
+    if (p.ratingHistory) delete p.ratingHistory[season.season];
     const school = season.schools[cp.school];
     const w = school.games.filter((g) => g.us > g.them).length;
     p.college = {
