@@ -117,6 +117,8 @@ describe('the yearly letter', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].coachId).toBe(c.id);
     expect(rows[0].note).toMatch(/defensive coordinator/);
+    // His job on the new staff, beside the team.
+    expect(rows[0].cells[1]).toBe(`Head coach, ${l.teams[other].name}`);
   });
 
   it('a short letter for one, none when nobody has news or there is nobody', () => {

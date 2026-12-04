@@ -1264,3 +1264,21 @@ describe('the benching rows on screen', () => {
     expect(after).toContain('You left him where he is.');
   });
 });
+
+describe("the director's letter on former people", () => {
+  it('gives a coach row his face and a name that opens his card, retired or not', () => {
+    const l = createLeague({ seed: 'former-ui' });
+    const [a, b] = Object.values(l.coaches).slice(0, 2);
+    delete l.coaches[b.id];
+    l.retiredCoaches[b.id] = b;
+    const row = (id: number) => ({ coachId: id, cells: ['', 'Retired', 'Retired'], note: 'Note.' });
+    const html = renderToStaticMarkup(
+      <MailSections
+        league={l}
+        sections={[{ title: 'Your former people', layout: 'report', rows: [row(a.id), row(b.id)] }]}
+      />,
+    );
+    expect(html.match(/class="mail-face"/g)).toHaveLength(2);
+    for (const c of [a, b]) expect(html).toContain(`>${c.firstName} ${c.lastName}</button>`);
+  });
+});

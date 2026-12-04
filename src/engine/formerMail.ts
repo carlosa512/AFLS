@@ -6,6 +6,7 @@
  * note told is kept out of the letter; a moment that lost its step to a bigger one waits for the letter. Mail-side only:
  * nothing here draws, and nothing in the sim reads it. Words in `formerVoice.ts`.
  */
+import { coachTitle } from './coaching';
 import { AWARD_NAMES, AWARD_SHORT } from './awards';
 import { employed } from './employment';
 import { findCoach, keyPeople, personKey, yourSeasons, type KeyPerson } from './formerPeople';
@@ -144,6 +145,13 @@ function factsOf(league: League, k: KeyPerson, n: FormerNews | null, inNote: boo
   };
 }
 
+/** Where he is now: his team, and for a coach his job on its staff ("Receivers coach, Barracudas"). */
+function where(league: League, k: KeyPerson, teamId: number): string {
+  const team = league.teams[teamId].name;
+  const c = k.kind === 'coach' ? findCoach(league, k.id) : undefined;
+  return c ? `${coachTitle(c)}, ${team}` : team;
+}
+
 function writer(league: League, id: string) {
   const sender = director(league);
   const said = seasonSaid(league, sender.from, 'former:');
@@ -196,7 +204,7 @@ export function formerLetterMail(league: League, have: Set<string>): Draft[] {
       ...(k.kind === 'player' ? { playerId: k.id } : { coachId: k.id }),
       cells: [
         who.name,
-        who.retired ? 'Retired' : who.teamId === null ? 'No team' : league.teams[who.teamId].name,
+        who.retired ? 'Retired' : who.teamId === null ? 'No team' : where(league, k, who.teamId),
         n.kind === 'award' && n.award ? AWARD_SHORT[n.award] : LABEL[n.kind],
       ],
       note: `${write(WHO, f, `who:${key}`)} ${write(WHAT[n.kind], f, `what:${key}:${n.kind}`)}`,
