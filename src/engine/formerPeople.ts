@@ -1,0 +1,195 @@
+/**
+ * Your key people (spec `docs/superpowers/specs/2026-12-04-where-are-they-now-design.md`): the short list of players and
+ * coaches tied to your general manager by real history who have since left you, the way Football Manager keeps a
+ * manager's favoured personnel. Worked out from records each time it is read (drafts, seasons by team, captaincies, the
+ * moves on your GM's record, coaches' careers), so nothing is stored and an old save reads the same. Mail-side only:
+ * nothing in the sim reads it and nothing here draws.
+ */
+import { roleOnLine } from './scouting';
+import { OFFSEASON_PHASES, type Coach, type CoachRole, type League, type Player, type StatLine } from './types';
+
+/** The knobs (tuned by `npm run former-letters`): a weight for each tie, the bar to make the list and its length. */
+export const FORMER = {
+  on: true,
+  cap: 15,
+  minWeight: 3,
+  weight: {
+    starterSeason: 3,
+    round1: 3,
+    round2to3: 2,
+    roundLater: 1,
+    captain: 2,
+    firstRoundTrade: 2,
+    bigSigning: 2,
+    headCoach: 4,
+    coordinator: 3,
+    // A position coach under you who now runs a side or a team: enough on its own to make the list.
+    promoted: 3,
+  },
+};
+
+export interface KeyPlayer {
+  kind: 'player';
+  id: number;
+  weight: number;
+  /** Your team he played for (the latest, when you ran more than one). */
+  teamId: number;
+  /** Seasons he started for you. */
+  seasons: number;
+  drafted?: { round: number };
+  captain: boolean;
+  /** How he left you; `youLeft` when you changed jobs and he stayed; null for a retired player or when not on record. */
+  how: 'cut' | 'traded' | 'walked' | 'youLeft' | null;
+}
+
+export interface KeyCoach {
+  kind: 'coach';
+  id: number;
+  weight: number;
+  teamId: number;
+  /** His highest role on your staff. */
+  role: CoachRole;
+  seasons: number;
+}
+
+export type KeyPerson = KeyPlayer | KeyCoach;
+
+export const personKey = (k: KeyPerson) => `${k.kind === 'player' ? 'p' : 'c'}${k.id}`;
+
+export const findCoach = (league: League, id: number): Coach | undefined =>
+  league.coaches[id] ?? league.retiredCoaches?.[id];
+
+const gmOf = (league: League) => league.gms?.[league.userGmId];
+
+/**
+ * The seasons your GM ran a team in this save, oldest first. A job that starts after a season is over runs the next
+ * one; a job that ends in the offseason ended with the season before.
+ */
+export function yourSeasons(league: League): { season: number; teamId: number }[] {
+  const bySeason = new Map<number, number>();
+  for (const a of gmOf(league)?.appointments ?? []) {
+    const from = a.start.phase === 'complete' ? a.start.season + 1 : a.start.season;
+    const to = !a.end ? league.season : OFFSEASON_PHASES.includes(a.end.phase) ? a.end.season - 1 : a.end.season;
+    for (let s = from; s <= to; s++) bySeason.set(s, a.teamId);
+  }
+  return [...bySeason].sort(([a], [b]) => a - b).map(([season, teamId]) => ({ season, teamId }));
+}
+
+/** The team you run now, or null between jobs. */
+function runningNow(league: League): number | null {
+  const a = gmOf(league)?.appointments.at(-1);
+  return a && !a.end ? a.teamId : null;
+}
+
+const lastSeason = (rows: Record<number, unknown> | undefined) =>
+  Math.max(-Infinity, ...Object.keys(rows ?? {}).map(Number));
+
+/** His line at one team in a season: his part of a split season, or the whole season when he played only there. */
+function lineAt(p: Player, season: number, teamId: number): StatLine | undefined {
+  const split = p.splitStats?.[season]?.[teamId];
+  if (split) return split;
+  const teams = p.statTeams?.[season];
+  return teams?.length === 1 && teams[0] === teamId ? p.stats[season] : undefined;
+}
+
+function playerTie(
+  league: League,
+  p: Player,
+  mine: Map<number, number>,
+  now: number | null,
+  ended: Set<number>,
+): KeyPlayer | null {
+  if (p.retired ? lastSeason(p.stats) < league.season - 1 : p.teamId !== null && p.teamId === now) return null;
+  const W = FORMER.weight;
+  let weight = 0;
+  let seasons = 0;
+  let teamId: number | null = null;
+  let latest = -Infinity;
+  const touch = (season: number, team: number) => {
+    if (season >= latest) [latest, teamId] = [season, team];
+  };
+  for (const [season, team] of mine) {
+    if (!p.statTeams?.[season]?.includes(team)) continue;
+    touch(season, team);
+    if (roleOnLine(league, p, season, lineAt(p, season, team))?.role === 'starter') seasons++;
+  }
+  weight += seasons * W.starterSeason;
+  let drafted: KeyPlayer['drafted'];
+  if (p.draft && mine.get(p.draft.season) === p.draft.teamId) {
+    drafted = { round: p.draft.round };
+    weight += p.draft.round === 1 ? W.round1 : p.draft.round <= 3 ? W.round2to3 : W.roundLater;
+    touch(p.draft.season, p.draft.teamId);
+  }
+  const captain = (p.captainSeasons ?? []).some((s) => {
+    const team = mine.get(s);
+    return team !== undefined && !!p.statTeams?.[s]?.includes(team);
+  });
+  if (captain) weight += W.captain;
+  for (const d of gmOf(league)?.deals ?? []) {
+    if (mine.get(d.season) !== d.teamId) continue;
+    if (d.kind === 'trade' && d.got.players.includes(p.id) && d.gave.picks.some((k) => k.round === 1)) {
+      weight += W.firstRoundTrade;
+      touch(d.season, d.teamId);
+    }
+    if (d.kind === 'sign' && d.playerId === p.id) {
+      weight += W.bigSigning;
+      touch(d.season, d.teamId);
+    }
+  }
+  if (teamId === null || weight <= 0) return null;
+  const team: number = teamId;
+  const left = p.retired ? undefined : p.left?.filter((d) => d.teamId === team).at(-1);
+  const how: KeyPlayer['how'] = p.retired ? null : left ? left.how : ended.has(team) ? 'youLeft' : null;
+  return { kind: 'player', id: p.id, weight, teamId: team, seasons, ...(drafted ? { drafted } : {}), captain, how };
+}
+
+const ROLE_RANK: Record<CoachRole, number> = {
+  headCoach: 3,
+  offCoord: 2,
+  defCoord: 2,
+  stCoord: 2,
+  positionCoach: 1,
+  strengthCoach: 1,
+};
+
+function coachTie(league: League, c: Coach, mine: Map<number, number>, now: number | null): KeyCoach | null {
+  const rows = (c.career ?? []).filter((r) => mine.get(r.season) === r.teamId);
+  if (!rows.length) return null;
+  const retired = !!league.retiredCoaches?.[c.id];
+  if (retired ? lastSeason(Object.fromEntries(rows.map((r) => [r.season, r]))) < league.season - 1 : false) return null;
+  if (!retired && c.teamId !== null && c.teamId === now) return null;
+  const top = rows.reduce((a, b) => (ROLE_RANK[b.role] > ROLE_RANK[a.role] ? b : a));
+  const W = FORMER.weight;
+  const moved = !retired && c.teamId !== null && ROLE_RANK[c.role] >= 2;
+  const base =
+    top.role === 'headCoach' ? W.headCoach : ROLE_RANK[top.role] === 2 ? W.coordinator : moved ? W.promoted : 0;
+  if (!base) return null;
+  const seasons = new Set(rows.map((r) => r.season)).size;
+  const latest = rows.reduce((a, b) => (b.season >= a.season ? b : a));
+  return { kind: 'coach', id: c.id, weight: base + seasons - 1, teamId: latest.teamId, role: top.role, seasons };
+}
+
+/** Your key people, the strongest ties first: those over the bar, at most `FORMER.cap`. */
+export function keyPeople(league: League): KeyPerson[] {
+  if (!FORMER.on || !gmOf(league)) return [];
+  const mine = new Map(yourSeasons(league).map((r) => [r.season, r.teamId]));
+  if (!mine.size) return [];
+  const now = runningNow(league);
+  const ended = new Set(
+    (gmOf(league)?.appointments ?? []).filter((a) => a.end && a.teamId !== now).map((a) => a.teamId),
+  );
+  const out: KeyPerson[] = [];
+  for (const p of Object.values(league.players)) {
+    const k = playerTie(league, p, mine, now, ended);
+    if (k) out.push(k);
+  }
+  const coaches = [...Object.values(league.coaches), ...Object.values(league.retiredCoaches ?? {})];
+  for (const c of coaches) {
+    const k = coachTie(league, c, mine, now);
+    if (k) out.push(k);
+  }
+  return out
+    .filter((k) => k.weight >= FORMER.minWeight)
+    .sort((a, b) => b.weight - a.weight || personKey(a).localeCompare(personKey(b)))
+    .slice(0, FORMER.cap);
+}

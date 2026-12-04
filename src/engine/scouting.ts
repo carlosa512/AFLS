@@ -1148,7 +1148,19 @@ export function seasonRole(
   p: Player,
   season = league.season - 1,
 ): { role: SeasonRole; share: number } | null {
-  const s = p.stats[season];
+  return roleOnLine(league, p, season, p.stats[season]);
+}
+
+/**
+ * The role a line of a season reads as against a league-average starter's, for any line: his whole season, or his part
+ * of a split one at a team (`splitStats`), which "where are they now" reads (`formerPeople.ts`).
+ */
+export function roleOnLine(
+  league: League,
+  p: Player,
+  season: number,
+  s: StatLine | undefined,
+): { role: SeasonRole; share: number } | null {
   const rule = PRODUCTION[p.position];
   const ref = productionReference(league, season)[p.position];
   if (!s || !rule || !ref || !(s.gp ?? 0)) return null;
