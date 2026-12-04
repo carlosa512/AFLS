@@ -1100,15 +1100,33 @@ interface SeasonReference {
 type ProductionTable = Partial<Record<Position, SeasonReference>>;
 const finishedCache = new WeakMap<League, Map<number, ProductionTable>>();
 const productionCache = new WeakMap<League, { season: number; ref: ProductionTable }>();
+// The letters' own slot for the season being played (`roleOnLine`'s `mail`), read again each step: the sim's slot above
+// keeps the table from its first read, and a letter filling it first would change what the sim reads after.
+const mailCache = new WeakMap<League, { stamp: string; ref: ProductionTable }>();
 
 /** A league-average starter at each position last season: the league's starting-sized group by snaps (or volume), averaged. */
-function productionReference(league: League, season: number): Partial<Record<Position, SeasonReference>> {
+function productionReference(league: League, season: number, mail = false): Partial<Record<Position, SeasonReference>> {
   const done = season < league.season;
+  if (mail && !done) {
+    const stamp = `${season}:${league.phase}:${league.week}`;
+    const kept = mailCache.get(league);
+    if (kept?.stamp === stamp) return kept.ref;
+    const ref = buildReference(league, season);
+    mailCache.set(league, { stamp, ref });
+    return ref;
+  }
   let seasons = finishedCache.get(league);
   if (!seasons) finishedCache.set(league, (seasons = new Map()));
   const live = productionCache.get(league);
   const hit = done ? seasons.get(season) : live?.season === season ? live.ref : undefined;
   if (hit) return hit;
+  const ref = buildReference(league, season);
+  if (done) seasons.set(season, ref);
+  else productionCache.set(league, { season, ref });
+  return ref;
+}
+
+function buildReference(league: League, season: number): ProductionTable {
   const lines: Partial<Record<Position, StatLine[]>> = {};
   for (const p of Object.values(league.players)) {
     const s = p.stats[season];
@@ -1131,8 +1149,6 @@ function productionReference(league: League, season: number): Partial<Record<Pos
       volume: mean(rule.volume, group),
     };
   }
-  if (done) seasons.set(season, ref);
-  else productionCache.set(league, { season, ref });
   return ref;
 }
 
@@ -1148,9 +1164,23 @@ export function seasonRole(
   p: Player,
   season = league.season - 1,
 ): { role: SeasonRole; share: number } | null {
-  const s = p.stats[season];
+  return roleOnLine(league, p, season, p.stats[season]);
+}
+
+/**
+ * The role a line of a season reads as against a league-average starter's, for any line: his whole season, or his part
+ * of a split one at a team (`splitStats`), which "where are they now" reads (`formerPeople.ts`).
+ */
+export function roleOnLine(
+  league: League,
+  p: Player,
+  season: number,
+  s: StatLine | undefined,
+  /** A letter reading (`formerPeople.ts`): the season being played is read fresh, and the sim's cache is left alone. */
+  mail = false,
+): { role: SeasonRole; share: number } | null {
   const rule = PRODUCTION[p.position];
-  const ref = productionReference(league, season)[p.position];
+  const ref = productionReference(league, season, mail)[p.position];
   if (!s || !rule || !ref || !(s.gp ?? 0)) return null;
   const share =
     ref.snaps !== null && s.snaps !== undefined
@@ -1183,6 +1213,26 @@ export function growthSince(p: Player, season: number): string | null {
  * since if he has grown, and nothing for an ordinary year. Box scores are public, so every team
  * reads the same; the growth is the development chart's, which the card already shows.
  */
+/**
+ * A starter's line against a league-average starter's, in steps of his position's measure (positive is better), with
+ * the line in words: the public bar `seasonNote` judges by, read on its own by "where are they now" (`formerNews.ts`).
+ * Null unless the line is a starter's with enough of it to judge.
+ */
+export function standoutGap(
+  league: League,
+  p: Player,
+  season: number,
+  s: StatLine | undefined,
+  mail = false,
+): { gap: number; words: string; who: string } | null {
+  const rule = PRODUCTION[p.position];
+  const ref = productionReference(league, season, mail)[p.position];
+  if (!s || !rule || !ref || roleOnLine(league, p, season, s, mail)?.role !== 'starter' || !rule.enough(s)) return null;
+  const gap = ((rule.measure(s) - ref.measure) / rule.step) * (rule.lowIsGood ? -1 : 1);
+  const who = p.position === 'K' ? 'kicker' : p.position === 'P' ? 'punter' : 'starter';
+  return { gap, words: rule.words(s), who };
+}
+
 export function seasonNote(league: League, p: Player): string | null {
   const season = league.season - 1;
   const grown = growthSince(p, season);

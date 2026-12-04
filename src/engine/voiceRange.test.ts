@@ -11,9 +11,17 @@ import type { ManFact, Style } from './meetings/facts';
 import { CONDUCT_READ } from './conductVoice';
 import { BENCH_STILL } from './benchVoice';
 import { PLAN_BEHIND, PLAN_HOW, PLAN_WHO, PLAN_YOURS, REPORT, TOOK, type PlanFact } from './meetings/voice';
+import { WHAT, WHO, type FormerFacts } from './formerVoice';
 import type { Line } from './voice';
 
 const STYLES: Style[] = ['terse', 'plain', 'warm'];
+
+/** For a voice with one style (the director's): the lines `say` chooses among, those that fit at the most specific level. */
+export function bankCount<C>(bank: readonly Line<C>[], fact: C): number {
+  const fits = bank.filter((l) => !l.when || l.when(fact));
+  const top = Math.max(...fits.map((l) => l.reads ?? 0));
+  return fits.filter((l) => (l.reads ?? 0) === top).length;
+}
 
 /** For each style, the lines whose condition passes on the fact in that style; whether terse and warm differ. */
 export function bankRange<C extends { style?: Style }>(
@@ -169,5 +177,47 @@ describe("the head coach's range", () => {
     const hc = Object.values(l.coaches).find((c) => c.teamId === l.userTeamId && c.role === 'headCoach')!;
     hc.teamId = null;
     expect(headCoachStyle(l)).toBe('plain');
+  });
+});
+
+const former: FormerFacts = {
+  name: 'Marcus Hall',
+  who: 'Marcus Hall',
+  whom: 'Marcus Hall',
+  coach: false,
+  job: 'offensive lineman',
+  city: 'Buffalo',
+  years: 'three seasons',
+  starts: 3,
+  round: null,
+  captain: false,
+  how: 'traded',
+  retired: false,
+  career: 'nine seasons',
+  withYou: 'three',
+  withN: 3,
+  whole: false,
+  team: 'Barracudas',
+  teamCity: 'Miami',
+  award: 'Defensive Player of the Year',
+  reached: 'the divisional round',
+  words: 'gave up 2 sacks and 11 pressures in 17 games',
+  role: 'defensive coordinator',
+};
+
+describe("the director's range on former players", () => {
+  it.each([
+    ['a starter traded away', WHO, former],
+    ['your pick who started', WHO, { ...former, round: 'first' }],
+    ['a captain', WHO, { ...former, captain: true }],
+    ['your pick who never started', WHO, { ...former, round: 'second', starts: 0 }],
+    ['a retired player', WHO, { ...former, retired: true, how: null }],
+    ['a retired player who only played for you', WHO, { ...former, retired: true, how: null, whole: true }],
+    ['a coach', WHO, { ...former, coach: true, job: 'defensive coordinator' }],
+    ['a standout season', WHAT.standout, former],
+    ['a title', WHAT.title, former],
+    ['first-team All-League', WHAT.allLeague, former],
+  ] as const)('%s has three lines', (_, bank, fact) => {
+    expect(bankCount(bank as readonly Line<FormerFacts>[], fact)).toBeGreaterThanOrEqual(3);
   });
 });

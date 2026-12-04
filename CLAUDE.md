@@ -96,6 +96,9 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   his three styles (terse, plain, warm) in `.check/coach-letters.md`, for reading his voice. Run it after changing
   `coachWeek.ts`, `coachWeekVoice.ts` or the lines his letter uses; `voiceRange.test.ts` holds each common bank to three
   lines a style, and `aroundShape` (`voice.ts`) keeps two rows of a letter from one sentence with a name swapped.
+- `npm run former-letters [-- seed] [--seasons n] [--counts]` — a preview, not a check: seasons of the director's
+  "where are they now" letters and notes in `.check/former-letters.md`; `--counts` heads it with key people, letter rows
+  and notes a season for three seeds, the figures `FORMER`, `LETTER` and `NOTES` are tuned from.
 - `npm run letters [-- name]` — a preview, not a check: every line the letters in the inbox can say, read from the
   source of the files that word them (`LETTER_FILES` in `letterRules.ts`), by file and line in `.check/letters.txt`,
   with the lines that break a house rule at the top (`docs/NEWS.md`, "Words in a letter"). Run it after adding or
@@ -355,6 +358,13 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
     can check (`letterBreaks`, `wordBreaks`) and `letterRules.test.ts` holds every line of `LETTER_FILES` to it, so a
     new file that words a letter goes in that list. `npm run mail-preview` builds saves at each moment and
     `npm run screens -- --mail <prefixes>` shoots the letters
+  - `formerPeople.ts`, `formerNews.ts`, `formerMail.ts` where are they now (spec
+    `docs/superpowers/specs/2026-12-04-where-are-they-now-design.md`): your key people, worked out from records each
+    time (`keyPeople`: starters, picks, captains, big moves and coordinators under your GM, wherever he worked, who have
+    left you; `FORMER`), what happened to them from public facts (`seasonNews`, `momentNow`; a season's starter line read
+    through `roleOnLine`'s `mail` slot so the sim's cached table is never touched) and the director's yearly letter after
+    the title game (`formerLetterMail`, 3–6 rows, `LETTER`) and notes on big moments (`formerNoteMail`, one a step,
+    `NOTES.perYear`; a moment that lost its step waits for the letter). Words in `formerVoice.ts`. Mail-side only
   - `snnWeek.ts` the editor of SNN's weekly edition (`docs/NEWS.md`, spec
     `docs/superpowers/specs/2026-11-11-snn-weekly-edition-design.md`): SNN's one mail a completed week and playoff round in
     season (`editionMail`, called from `deliverMail`; `InboxMessage.edition`). It gathers the week's candidates from the

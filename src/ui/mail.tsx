@@ -3695,6 +3695,7 @@ const REPORT_TONE: Record<string, string> = {
 function ReportSection({ league, section }: { league: League; section: MailSection }) {
   // The players' block names its players first: the line about the rest follows them.
   const after = section.title === 'Morale';
+  const nav = useNav();
   return (
     <section className="report-block">
       <h4 className="report-title">{REPORT_TITLE[section.title] ?? section.title}</h4>
@@ -3702,6 +3703,9 @@ function ReportSection({ league, section }: { league: League; section: MailSecti
       <ul className="report-rows">
         {section.rows.map((r, j) => {
           const p = r.playerId === undefined ? undefined : league.players[r.playerId];
+          // A coach row (the director's letter on former people) may name one who has since retired.
+          const coach =
+            r.coachId === undefined ? undefined : (league.coaches[r.coachId] ?? league.retiredCoaches?.[r.coachId]);
           const group = !p && !!r.cast?.length;
           const side = r.cells.length > 1 ? r.cells.at(-1)! : '';
           const facts = r.cells.slice(1, -1).join(' · ');
@@ -3724,8 +3728,21 @@ function ReportSection({ league, section }: { league: League; section: MailSecti
                   <div className="report-head">
                     <span className="report-who">
                       {p && <Face league={league} player={p} />}
+                      {!p && coach && (
+                        <span className="mail-face">
+                          <StaffAvatar person={coach} size={FACE} />
+                        </span>
+                      )}
                       <span>
-                        {p ? <PlayerLink league={league} player={p} pos /> : <strong>{r.cells[0]}</strong>}
+                        {p ? (
+                          <PlayerLink league={league} player={p} pos />
+                        ) : coach ? (
+                          <button className="linklike" onClick={() => nav.openStaff('coach', coach.id)}>
+                            {coachName(coach)}
+                          </button>
+                        ) : (
+                          <strong>{r.cells[0]}</strong>
+                        )}
                         {facts && <span className="small muted"> {facts}</span>}
                       </span>
                     </span>
