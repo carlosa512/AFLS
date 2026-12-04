@@ -1,7 +1,7 @@
 {
   "name": "afls",
   "private": true,
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "AFLS — a deep American football management simulation",
   "type": "module",
   "scripts": {
@@ -59,6 +59,7 @@
     "copy": "tsx scripts/copy.ts",
     "letters": "tsx scripts/letters.ts",
     "coach-letters": "tsx scripts/coach-letters.ts",
+    "former-letters": "tsx scripts/former-letters.ts",
     "quotes": "tsx scripts/quotes.ts"
   },
   "dependencies": {
