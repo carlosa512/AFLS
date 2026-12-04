@@ -130,8 +130,11 @@ function factsOf(league: League, k: KeyPerson, n: FormerNews | null, inNote: boo
     how: k.kind === 'player' ? k.how : null,
     // A retired player is told by his career only when he played for you: otherwise how he came to you.
     retired: who.retired && k.kind === 'player' && mine > 0,
-    career: seasons(played),
+    // His years in the league, which this save may not have seen all of (`experience` ticks before he retires).
+    career: seasons(Math.max(played, p?.experience ?? 0)),
     withYou: count(mine),
+    withN: mine,
+    whole: mine >= Math.max(played, p?.experience ?? 0),
     team: team?.name ?? '',
     teamCity: team?.city ?? '',
     award: n?.award ? AWARD_NAMES[n.award] : '',

@@ -28,9 +28,11 @@ export interface FormerFacts {
   captain: boolean;
   how: 'cut' | 'traded' | 'walked' | 'youLeft' | null;
   retired: boolean;
-  /** A retired player's seasons in the league and with you, in words. */
+  /** A retired player's seasons in the league and with you, in words; how many with you; all of them with you. */
   career: string;
   withYou: string;
+  withN: number;
+  whole: boolean;
   /** His team for the news, by nickname ("Blizzard"), and its city; empty when he has none. */
   team: string;
   teamCity: string;
@@ -72,6 +74,22 @@ const player = (f: FormerFacts) => !f.coach && !f.retired;
 
 /** Who he was to you. */
 export const WHO: readonly Line<FormerFacts>[] = [
+  // A retired player who played only for you: his career.
+  {
+    when: (f) => !f.coach && f.retired && f.whole,
+    reads: 4,
+    text: (f) => `${f.who} played his whole career for you in ${f.city}, ${f.career} in all.`,
+  },
+  {
+    when: (f) => !f.coach && f.retired && f.whole,
+    reads: 4,
+    text: (f) => `${f.who} played every season of his career for you in ${f.city}.`,
+  },
+  {
+    when: (f) => !f.coach && f.retired && f.whole,
+    reads: 4,
+    text: (f) => `${f.who} spent his ${f.career} in the league with you in ${f.city}.`,
+  },
   // A retired player: his career, his seasons with you and in all.
   {
     when: (f) => !f.coach && f.retired,
@@ -86,7 +104,8 @@ export const WHO: readonly Line<FormerFacts>[] = [
   {
     when: (f) => !f.coach && f.retired,
     reads: 3,
-    text: (f) => `${f.who} had a career of ${f.career}, and ${f.withYou} of them were with you in ${f.city}.`,
+    text: (f) =>
+      `${f.who} had a career of ${f.career}, and ${f.withYou} of them ${f.withN === 1 ? 'was' : 'were'} with you in ${f.city}.`,
   },
   // Your draft pick who started for you.
   {
@@ -269,7 +288,7 @@ export const NOTE_OPEN: Record<NoteKind, readonly Line<FormerFacts>[]> = {
     { text: (f) => `${f.name} was named first-team All-League for the ${f.team}.` },
   ],
   retired: [
-    { text: (f) => `${f.name} has retired after ${f.career} in the league.` },
+    { text: (f) => `${f.name} has retired from the league.` },
     { text: (f) => `${f.name} is retiring from football.` },
     { text: (f) => `${f.name} has played his last season and retired.` },
   ],
