@@ -5,7 +5,7 @@
  * rating or a scout's read. Spec `docs/superpowers/specs/2026-12-04-where-are-they-now-design.md`.
  */
 import { AWARD_KEYS, type AwardKey } from './awards';
-import { findCoach, type KeyCoach, type KeyPerson, type KeyPlayer } from './formerPeople';
+import { findCoach, yourSeasons, type KeyCoach, type KeyPerson, type KeyPlayer } from './formerPeople';
 import { roleOnLine, standoutGap } from './scouting';
 import { OFFSEASON_PHASES, type Coach, type League, type Player, type PlayoffRound } from './types';
 
@@ -118,7 +118,8 @@ function playerNews(league: League, p: Player, season: number): FormerNews[] {
   if (retiredIn(p, season)) out.push(news('retired', null));
   const coach = Object.values(league.coaches).find((c) => c.playerId === p.id);
   const first = coach && Math.min(...(coach.career ?? []).map((r) => r.season));
-  if (coach && first === season) out.push(news('joinedStaff', coach.teamId));
+  // Hired onto your own staff, he is with you again: not where he is now.
+  if (coach && first === season && coach.teamId !== league.userTeamId) out.push(news('joinedStaff', coach.teamId));
   return out;
 }
 
@@ -173,7 +174,14 @@ function facesYou(league: League, k: KeyPlayer): FormerNews | null {
   // Who starts is read off the job he holds (public: SNN names it), not this season's line: a line has no league average
   // to read against until the season is half played.
   if (!league.teams[p.teamId]?.jobs?.held?.[p.id]) return null;
-  const since = p.left?.filter((d) => d.teamId === k.teamId).at(-1)?.season ?? league.season;
+  // Since he left you: the league year he went, or, when you were the one who left, the season after your last there.
+  const ran = yourSeasons(league)
+    .filter((r) => r.teamId === k.teamId)
+    .map((r) => r.season);
+  const since =
+    k.how === 'youLeft' && ran.length
+      ? Math.max(...ran) + 1
+      : (p.left?.filter((d) => d.teamId === k.teamId).at(-1)?.season ?? league.season);
   const met = league.games.some(
     (x) =>
       x.result &&
@@ -198,13 +206,21 @@ export function momentNow(league: League, k: KeyPerson): FormerNews | null {
     if (!p) return null;
     if (retiredIn(p, season)) return news('retired', null);
     const coach = Object.values(league.coaches).find((c) => c.playerId === p.id && c.teamId !== null);
-    return coach && coach.since === season ? news('joinedStaff', coach.teamId) : null;
+    return coach && coach.since === season && coach.teamId !== league.userTeamId
+      ? news('joinedStaff', coach.teamId)
+      : null;
   }
   return coachMoment(league, k);
 }
 
 function coachMoment(league: League, k: KeyCoach): FormerNews | null {
   const c = findCoach(league, k.id);
-  if (!c || c.teamId === null || c.role !== 'headCoach' || c.since !== league.season) return null;
+  if (!c) return null;
+  // Retired at this new league year: his last season was the one before it.
+  if (league.retiredCoaches?.[c.id])
+    return Math.max(-Infinity, ...(c.career ?? []).map((r) => r.season)) === league.season - 1
+      ? news('retired', null)
+      : null;
+  if (c.teamId === null || c.role !== 'headCoach' || c.since !== league.season) return null;
   return news('headCoach', c.teamId);
 }

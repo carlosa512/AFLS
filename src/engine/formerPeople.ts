@@ -138,7 +138,8 @@ function playerTie(
   }
   if (teamId === null || weight <= 0) return null;
   const team: number = teamId;
-  const left = p.retired ? undefined : p.left?.filter((d) => d.teamId === team).at(-1);
+  // Only a departure in a league year you ran that team is how he left you: one after you had gone was not your doing.
+  const left = p.retired ? undefined : p.left?.filter((d) => d.teamId === team && mine.get(d.season) === team).at(-1);
   const how: KeyPlayer['how'] = p.retired ? null : left ? left.how : ended.has(team) ? 'youLeft' : null;
   return { kind: 'player', id: p.id, weight, teamId: team, seasons, ...(drafted ? { drafted } : {}), captain, how };
 }
@@ -156,7 +157,9 @@ function coachTie(league: League, c: Coach, mine: Map<number, number>, now: numb
   const rows = (c.career ?? []).filter((r) => mine.get(r.season) === r.teamId);
   if (!rows.length) return null;
   const retired = !!league.retiredCoaches?.[c.id];
-  if (retired ? lastSeason(Object.fromEntries(rows.map((r) => [r.season, r]))) < league.season - 1 : false) return null;
+  // A retired coach stays the league year he retires, wherever he coached last.
+  const all = Object.fromEntries((c.career ?? []).map((r) => [r.season, r]));
+  if (retired && lastSeason(all) < league.season - 1) return null;
   if (!retired && c.teamId !== null && c.teamId === now) return null;
   const top = rows.reduce((a, b) => (ROLE_RANK[b.role] > ROLE_RANK[a.role] ? b : a));
   const W = FORMER.weight;

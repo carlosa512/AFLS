@@ -149,6 +149,69 @@ describe('coaches', () => {
   });
 });
 
+describe('your own staff, and a retired coach', () => {
+  it('a former player hired onto your own staff is not news', () => {
+    const c = Object.values(l.coaches).find((x) => x.teamId === you && x.role === 'positionCoach')!;
+    c.playerId = p.id;
+    c.since = l.season;
+    c.career = [{ season: l.season, teamId: you, role: 'positionCoach' }];
+    retirePlayer(l, p);
+    p.stats[l.season - 1] = { ...avg } as never;
+    l.phase = 'freeAgency';
+    const r = { ...k, how: null };
+    expect(seasonNews(l, r, l.season).map((n) => n.kind)).not.toContain('joinedStaff');
+    expect(momentNow(l, r)?.kind).not.toBe('joinedStaff');
+  });
+
+  it('a former coach who retires gets his note in the offseason', () => {
+    const c = Object.values(l.coaches).find((x) => x.teamId === other && x.role === 'defCoord')!;
+    c.career = [
+      { season: l.season - 2, teamId: you, role: 'defCoord' },
+      { season: l.season - 1, teamId: other, role: 'defCoord' },
+    ];
+    delete l.coaches[c.id];
+    c.teamId = null;
+    l.retiredCoaches[c.id] = c;
+    const kc: KeyCoach = { kind: 'coach', id: c.id, weight: 3, teamId: you, role: 'defCoord', seasons: 1 };
+    l.phase = 'resign';
+    expect(momentNow(l, kc)).toMatchObject({ kind: 'retired' });
+  });
+});
+
+describe('a player you left behind', () => {
+  it('faces your new team once, not again every season', () => {
+    const gm = l.gms[l.userGmId];
+    // You ran `you` until the season before last, then took over `other`.
+    gm.appointments[0].start = { season: l.season - 3, phase: 'resign', week: 0 };
+    gm.appointments[0].end = { season: l.season - 1, phase: 'resign', week: 0 };
+    gm.appointments.push({
+      teamId: other,
+      start: { season: l.season - 1, phase: 'resign', week: 0 },
+      interim: false,
+      through: l.season + 2,
+    });
+    l.userTeamId = other;
+    const q = Object.values(l.players).find((x) => x.teamId === you && x.position === 'OL')!;
+    (l.teams[you].jobs ??= { held: {} }).held[q.id] = { pos: 'OL', since: l.season };
+    const kq: KeyPlayer = { ...keyOf(q), how: 'youLeft' };
+    l.phase = 'regular';
+    l.week = 5;
+    const g = l.games.find((x) => x.season === l.season && x.week === 5 && (x.homeId === other || x.awayId === other))!;
+    g.homeId = other;
+    g.awayId = you;
+    expect(momentNow(l, kq)).toMatchObject({ kind: 'facesYou' });
+    // Your new team already met his last season.
+    l.games.push({
+      ...g,
+      id: 999_999,
+      season: l.season - 1,
+      week: 3,
+      result: { homeScore: 20, awayScore: 17 },
+    } as never);
+    expect(momentNow(l, kq)).toBeNull();
+  });
+});
+
 describe('he comes back to face you', () => {
   function nextGame(home: number, away: number) {
     l.phase = 'regular';

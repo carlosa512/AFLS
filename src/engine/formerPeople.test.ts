@@ -135,6 +135,24 @@ describe('players', () => {
     expect(has(p.id)).toMatchObject({ how: 'youLeft', teamId: you });
   });
 
+  it('a player your old team let go after you left is still one you left', () => {
+    const p = lineman(you);
+    line(p, S() - 3, you, 1000);
+    line(p, S() - 2, you, 1000);
+    gm().appointments[0].end = { season: S(), phase: 'resign', week: 0 };
+    gm().appointments.push({
+      teamId: other,
+      start: { season: S(), phase: 'resign', week: 0 },
+      interim: false,
+      through: S() + 2,
+    });
+    l.userTeamId = other;
+    // This league year, after you had gone: not your doing.
+    noteDeparture(l, p, you, 'cut');
+    setTeam(l, p, null);
+    expect(has(p.id)).toMatchObject({ how: 'youLeft' });
+  });
+
   it('a player retired after last season is, one retired the season before is not', () => {
     const p = lineman(you);
     line(p, S() - 2, you, 1000);
@@ -170,6 +188,19 @@ describe('coaches', () => {
     const pos = coachAt(other, 'positionCoach');
     career(pos, you, 'positionCoach', S() - 1);
     expect(hasCoach(pos.id)).toBeUndefined();
+  });
+
+  it('a coordinator who left you, coached elsewhere and retired is one the league year he retires', () => {
+    const c = coachAt(other, 'defCoord');
+    c.career = [
+      { season: S() - 3, teamId: you, role: 'defCoord' },
+      { season: S() - 2, teamId: other, role: 'defCoord' },
+      { season: S() - 1, teamId: other, role: 'defCoord' },
+    ];
+    delete l.coaches[c.id];
+    c.teamId = null;
+    l.retiredCoaches[c.id] = c;
+    expect(hasCoach(c.id)).toMatchObject({ role: 'defCoord', teamId: you });
   });
 
   it('a coach still on your staff is not', () => {
