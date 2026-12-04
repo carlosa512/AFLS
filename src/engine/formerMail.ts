@@ -10,7 +10,7 @@ import { AWARD_NAMES, AWARD_SHORT } from './awards';
 import { employed } from './employment';
 import { findCoach, keyPeople, personKey, yourSeasons, type KeyPerson } from './formerPeople';
 import { momentNow, seasonNews, type FormerNews, type NewsKind } from './formerNews';
-import { NOTE_OPEN, OPEN, WHAT, WHO, type FormerFacts, type NoteKind } from './formerVoice';
+import { NOTE_OPEN, WHAT, WHO, type FormerFacts, type NoteKind } from './formerVoice';
 import { director, type Draft } from './senders';
 import type { CoachRole, League, MailSection, Player, PlayoffRound, Position } from './types';
 import { aroundShape, markLetter, say, seasonSaid, sentencesOf, toldKeys, type Line } from './voice';
@@ -36,7 +36,6 @@ const NUMBER = [
   'twelve',
 ];
 const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'];
-const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 const count = (n: number) => NUMBER[n] ?? String(n);
 const seasons = (n: number) => `${count(n)} season${n === 1 ? '' : 's'}`;
 
@@ -122,7 +121,8 @@ function factsOf(league: League, k: KeyPerson, n: FormerNews | null, inNote: boo
     whom: inNote ? 'him' : who.name,
     coach: k.kind === 'coach',
     job: k.kind === 'coach' ? ROLE[k.role] : p ? POSITION[p.position] : 'player',
-    city: league.teams[k.teamId].city,
+    // The city only when your GM has run more than one team: otherwise it goes without saying.
+    city: new Set(yourSeasons(league).map((r) => r.teamId)).size > 1 ? league.teams[k.teamId].city : '',
     years: seasons(k.seasons),
     starts: k.kind === 'player' ? k.seasons : 0,
     round: k.kind === 'player' && k.drafted ? (ORDINAL[k.drafted.round] ?? null) : null,
@@ -206,7 +206,6 @@ export function formerLetterMail(league: League, have: Set<string>): Draft[] {
   const players = picks.some((x) => x.k.kind === 'player');
   const coaches = picks.some((x) => x.k.kind === 'coach');
   const group = players && coaches ? 'players and coaches' : players ? 'players' : 'coaches';
-  const body = write(OPEN, { count: capital(count(picks.length)), one: picks.length === 1, group }, 'open');
   return [
     {
       id,
@@ -216,7 +215,8 @@ export function formerLetterMail(league: League, have: Set<string>): Draft[] {
       ...sender,
       category: 'scouting',
       subject: `Where your former ${group} are now`,
-      body,
+      // The rows are the news: no line above them about the letter.
+      body: '',
       sections: [{ title: 'Your former people', layout: 'report', rows }],
       covered: picks.map(({ k, n }) => coverKey(season, k, n.kind)),
       actions: [],

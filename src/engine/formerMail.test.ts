@@ -73,6 +73,9 @@ describe('the yearly letter', () => {
     const [d] = letter();
     expect(d).toMatchObject({ id: `former:${S()}`, category: 'scouting', from: director(l).from });
     expect(d.sections![0].layout).toBe('report');
+    // The rows are the news, and one team's city goes without saying.
+    expect(d.body).toBe('');
+    for (const r of rowsOf(d)) expect(r.note).not.toContain(l.teams[you].city);
     expect(
       rowsOf(d)
         .map((r) => r.playerId)

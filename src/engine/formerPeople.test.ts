@@ -156,13 +156,21 @@ describe('players', () => {
   it('a player retired after last season is, one retired the season before is not', () => {
     const p = lineman(you);
     line(p, S() - 2, you, 1000);
-    line(p, S() - 1, you, 1000);
+    line(p, S() - 1, other, 1000);
     retirePlayer(l, p);
     expect(has(p.id)).toMatchObject({ how: null });
     delete p.stats[S() - 1];
     delete p.statTeams![S() - 1];
     p.stats[S() - 3] = { gp: 17, snaps: 1000 } as never;
     p.statTeams![S() - 3] = [you];
+    expect(has(p.id)).toBeUndefined();
+  });
+
+  it('a player who retired off your roster is not: his own retirement letter told it', () => {
+    const p = lineman(you);
+    line(p, S() - 2, you, 1000);
+    line(p, S() - 1, you, 1000);
+    retirePlayer(l, p);
     expect(has(p.id)).toBeUndefined();
   });
 });
@@ -201,6 +209,18 @@ describe('coaches', () => {
     c.teamId = null;
     l.retiredCoaches[c.id] = c;
     expect(hasCoach(c.id)).toMatchObject({ role: 'defCoord', teamId: you });
+  });
+
+  it('a coach who retired off your staff is not', () => {
+    const c = coachAt(you, 'defCoord');
+    c.career = [
+      { season: S() - 2, teamId: you, role: 'defCoord' },
+      { season: S() - 1, teamId: you, role: 'defCoord' },
+    ];
+    delete l.coaches[c.id];
+    c.teamId = null;
+    l.retiredCoaches[c.id] = c;
+    expect(hasCoach(c.id)).toBeUndefined();
   });
 
   it('a coach still on your staff is not', () => {

@@ -99,7 +99,11 @@ function playerTie(
   now: number | null,
   ended: Set<number>,
 ): KeyPlayer | null {
-  if (p.retired ? lastSeason(p.stats) < league.season - 1 : p.teamId !== null && p.teamId === now) return null;
+  // A player who retired off your roster was yours to the end, and his own retirement letter told it.
+  if (p.retired) {
+    const last = lastSeason(p.stats);
+    if (last < league.season - 1 || (now !== null && p.statTeams?.[last]?.at(-1) === now)) return null;
+  } else if (p.teamId !== null && p.teamId === now) return null;
   const W = FORMER.weight;
   let weight = 0;
   let seasons = 0;
@@ -160,6 +164,8 @@ function coachTie(league: League, c: Coach, mine: Map<number, number>, now: numb
   // A retired coach stays the league year he retires, wherever he coached last.
   const all = Object.fromEntries((c.career ?? []).map((r) => [r.season, r]));
   if (retired && lastSeason(all) < league.season - 1) return null;
+  // One who retired off your staff was yours to the end.
+  if (retired && now !== null && all[lastSeason(all)]?.teamId === now) return null;
   if (!retired && c.teamId !== null && c.teamId === now) return null;
   const top = rows.reduce((a, b) => (ROLE_RANK[b.role] > ROLE_RANK[a.role] ? b : a));
   const W = FORMER.weight;
