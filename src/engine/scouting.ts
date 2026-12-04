@@ -1195,6 +1195,25 @@ export function growthSince(p: Player, season: number): string | null {
  * since if he has grown, and nothing for an ordinary year. Box scores are public, so every team
  * reads the same; the growth is the development chart's, which the card already shows.
  */
+/**
+ * A starter's line against a league-average starter's, in steps of his position's measure (positive is better), with
+ * the line in words: the public bar `seasonNote` judges by, read on its own by "where are they now" (`formerNews.ts`).
+ * Null unless the line is a starter's with enough of it to judge.
+ */
+export function standoutGap(
+  league: League,
+  p: Player,
+  season: number,
+  s: StatLine | undefined,
+): { gap: number; words: string; who: string } | null {
+  const rule = PRODUCTION[p.position];
+  const ref = productionReference(league, season)[p.position];
+  if (!s || !rule || !ref || roleOnLine(league, p, season, s)?.role !== 'starter' || !rule.enough(s)) return null;
+  const gap = ((rule.measure(s) - ref.measure) / rule.step) * (rule.lowIsGood ? -1 : 1);
+  const who = p.position === 'K' ? 'kicker' : p.position === 'P' ? 'punter' : 'starter';
+  return { gap, words: rule.words(s), who };
+}
+
 export function seasonNote(league: League, p: Player): string | null {
   const season = league.season - 1;
   const grown = growthSince(p, season);
