@@ -13,6 +13,7 @@ import { director, doctor, headCoach, type Draft } from './senders';
 import { waiverLetterNeedsYou, waiverMail } from './waiverMail';
 import { draftNotesMail } from './draftNotes';
 import { watchAlertMail } from './watchMail';
+import { formerLetterMail, formerNoteMail } from './formerMail';
 import { contractLetterNeedsYou, contractMail } from './contractMail';
 import { lettersSentences, recentBodies, saidKey, say, toldKeys, type Line } from './voice';
 import { settleYear } from './development';
@@ -853,7 +854,8 @@ export type MailSubject =
   | { kind: 'coachWeek'; season: number; clock: number }
   // The director's draft letters (draftNotes.ts) and his alert on a watched pro (watchMail.ts): they ask nothing.
   | { kind: 'draftNotes'; season: number; moment: string }
-  | { kind: 'watchAlert'; season: number };
+  | { kind: 'watchAlert'; season: number }
+  | { kind: 'former'; season: number };
 
 /** One of our coaches, scouts or medical staff, as a staff message names him. */
 export interface StaffRef {
@@ -877,6 +879,8 @@ export function mailSubject(m: InboxMessage): MailSubject | null {
   if (category === 'advice') return { kind: 'advice', season, moment: a };
   if (category === 'draftnotes') return { kind: 'draftNotes', season, moment: a };
   if (category === 'watchalert') return { kind: 'watchAlert', season };
+  // Where are they now: the yearly letter `former:{season}`, a note `former:{season}:n:{person}:{moment}`.
+  if (category === 'former') return { kind: 'former', season };
   if (category === 'gazette') return { kind: 'gazette', season };
   // SNN's weekly edition: `snn:{season}:w{week}`, or `snn:{season}:p{round}` in the playoffs; a big day's is
   // `snn:{season}:d:{day}`.
@@ -3222,6 +3226,8 @@ export function deliverMail(league: League): void {
     if (league.phase === 'regular' || league.phase === 'playoffs' || league.phase === 'complete')
       fresh.push(...draftNotesMail(league, have));
     fresh.push(...watchAlertMail(league, have));
+    // Where your former players and coaches are now: a note for a big moment, the yearly letter after the title game.
+    fresh.push(...formerNoteMail(league, have), ...formerLetterMail(league, have));
     if (league.phase === 'regular' || league.phase === 'playoffs' || league.phase === 'complete')
       fresh.push(...marketRecapMail(league, have));
   }

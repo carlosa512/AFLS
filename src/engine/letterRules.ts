@@ -34,6 +34,8 @@ export const LETTER_FILES: readonly { file: string; quotes?: true }[] = [
   { file: 'src/engine/draftNotes.ts' },
   { file: 'src/engine/draftNotesVoice.ts' },
   { file: 'src/engine/watchMail.ts' },
+  { file: 'src/engine/formerMail.ts' },
+  { file: 'src/engine/formerVoice.ts' },
   { file: 'src/engine/contractMail.ts' },
   { file: 'src/engine/compView.ts' },
   { file: 'src/engine/compMail.ts' },

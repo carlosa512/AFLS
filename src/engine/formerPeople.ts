@@ -111,7 +111,7 @@ function playerTie(
   for (const [season, team] of mine) {
     if (!p.statTeams?.[season]?.includes(team)) continue;
     touch(season, team);
-    if (roleOnLine(league, p, season, lineAt(p, season, team))?.role === 'starter') seasons++;
+    if (roleOnLine(league, p, season, lineAt(p, season, team), true)?.role === 'starter') seasons++;
   }
   weight += seasons * W.starterSeason;
   let drafted: KeyPlayer['drafted'];

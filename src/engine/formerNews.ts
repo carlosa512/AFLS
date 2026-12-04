@@ -109,10 +109,10 @@ function playerNews(league: League, p: Player, season: number): FormerNews[] {
   const team = teams?.at(-1) ?? null;
   const out: FormerNews[] = [...honors(league, p.id, season, team), ...teamRun(league, team, season)];
   const line = p.stats?.[season];
-  const gap = standoutGap(league, p, season, line);
+  const gap = standoutGap(league, p, season, line, true);
   if (gap && gap.gap >= STANDOUT) out.push(news('standout', team, { words: gap.words }));
   const hurt = (p.injuries ?? []).some((i) => i.season === season - 1 && i.weeks >= LONG_LAYOFF);
-  if (hurt && roleOnLine(league, p, season, line)?.role === 'starter') out.push(news('comeback', team));
+  if (hurt && roleOnLine(league, p, season, line, true)?.role === 'starter') out.push(news('comeback', team));
   const before = p.statTeams?.[season - 1]?.at(-1);
   if (teams?.length && before !== undefined && teams[0] !== before) out.push(news('moved', teams[0]));
   if (retiredIn(p, season)) out.push(news('retired', null));

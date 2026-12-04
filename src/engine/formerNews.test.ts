@@ -8,7 +8,7 @@ import type { KeyCoach, KeyPlayer } from './formerPeople';
 import { momentNow, NOTE_KINDS, seasonNews } from './formerNews';
 import { createLeague } from './generate';
 import { retirePlayer, setTeam, slimRetired } from './roster';
-import { seasonNote, standoutGap } from './scouting';
+import { roleOnLine, seasonNote, standoutGap } from './scouting';
 import type { Coach, League, Player } from './types';
 
 let l: League;
@@ -188,5 +188,21 @@ describe('the stat bar, taken out of seasonNote', () => {
     q.stats[Y] = { gp: 17, snaps: 1000, pressuresAllowed: 0, sacksAllowed: 0 } as never;
     expect(seasonNote(l, q)).toMatch(/^Last season he gave up 0 sacks and 0 pressures in 17 games, well above/);
     expect(standoutGap(l, q, Y, q.stats[Y])!.gap).toBeGreaterThanOrEqual(2.5);
+  });
+});
+
+describe("a letter's read of the season being played", () => {
+  it('is fresh each step and leaves the sim its own table', () => {
+    for (const x of Object.values(l.players))
+      if (x.position === 'OL') x.stats[l.season] = { gp: 4, snaps: 240 } as never;
+    l.phase = 'regular';
+    l.week = 5;
+    const sim = roleOnLine(l, p, l.season, p.stats[l.season]);
+    // Four games are too few for a league average: nothing to read against yet.
+    expect(roleOnLine(l, p, l.season, p.stats[l.season], true)).toBeNull();
+    for (const x of Object.values(l.players)) if (x.position === 'OL') x.stats[l.season] = { ...avg } as never;
+    l.week = 10;
+    expect(roleOnLine(l, p, l.season, p.stats[l.season], true)?.role).toBe('starter');
+    expect(roleOnLine(l, p, l.season, p.stats[l.season])).toEqual(sim);
   });
 });
