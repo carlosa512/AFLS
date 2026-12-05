@@ -1207,13 +1207,6 @@ export function growthSince(p: Player, season: number): string | null {
 }
 
 /**
- * The one sentence on last season worth a contract decision, or none: a starter's line only when it
- * stood out either way ("Last season he threw for 3,912 yards, 24 touchdowns and 9 picks in 16
- * games, above a league-average starter."), a rotation player's role and line, a backup's growth
- * since if he has grown, and nothing for an ordinary year. Box scores are public, so every team
- * reads the same; the growth is the development chart's, which the card already shows.
- */
-/**
  * A starter's line against a league-average starter's, in steps of his position's measure (positive is better), with
  * the line in words: the public bar `seasonNote` judges by, read on its own by "where are they now" (`formerNews.ts`).
  * Null unless the line is a starter's with enough of it to judge.
@@ -1233,6 +1226,13 @@ export function standoutGap(
   return { gap, words: rule.words(s), who };
 }
 
+/**
+ * The one sentence on last season worth a contract decision, or none: a starter's line only when it
+ * stood out either way ("Last season he threw for 3,912 yards, 24 touchdowns and 9 picks in 16
+ * games, above a league-average starter."), a rotation player's role and line, a backup's growth
+ * since if he has grown, and nothing for an ordinary year. Box scores are public, so every team
+ * reads the same; the growth is the development chart's, which the card already shows.
+ */
 export function seasonNote(league: League, p: Player): string | null {
   const season = league.season - 1;
   const grown = growthSince(p, season);

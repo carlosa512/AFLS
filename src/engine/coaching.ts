@@ -113,7 +113,7 @@ export const ROOM_LABEL: Record<CoachRoom, string> = {
   LB: 'Linebackers',
   DB: 'Secondary',
 };
-const ROOM_COACH: Record<CoachRoom, string> = {
+export const ROOM_COACH: Record<CoachRoom, string> = {
   QB: 'Quarterbacks coach',
   RB: 'Running backs coach',
   WR: 'Receivers coach',

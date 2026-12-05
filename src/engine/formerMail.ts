@@ -6,14 +6,14 @@
  * note told is kept out of the letter; a moment that lost its step to a bigger one waits for the letter. Mail-side only:
  * nothing here draws, and nothing in the sim reads it. Words in `formerVoice.ts`.
  */
-import { coachTitle } from './coaching';
+import { coachTitle, ROOM_COACH } from './coaching';
 import { AWARD_NAMES, AWARD_SHORT } from './awards';
 import { employed } from './employment';
 import { findCoach, keyPeople, personKey, yourSeasons, type KeyPerson } from './formerPeople';
 import { momentNow, seasonNews, type FormerNews, type NewsKind } from './formerNews';
-import { NOTE_OPEN, WHAT, WHO, type FormerFacts, type NoteKind } from './formerVoice';
+import { ALSO, NOTE_OPEN, WHAT, WHO, type FormerFacts, type NoteKind } from './formerVoice';
 import { director, type Draft } from './senders';
-import type { CoachRole, League, MailSection, Player, PlayoffRound, Position } from './types';
+import type { CoachRole, CoachRoom, League, MailSection, Player, PlayoffRound, Position } from './types';
 import { aroundShape, markLetter, say, seasonSaid, sentencesOf, toldKeys, type Line } from './voice';
 
 /** The letter tells three to six people: fewer when fewer had news, never more. */
@@ -38,6 +38,8 @@ const NUMBER = [
 ];
 const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'];
 const count = (n: number) => NUMBER[n] ?? String(n);
+/** "A", "A and B", "A, B and C". */
+const listed = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 const seasons = (n: number) => `${count(n)} season${n === 1 ? '' : 's'}`;
 
 const POSITION: Record<Position, string> = {
@@ -62,6 +64,9 @@ const ROLE: Record<CoachRole, string> = {
   positionCoach: 'position coach',
   strengthCoach: 'strength coach',
 };
+/** A coach's job on your staff in words: a position coach by the room he ran ("running backs coach"). */
+const coachJob = (role: CoachRole, room?: CoachRoom) =>
+  role === 'positionCoach' && room ? ROOM_COACH[room].toLowerCase() : ROLE[role];
 const REACHED: Record<PlayoffRound, string> = {
   WC: 'the wild-card round',
   DIV: 'the divisional round',
@@ -121,7 +126,7 @@ function factsOf(league: League, k: KeyPerson, n: FormerNews | null, inNote: boo
     who: inNote ? 'He' : who.name,
     whom: inNote ? 'him' : who.name,
     coach: k.kind === 'coach',
-    job: k.kind === 'coach' ? ROLE[k.role] : p ? POSITION[p.position] : 'player',
+    job: k.kind === 'coach' ? coachJob(k.role, k.room) : p ? POSITION[p.position] : 'player',
     // The city only when your GM has run more than one team: otherwise it goes without saying.
     city: new Set(yourSeasons(league).map((r) => r.teamId)).size > 1 ? league.teams[k.teamId].city : '',
     years: seasons(k.seasons),
@@ -138,10 +143,11 @@ function factsOf(league: League, k: KeyPerson, n: FormerNews | null, inNote: boo
     whole: mine >= Math.max(played, p?.experience ?? 0),
     team: team?.name ?? '',
     teamCity: team?.city ?? '',
-    award: n?.award ? AWARD_NAMES[n.award] : '',
+    award: n?.award ? listed([n.award, ...(n.also ?? [])].map((key) => AWARD_NAMES[key])) : '',
     reached: n?.round ? REACHED[n.round] : '',
     words: n?.words ?? '',
     role: coach?.role ? ROLE[coach.role] : '',
+    midseason: !!n?.midseason,
   };
 }
 
@@ -205,7 +211,9 @@ export function formerLetterMail(league: League, have: Set<string>): Draft[] {
       cells: [
         who.name,
         who.retired ? 'Retired' : who.teamId === null ? 'No team' : where(league, k, who.teamId),
-        n.kind === 'award' && n.award ? AWARD_SHORT[n.award] : LABEL[n.kind],
+        n.kind === 'award' && n.award
+          ? [n.award, ...(n.also ?? [])].map((key) => AWARD_SHORT[key]).join(', ')
+          : LABEL[n.kind],
       ],
       note: `${write(WHO, f, `who:${key}`)} ${write(WHAT[n.kind], f, `what:${key}:${n.kind}`)}`,
     });
@@ -266,13 +274,18 @@ export function formerNoteMail(league: League, have: Set<string>): Draft[] {
     )
     .sort((a, b) => b.n.size * b.k.weight - a.n.size * a.k.weight || personKey(a.k).localeCompare(personKey(b.k)));
   if (!moments.length) return [];
-  const [{ k, n }, ...waiting] = moments;
+  const [{ k, n }, ...rest] = moments;
+  // Every former player starting for this week's opponent goes in the one note: the game will not wait for the letter.
+  const same = rest.filter((w) => n.kind === 'facesYou' && w.n.kind === 'facesYou' && w.n.gameId === n.gameId);
+  const waiting = rest.filter((w) => !same.includes(w));
   const id = noteId(season, k, n.kind);
   const f = factsOf(league, k, n, true);
   if (!f) return [];
   const { sender, write } = writer(league, id);
   const kind = n.kind as NoteKind;
-  const body = `${write(NOTE_OPEN[kind], f, 'open')} ${write(WHO, f, 'who')}`;
+  const names = same.map((w) => personOf(league, w.k)?.name).filter((x): x is string => !!x);
+  const also = names.length ? ` ${write(ALSO, { names: listed(names), many: names.length > 1 }, 'also')}` : '';
+  const body = `${write(NOTE_OPEN[kind], f, 'open')} ${write(WHO, f, 'who')}${also}`;
   return [
     {
       id,
@@ -283,7 +296,12 @@ export function formerNoteMail(league: League, have: Set<string>): Draft[] {
       category: 'scouting',
       subject: SUBJECT[kind](f),
       body,
-      covered: [id, coverKey(season, k, n.kind), ...waiting.map((w) => waitKey(season, w.k, w.n.kind))],
+      covered: [
+        id,
+        coverKey(season, k, n.kind),
+        ...same.map((w) => coverKey(season, w.k, w.n.kind)),
+        ...waiting.map((w) => waitKey(season, w.k, w.n.kind)),
+      ],
       actions: [k.kind === 'player' ? { kind: 'player', playerId: k.id } : { kind: 'coaches' }],
     },
   ];

@@ -6,13 +6,24 @@
  * nothing in the sim reads it and nothing here draws.
  */
 import { roleOnLine } from './scouting';
-import { OFFSEASON_PHASES, type Coach, type CoachRole, type League, type Player, type StatLine } from './types';
+import {
+  OFFSEASON_PHASES,
+  type Coach,
+  type CoachRole,
+  type CoachRoom,
+  type League,
+  type Player,
+  type StatLine,
+} from './types';
 
 /** The knobs (tuned by `npm run former-letters`): a weight for each tie, the bar to make the list and its length. */
 export const FORMER = {
   on: true,
   cap: 15,
   minWeight: 3,
+  // His part of a season split by a trade or a release is a starter's season when he played this many games of it with
+  // you at a starter's rate a game.
+  splitGames: 6,
   weight: {
     starterSeason: 3,
     round1: 3,
@@ -47,8 +58,9 @@ export interface KeyCoach {
   id: number;
   weight: number;
   teamId: number;
-  /** His highest role on your staff. */
+  /** His highest role on your staff, and the room he ran in it when that was a position coach's job. */
   role: CoachRole;
+  room?: CoachRoom;
   seasons: number;
 }
 
@@ -92,6 +104,25 @@ function lineAt(p: Player, season: number, teamId: number): StatLine | undefined
   return teams?.length === 1 && teams[0] === teamId ? p.stats[season] : undefined;
 }
 
+const SEASON_GAMES = 17;
+
+/**
+ * He started for you that season: on his whole season, or on his part of a split one read a game at a time (a starter's
+ * nine games before a trade are half a starter's season of snaps, and still a starter's job).
+ */
+function startedAt(league: League, p: Player, season: number, teamId: number): boolean {
+  const line = lineAt(p, season, teamId);
+  if (!line) return false;
+  if (!p.splitStats?.[season]?.[teamId]) return roleOnLine(league, p, season, line, true)?.role === 'starter';
+  const gp = line.gp ?? 0;
+  if (gp < FORMER.splitGames) return false;
+  const scale = SEASON_GAMES / gp;
+  const full = Object.fromEntries(
+    Object.entries(line).map(([k, v]) => [k, typeof v === 'number' ? v * scale : v]),
+  ) as StatLine;
+  return roleOnLine(league, p, season, full, true)?.role === 'starter';
+}
+
 function playerTie(
   league: League,
   p: Player,
@@ -115,7 +146,7 @@ function playerTie(
   for (const [season, team] of mine) {
     if (!p.statTeams?.[season]?.includes(team)) continue;
     touch(season, team);
-    if (roleOnLine(league, p, season, lineAt(p, season, team), true)?.role === 'starter') seasons++;
+    if (startedAt(league, p, season, team)) seasons++;
   }
   weight += seasons * W.starterSeason;
   let drafted: KeyPlayer['drafted'];
@@ -175,7 +206,15 @@ function coachTie(league: League, c: Coach, mine: Map<number, number>, now: numb
   if (!base) return null;
   const seasons = new Set(rows.map((r) => r.season)).size;
   const latest = rows.reduce((a, b) => (b.season >= a.season ? b : a));
-  return { kind: 'coach', id: c.id, weight: base + seasons - 1, teamId: latest.teamId, role: top.role, seasons };
+  return {
+    kind: 'coach',
+    id: c.id,
+    weight: base + seasons - 1,
+    teamId: latest.teamId,
+    role: top.role,
+    ...(top.room ? { room: top.room } : {}),
+    seasons,
+  };
 }
 
 /** Your key people, the strongest ties first: those over the bar, at most `FORMER.cap`. */

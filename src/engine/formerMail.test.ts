@@ -121,6 +121,17 @@ describe('the yearly letter', () => {
     expect(rows[0].cells[1]).toBe(`Head coach, ${l.teams[other].name}`);
   });
 
+  it('a position coach is told by the room he ran for you', () => {
+    const c = Object.values(l.coaches).find((x) => x.teamId === other && x.role === 'headCoach')!;
+    c.since = S();
+    c.career = [
+      { season: S() - 1, teamId: you, role: 'positionCoach', room: 'RB' },
+      { season: S(), teamId: other, role: 'headCoach' },
+    ] as Coach['career'];
+    l.phase = 'complete';
+    expect(rowsOf(letter()[0])[0].note).toMatch(/running backs coach/);
+  });
+
   it('a short letter for one, none when nobody has news or there is nobody', () => {
     const [a] = [former(), former()];
     l.phase = 'complete';
@@ -177,6 +188,36 @@ describe('the notes', () => {
     const rows = rowsOf(letter()[0]);
     expect(rows.map((r) => r.playerId)).toEqual([b.id]);
     expect(rows[0].cells[2]).toBe('All-League');
+  });
+
+  it('two awards in a season are one note that names both, and the letter does not tell either again', () => {
+    const [a, b] = [former(), former()];
+    l.phase = 'playoffs';
+    l.week = 19;
+    awards().winners.mvp = { playerId: a.id, teamId: other } as never;
+    awards().winners.opoy = { playerId: a.id, teamId: other } as never;
+    const [n] = note();
+    expect(n.subject).toMatch(/Most Valuable Player/);
+    expect(n.subject).toMatch(/Offensive Player of the Year/);
+    allLeague(b);
+    l.phase = 'complete';
+    // Both awards were told in the note: the letter has only the other player.
+    expect(rowsOf(letter()[0]).map((r) => r.playerId)).toEqual([b.id]);
+  });
+
+  it('two former players starting against you share one note that names both', () => {
+    const [a, b] = [former(), former()];
+    const held = (l.teams[other].jobs ??= { held: {} } as never).held;
+    for (const p of [a, b]) held[p.id] = { pos: 'OL', since: S() } as never;
+    l.phase = 'regular';
+    l.week = 5;
+    const g = l.games.find((x) => x.season === S() && x.week === 5 && (x.homeId === you || x.awayId === you))!;
+    g.homeId = other;
+    g.awayId = you;
+    const [n] = note();
+    for (const p of [a, b]) expect(n.body).toContain(`${p.firstName} ${p.lastName}`);
+    expect(n.covered).toEqual(expect.arrayContaining([a, b].map((p) => coverKey(S(), key(p), 'facesYou'))));
+    expect(letterBreaks(n.body)).toEqual([]);
   });
 
   it(`no more than ${NOTES.perYear} a league year`, () => {

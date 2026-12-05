@@ -120,6 +120,16 @@ describe('players', () => {
     expect(has(p.id)).toBeUndefined();
   });
 
+  it('half a season starting for you before a trade is a starter season, a few games is not', () => {
+    const p = lineman(you);
+    line(p, S() - 2, you, 1000);
+    p.statTeams![S() - 2] = [you, other];
+    p.splitStats = { [S() - 2]: { [you]: { gp: 9, snaps: 530 } as never, [other]: { gp: 8, snaps: 470 } as never } };
+    noteDeparture(l, p, you, 'traded');
+    setTeam(l, p, other);
+    expect(has(p.id)).toMatchObject({ seasons: 1 });
+  });
+
   it('a starter you left behind when you changed jobs is', () => {
     const p = lineman(you);
     line(p, S() - 3, you, 1000);

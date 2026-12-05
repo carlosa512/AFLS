@@ -31,10 +31,14 @@ export interface FormerNews {
   /** His team for it, or null when he has none (retired). */
   teamId: number | null;
   award?: AwardKey;
+  /** Further awards the same season: one piece of news names them all. */
+  also?: AwardKey[];
   /** A starter's line in words (`standout`). */
   words?: string;
   round?: PlayoffRound;
   gameId?: number;
+  /** A move made during the season (`moved`): a trade or a release and a signing. */
+  midseason?: boolean;
 }
 
 export const SIZE: Record<NewsKind, number> = {
@@ -85,9 +89,11 @@ function honors(league: League, id: number, season: number, teamOf: number | nul
   const out: FormerNews[] = [];
   const a = league.awards?.find((x) => x.season === season);
   if (!a) return out;
-  for (const key of AWARD_KEYS) {
-    const w = a.winners[key];
-    if (w?.playerId === id) out.push(news('award', w.teamId ?? teamOf, { award: key }));
+  // Two awards in a season are one piece of news, so a note telling one never leaves the other untold.
+  const won = AWARD_KEYS.filter((key) => a.winners[key]?.playerId === id);
+  if (won.length) {
+    const [award, ...also] = won;
+    out.push(news('award', a.winners[award]!.teamId ?? teamOf, { award, ...(also.length ? { also } : {}) }));
   }
   if (a.finalMvp?.playerId === id) out.push(news('finalMvp', a.finalMvp.teamId ?? teamOf));
   const first = a.allLeague?.[0]?.find((w) => w.playerId === id);
@@ -114,7 +120,9 @@ function playerNews(league: League, p: Player, season: number): FormerNews[] {
   const hurt = (p.injuries ?? []).some((i) => i.season === season - 1 && i.weeks >= LONG_LAYOFF);
   if (hurt && roleOnLine(league, p, season, line, true)?.role === 'starter') out.push(news('comeback', team));
   const before = p.statTeams?.[season - 1]?.at(-1);
-  if (teams?.length && before !== undefined && teams[0] !== before) out.push(news('moved', teams[0]));
+  // A move during the season ends at the team he finished it with; otherwise a new team since last season.
+  if (teams && teams.length > 1) out.push(news('moved', teams.at(-1)!, { midseason: true }));
+  else if (teams?.length && before !== undefined && teams[0] !== before) out.push(news('moved', teams[0]));
   if (retiredIn(p, season)) out.push(news('retired', null));
   const coach = Object.values(league.coaches).find((c) => c.playerId === p.id);
   const first = coach && Math.min(...(coach.career ?? []).map((r) => r.season));
