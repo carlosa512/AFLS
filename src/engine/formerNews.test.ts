@@ -93,6 +93,13 @@ describe('a season', () => {
     expect(seasonNews(l, k, Y).map((n) => n.kind)).toContain('moved');
   });
 
+  it('a move during the season, to the team he finished it with', () => {
+    const third = (other + 1) % l.teams.length;
+    p.statTeams![Y - 1] = [other];
+    p.statTeams![Y] = [other, third];
+    expect(seasonNews(l, k, Y).find((n) => n.kind === 'moved')).toMatchObject({ teamId: third, midseason: true });
+  });
+
   it('reads no ratings', () => {
     p.stats[Y] = { gp: 17, snaps: 1000, pressuresAllowed: 0, sacksAllowed: 0 } as never;
     awards(Y, { allLeague: [[{ playerId: p.id, teamId: other }], []] });

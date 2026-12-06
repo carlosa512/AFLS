@@ -203,6 +203,7 @@ const former: FormerFacts = {
   reached: 'the divisional round',
   words: 'gave up 2 sacks and 11 pressures in 17 games',
   role: 'defensive coordinator',
+  midseason: false,
 };
 
 describe("the director's range on former players", () => {
@@ -215,6 +216,7 @@ describe("the director's range on former players", () => {
     ['a retired player who only played for you', WHO, { ...former, retired: true, how: null, whole: true }],
     ['a coach', WHO, { ...former, coach: true, job: 'defensive coordinator' }],
     ['a standout season', WHAT.standout, former],
+    ['a move during the season', WHAT.moved, { ...former, midseason: true }],
     ['a title', WHAT.title, former],
     ['first-team All-League', WHAT.allLeague, former],
   ] as const)('%s has three lines', (_, bank, fact) => {

@@ -4,14 +4,16 @@
  * most one note a step and `NOTES.perYear` a league year, none in the letter's step, three to six rows a letter once
  * your GM has history, nothing covered twice, every sentence to the house rules and none twice in a league year. And
  * the league plays the same with mail filed or never filed: a letter reads the league and moves nothing. Slow (eight
- * seasons of sims), so it lives apart from the fast tests.
+ * seasons of sims), so it lives apart from the fast tests. Your GM moves to another team before the third season.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { employed } from './employment';
+import { endGmAppointment } from './gm';
 import { LETTER, NOTES } from './formerMail';
+import { keyPeople, type KeyPerson } from './formerPeople';
 import { createLeague } from './generate';
 import { deliverMail } from './inbox';
-import { acceptGmOffer, pendingGmOffers } from './leadership';
+import { acceptGmOffer, beginGmSearch, pendingGmOffers } from './leadership';
 import { playWeek } from './league';
 import { letterBreaks } from './letterRules';
 import { advanceOffseason, beginOffseason } from './offseason';
@@ -32,6 +34,9 @@ const dupes = (xs: string[]) => {
 /** Every former letter and note filed, kept as it was filed (a full inbox evicts old mail). */
 let filed: InboxMessage[];
 let first: number;
+/** The team your GM ran first, before he moved, and his key people at the end. */
+let old: number;
+let keyAtEnd: KeyPerson[];
 const scoresBy: Record<'mail' | 'quiet', string[]> = { mail: [], quiet: [] };
 
 async function play(mail: boolean): Promise<League> {
@@ -47,7 +52,21 @@ async function play(mail: boolean): Promise<League> {
       }
   };
   if (mail) file();
+  let moved = false;
   for (let i = 0; i < 200 && l.season < first + SEASONS; i++) {
+    // Your GM takes another team's job at the start of the third league year, so the letters follow him there.
+    if (!moved && l.phase === 'resign' && l.season === first + 2) {
+      moved = true;
+      old = l.userTeamId;
+      const target = (old + 5) % l.teams.length;
+      endGmAppointment(l, l.userGmId, 'dismissed');
+      endGmAppointment(l, l.teams[target].gmId!, 'dismissed');
+      beginGmSearch(l);
+      l.leadership.search!.offers = [{ teamId: target, through: l.season + 3, expiresRound: 2 }];
+      acceptGmOffer(l, target);
+      if (mail) file();
+      continue;
+    }
     if (l.phase === 'complete') {
       scoresBy[mail ? 'mail' : 'quiet'].push(
         l.games
@@ -67,6 +86,7 @@ async function play(mail: boolean): Promise<League> {
     if (mail) file();
     await tick();
   }
+  if (mail) keyAtEnd = keyPeople(l);
   return l;
 }
 
@@ -119,6 +139,10 @@ describe('where are they now, over four seasons', () => {
   it('moves nothing: the games are the same with mail filed or never filed', () => {
     expect(scoresBy.mail.length).toBeGreaterThan(0);
     expect(scoresBy.mail).toEqual(scoresBy.quiet);
+  });
+
+  it('follows your GM to his new job: the players he left behind stay his key people', () => {
+    expect(keyAtEnd.some((k) => k.teamId === old)).toBe(true);
   });
 
   it('has something to say', () => {

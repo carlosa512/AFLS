@@ -44,6 +44,8 @@ export interface FormerFacts {
   words: string;
   /** His new job on a staff ("defensive coordinator"). */
   role: string;
+  /** He changed teams during the season (`moved`). */
+  midseason: boolean;
 }
 
 /** Where he was with you, " in Buffalo", only when your GM has run more than one team: otherwise it goes without saying. */
@@ -225,6 +227,13 @@ export const WHAT: Record<NewsKind, readonly Line<FormerFacts>[]> = {
     { text: (f) => `The ${f.team} hired him onto their staff.` },
   ],
   moved: [
+    { when: (f) => f.midseason, reads: 1, text: (f) => `He moved to the ${f.team} during the season.` },
+    { when: (f) => f.midseason, reads: 1, text: (f) => `He finished the season with the ${f.team}.` },
+    {
+      when: (f) => f.midseason,
+      reads: 1,
+      text: (f) => `He changed teams during the season and ended it with the ${f.team}.`,
+    },
     { text: (f) => `He played for the ${f.team} this season.` },
     { text: (f) => `He spent this season with the ${f.team}.` },
     { text: (f) => `He is with the ${f.team} now.` },
@@ -291,3 +300,16 @@ export const NOTE_OPEN: Record<NoteKind, readonly Line<FormerFacts>[]> = {
     { text: (f) => `${f.name} faces us this week as a starter for the ${f.team}.` },
   ],
 };
+
+export interface AlsoFacts {
+  /** The other former players in this week's opponent's lineup, by name ("Tom Hall and Ray Diaz"). */
+  names: string;
+  many: boolean;
+}
+
+/** A faces-us note's last sentence, when more than one former player starts for this week's opponent. */
+export const ALSO: readonly Line<AlsoFacts>[] = [
+  { text: (f) => `${f.names} ${f.many ? 'start' : 'starts'} for them too.` },
+  { text: (f) => `${f.names} ${f.many ? 'are' : 'is'} in their lineup as well.` },
+  { text: (f) => `They also start ${f.names}.` },
+];
