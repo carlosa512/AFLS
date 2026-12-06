@@ -19,7 +19,6 @@ import {
 /** The knobs (tuned by `npm run former-letters`): a weight for each tie, the bar to make the list and its length. */
 export const FORMER = {
   on: true,
-  cap: 15,
   minWeight: 3,
   // His part of a season split by a trade or a release is a starter's season when he played this many games of it with
   // you at a starter's rate a game.
@@ -217,7 +216,10 @@ function coachTie(league: League, c: Coach, mine: Map<number, number>, now: numb
   };
 }
 
-/** Your key people, the strongest ties first: those over the bar, at most `FORMER.cap`. */
+/**
+ * Your key people, the strongest ties first: everyone over the bar. No cap on how many: when your GM changes jobs, the
+ * starters he left behind would fill it and push out people who left him earlier with real news (the letter keeps to six).
+ */
 export function keyPeople(league: League): KeyPerson[] {
   if (!FORMER.on || !gmOf(league)) return [];
   const mine = new Map(yourSeasons(league).map((r) => [r.season, r.teamId]));
@@ -238,6 +240,5 @@ export function keyPeople(league: League): KeyPerson[] {
   }
   return out
     .filter((k) => k.weight >= FORMER.minWeight)
-    .sort((a, b) => b.weight - a.weight || personKey(a).localeCompare(personKey(b)))
-    .slice(0, FORMER.cap);
+    .sort((a, b) => b.weight - a.weight || personKey(a).localeCompare(personKey(b)));
 }

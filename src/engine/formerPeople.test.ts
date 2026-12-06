@@ -241,24 +241,19 @@ describe('coaches', () => {
 });
 
 describe('the list', () => {
-  it('holds at most the cap, and nothing when off', () => {
-    for (let n = 0; n < 6; n++)
-      for (const t of [you]) {
-        const ps = Object.values(l.players).filter((p) => p.teamId === t && p.position !== 'K' && p.position !== 'P');
-        const p = ps[n * 4];
-        p.draft = { season: S() - 1, round: 1, pick: n + 1, teamId: you };
-        noteDeparture(l, p, you, 'traded');
-        setTeam(l, p, other);
-      }
-    for (let n = 0; n < 12; n++) {
-      const p = lineman(you, 0);
-      if (!p) break;
-      line(p, S() - 1, you, 1000);
-      line(p, S() - 2, you, 1000);
-      noteDeparture(l, p, you, 'cut');
-      setTeam(l, p, null);
+  it('holds everyone over the bar, and nothing when off', () => {
+    const gone: number[] = [];
+    // Twenty first-round picks traded away: no one is left off for the others.
+    for (const p of Object.values(l.players)
+      .filter((x) => x.teamId === you)
+      .slice(0, 20)) {
+      p.draft = { season: S() - 1, round: 1, pick: gone.length + 1, teamId: you };
+      noteDeparture(l, p, you, 'traded');
+      setTeam(l, p, other);
+      gone.push(p.id);
     }
-    expect(keyPeople(l).length).toBeLessThanOrEqual(FORMER.cap);
+    const ids = keyPeople(l).map((k) => k.id);
+    expect(ids).toEqual(expect.arrayContaining(gone));
     FORMER.on = false;
     expect(keyPeople(l)).toEqual([]);
   });

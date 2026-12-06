@@ -16,7 +16,8 @@ he was first-team All-League." "Our old coordinator got the head job in Denver."
 ## Goals
 
 - **Your key people:** worked out from history whenever a letter is written, never kept by hand. Only people who
-  mattered make it, about 10 to 15 at most, and the list follows your GM to any new job.
+  mattered make it, and the list follows your GM to any new job. (First built with a cap of 15; dropped in 0.5.5 because
+  after a job change the starters left behind filled it and pushed out people with real news.)
 - **One yearly letter** from your scouting director, filed after the title game: what 3 to 6 of your key people did
   this season, in his voice.
 - **A short note when something big happens** to one key person, from the same director, the week it happens: an honor,
@@ -77,7 +78,7 @@ Each candidate gets a weight from what they did with you. A proposal for the bui
 - **Coaches:** your head coach or a coordinator under you; a position coach under you only once he has become a
   coordinator or head coach elsewhere.
 
-The list is the top of that weighting, capped at about 15. A retired player or coach stays on it for the season he
+The list is everyone over the weighting's bar, strongest first (no cap since 0.5.5). A retired player or coach stays on it for the season he
 retires, then leaves it.
 
 Settled after the builder check (the designer's calls, for the owner to check):

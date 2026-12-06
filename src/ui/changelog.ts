@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.5',
+    date: '2026-12-06',
+    title: 'Where are they now, filled in',
+    text: 'The director keeps everyone who mattered when you change jobs, names a coach by the group he ran, tells both awards in a season and every former player in this week’s opposing lineup.',
+  },
+  {
     version: '0.5.4',
     date: '2026-12-04',
     title: 'Where are they now',
