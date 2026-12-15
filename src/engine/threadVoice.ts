@@ -714,7 +714,13 @@ export function playerLine(league: League, t: ContractThread, move: ThreadMove, 
 }
 
 /** The player's words inside his agent's message, when the thread has no room for one of his own. */
-export function ridesAlong(agentText: string, playerText: string, f: ThreadFacts): string {
+export function ridesAlong(agentText: string, playerText: string, f: Pick<ThreadFacts, 'first' | 'style'>): string {
   if (f.style === 'self') return `${agentText} ${playerText}`;
   return `${agentText} ${f.first} asked me to pass this on. “${playerText}”`;
+}
+
+/** Your own message with an offer: the terms, plainly. */
+export function yourOfferText(o: Offer): string {
+  const bonus = o.bonusPct > 0 ? ` A signing bonus is part of it.` : '';
+  return `We can offer ${perYear(o)} over ${yearsW(o)}, with ${pct(o)} guaranteed.${bonus}`;
 }

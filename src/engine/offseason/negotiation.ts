@@ -20,7 +20,7 @@ import { numberOnArrival } from '../jerseys';
 import { clamp, Rng } from '../rng';
 import { activeRoster, setTeam, syncDepthChart, teamRatings, unsignedPlayers } from '../roster';
 import { promisedDeal } from '../disputeRead';
-import type { Contract, League, Negotiation, Offer, Player } from '../types';
+import type { Contract, League, Negotiation, Offer, OfferReason, Player } from '../types';
 import { OFFSEASON_PHASES } from '../types';
 
 export type { Offer } from '../types';
@@ -148,9 +148,10 @@ export function offerValue(
   teamId: number,
   offer: Offer,
   d = demand(league, player, teamId),
+  gtdWeight = 0.25,
 ): number {
   const p = player.personality;
-  const gtd = 1 + clamp((offer.gtdPct - d.askGtdPct) * 0.25, -0.12, 0.08);
+  const gtd = 1 + clamp((offer.gtdPct - d.askGtdPct) * gtdWeight, -0.12, 0.08);
   // Short of the years he asked for costs him; more years at his price or better cost him nothing (a cheap player who
   // asks one year takes three at the same pay: a longer deal is never refused for its length alone). Under his price,
   // the extra years count against it too.
@@ -160,6 +161,16 @@ export function offerValue(
   const win = p.winning * (contenderScore(league, teamId) - 0.5) * 0.12;
   const loyal = isOwnTeam(player, teamId) ? p.loyalty * 0.05 : 0;
   return offer.apy * gtd * term * (1 + win + loyal) * contractLean(league, player, teamId).value;
+}
+
+/**
+ * What your offer is worth to your own player in talks with you: `offerValue`, except that a player who represents
+ * himself weighs the guarantees twice as much (spec 2026-12-15-contract-threads-and-agents, §4). Anyone else, and any
+ * other team's offer, reads `offerValue` as it is.
+ */
+export function talkValue(league: League, p: Player, offer: Offer, d = demand(league, p, league.userTeamId)): number {
+  const self = p.agentId === null && p.teamId === league.userTeamId;
+  return offerValue(league, p, league.userTeamId, offer, d, self ? 0.5 : 0.25);
 }
 
 /** The offer that matches the agent's ask exactly. */
@@ -342,6 +353,8 @@ export function negotiationFor(league: League, player: Player, teamId: number): 
 
 export interface OfferResponse {
   accepted: boolean;
+  /** Why, for the agent's words in a thread. */
+  reason: OfferReason;
   message: string;
   negotiation: Negotiation;
 }
@@ -370,21 +383,32 @@ export function wantsMarket(league: League, p: Player): boolean {
 export function makeOffer(league: League, player: Player, teamId: number, offer: Offer): OfferResponse {
   const n = negotiationFor(league, player, teamId);
   if (league.phase === 'resign' && wantsMarket(league, player))
-    return { accepted: false, message: 'He wants to see what the market says first.', negotiation: n };
+    return {
+      accepted: false,
+      reason: 'market',
+      message: 'He wants to see what the market says first.',
+      negotiation: n,
+    };
   if (n.status === 'broken')
     return {
       accepted: false,
+      reason: 'brokenAlready',
       message: 'His agent isn’t taking calls right now. Try again later in the offseason.',
       negotiation: n,
     };
   const problem = offerProblem(league, player, teamId, offer);
-  if (problem) return { accepted: false, message: problem, negotiation: n };
+  if (problem) return { accepted: false, reason: 'problem', message: problem, negotiation: n };
   const d = demand(league, player, teamId);
-  const value = offerValue(league, player, teamId, offer, d);
+  const worth = (o: Offer) =>
+    teamId === league.userTeamId && player.teamId === teamId
+      ? talkValue(league, player, o, d)
+      : offerValue(league, player, teamId, o, d);
+  const value = worth(offer);
   if (value >= d.walkAway) {
     signPlayer(league, player, teamId, offer);
-    return { accepted: true, message: 'Deal! He has signed.', negotiation: n };
+    return { accepted: true, reason: 'signed', message: 'Deal! He has signed.', negotiation: n };
   }
+  let reason: OfferReason;
   const insult = offer.apy < d.market * 0.75;
   n.patience -= insult ? 2 : 1;
   const gap = 1 - value / d.walkAway;
@@ -392,14 +416,26 @@ export function makeOffer(league: League, player: Player, teamId: number, offer:
     n.status = 'broken';
     n.brokenPhase = league.phase;
     n.message = 'His agent has ended talks for now.';
-  } else if (insult) n.message = 'That offer is an insult. Come back with something serious.';
+    reason = 'broken';
+  } else if (insult) {
+    n.message = 'That offer is an insult. Come back with something serious.';
+    reason = 'insult';
+  }
   // The money works and only the length doesn't: say so, not "more money".
-  else if (offerValue(league, player, teamId, { ...offer, years: d.askYears }, d) >= d.walkAway)
+  else if (worth({ ...offer, years: d.askYears }) >= d.walkAway) {
     n.message = `The money works. He wants ${d.askYears} year${d.askYears === 1 ? '' : 's'}.`;
-  else if (gap < 0.06) n.message = 'Close. A little more money or guarantees should get it done.';
-  else if (gap < 0.15) n.message = 'We’re still apart. Look at the money and the guarantees.';
-  else n.message = 'That’s well short of what we’re looking for.';
-  return { accepted: false, message: n.message, negotiation: n };
+    reason = 'years';
+  } else if (gap < 0.06) {
+    n.message = 'Close. A little more money or guarantees should get it done.';
+    reason = 'close';
+  } else if (gap < 0.15) {
+    n.message = 'We’re still apart. Look at the money and the guarantees.';
+    reason = 'apart';
+  } else {
+    n.message = 'That’s well short of what we’re looking for.';
+    reason = 'short';
+  }
+  return { accepted: false, reason, message: n.message, negotiation: n };
 }
 
 /** Put a player under a new contract with `teamId` (used by the user and the AI alike). */

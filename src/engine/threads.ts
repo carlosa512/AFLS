@@ -1,0 +1,166 @@
+/**
+ * Contract talks with your own players as email threads (spec
+ * `docs/superpowers/specs/2026-12-15-contract-threads-and-agents-design.md`, §3): one record a talk, every message as
+ * sent, capped so a thread never runs long. A thread is a layer over today's talks: every offer in it goes through
+ * `makeOffer`, so the `Negotiation` record stays the authority on patience and talks broken off, and the two can't
+ * disagree. Your team's only; nothing in an AI decision reads a thread.
+ */
+import { noteAgent } from './agentMemory';
+import { moraleClock } from './morale';
+import { askOffer, demand, makeOffer, negotiationFor, offerProblem, talkValue } from './offseason/negotiation';
+import { agentLine, playerLine, ridesAlong, threadFacts, yourOfferText } from './threadVoice';
+import type { ContractThread, League, Offer, OfferReason, Player, ThreadEnd, ThreadEntry, ThreadKind } from './types';
+
+export const THREADS = {
+  /** Messages a thread holds at most, yours included. */
+  maxEntries: 8,
+  /** Your offers in one thread. */
+  maxOffers: 3,
+  /** Threads an agent started, open at once (yours and the rookie formalities don't count). */
+  maxAgentOpen: 3,
+  /** League years an ended thread is kept. */
+  keepYears: 2,
+  /** Steps an agent waits on your answer before he puts the talk aside. */
+  unanswered: 3,
+} as const;
+
+/** Under this share of what he'd walk away for, a deal squeezed him; at his ask or over, you paid him. */
+const SQUEEZED = 1.03;
+
+export function openThread(league: League, p: Player, kind: ThreadKind, by: ContractThread['by']): ContractThread {
+  const threads = (league.threads ??= []);
+  const prefix = `ct:${league.season}:${p.id}:`;
+  const n = threads.filter((t) => t.id.startsWith(prefix)).length;
+  const t: ContractThread = {
+    id: `${prefix}${n}`,
+    playerId: p.id,
+    agentId: p.agentId ?? null,
+    kind,
+    by,
+    opened: moraleClock(league),
+    offers: 0,
+    entries: [],
+  };
+  threads.push(t);
+  return t;
+}
+
+/** His open thread, if he has one. */
+export const threadOf = (league: League, playerId: number): ContractThread | undefined =>
+  league.threads?.find((t) => t.playerId === playerId && !t.end);
+
+/**
+ * Posts a message. The player's own words stand alone while there is room for the talk to go on (your next offer and
+ * the answer) or the thread has ended; otherwise they ride inside his agent's last message. An agent's message on a
+ * full thread joins his last one. Your own never goes past the cap.
+ */
+export function addEntry(league: League, t: ContractThread, e: Omit<ThreadEntry, 'at'>): void {
+  const room = THREADS.maxEntries - t.entries.length;
+  const last = t.entries.at(-1);
+  if (e.from === 'player' && last?.from === 'agent' && (room < 1 || (room < 3 && !t.end))) {
+    const p = league.players[t.playerId];
+    last.text = ridesAlong(last.text, e.text, { first: p.firstName, style: t.agentId == null ? 'self' : 'pushy' });
+    return;
+  }
+  if (room < 1) {
+    if (e.from === 'agent' && last?.from === 'agent') last.text = `${last.text} ${e.text}`;
+    return;
+  }
+  t.entries.push({ ...e, at: moraleClock(league) });
+}
+
+export function endThread(league: League, t: ContractThread, how: ThreadEnd): void {
+  if (t.end) return;
+  t.end = { how, at: moraleClock(league) };
+}
+
+/** Your talks with him: his open thread, or a new one you start (a re-signing in the window, else an extension). */
+export function startTalks(league: League, playerId: number): ContractThread {
+  const open = threadOf(league, playerId);
+  if (open) return open;
+  return openThread(league, league.players[playerId], league.phase === 'resign' ? 'resign' : 'extension', 'you');
+}
+
+export interface SendResult {
+  ok: boolean;
+  reason: OfferReason;
+  message: string;
+}
+
+const refused = (message: string, reason: OfferReason = 'problem'): SendResult => ({ ok: false, reason, message });
+
+/**
+ * Your offer in his thread: refused with nothing posted when the talk has ended, he isn't yours, the rules say no or
+ * three offers are in; otherwise your message, `makeOffer`, and the answer at once. A third offer that falls short
+ * with patience left ends the talk: put aside outside the re-sign window, broken off inside it (there is no later step
+ * to talk in).
+ */
+export function sendOffer(league: League, playerId: number, offer: Offer): SendResult {
+  const t = threadOf(league, playerId);
+  const p = league.players[playerId];
+  const user = league.userTeamId;
+  if (!t || !p) return refused('These talks have ended.');
+  if (p.teamId !== user || p.retired) return refused('He is no longer on your team.');
+  if (t.offers >= THREADS.maxOffers) return refused('You have made your three offers.');
+  const problem = offerProblem(league, p, user, offer);
+  if (problem) return refused(problem);
+  const n = negotiationFor(league, p, user);
+  if (n.status === 'broken') return refused(n.message ?? 'His agent has ended talks for now.', 'brokenAlready');
+
+  const d = demand(league, p, user);
+  const value = talkValue(league, p, offer, d);
+  const askValue = talkValue(league, p, askOffer(d), d);
+  const insultedBefore = t.entries.some((e) => e.move === 'insult');
+  const r = makeOffer(league, p, user, offer);
+  if (r.reason === 'market' || r.reason === 'problem' || r.reason === 'brokenAlready')
+    return refused(r.message, r.reason);
+
+  addEntry(league, t, { from: 'you', move: 'offer', offer, text: yourOfferText(offer) });
+  t.offers++;
+  const facts = threadFacts(league, t, { offer, reason: r.reason });
+  const self = t.agentId == null;
+  const agent = (move: ThreadEntry['move']) => {
+    const text = agentLine(league, t, move, facts);
+    addEntry(league, t, { from: 'agent', move, text });
+    return text;
+  };
+  const player = (move: ThreadEntry['move']) => {
+    if (!self) addEntry(league, t, { from: 'player', move, text: playerLine(league, t, move, facts) });
+  };
+
+  if (r.reason === 'signed') {
+    const text = agent('deal');
+    endThread(league, t, 'signed');
+    player('signed');
+    noteAgent(league, p, value >= askValue ? 'paidUp' : value < d.walkAway * SQUEEZED ? 'squeezed' : 'fair');
+    return { ok: true, reason: 'signed', message: text };
+  }
+  if (r.reason === 'insult' && !insultedBefore) noteAgent(league, p, 'lowball');
+  if (r.reason === 'broken') {
+    const text = agent('broken');
+    endThread(league, t, 'broken');
+    player('broken');
+    noteAgent(league, p, 'brokeOff');
+    return { ok: true, reason: 'broken', message: text };
+  }
+  if (t.offers >= THREADS.maxOffers) {
+    // The third offer short: put aside outside the window, broken off inside it.
+    if (league.phase === 'resign') {
+      n.status = 'broken';
+      n.brokenPhase = league.phase;
+      n.message = 'His agent has ended talks for now.';
+      const text = agent('broken');
+      endThread(league, t, 'broken');
+      player('broken');
+      noteAgent(league, p, 'brokeOff');
+      return { ok: true, reason: 'broken', message: text };
+    }
+    const text = agent('shelved');
+    endThread(league, t, 'shelved');
+    player('shelved');
+    return { ok: true, reason: r.reason, message: text };
+  }
+  const text = agent(r.reason === 'insult' ? 'insult' : 'counter');
+  if (r.reason === 'insult') player('tense');
+  return { ok: true, reason: r.reason, message: text };
+}
