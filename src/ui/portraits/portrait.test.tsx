@@ -1,10 +1,19 @@
-import { art, contourCases, fitCases, references, reviewCases, roll } from '../../../scripts/portrait-looks';
+import {
+  art,
+  collarCases,
+  contourCases,
+  fitCases,
+  references,
+  reviewCases,
+  roll,
+} from '../../../scripts/portrait-looks';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Portrait, type Role } from './Portrait';
 import {
   cuts,
   faceWidth,
+  jawBottom,
   jawProfile,
   womensCuts,
   features,
@@ -244,6 +253,37 @@ describe('Sunday Ink portraits', () => {
       expect(svg.match(/data-arm=/g)).toHaveLength(2);
     }
   });
+  it('limits the combined length of a long head and chin without losing chin choices', () => {
+    const [player, gm] = collarCases;
+    for (const look of [player, gm]) {
+      const staff = look.role === 'gm';
+      const lengths = [0, 1, 2].map((chin) => {
+        const { face } = art({ ...look, chin }, look.role, 320);
+        return jawBottom({ ...features(look.id, look.age, look.weight), ...face }, staff);
+      });
+      expect(lengths[0]).toBeLessThan(lengths[1]);
+      expect(lengths[1]).toBeLessThan(lengths[2]);
+      // Include the overhang of the GM's full beard.
+      expect(lengths[2] + (staff ? 2.6 : 0)).toBeLessThan(staff ? 114 : 112);
+    }
+  });
+  it('fits the neck and shoulders to a 5′9″ 180 lb and a 6′6″ 325 lb build on the same face', () => {
+    const gm = collarCases[1];
+    function fit(tall: number, weight: number) {
+      const face = { ...features(gm.id, gm.age, weight), ...art({ ...gm, weight }, 'gm', 320).face };
+      return { suit: staffFit('gm', face, tall, 114), pads: uniformFit(tall, face.fullness) };
+    }
+    const light = fit(-5 / 9, 180);
+    const heavy = fit(4 / 8, 325);
+    expect(heavy.suit.neck - light.suit.neck).toBeGreaterThan(3);
+    expect(heavy.suit.offset).toBeLessThan(light.suit.offset);
+    expect(heavy.pads.neck - light.pads.neck).toBeGreaterThan(3);
+    expect(heavy.pads.shoulders).toBeGreaterThan(light.pads.shoulders);
+    expect(heavy.pads.armWidth).toBeGreaterThan(light.pads.armWidth);
+    const tallLight = fit(4 / 8, 180);
+    expect(tallLight.suit.neck).toBeLessThan(light.suit.neck);
+    expect(tallLight.pads.neck).toBeLessThan(light.pads.neck);
+  });
   it('holds width below the cheekbone on long, lean tapered faces, including the narrowest chin', () => {
     const player = contourCases[0];
     for (const weight of [160, player.weight, 335]) {
@@ -336,8 +376,8 @@ describe('Sunday Ink portraits', () => {
             const a = staffFit(role, { ...face, beard: 0 }, tall, 114);
             const b = staffFit(role, { ...face, beard: 0 }, tall, 121);
             const depth = a.opening + a.offset - 114;
-            expect(depth).toBeGreaterThan(16);
-            expect(depth).toBeLessThan(role === 'medic' || role === 'gm' ? 27 : 29);
+            expect(depth).toBeGreaterThan(role === 'gm' ? 12 : 16);
+            expect(depth).toBeLessThan(role === 'gm' ? 19 : role === 'medic' ? 27 : 29);
             expect(b.offset - a.offset).toBeCloseTo(7);
             expect(staffFit(role, { ...face, beard: 1 }, tall, 114).offset - a.offset).toBeCloseTo(2.6);
           }

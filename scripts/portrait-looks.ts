@@ -16,6 +16,8 @@ import {
 import type { Mouth } from '../src/ui/portraits/look';
 import { schoolColors } from '../src/ui/portraits/schools';
 import { kitFor } from '../src/ui/color';
+import C1 from '../docs/portrait-review/C1.json';
+import C2 from '../docs/portrait-review/C2.json';
 import R889656 from '../docs/portrait-review/R889656.json';
 import R873131 from '../docs/portrait-review/R873131.json';
 import R124461 from '../docs/portrait-review/R124461.json';
@@ -171,6 +173,9 @@ export const fitCases = [R861704, R309074, R090263, R201305, R767902, R197467] a
 
 // Reproduce the tapered chin and the two wide profiles from v20.
 export const contourCases = [R146987, R060495, R367913] as Look[];
+
+// Recreated from the two close-ups. Neither crop included a generated ID.
+export const collarCases = [C1, C2] as Look[];
 
 const base: Look = {
   ...proportions,

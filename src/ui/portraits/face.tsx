@@ -712,8 +712,8 @@ export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
   const tapered = shape === 2;
   return {
     cheek: 31.05 + cheek * 1.25 + fullness * 0.6 + (tapered ? 1.55 : 0),
-    corner: Math.min(25.75, [22.15, 22.8, 23.55, 23.35, 24.45][shape] + (jaw - 20) * (tapered ? 0.32 : 0.68)),
-    chinWidth: [11.6, 11.45, 12.55, 12.05, 12.55][shape] + (jaw - 20) * 0.43,
+    corner: Math.min(25.75, [22.65, 22.8, 23.55, 23.35, 24.45][shape] + (jaw - 20) * (tapered ? 0.32 : 0.68)),
+    chinWidth: [11.95, 11.6, 12.55, 12.05, 12.55][shape] + (jaw - 20) * 0.43,
   };
 }
 
@@ -727,27 +727,26 @@ function maleHead(
   bottom: number,
 ) {
   const mid = (bottom + turn) / 2 - 1;
-  const flat = chinWidth * 0.34;
+  // Round into the underside continuously. A hard corner and a horizontal
+  // segment made a short chin look like a long, jutting one.
+  const bend = chinWidth * 0.58;
   return `${crown} L131 77
   Q${100 + cheek} 85 ${100 + corner} ${turn}
-  Q${100 + taper} ${mid} ${100 + chinWidth} ${bottom - 2.7}
-  Q${100 + chinWidth - 3.35} ${bottom} ${100 + flat} ${bottom} H${100 - flat}
-  Q${100 - chinWidth + 3.35} ${bottom} ${100 - chinWidth} ${bottom - 2.7}
+  Q${100 + taper} ${mid} ${100 + chinWidth} ${bottom - 3.35}
+  C${100 + chinWidth - 3.1} ${bottom - 1.05} ${100 + bend} ${bottom} 100 ${bottom}
+  S${100 - chinWidth + 3.1} ${bottom - 1.05} ${100 - chinWidth} ${bottom - 3.35}
   Q${100 - taper} ${mid} ${100 - corner} ${turn}
   Q${100 - cheek} 85 69 77Z`;
 }
 
-// Fitted to the originals' jaw outlines: from the eyes to the chin they run 44
-// to 50 units on a player, so the steps stay inside that. A full beard is
-// trimmed two units shorter, because its own bulk hangs below the jaw;
-// a lift on every beard, a short chin and a round head together left faces
-// with no chin at all.
-const CHIN_STEP = [-2, 0, 1.5];
+// Keep the long-head and long-chin controls from stacking extra length.
+// The full beard adds its own outline below the jaw.
+const CHIN_STEP = [-1.55, 0, 1.15];
 export function jawBottom(f: Face, staff: boolean) {
   if (f.woman) return 111.5 + f.chin * 2.5 - (f.shape === 3 ? 2 : 0);
-  const chin = CHIN_STEP[f.chin + 1] ?? f.chin * 3;
+  const chin = CHIN_STEP[f.chin + 1] ?? f.chin * 2;
   const beard = f.beard === 1 ? 2 : 0;
-  return 112 + chin + (staff ? 3 : 0) - beard + [1.15, 0, -0.4, -2, -0.3][f.shape];
+  return 110.35 + chin + (staff ? 1.35 : 0) - beard + [0.35, 0, -0.35, -1.3, -0.25][f.shape];
 }
 
 // A symmetrical outline from its left half: the start, then lines [x, y] and
@@ -897,8 +896,10 @@ export function FaceArt({
   const { cheek, corner, chinWidth } = jawProfile(f);
   const bottom = jawBottom(f, staff);
   const squared = f.shape === 4;
-  const turn = Math.min(bottom - 8, [97, 94, f.woman ? 93 : 94.25, 93, 97.35][f.shape] + (f.woman ? 0 : staff ? 4 : 2));
-  const slope = squared ? 0.65 : f.shape === 2 ? 0.52 : f.shape === 3 ? 0.59 : 0.56;
+  const turn = f.woman
+    ? [97, 94, 93, 93, 97.35][f.shape]
+    : Math.min(bottom - 8, [96.6, 95, 95.1, 94.6, 98.35][f.shape] + (staff ? 1.35 : 0));
+  const slope = squared ? 0.65 : f.shape === 2 ? 0.56 : f.shape === 3 ? 0.63 : 0.61;
   const taper = slope * corner + (1 - slope) * chinWidth;
   // Ears sat about two units further out than the originals' on a player.
   const tuck = staff || f.woman ? 0 : 1.8;
@@ -924,7 +925,7 @@ export function FaceArt({
   const sideburn = f.cut === 'shaved' ? 68 : 60;
   // Shorter jaws also bring the features up. Keep eye-to-mouth spacing
   // stable and carry the cheek shadow, marks and glasses with the eyes.
-  const lift = f.woman ? -0.95 : staff ? -0.85 : (bottom - 112) * 0.4 - 0.48;
+  const lift = f.woman ? -0.95 : staff ? -0.85 : (bottom - 110.35) * 0.4 - 0.48;
   const mid = (bottom + turn) / 2 - 1;
   const edge =
     beard === 2
@@ -1012,8 +1013,8 @@ export function FaceArt({
       </g>
       <path
         d={head}
-        fill={mix(shadow, ink, f.woman ? 0.53 : beard === 3 || beard === 1 ? 0.55 : 0.79)}
-        transform={`translate(100 ${beard === 3 ? 1.3 : beard === 1 ? 3.35 : padded ? 2.45 : staff ? 2.75 : 2.9}) scale(.948 1) translate(-100 0)`}
+        fill={mix(shadow, ink, f.woman ? 0.53 : beard === 3 || beard === 1 ? 0.53 : 0.65)}
+        transform={`translate(100 ${f.woman ? 2.75 : beard === 3 ? 1.3 : beard === 1 ? 3.35 : 1.85}) scale(.948 1) translate(-100 0)`}
       />
       {!['natural', 'bob', 'long', 'lob', 'fringe', 'locs', 'braids'].includes(f.cut) && (
         <path

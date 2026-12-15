@@ -2,6 +2,15 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v22 handoff
+
+Open **Review numbered portraits → Portrait checks** for [C1](portrait-review/C1.json), the freckled player, and [C2](portrait-review/C2.json), the bearded GM. Both are editable recreations. The close-ups showed no IDs or measurements. Open either directly with `?look=C1` or `?look=C2`.
+
+- Compare the long head with all three chin lengths. In `face.tsx`, the jaw turns earlier on a long face and rounds into the underside. The shorter shadow keeps the chin from jutting out. Keep the cheek width on lean profiles.
+- Check C2 with and without the beard. The GM shirt curves around the neck to a higher knot. `staffFit` sets the opening relative to the chin and shares the neck width with the shirt in `kits.tsx`. Check light and heavy builds for a gap where the collar meets the neck.
+- **Same face / Builds** shows four height and weight pairs on players and GMs. The endpoints are 5′9″ at 180 lb and 6′6″ at 325 lb. The buttons change only the measurements. Compare neck width, shoulder span and upper arms while keeping the face and uniform fixed. The weight and height rows below still vary one measurement at a time.
+- The separate comparison opens with v21 on the left and v22 on the right. Select **Neck** for the collar detail or **Builds** for the four combinations. Art review remains open.
+
 ## v21 handoff
 
 **Review numbered portraits → Portrait checks** opens the three latest New England 87 cases. Each JSON holds the inputs reproduced with `roll(references[0], false, id)` in v20 (`d971708b`). The first player's height and weight came from that roll because the screenshot cuts them off. The face and uniform settings stay fixed when comparing builds.

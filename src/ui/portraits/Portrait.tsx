@@ -74,9 +74,8 @@ export function Portrait({
   const chin = headOffset + 65 + headScale * (jawBottom(f, staff) - 65);
   const rise = padded ? fit.rise : 7 - bulk * 2 - tall * 1.65;
   // Leave room for the shadow under the jaw above the collar.
-  const bodyOffset = staff
-    ? staffFit(role, f, tall, chin).offset
-    : Math.max(rise, chin + headScale * 3.3 - (padded ? 115 : 116));
+  const collar = staff ? staffFit(role, f, tall, chin) : undefined;
+  const bodyOffset = collar?.offset ?? Math.max(rise, chin + headScale * 3.3 - (padded ? 115 : 116));
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -108,7 +107,7 @@ export function Portrait({
           <g transform={'translate(0 ' + bodyOffset + ')'}>
             {!staff && !padded && <Neck face={f} tall={tall} />}
             <g transform={'translate(100 0) scale(' + scale + ' 1) translate(-100 0)'}>
-              {staff && <StaffNeck face={f} role={role} />}
+              {staff && collar && <StaffNeck face={f} role={role} neck={collar.neck} />}
               {padded ? (
                 <Jersey
                   face={f}
@@ -125,7 +124,7 @@ export function Portrait({
               ) : role === 'combine' ? (
                 <Combine number={number} stripe={stripe} />
               ) : role === 'draft' || role === 'gm' ? (
-                <Suit colors={colors} jacket={suit} woman={woman} gm={role === 'gm'} />
+                <Suit colors={colors} jacket={suit} woman={woman} gmNeck={role === 'gm' ? collar?.neck : undefined} />
               ) : role === 'coach' ? (
                 <CoachJacket colors={colors} />
               ) : (

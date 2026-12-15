@@ -22,6 +22,7 @@ import {
   reviewCases,
   fitCases,
   contourCases,
+  collarCases,
   samples,
   roll,
   art,
@@ -31,7 +32,7 @@ import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v21';
+const VERSION = 'v22';
 
 function save(data: string, name: string, type: string) {
   const link = document.createElement('a');
@@ -43,7 +44,13 @@ function save(data: string, name: string, type: string) {
 const lengths = ['Short', 'Medium', 'Long'],
   widths = ['Narrow', 'Medium', 'Wide'];
 const options = Array.from({ length: 100 }, (_, i) => String(i));
-const lookup = [...references, ...samples, ...reviewCases, ...fitCases, ...contourCases];
+const lookup = [...references, ...samples, ...reviewCases, ...fitCases, ...contourCases, ...collarCases];
+const builds = [
+  { height: 69, weight: 180 },
+  { height: 73, weight: 220 },
+  { height: 75, weight: 266 },
+  { height: 78, weight: 325 },
+];
 const initial = lookup.find((a) => a.id === new URLSearchParams(location.search).get('look')) ?? references[0];
 const cols = (n: number) => ({ '--cols': String(n) }) as CSSProperties;
 
@@ -482,6 +489,23 @@ function Studio() {
           <h2>Same person &nbsp; / &nbsp; Eligible roles</h2>
           <section id="roles">{roleGrid(roles)}</section>
           <section id="build">
+            {(kit || a.role === 'gm') && (
+              <>
+                <h2>Same face &nbsp; / &nbsp; Builds</h2>
+                <div className="grid compare" id="compare-build" style={cols(builds.length)}>
+                  {builds.map(({ height, weight }) => (
+                    <button
+                      key={height}
+                      className={a.height === height && a.weight === weight ? 'current' : ''}
+                      onClick={() => edit({ height, weight }, true)}
+                    >
+                      <Portrait {...art({ ...a, height, weight }, a.role, 222)} />
+                      {heightLabel(height)} · {weight} lb
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             <h2>Weight &nbsp; / &nbsp; {heightLabel(a.height)}</h2>
             {compare('weight', [175, 225, 285, 350])}
             <h2>Height &nbsp; / &nbsp; {a.weight} lb</h2>
@@ -507,6 +531,10 @@ function Studio() {
             </>
           )}
           <h2 id="review">Portrait checks &nbsp; / &nbsp; {VERSION}</h2>
+          <div className="grid" id="collar-cases" style={cols(collarCases.length)}>
+            {collarCases.map((b) => preset(b, 220, true))}
+          </div>
+          <h2>Player proportions</h2>
           <div className="grid" id="contour-cases" style={cols(contourCases.length)}>
             {contourCases.map((b) => preset(b, 200, true))}
           </div>

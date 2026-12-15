@@ -98,18 +98,18 @@ export function Neck({ face: f, tall = 0 }: { face: Face; tall?: number }) {
 // Frame a helmet-free head against the width of the pads. The lighter
 // builds still fill the uniform. Stature mostly changes the eye line.
 export function uniformFit(tall: number, bulk: number) {
-  const build = Math.max(-0.7, Math.min(1, bulk - tall * 0.21));
+  const build = Math.max(-0.7, Math.min(1, (bulk - tall * 0.15) * 1.21));
   // Keep the shoulders almost level. Larger builds fill more of the
   // frame, without carrying the whole width of the jaw into the neck.
   return {
-    neck: 21.5 + build * 1.75,
-    armWidth: 1 + build * 0.14,
+    neck: 20.7 + build * 2.6,
+    armWidth: 1 + build * 0.18,
     padWidth: 1 + build * 0.063,
-    slope: build * 0.035,
-    shoulders: 0.979 + build * 0.038,
-    head: 0.952 + build * 0.013 - tall * 0.009,
+    slope: build * 0.035 + Math.min(0, build) * 0.024,
+    shoulders: 0.979 + build * 0.048,
+    head: 0.953 + build * 0.003 - tall * 0.013,
     offset: 1.42 - tall * 2.65,
-    rise: -1.45 - build * 1.65 - tall * 1.35,
+    rise: -1.65 - build * 2.65 - tall * 1.75,
   };
 }
 
@@ -186,6 +186,9 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
   const textile = (c: GearColor) => (c === 'white' ? '#F1F4F9' : c === 'black' ? '#172131' : colors[c]);
   const clip = useId();
   const { armWidth, padWidth } = fit;
+  // The badge crops the outside of a large arm. Carry a little of the
+  // change in girth into the inner seam so it is still visible.
+  const inset = (armWidth - 1) * 13;
   // Pivot at the neck so the pad always meets the collar.
   const slope = `translate(72 0) matrix(1 ${fit.slope} 0 1 0 0) translate(-72 0)`;
   return (
@@ -216,7 +219,7 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
             >
               <path d="M10 132Q6 151 7 173" stroke={rim} strokeWidth="4" fill="none" />
               <path
-                d="M10 132C7 150 5 168 9 192H43C45.4 178 46.4 159 46 140Z"
+                d="M10 132C7 150 5 168 9 192H46C48 178 48 159 46 140Z"
                 fill={fill}
                 stroke={ink}
                 strokeWidth="1.25"
@@ -255,12 +258,15 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
               )}
               <path d="M8.5 133Q28 131 46 140L46 148.4Q24 138.2 8.5 141.2Z" fill={ink} opacity=".29" />
             </g>
-            <path d="M45.2 141C46.4 150 44.5 171.6 41 184L55 202L53 147Z" fill={ink} />
+            <path
+              d={`M45.2 141C${46.4 + inset} 150 ${44.5 + inset} 171.6 ${41 + inset} 184L55 202L53 147Z`}
+              fill={ink}
+            />
           </g>
         );
       })}
       <path
-        d="M46 112L58 109L73 111Q85 122 100 130Q115 122 127 111L142 109L154 112L152.9 144Q152.2 173 144 210H56Q47.8 173 47.1 144Z"
+        d={`M46 112L58 109L73 111Q85 122 100 130Q115 122 127 111L142 109L154 112L152.9 144Q${152.2 - inset} 173 144 210H56Q${47.8 + inset} 173 47.1 144Z`}
         fill={jersey}
         stroke={ink}
         strokeWidth="1.75"
@@ -401,36 +407,67 @@ export function Suit({
   colors,
   jacket,
   woman,
-  gm,
+  gmNeck,
 }: {
   colors: TeamColors;
   jacket: string;
   woman: boolean;
-  gm: boolean;
+  gmNeck?: number;
 }) {
   const { primary, secondary } = colors;
   const lapel = tint(jacket, 0.14);
+  const gm = gmNeck !== undefined;
+  const x = 100 - (gmNeck ?? 0);
+  const fold = `M70 110L${x - 1.5} 105.7`;
+  // Keep the inner edge behind the shirt so its cream rim stays hidden.
+  const coat = gm
+    ? 'M70 110L63 115Q54 121 27 129Q11 134 8 152L0 215H200L192 152Q189 134 173 129Q146 121 137 115L130 110L100 150Z'
+    : shoulders;
   return (
     <>
-      <path d={shoulders} fill={jacket} stroke={rim} strokeWidth="4" />
-      <path d={shoulders} fill={jacket} stroke={ink} strokeWidth="1.3" />
-      <path d="M71 112L100 135L129 112L104 210H96Z" fill="#FCFAF3" stroke={ink} />
+      {gm &&
+        [0, 1].map((side) => (
+          <path key={side} transform={side ? mirror : undefined} d={fold} stroke={rim} strokeWidth="4" fill="none" />
+        ))}
+      <path d={coat} fill={jacket} stroke={rim} strokeWidth="4" />
+      <path d={coat} fill={jacket} stroke={ink} strokeWidth="1.3" />
+      <path
+        d={gm ? 'M71 117L94 127.5H106L129 117L104 210H96Z' : 'M71 112L100 135L129 112L104 210H96Z'}
+        fill="#FCFAF3"
+        stroke={ink}
+      />
       {!woman && (
         <g stroke={ink} strokeWidth="1.2">
-          <path d="M95 148H105L112 202H88Z" fill={primary} />
+          <path d={gm ? 'M95 139H105L112 202H88Z' : 'M95 148H105L112 202H88Z'} fill={primary} />
           <path
             d="M95 154L106 149L107 155L94 161ZM92 174L108 165L109 172L91 181ZM90 194L110 183L111 190L90 201Z"
             fill={secondary}
           />
-          <path d="M90 137L100 135L110 137L105 149H95Z" fill={primary} />
-          <path d="M94 139L103 137L97 146Z" fill="white" opacity=".24" stroke="none" />
+          <path
+            d={gm ? 'M92 128Q100 126.6 108 128L105 140H95Z' : 'M90 137L100 135L110 137L105 149H95Z'}
+            fill={primary}
+          />
+          <path d={gm ? 'M94 129H102L96.6 137Z' : 'M94 139L103 137L97 146Z'} fill="white" opacity=".24" stroke="none" />
         </g>
       )}
-      {woman && <path d="M100 134L106 142L100 151L94 142Z" fill={secondary} stroke={ink} />}
+      {woman && (
+        <path
+          transform={gm ? 'translate(0 -7)' : undefined}
+          d="M100 134L106 142L100 151L94 142Z"
+          fill={secondary}
+          stroke={ink}
+        />
+      )}
       {[0, 1].map((side) => (
         <g key={side} transform={side ? mirror : undefined}>
-          <path d="M70 109L100 135L88 148L68 123Z" fill="#F9FBFF" stroke={ink} strokeWidth="1.3" />
-          <path d="M71 116L89 146L78 139L92 180Z" fill="#CBD4DC" />
+          <path
+            d={gm ? fold + ` Q${x + 1} 118.5 95 127.6 L87.5 142 L68 123Z` : 'M70 109L100 135L88 148L68 123Z'}
+            fill="#F9FBFF"
+            stroke={ink}
+            strokeWidth="1.3"
+          />
+          {gm && <path d={`M71.6 110L${x - 1.85} 106.65Q${x + 0.1} 116 88.5 124Q81.5 119 71.6 110Z`} fill="#B7C7D6" />}
+          <path d={gm ? 'M71 116L86 141L79 136L92 180Z' : 'M71 116L89 146L78 139L92 180Z'} fill="#CBD4DC" />
           <path d="M66 115L22 133L41 130L31 136L63 125Z" fill={lapel} />
           <path d="M36 133L24 142L35 157L31 143L48 161L42 147L70 185Z" fill={shade(jacket, 0.65)} />
           <path d="M70 110L43 130L54 135L44 141L95 204L99 204Z" fill={lapel} stroke={ink} strokeWidth="1.6" />

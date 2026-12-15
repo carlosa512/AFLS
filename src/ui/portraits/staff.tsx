@@ -4,7 +4,7 @@ const mirror = 'translate(200 0) scale(-1 1)';
 // The opening is measured to the lowest visible point of skin on each
 // garment. Fit that point to the actual chin, including the beard's overhang.
 const collars = {
-  gm: { y: 109, half: 30, opening: 135, depth: 20 },
+  gm: { opening: 127.5, depth: 14.75 },
   medic: { y: 122, half: 29, opening: 148, depth: 21.5 },
   scout: { y: 121, half: 29, opening: 149, depth: 23.5 },
   coach: { y: 118, half: 33, opening: 145, depth: 22 },
@@ -12,16 +12,37 @@ const collars = {
 type StaffRole = keyof typeof collars;
 export function staffFit(role: StaffRole, f: Face, tall: number, chin: number) {
   const { opening, depth } = collars[role];
-  const drop = depth + (f.woman ? 2 : 0) + tall * 1.55 - f.fullness * 1.8;
+  const drop =
+    depth + (f.woman ? 2 : 0) + (role === 'gm' ? tall * 1.1 - f.fullness * 1.6 : tall * 1.55 - f.fullness * 1.8);
   const offset = chin + (f.beard === 1 ? 2.6 : 0) + drop - opening;
-  return { offset, opening };
+  const neck =
+    (f.woman ? 17.5 : 20.7) +
+    (f.jaw - 20) * 0.22 +
+    (role === 'gm' ? f.fullness * 2.65 - tall * 0.55 : f.fullness * 1.35);
+  return { offset, opening, neck };
 }
 
-// Taper behind the jaw and flare into the collar. The collar and neck share
-// the same coordinate system so even the narrowest neck meets both lapels.
-export function StaffNeck({ face: f, role }: { face: Face; role: StaffRole }) {
+// The shirt sits against the sides of the neck and curves into the knot.
+// Its outer corners stay on the jacket even when the collar size changes.
+function DressNeck({ face: f, neck }: { face: Face; neck: number }) {
+  const x = 100 - neck;
+  const d = `M${x} 78 V98 Q${x} 108 ${x - 4} 115 L100 137 L${204 - x} 115 Q${200 - x} 108 ${200 - x} 98 V78Z`;
+  return (
+    <g data-layer="staff-neck">
+      <path d={d} stroke={rim} strokeWidth="4" fill={f.skin} />
+      <path d={d} stroke={ink} strokeWidth="1.25" fill={f.skin} />
+      <path
+        d={`M${x + 0.65} 90 L${x + 0.65} 101 Q89.5 116 112 127 L${202 - x} 115 L${199.35 - x} 100 V90Z`}
+        fill={f.shadow}
+      />
+      <path d={`M${x + 0.4} 105 L${x - 0.75} 113 L${x + 6} 119 Z`} fill={f.light} />
+    </g>
+  );
+}
+
+export function StaffNeck({ face: f, role, neck: w }: { face: Face; role: StaffRole; neck: number }) {
+  if (role === 'gm') return <DressNeck face={f} neck={w} />;
   const { y, half, opening } = collars[role];
-  const w = (f.woman ? 17.5 : 20.7) + f.fullness * 1.35 + (f.jaw - 20) * 0.22;
   const x = 100 - w,
     left = 100 - half;
   const d = `M${x} -36 C${x} -10 ${x - 0.5} -6 ${x - 3} -4 Q${x - 5} -1 ${left - 3} 2 L${left - 7} 11 L100 ${opening - y + 8}
