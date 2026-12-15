@@ -2,6 +2,17 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v24: from the owner's notes on v23
+
+The owner: "Eyes are looking much better here." These are the notes that followed.
+
+- **Weight.** A heavy man's features looked squeezed into the middle of a square face, because only his jaw widened. His whole head now fills out a little (`faceWidth`), the cheeks fill before the jaw (`jawProfile`), and his pads rise less into the jaw (`uniformFit`).
+- **Height.** The camera sits at the same height for everyone (`STATURE` in `Portrait.tsx`): a short man stands smaller and lower in the frame and a tall one fills it. His head does not grow on its own, which read as a cartoon.
+- **Greying.** Each step is a clean colour of its own (`greys`): dark steel (lighter on blond or red hair), then silver, then white. Brown blended toward grey read washed out. Grey hair takes cool highlights, and its brows go grey from the silver step.
+- **Staff necks.** Under scrubs, a polo or a jacket the neck is shorter and fuller, and height no longer stretches it.
+- **Eye variety.** Each face also rolls how big its eyes are, how wide they open and how heavy the liner is, and all six shapes are equally likely. Darker skins now roll from five browns (two before), and light skins can roll a clear blue. A man's eyes can turn down a little further.
+- Review 40 starts a fresh set (30 men, 10 women).
+
 ## v23: from the owner's v22 Review 40 marks
 
 The v22 marks: 23 good, 17 bad, 5 passed. Bad for eyes 6 (four noted "too soft" or "curved"), hair 5, head shape 2, chin or jaw 2, and one each for the neck and the mouth. All 17 were men; the set had no women.

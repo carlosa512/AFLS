@@ -31,6 +31,10 @@ export interface PortraitProps {
   headset?: boolean;
 }
 
+export const STATURE = 0.07;
+const stature = (tall: number) =>
+  tall ? `translate(100 200) scale(${+(1 + tall * STATURE).toFixed(4)}) translate(-100 -200)` : undefined;
+
 export function Portrait({
   identity,
   role,
@@ -96,7 +100,10 @@ export function Portrait({
       <g clipPath={'url(#' + uid + ')'}>
         <rect width="200" height="200" fill={badge} />
         <path d="M0 135L200 31V65L0 169Z" fill={stripe} />
-        <g data-layer="person">
+        {/* Height reads through the camera, which sits at the same height for
+            everyone: a short man stands smaller and lower in the frame, a tall
+            one fills it. Growing only his head read as a cartoon (the owner, v23). */}
+        <g data-layer="person" transform={stature(tall)}>
           <g transform={headFrame}>
             <g transform={'translate(100 0) scale(' + f.width + ' 1) translate(-100 0)'}>
               <g transform={hairFrame(f)}>

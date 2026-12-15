@@ -109,7 +109,8 @@ export function uniformFit(tall: number, bulk: number) {
     shoulders: 0.979 + build * 0.048,
     head: 0.953 + build * 0.003 - tall * 0.013,
     offset: 1.42 - tall * 2.65,
-    rise: -1.65 - build * 2.65 - tall * 1.75,
+    // A heavy build's pads rose into the jaw and the head looked squeezed down into them.
+    rise: -1.65 - build * 1.7 - tall * 1.75,
   };
 }
 

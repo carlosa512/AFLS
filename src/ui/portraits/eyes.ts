@@ -174,18 +174,39 @@ const ink = [
 ];
 const DEEPEN = 1.1,
   FLATTEN = 0.84;
-const reshape = (y: number) => (y < 0 ? y * DEEPEN : y * FLATTEN);
+const IRIS_Y = -0.24;
 
-export function eyeGeometry(f: { eye: number; spacing: number; cut: string; woman: boolean }) {
+// Six drawings alone gave faces that looked alike (the owner, v23). Each face
+// also opens its eyes wider or narrower (`open`: the top lid moves, the lower
+// one half as far) and draws its liner heavier or finer (`liner`).
+export interface EyeLook {
+  eye: number;
+  spacing: number;
+  cut: string;
+  woman: boolean;
+  open?: number;
+  liner?: number;
+}
+export function eyeGeometry(f: EyeLook) {
   const drawing = drawings[f.eye] ?? drawings[1];
   const { half, radius, outer, inner, base, tail } = drawing;
+  const liner = f.liner ?? 1;
   // A woman's lash line is lighter: her flick carries the liner.
   const drawn = ink[f.eye] ?? ink[1];
-  const weights = f.woman
-    ? { ...drawn, outer: drawn.outer * 0.8, mid: drawn.mid * 0.82, inner: drawn.inner * 0.9 }
-    : drawn;
-  const lift = drawing.lift * DEEPEN;
-  const lower = drawing.lower * FLATTEN;
+  const sex = f.woman ? { outer: 0.8, mid: 0.82, inner: 0.9 } : { outer: 1, mid: 1, inner: 1 };
+  const weights = {
+    ...drawn,
+    outer: drawn.outer * sex.outer * liner,
+    mid: drawn.mid * sex.mid * liner,
+    inner: drawn.inner * sex.inner * liner,
+    low: drawn.low * (0.5 + liner / 2),
+    tail: drawn.tail * (0.8 + liner / 5),
+  };
+  // However wide it opens, the top lid stays over the iris.
+  const lift = Math.min(drawing.lift * DEEPEN * (f.open ?? 1), radius - IRIS_Y - 0.72);
+  const below = 1 + ((f.open ?? 1) - 1) / 2;
+  const reshape = (y: number) => (y < 0 ? (y * lift) / drawing.lift : y * FLATTEN * below);
+  const lower = drawing.lower * FLATTEN * below;
   // Leave one opening between eyes and enough temple on an exposed skull.
   const distance = Math.min(
     f.cut === 'shaved' ? 14.72 : 15.05,
@@ -237,7 +258,7 @@ export function eyeGeometry(f: { eye: number; spacing: number; cut: string; woma
     lift,
     lower,
     radius,
-    irisY: -0.24,
+    irisY: IRIS_Y,
     top,
     fold,
     aperture: top + ' ' + bottom + 'Z',

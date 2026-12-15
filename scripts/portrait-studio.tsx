@@ -32,7 +32,7 @@ import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v23';
+const VERSION = 'v24';
 
 function save(data: string, name: string, type: string) {
   const link = document.createElement('a');

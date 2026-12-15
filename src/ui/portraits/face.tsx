@@ -104,10 +104,11 @@ export function cutsFor(tone: number, woman = false): readonly Cut[] {
   );
 }
 
-export const irises = ['#72412D', '#995A33', '#577480', '#74603A', '#465C49', '#482B24'];
-// The automatic palette is weighted separately from the colour picker.
+export const irises = ['#72412D', '#995A33', '#577480', '#74603A', '#465C49', '#482B24', '#4C7AA0', '#5E3A22'];
+// The automatic palette is weighted separately from the colour picker. Darker
+// skins drew from two browns only and every eye looked the same.
 export function rolledIris(tone: number, index: number) {
-  const pool = tone >= 2 && tone <= 5 ? [5, 0, 5, 0, 5, 0, 0, 5, 0, 5] : [0, 0, 1, 3, 0, 2, 3, 2, 0, 4];
+  const pool = tone >= 2 && tone <= 5 ? [5, 0, 5, 7, 5, 0, 1, 5, 7, 0, 5, 3] : [0, 0, 1, 3, 6, 2, 3, 2, 0, 4, 6, 7];
   return irises[pool[index % pool.length]];
 }
 // Hair greys late and not for everyone: nothing before 50, then by a seeded
@@ -122,13 +123,17 @@ export function greyStage(id: string, age: number) {
   if (age >= 58 + g * 0.16) return 2;
   return age >= 50 + g * 0.12 ? 1 : 0;
 }
+// Each step is a clean colour of its own: brown blended toward grey read
+// washed out (the owner, v23). Salt and pepper is a dark steel on dark hair
+// and a lighter one on blond or red, then silver, then white.
+export const greys = ['#53575F', '#8A8E96', '#A3A7AF', '#DDDFE3'];
+const lightHair = (color: string) => color === hairColors[3] || color === hairColors[4];
 export function greyed(color: string, stage: number) {
-  return stage <= 0
-    ? color
-    : stage === 3
-      ? mix(color, '#E6E7EA', 0.86)
-      : mix(color, '#A5A7AE', stage === 1 ? 0.36 : 0.8);
+  if (stage <= 0) return color;
+  if (stage === 1) return lightHair(color) ? greys[1] : greys[0];
+  return stage === 2 ? greys[2] : greys[3];
 }
+export const isGrey = (hair: string) => greys.includes(hair);
 // The low bits of the FNV hash repeat on neighbouring roster IDs. Mix
 // all 32 bits before picking a small index (MurmurHash3 fmix32).
 export function portraitPick(id: string, key: string, count: number) {
@@ -146,11 +151,13 @@ export function faceWidth(shape: number, breadth: number, fullness: number, woma
       1.094,
       Math.max(0.94, [0.985, 1.018, 0.998, 1.039, 1.04][shape] + (breadth - 1) * 0.036 + fullness * 0.022),
     );
+  // A heavy man's whole head fills out, crown to jaw: widening only the jaw
+  // squeezed his features into the middle of a square face (the owner, v23).
   const base = [0.97, 0.981, 0.98, 0.99, 0.987][shape];
-  return base + (breadth - 1) * 0.026 + fullness * 0.006;
+  return base + (breadth - 1) * 0.026 + fullness * 0.006 + Math.max(0, fullness) * 0.034;
 }
 
-export const leanJaw = (fullness: number) => (fullness < 0 ? fullness * 0.5 : fullness) * 1.4;
+export const leanJaw = (fullness: number) => fullness * 0.7;
 
 export function features(id: string, age: number, weight: number, woman = false) {
   const roll = (key: string, n: number) => portraitPick(id, key, n);
@@ -200,7 +207,7 @@ export function features(id: string, age: number, weight: number, woman = false)
   const color = hairColors[hairIndex];
   const hair = greyed(color, greyStage(id, age));
   const beard = woman ? 0 : [0, 0, 0, 1, 2, 3, 4, 5, 6, 6][roll('beard', 10)];
-  const iris = rolledIris(tone, roll('iris', 10));
+  const iris = rolledIris(tone, roll('iris', 12));
   const fullness = Math.max(-0.6, Math.min(1, (weight - 235) / 115));
   const shape = roll('outline', 6) === 0 ? (woman ? 3 : 4) : woman ? roll('soft', 3) : roll('shape', 4);
   const breadth = roll('breadth', 3);
@@ -210,7 +217,12 @@ export function features(id: string, age: number, weight: number, woman = false)
     light,
     hair,
     hairIndex,
-    eye: [1, 0, 2, 1, 3, 2, 4, 1, 5, 0, 3, 1][roll('eye-shape', 12)],
+    eye: roll('eye-shape', 6),
+    // How big the eye is, how wide it opens and how heavy its liner: the
+    // six drawings alone left faces looking alike (the owner, v23).
+    eyeSize: [0.94, 1, 1, 1.06][roll('eye-size', 4)],
+    open: [0.86, 0.93, 1, 1, 1.07][roll('eye-open', 5)],
+    liner: [0.84, 1, 1, 1.16][roll('liner', 4)],
     bridge: roll('bridge', 3),
     volume: roll('volume', 3),
     browHeight: roll('brow-height', 3),
@@ -243,7 +255,13 @@ export type Face = ReturnType<typeof features>;
 
 // Keep cool highlights in the ink, warm glints in the browns.
 const hairGlint = (hair: string) =>
-  hair === hairColors[5] ? '#965337' : hair === hairColors[0] ? '#45506B' : mix(hair, '#FFD1A0', 0.38);
+  hair === hairColors[5]
+    ? '#965337'
+    : hair === hairColors[0]
+      ? '#45506B'
+      : isGrey(hair)
+        ? mix(hair, '#F4F7FB', 0.42)
+        : mix(hair, '#FFD1A0', 0.38);
 const curls =
   'M54.76 93.59 Q41.98 92.18 49.58 78.37 Q41.29 70.58 49.58 60.32 Q43.71 49.35 53.72 41.56 Q52.69 29.17 63.74 27.4 Q65.81 16.78 78.24 18.9 Q84.11 10.76 96.2 14.3 Q111.74 9.35 122.79 19.26 Q133.84 18.55 135.23 29.17 Q145.93 30.58 144.55 42.62 Q156.29 46.16 149.73 58.9 Q159.75 67.75 150.77 78.37 Q158.02 87.93 147.31 94.3 Q146.28 103.86 137.64 102.44 L129.01 101.73 L69.26 101.73 Q55.45 105.98 54.76 93.59Z';
 export function BackHair({ face: f }: { face: Face }) {
@@ -518,7 +536,7 @@ function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }
   const { hair, shadow, iris } = f;
   const { distance, half, radius, irisY, fold, aperture, lid, lash } = eyeGeometry(f);
   // A man's eye turns up only a little: an upturned eye read as a woman's.
-  const angle = f.woman ? eyeTilts[f.tilt] : [-2.4, -0.6, 0.6, 1.4, 2][f.tilt];
+  const angle = f.woman ? eyeTilts[f.tilt] : [-3.2, -0.8, 0.6, 1.4, 2][f.tilt];
   const browPath = [
     'M75.54 59.58 Q81.45 50.82 93.47 55.12 L95.84 58.64 Q84.12 54.65 75.54 59.58Z',
     'M75.63 58.76 Q80.32 53.53 84.84 53.89 L94.7 54.61 L96.14 57.76 L82.67 56.94Z',
@@ -548,7 +566,7 @@ function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }
             fill={shadow}
             opacity={f.woman ? 0.6 : 0.7}
           />
-          <g transform={'translate(85.35 65) rotate(' + angle + ')'}>
+          <g transform={'translate(85.35 65) rotate(' + angle + ') scale(' + (f.eyeSize ?? 1) + ')'}>
             <path d={fold} fill={shadow} opacity={f.eye === 3 ? 0.95 : 0.76} />
             <path d={aperture} fill="#FFF3DF" />
             <g clipPath={'url(#' + uid + 'eye)'} data-iris="">
@@ -600,7 +618,15 @@ function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }
           >
             <path
               d={brow}
-              fill={browColor(f.age >= 55 ? mix(hair, '#49312D', 0.72) : shade(hair, 0.14), f.skin, f.woman)}
+              fill={browColor(
+                isGrey(hair) && hair !== greys[0]
+                  ? mix(hair, '#3A3D44', 0.5)
+                  : f.age >= 55
+                    ? mix(hair, '#49312D', 0.72)
+                    : shade(hair, 0.14),
+                f.skin,
+                f.woman,
+              )}
               transform={f.woman ? 'translate(0 20.4) scale(1 .62)' : undefined}
             />
             {f.age >= 55 && (
@@ -731,12 +757,14 @@ export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
     };
   const tapered = shape === 2;
   return {
-    cheek: 31.05 + cheek * 1.25 + fullness * 0.6 + (tapered ? 1.55 : 0),
+    // Weight fills the cheeks before the jaw, so the widest point stays at the
+    // cheekbone and a heavy face rounds out rather than squaring off.
+    cheek: 31.05 + cheek * 1.25 + fullness * 0.6 + Math.max(0, fullness) * 1.1 + (tapered ? 1.55 : 0),
     // A round man's jaw is full and wide (a narrow one under round cheeks
-    // read as a light bulb), and a heavy man's jaw widens with his neck.
+    // read as a light bulb), and a heavy man's jaw widens a little with his neck.
     corner: Math.min(
       26.5,
-      [23.1, 22.8, 23.55, 24.75, 24.45][shape] + (jaw - 20) * (tapered ? 0.32 : 0.68) + Math.max(0, fullness) * 1.2,
+      [23.1, 22.8, 23.55, 24.75, 24.45][shape] + (jaw - 20) * (tapered ? 0.32 : 0.68) + Math.max(0, fullness) * 0.55,
     ),
     chinWidth: [12.4, 11.6, 12.55, 13.5, 12.55][shape] + (jaw - 20) * 0.43 + Math.max(0, fullness) * 0.7,
   };
@@ -965,7 +993,7 @@ export function FaceArt({
       ? maleHead(crown, cheek + 0.75, corner + 0.85, turn + 0.85, taper + 0.9, chinWidth + 1.1, bottom + 2.6) + head
       : '';
   const fade = FADES[f.cut];
-  const maneLight = mix(beardTone, hair === hairColors[0] ? '#93B6C7' : '#EFBB92', 0.27);
+  const maneLight = mix(beardTone, hair === hairColors[0] || isGrey(hair) ? '#C6D3DE' : '#EFBB92', 0.27);
   // Cheek planes follow the fall of the beard and break under the lip.
   const plumes =
     beard === 1

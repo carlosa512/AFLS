@@ -23,6 +23,9 @@ import {
   irises,
   rolledIris,
   greyStage,
+  greyed,
+  greys,
+  hairColors,
   cutsFor,
 } from './face';
 import { brows, eyeShapes } from './eyes';
@@ -338,7 +341,8 @@ describe('Sunday Ink portraits', () => {
           const span = 2 * (54 + 39.5 * fit.padWidth) * fit.shoulders;
           expect(fit.neck).toBeLessThan(23.5);
           for (const width of widths) {
-            expect(width).toBeLessThan(1.025);
+            // A heavy man's whole head fills out a little (v24).
+            expect(width).toBeLessThan(1.025 + Math.max(0, bulk) * 0.034);
             const ratio = (64 * width * fit.head) / span;
             expect(ratio).toBeGreaterThan(0.28);
             expect(ratio).toBeLessThan(0.365);
@@ -432,8 +436,10 @@ describe('Sunday Ink portraits', () => {
     }
   });
   it('uses the brown palette for automatic medium to dark looks and preserves manual iris choices', () => {
+    const browns = [0, 1, 3, 5, 7].map((i) => irises[i]);
     for (const tone of [2, 3, 4, 5]) {
-      for (let i = 0; i < 10; i++) expect([irises[0], irises[5]]).toContain(rolledIris(tone, i));
+      for (let i = 0; i < 12; i++) expect(browns).toContain(rolledIris(tone, i));
+      expect(new Set(Array.from({ length: 12 }, (_, i) => rolledIris(tone, i))).size).toBeGreaterThanOrEqual(4);
       expect(art({ ...references[0], tone, iris: 2 }, 'pro', 200).face?.iris).toBe(irises[2]);
     }
   });
@@ -447,6 +453,39 @@ describe('Sunday Ink portraits', () => {
     expect(share(64, (s) => s >= 2)).toBeGreaterThan(0.2);
     expect(share(80, (s) => s === 0)).toBeGreaterThan(0.05);
     for (const id of ids) expect(greyStage(id, 70)).toBeGreaterThanOrEqual(greyStage(id, 60));
+  });
+  it('greys in clean steps rather than blending a colour toward grey', () => {
+    for (const color of hairColors) {
+      expect(greyed(color, 0)).toBe(color);
+      for (const stage of [1, 2, 3]) expect(greys).toContain(greyed(color, stage));
+      expect(new Set([1, 2, 3].map((stage) => greyed(color, stage))).size).toBe(3);
+    }
+  });
+  it('shows height through the camera: a short man stands smaller in the frame than a tall one', () => {
+    const scale = (height: number) =>
+      Number(
+        /data-layer="person" transform="translate\(100 200\) scale\(([\d.]+)\)/.exec(
+          renderToStaticMarkup(
+            <Portrait identity="R343204" role="pro" colors={colors} age={27} size={200} height={height} />,
+          ),
+        )?.[1] ?? 1,
+      );
+    expect(scale(67)).toBeLessThan(0.96);
+    expect(scale(80)).toBeGreaterThan(1.03);
+    expect(scale(74)).toBe(1);
+  });
+  it('varies how wide each face opens its eyes and how heavy its liner is, lids still over the iris', () => {
+    for (const eye of eyeShapes.keys()) {
+      const at = (open: number, liner = 1) =>
+        eyeGeometry({ eye, spacing: eyeSpacing[1], woman: false, cut: 'buzz', open, liner });
+      expect(at(0.86).lift).toBeLessThan(at(1).lift);
+      expect(at(1.07).lift).toBeGreaterThanOrEqual(at(1).lift);
+      for (const open of [0.86, 1.07]) expect(at(open).lift).toBeLessThan(at(open).radius - at(open).irisY - 0.7);
+      expect(at(1, 1.16).lid).not.toBe(at(1, 0.84).lid);
+    }
+    const looks = Array.from({ length: 300 }, (_, i) => features('E' + i, 27, 230));
+    for (const key of ['eye', 'eyeSize', 'open', 'liner'] as const)
+      expect(new Set(looks.map((f) => f[key])).size).toBeGreaterThanOrEqual(3);
   });
   it('never rolls an open grin and lets personality influence expression', () => {
     const count = (label: string, mood: string) =>

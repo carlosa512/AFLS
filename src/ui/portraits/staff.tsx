@@ -5,20 +5,22 @@ const mirror = 'translate(200 0) scale(-1 1)';
 // garment. Fit that point to the actual chin, including the beard's overhang.
 const collars = {
   gm: { opening: 127.5, depth: 14.75 },
-  medic: { y: 122, half: 29, opening: 148, depth: 21.5 },
-  scout: { y: 121, half: 29, opening: 149, depth: 23.5 },
-  coach: { y: 118, half: 33, opening: 145, depth: 22 },
+  // A shorter, fuller neck under scrubs, a polo and a jacket: a long one that
+  // flared into the collar read as a pencil neck (the owner, v23).
+  medic: { y: 122, half: 29, opening: 148, depth: 20.5 },
+  scout: { y: 121, half: 29, opening: 149, depth: 22.3 },
+  coach: { y: 118, half: 33, opening: 145, depth: 21.2 },
 };
 type StaffRole = keyof typeof collars;
 export function staffFit(role: StaffRole, f: Face, tall: number, chin: number) {
   const { opening, depth } = collars[role];
   const drop =
-    depth + (f.woman ? 2 : 0) + (role === 'gm' ? tall * 1.1 - f.fullness * 1.6 : tall * 1.55 - f.fullness * 1.8);
+    depth + (f.woman ? 2 : 0) + (role === 'gm' ? tall * 1.1 - f.fullness * 1.6 : tall * 0.8 - f.fullness * 1.8);
   const offset = chin + (f.beard === 1 ? 2.6 : 0) + drop - opening;
   const neck =
-    (f.woman ? 17.5 : 20.7) +
+    (f.woman ? 17.5 : role === 'gm' ? 20.7 : 21.9) +
     (f.jaw - 20) * 0.22 +
-    (role === 'gm' ? f.fullness * 2.65 - tall * 0.55 : f.fullness * 1.35);
+    (role === 'gm' ? f.fullness * 2.8 - tall * 0.55 : f.fullness * 1.35);
   return { offset, opening, neck };
 }
 
