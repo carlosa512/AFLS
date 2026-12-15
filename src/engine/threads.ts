@@ -35,6 +35,9 @@ export const THREADS = {
   unanswered: 3,
 } as const;
 
+/** A tag's talks stay open for a long deal until camp's step on the league year's clock; then he plays on the tag. */
+export const TAG_TALKS_UNTIL = 7;
+
 /** Under this share of what he'd walk away for, a deal squeezed him; at his ask or over, you paid him. */
 const SQUEEZED = 1.03;
 
@@ -106,6 +109,28 @@ export function settleAsk(league: League, t: ContractThread, reply: TalkReply): 
   const p = league.players[t.playerId];
   if (t.by !== 'player' || p?.morale?.talk?.ask?.cause !== 'deal') return false;
   return answerTalk(league, p.id, reply);
+}
+
+/**
+ * You tagged him: his agent reacts in his thread (the open one, now about the tag, or a new one), and talks for a long
+ * deal stay open until camp (`TAG_TALKS_UNTIL`, `threadStep.ts`). Your team's players only.
+ */
+export function noteTag(league: League, p: Player): void {
+  if (p.teamId !== league.userTeamId) return;
+  const open = threadOf(league, p.id);
+  const t = open ?? openThread(league, p, 'tag', 'agent');
+  t.kind = 'tag';
+  delete t.deadline;
+  addEntry(league, t, { from: 'agent', move: 'tag', text: agentLine(league, t, 'tag', threadFacts(league, t)) });
+}
+
+/** Your call on his fifth-year option, told by his agent in a thread of its own that needs nothing from you. */
+export function noteOption(league: League, p: Player, exercised: boolean): void {
+  if (p.teamId !== league.userTeamId) return;
+  const t = openThread(league, p, 'option', 'agent');
+  const text = agentLine(league, t, 'option', threadFacts(league, t, { exercised }));
+  addEntry(league, t, { from: 'agent', move: 'option', text });
+  endThread(league, t, 'closed');
 }
 
 export interface SendResult {

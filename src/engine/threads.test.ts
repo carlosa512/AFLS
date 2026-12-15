@@ -3,10 +3,13 @@ import { contractDecision, openContracts } from './contractMail';
 import { createLeague } from './generate';
 import { simToEndOfSeason } from './league';
 import { beginOffseason } from './offseason';
-import { expiringPlayers } from './offseason/ai';
+import { expiringPlayers, tagBlocker } from './offseason/ai';
 import { askOffer, demand, negotiationFor, wantsMarket } from './offseason/negotiation';
-import { setTeam } from './roster';
-import { sendOffer, startTalks, THREADS, threadOf } from './threads';
+import { activeRoster, setTeam } from './roster';
+import { moraleContext, YEAR } from './morale';
+import { threadStep } from './threadStep';
+import { exerciseYours, tagYours } from './yourMoves';
+import { sendOffer, startTalks, TAG_TALKS_UNTIL, THREADS, threadOf } from './threads';
 import type { League, Offer, Player } from './types';
 
 let base = '';
@@ -131,5 +134,52 @@ describe('contract threads', () => {
     expect(t.agentId).toBeNull();
     sendOffer(l, p.id, askOffer(demand(l, p, l.userTeamId)));
     expect(t.entries.map((e) => e.from)).toEqual(['you', 'agent']);
+  });
+
+  it("a tag files his agent's reaction and keeps talks open for a long deal until camp", () => {
+    const l = fresh();
+    const p = expiringPlayers(l, l.userTeamId).find((x) => x.agentId != null && tagBlocker(l, x) === null)!;
+    tagYours(l, p);
+    const t = threadOf(l, p.id)!;
+    expect(t.kind).toBe('tag');
+    expect(t.entries.at(-1)).toMatchObject({ from: 'agent', move: 'tag' });
+    expect(t.entries.at(-1)!.text.length).toBeGreaterThan(10);
+    // Left unanswered through free agency and the draft, the talk stays open (no "no answer" shelving).
+    const step = (at: number) => {
+      l.moraleAt = l.season * YEAR + at;
+      threadStep(l, moraleContext(l), l.moraleAt, at, false);
+    };
+    for (let at = 1; at < TAG_TALKS_UNTIL; at++) step(at);
+    expect(t.end).toBeUndefined();
+    step(TAG_TALKS_UNTIL);
+    expect(t.end?.how).toBe('shelved');
+    expect(t.entries.at(-1)).toMatchObject({ from: 'agent', move: 'shelved' });
+    expect(p.contract!.kind).toBe('tag');
+  });
+
+  it('a long deal signed in the tag thread replaces the tag', () => {
+    const l = fresh();
+    const p = expiringPlayers(l, l.userTeamId).find((x) => x.agentId != null && tagBlocker(l, x) === null)!;
+    tagYours(l, p);
+    const offer = { ...askOffer(demand(l, p, l.userTeamId)), years: 4 };
+    const r = sendOffer(l, p.id, offer);
+    expect(r.reason).toBe('signed');
+    expect(p.contract!.kind).not.toBe('tag');
+    expect(threadOf(l, p.id)).toBeUndefined();
+  });
+
+  it('an option files one message from his agent that needs nothing', () => {
+    for (const exercise of [true, false]) {
+      const l = fresh();
+      const p = activeRoster(l, l.userTeamId).find((x) => x.agentId != null && x.contract)!;
+      p.contract!.fifthYearOption = 'eligible';
+      exerciseYours(l, p, exercise);
+      const t = l.threads!.find((x) => x.playerId === p.id)!;
+      expect(t.kind).toBe('option');
+      expect(t.entries).toHaveLength(1);
+      expect(t.entries[0]).toMatchObject({ from: 'agent', move: 'option' });
+      expect(t.end?.how).toBe('closed');
+      expect(p.contract!.fifthYearOption).toBe(exercise ? 'exercised' : 'declined');
+    }
   });
 });

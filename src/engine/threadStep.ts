@@ -8,14 +8,16 @@ import { agentLine, playerLine, threadFacts } from './threadVoice';
 import { employed } from './employment';
 import { capFor } from './finance/cap';
 import { isExpired, yearsLeft } from './finance/contract';
-import { dealTier } from './finance/market';
+import { dealTier, leavingMarket } from './finance/market';
 import { REGULAR, YEAR, type MoraleContext } from './morale';
 import { expiringPlayers, resignCall } from './offseason/ai';
 import { demand, extensionBlocker, wantsMarket } from './offseason/negotiation';
 import { teamPlayers } from './roster';
 import { answerTalk } from './playerTalks';
+import { apartFromRelationshipCaches } from './relationships';
 import { Rng } from './rng';
-import { addEntry, endThread, openThread, threadOf, THREADS } from './threads';
+import { apartFromLiveProduction } from './scouting';
+import { addEntry, endThread, openThread, TAG_TALKS_UNTIL, threadOf, THREADS } from './threads';
 import type { AgentStyle, ContractThread, League, Player } from './types';
 
 /** Tests and the AI-only check turn the step off. */
@@ -58,8 +60,10 @@ function undecided(league: League, p: Player): boolean {
 const seasonOf = (t: ContractThread) => Number(t.id.split(':')[1]);
 
 /** Threads an agent started that are still open (yours and the rookie formalities don't count). */
+/** Talks an agent started himself: a rookie's formality and a tag's or an option's answer to your move don't count. */
 export const agentOpen = (league: League): number =>
-  (league.threads ?? []).filter((t) => !t.end && t.by === 'agent' && t.kind !== 'rookie').length;
+  (league.threads ?? []).filter((t) => !t.end && t.by === 'agent' && !ANSWERS_YOU.has(t.kind)).length;
+const ANSWERS_YOU = new Set<ContractThread['kind']>(['rookie', 'tag', 'option']);
 
 const styleOf = (league: League, p: Player): AgentStyle | 'self' =>
   p.agentId == null ? 'self' : (league.agents?.[p.agentId]?.style ?? 'steady');
@@ -112,8 +116,19 @@ function extendable(league: League, p: Player): boolean {
   return resignCall(league, league.userTeamId, p).call !== 'walk';
 }
 
-export function threadStep(league: League, _ctx: MoraleContext, clock: number, week: number, newYear: boolean): void {
+export function threadStep(league: League, ctx: MoraleContext, clock: number, week: number, newYear: boolean): void {
   if (!THREAD_STEP.on) return;
+  // The step reads pay (`demand`, `resignCall`) inside the morale step: it must leave no trace in the caches the AI's
+  // reads keep (the market, rapport and contract leans, the season's production table), or it moves what every AI club
+  // decides later. Each is set aside for the step and put back as it was.
+  leavingMarket(league, () =>
+    apartFromRelationshipCaches(league, () =>
+      apartFromLiveProduction(league, () => step(league, ctx, clock, week, newYear)),
+    ),
+  );
+}
+
+function step(league: League, _ctx: MoraleContext, clock: number, week: number, newYear: boolean): void {
   const user = league.userTeamId;
   // 1. The new league year: every talk still open ends, and old ones go.
   if (newYear && league.threads) {
@@ -146,6 +161,18 @@ export function threadStep(league: League, _ctx: MoraleContext, clock: number, w
         const f = threadFacts(league, t, { ignored: true });
         addEntry(league, t, { from: 'player', move: 'declined', text: playerLine(league, t, 'declined', f) });
         endThread(league, t, 'closed');
+      }
+      continue;
+    }
+    // A tag's talks: open for a long deal until camp, then he plays the year on the tag.
+    if (t.kind === 'tag') {
+      if (clock - league.season * YEAR >= TAG_TALKS_UNTIL) {
+        addEntry(league, t, {
+          from: 'agent',
+          move: 'shelved',
+          text: agentLine(league, t, 'shelved', threadFacts(league, t)),
+        });
+        endThread(league, t, 'shelved');
       }
       continue;
     }

@@ -81,8 +81,8 @@ export function answerThread(league: League, threadId: string, a: Exclude<Thread
       });
       return true;
     case 'tag':
+      // The thread goes on as the tag's: his agent reacts, and a long deal can still be talked about until camp.
       tagYours(league, p);
-      endThread(league, t, 'closed');
       return true;
     case 'letWalk':
       setLettingWalk(league, p.id, true);

@@ -52,6 +52,8 @@ export interface ThreadFacts {
   memory?: { kind: AgentMomentKind; other: string };
   /** His own ask went unanswered (the declined line), rather than a no. */
   ignored?: boolean;
+  /** A fifth-year option picked up (the option line), rather than declined. */
+  exercised?: boolean;
 }
 
 /** The agent's banks: the moves every style writes, the counters by why the offer fell short. */
@@ -68,6 +70,8 @@ export const COMMON_MOVES = [
   'deadline',
   'deadlinePassed',
   'noAnswer',
+  'tag',
+  'option',
 ] as const;
 export type AgentBank = (typeof COMMON_MOVES)[number];
 
@@ -98,6 +102,10 @@ const any = (text: (f: ThreadFacts) => string): L => ({ text });
 const stat = (text: (f: ThreadFacts) => string): L => ({ when: (f) => !!f.stat, reads: 1, text });
 const resign = (text: (f: ThreadFacts) => string): L => ({ when: spring, reads: 1, text });
 const notResign = (text: (f: ThreadFacts) => string): L => ({ when: (f) => !spring(f), text });
+const picked = (text: (f: ThreadFacts) => string): L => ({ when: (f) => !!f.exercised, text });
+const passed = (text: (f: ThreadFacts) => string): L => ({ when: (f) => !f.exercised, text });
+/** Camp has come in a tag's talks: he plays the year on it. */
+const onTag = (text: (f: ThreadFacts) => string): L => ({ when: (f) => f.kind === 'tag', reads: 1, text });
 
 // ---- the agents -----------------------------------------------------------------------------------------------------
 
@@ -157,6 +165,7 @@ const PUSHY: Record<AgentBank, L[]> = {
     any(() => `Fine. We will talk after the season, and his price will be higher.`),
     any(() => `Then we wait. Do not expect this number again.`),
     any(() => `We will pick it up after the season. The market will set the price then.`),
+    onTag((f) => `Camp is here, so ${f.first} plays on the tag. We will talk after the season.`),
   ],
   deadline: [
     any(
@@ -179,6 +188,21 @@ const PUSHY: Record<AgentBank, L[]> = {
     { when: offseason, text: (f) => `No answer from you, so ${f.first} will see what the market says.` },
     any((f) => `No reply. ${f.first} noticed, and so did I.`),
     any(() => `You had a chance to answer. We will wait for the market now.`),
+  ],
+  tag: [
+    any((f) => `You tagged ${f.first}. He wanted a long deal, and he will remember this.`),
+    any((f) => `A tag is one year, and ${f.first} knows it. If you want more than a year, make a real offer.`),
+    any((f) => `${f.first} is not happy about the tag. We are still open to a long deal, at our number.`),
+  ],
+  option: [
+    picked(() => `The option was the easy call. Now let's talk about a real extension.`),
+    picked((f) => `You picked up the option. ${f.first} is worth more than that number, and we both know it.`),
+    picked((f) => `The option buys you a year. It does not buy ${f.first}'s next deal.`),
+    passed(
+      (f) => `You declined the option. ${f.first} will be on the market after this season, and he will remember it.`,
+    ),
+    passed(() => `No option. Fine. Other teams will pay what you would not.`),
+    passed((f) => `${f.first} heard about the option. He plays this year for his next contract.`),
   ],
 };
 
@@ -243,6 +267,7 @@ const STEADY: Record<AgentBank, L[]> = {
     any(() => `Understood. We will pick this up after the season.`),
     any(() => `That is fair. Let's talk again when the season is over.`),
     any(() => `We can wait. I will be in touch after the season.`),
+    onTag((f) => `Camp is open, so ${f.first} plays this year on the tag. We can talk again after the season.`),
   ],
   deadline: [
     any((f) => `We would like this settled before ${when(f)} so ${f.first} can focus on football.`),
@@ -260,6 +285,19 @@ const STEADY: Record<AgentBank, L[]> = {
     { when: seasonOn, text: () => `No reply yet, so I will put this aside until the season ends.` },
     { when: offseason, text: () => `I have not heard back, so we will listen to other teams.` },
     { when: offseason, text: () => `It sounds like you have other plans. We will see what is out there.` },
+  ],
+  tag: [
+    any(() => `We saw the tag. We understand the business, and we are still open to a long deal.`),
+    any(() => `The tag is your right. If you want to talk about a longer deal, we are ready.`),
+    any((f) => `${f.first} will play on the tag if he has to. A long deal is still the better answer for both sides.`),
+  ],
+  option: [
+    picked(() => `Thank you for picking up the option. We are open to an extension whenever you are.`),
+    picked(() => `We saw the option. It is a fair step, and we can talk about more when you are ready.`),
+    picked((f) => `The option is picked up. ${f.first} is glad to have the extra year.`),
+    passed((f) => `We saw that you declined the option. ${f.first} will play out his deal and we will go from there.`),
+    passed(() => `The option is declined. We understand, and we are still open to talking.`),
+    passed(() => `No option this year. We can still talk before his deal runs out.`),
   ],
 };
 
@@ -325,6 +363,7 @@ const FRIENDLY: Record<AgentBank, L[]> = {
     any(() => `No problem at all. We will talk after the season.`),
     any(() => `Of course. Enjoy the season, and we will catch up after it.`),
     any((f) => `That is fine. ${f.first} is focused on football anyway.`),
+    onTag((f) => `${f.first} will play this year on the tag. We still hope for a long deal after the season.`),
   ],
   deadline: [
     any((f) => `It would be great to have this done before ${when(f)}.`),
@@ -342,6 +381,19 @@ const FRIENDLY: Record<AgentBank, L[]> = {
     { when: seasonOn, text: () => `No reply, so I will check in again after the season.` },
     { when: offseason, text: () => `I know it is a busy time. We will see what other teams think.` },
     { when: offseason, text: () => `I did not hear back, so we will listen to other offers.` },
+  ],
+  tag: [
+    any((f) => `I will be honest, ${f.first} hoped for more than a tag. We would still love to get a long deal done.`),
+    any((f) => `The tag stings a little. ${f.first} wants to be here for years, not one.`),
+    any(() => `We were hoping for a real deal. If you change your mind, we are here.`),
+  ],
+  option: [
+    picked((f) => `${f.first} was thrilled to hear about the option. Thank you.`),
+    picked((f) => `Great news on the option. ${f.first} loves it here.`),
+    picked(() => `Thanks for the option. We would love to talk about more down the road.`),
+    passed((f) => `I will be honest, the option news was hard for ${f.first}. He still wants to stay.`),
+    passed((f) => `We were sorry to see the option declined. ${f.first} will keep working.`),
+    passed(() => `The option was declined, but we are still here if you want to talk.`),
   ],
 };
 
@@ -396,6 +448,7 @@ const SELF: Record<AgentBank, L[]> = {
     any(() => `Fine. We talk after the season.`),
     any(() => `I can wait. My price will not go down.`),
     any(() => `After the season, then.`),
+    onTag(() => `I will play this year on the tag. We can talk after the season.`),
   ],
   deadline: [
     any((f) => `I want this done before ${when(f)}. After that I play the year out.`),
@@ -412,6 +465,19 @@ const SELF: Record<AgentBank, L[]> = {
     { when: offseason, text: () => `You never answered. I will see what is out there.` },
     any(() => `I am still waiting on an answer, so we will leave it for now.`),
     any(() => `No reply. I will play it out.`),
+  ],
+  tag: [
+    any(() => `The tag hurt. I thought I had earned more than one year.`),
+    any(() => `I will play on the tag. I still want a long deal here.`),
+    any(() => `One year is not what I asked for. I am still open to talking if you are.`),
+  ],
+  option: [
+    picked(() => `Thanks for picking up the option. I want to be here longer than that.`),
+    picked(() => `I saw the option. I am glad, and I am ready to talk about more.`),
+    picked(() => `The option is fine. A long deal would be better.`),
+    passed(() => `I saw you declined the option. I will play this year for my next deal.`),
+    passed(() => `No option. I understand, but I will remember it.`),
+    passed(() => `You declined the option. I will show you that was a mistake.`),
   ],
 };
 
@@ -435,6 +501,12 @@ const PLAIN_AGENT: Record<AgentBank, L[]> = {
   deadline: [any((f) => `We need an answer before ${when(f)}.`), any((f) => `Please answer before ${when(f)}.`)],
   deadlinePassed: [any(() => `The date has passed.`), any(() => `We will wait until after the season.`)],
   noAnswer: [any(() => `We did not hear back.`), any(() => `We will leave it for now.`)],
+  tag: [any(() => `We saw the tag.`), any(() => `We are still open to a long deal.`)],
+  option: [
+    picked(() => `Thank you for the option.`),
+    passed(() => `We saw the option was declined.`),
+    any(() => `We will go from there.`),
+  ],
 };
 
 const PLAIN_SELF: Record<AgentBank, L[]> = {
@@ -453,6 +525,12 @@ const PLAIN_SELF: Record<AgentBank, L[]> = {
   deadline: [any((f) => `Answer me before ${when(f)}.`), any((f) => `I need this by ${when(f)}.`)],
   deadlinePassed: [any(() => `The date passed.`), any(() => `We wait now.`)],
   noAnswer: [any(() => `I did not hear back.`), any(() => `We leave it for now.`)],
+  tag: [any(() => `I saw the tag.`), any(() => `I still want a long deal.`)],
+  option: [
+    picked(() => `Thanks for the option.`),
+    passed(() => `I saw the option news.`),
+    any(() => `We go from there.`),
+  ],
 };
 
 const AGENT_BANKS: Record<AgentStyle | 'self', Record<AgentBank, L[]>> = {

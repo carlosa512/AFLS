@@ -86,6 +86,21 @@ export function buildMarket(league: League): Market {
 /** Forget the pay comps: a position change moves a player between lists, which the cache key can't see. */
 export const resetLeagueMarket = (league: League) => marketCache.delete(league);
 
+/**
+ * Runs `fn` and leaves the market cache as it found it: for a step inside the morale step that reads pay (the contract
+ * threads, `threadStep.ts`), so whatever it fills mid-phase can't decide what the AI's pay reads see later.
+ */
+export function leavingMarket<T>(league: League, fn: () => T): T {
+  const had = marketCache.get(league);
+  marketCache.delete(league);
+  try {
+    return fn();
+  } finally {
+    if (had) marketCache.set(league, had);
+    else marketCache.delete(league);
+  }
+}
+
 /** How many players at the position are better (0 = the best). */
 export function positionRank(market: Market, player: Player): number {
   const list = market.ovrs[player.position];

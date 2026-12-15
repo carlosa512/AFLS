@@ -1071,7 +1071,8 @@ export function needsYou(league: League, m: InboxMessage): boolean {
     case 'thread': {
       // The newest message of a thread that waits on your answer.
       const t = league.threads?.find((x) => x.id === s.threadId);
-      if (!t || !yourTurn(t) || !threadAnswers(league, t).length) return false;
+      // A tag's talks stay open for a long deal, but nothing is owed: it never asks you.
+      if (!t || t.kind === 'tag' || !yourTurn(t) || !threadAnswers(league, t).length) return false;
       let last = t.entries.length - 1;
       while (last >= 0 && t.entries[last].from === 'you') last--;
       return s.entry === last;

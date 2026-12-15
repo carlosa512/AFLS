@@ -6,6 +6,7 @@
 import { noteAgent } from './agentMemory';
 import { releasePlayer } from './finance/cap';
 import { applyFranchiseTag, exerciseFifthYearOption } from './offseason/ai';
+import { noteOption, noteTag } from './threads';
 import type { League, Player } from './types';
 
 /** The league year of his last signing with your team (a deal or a re-signing), from the transaction log. */
@@ -34,11 +35,14 @@ export function releaseYours(league: League, p: Player, designate = false) {
 export function tagYours(league: League, p: Player): void {
   noteAgent(league, p, 'tagged');
   applyFranchiseTag(league, p);
+  noteTag(league, p);
 }
 
 /** Your call on a fifth-year option. Business: nothing remembered. */
 export function exerciseYours(league: League, p: Player, exercise: boolean): void {
+  if (p.contract?.fifthYearOption !== 'eligible') return;
   exerciseFifthYearOption(league, p, exercise);
+  noteOption(league, p, exercise);
 }
 
 /** Your players in a trade you made, signed with you this league year or last. Read before the trade moves them. */
