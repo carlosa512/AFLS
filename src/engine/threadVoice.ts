@@ -724,3 +724,14 @@ export function yourOfferText(o: Offer): string {
   const bonus = o.bonusPct > 0 ? ` A signing bonus is part of it.` : '';
   return `We can offer ${perYear(o)} over ${yearsW(o)}, with ${pct(o)} guaranteed.${bonus}`;
 }
+
+/** Your own message for each answer that isn't an offer: plain, and the same every time. */
+export const YOUR_WORDS = {
+  later: `Let's talk after the season. We want to get through the year first.`,
+  notNow: `We are not going to extend the deal right now.`,
+  promise: `We will take care of you on a new deal. You have my word on that.`,
+  reassure: `You are important to us, and we will get to your contract.`,
+  firm: `We are not ready to talk about a new deal yet.`,
+  tag: `We are placing the franchise tag on him.`,
+  letWalk: `We are going to let him go to the market.`,
+} as const;

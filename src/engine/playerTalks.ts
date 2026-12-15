@@ -197,6 +197,12 @@ function checkPromise(league: League, p: Player, ctx: MoraleContext, clock: numb
   else if (pr.left <= 0) settle(league, p, t, false, clock);
 }
 
+/** A firm no: an even-tempered man takes it; a volatile one sulks, more the hotter he runs. */
+export function firmJolt(_league: League, p: Player, clock: number): void {
+  const firm = -Math.min(1.5, Math.max(0, -0.5 * ((temperamentOf(p) - TRAIT_MEAN) / 3.5)));
+  if (firm <= -0.01) addJolt(p, 'firm', firm, clock);
+}
+
 /** An answer lands: the jolt it gives, the promise it makes, and the record of it. */
 function applyReply(
   league: League,
@@ -244,9 +250,7 @@ function applyReply(
     addJolt(p, 'reassured', 0.5 ** (t.reassured ?? 0), clock);
     t.reassured = (t.reassured ?? 0) + 1;
   } else {
-    // Firm: an even-tempered man takes it; a volatile one sulks, more the hotter he runs.
-    const firm = -Math.min(1.5, Math.max(0, -0.5 * ((temperamentOf(p) - TRAIT_MEAN) / 3.5)));
-    if (firm <= -0.01) addJolt(p, 'firm', firm, clock);
+    firmJolt(league, p, clock);
     if (reply === 'ignored') addJolt(p, 'ignored', -1, clock);
   }
   t.answered = { reply, at: clock, ask: t.ask?.at ?? clock, cause };
