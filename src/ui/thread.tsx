@@ -9,7 +9,7 @@ import { capHit, yearsLeft } from '../engine/finance/contract';
 import { REGULAR, YEAR } from '../engine/morale';
 import { askOffer, demand, offerProblem, talksOpen, type Offer } from '../engine/offseason/negotiation';
 import { answerThread, threadAnswers, type ThreadAnswer } from '../engine/threadAnswers';
-import { sendOffer, startTalks, threadOf } from '../engine/threads';
+import { directProblem, sendOffer, startTalks, threadOf } from '../engine/threads';
 import type { ContractThread, League, Player, ThreadEntry } from '../engine/types';
 import { Dialog, PlayerLink } from './components';
 import { money, weekLabel } from './format';
@@ -29,6 +29,8 @@ const ANSWER_LABEL: Record<ThreadAnswer, string> = {
   shop: 'Shop him',
   guarantee: 'Guarantee year two',
   noGuarantee: 'Keep the scale deal',
+  takeHis: 'Take his number',
+  stayAgent: 'Stay with his agent',
 };
 /** A holdout's answers keep the words its letter used. */
 const HOLDOUT_LABEL: Partial<Record<ThreadAnswer, string>> = { promise: 'Promise a deal', firm: 'Hold firm' };
@@ -140,6 +142,8 @@ export function ThreadView({ league, playerId, threadId }: { league: League; pla
               key={a}
               className={`btn btn-sm${a === 'offer' ? ' btn-primary' : ''}`}
               aria-pressed={a === 'offer' ? !!offer : undefined}
+              disabled={a === 'takeHis' && !!t && !!directProblem(league, t)}
+              title={(a === 'takeHis' && t && directProblem(league, t)) || undefined}
               onClick={() => answer(a)}
             >
               {(t?.kind === 'holdout' && HOLDOUT_LABEL[a]) || ANSWER_LABEL[a]}

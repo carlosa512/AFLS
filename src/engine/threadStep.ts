@@ -9,7 +9,7 @@ import { employed } from './employment';
 import { capFor } from './finance/cap';
 import { isExpired, yearsLeft } from './finance/contract';
 import { dealTier, leavingMarket } from './finance/market';
-import { REGULAR, YEAR, type MoraleContext } from './morale';
+import { moraleLevel, REGULAR, YEAR, type MoraleContext } from './morale';
 import { expiringPlayers, resignCall } from './offseason/ai';
 import { demand, extensionBlocker, wantsMarket } from './offseason/negotiation';
 import { teamPlayers } from './roster';
@@ -23,6 +23,9 @@ import {
   answerGuarantee,
   askGuarantee,
   closeHoldout,
+  DIRECT,
+  goDirect,
+  passedOver,
   endThread,
   openThread,
   TAG_TALKS_UNTIL,
@@ -134,6 +137,25 @@ function extendable(league: League, p: Player): boolean {
   return resignCall(league, league.userTeamId, p).call !== 'walk';
 }
 
+/**
+ * Whether he would write you himself now: loyal, Okay or better, his agent pushy or greedy, and his talks with that
+ * agent stuck since the last step (a second offer short and the talk still open, or broken off).
+ */
+function goesDirect(league: League, p: Player, clock: number): boolean {
+  if (p.agentId == null || p.personality.loyalty < DIRECT.loyalty) return false;
+  if (moraleLevel(league, p, clock) <= -1) return false;
+  if (styleOf(league, p) !== 'pushy' && p.personality.greed < DIRECT.greed) return false;
+  const year = `ct:${league.season}:${p.id}:`;
+  const mine = (league.threads ?? []).filter((t) => t.id.startsWith(year));
+  if (mine.some((t) => t.kind === 'direct')) return false;
+  return mine.some((t) => {
+    if ((t.kind !== 'extension' && t.kind !== 'resign') || t.agentId !== p.agentId) return false;
+    const last = t.entries.filter((e) => e.from === 'you' && e.move === 'offer').at(-1);
+    if (!last || last.at < clock - 1) return false;
+    return t.end ? t.end.how === 'broken' : t.offers >= 2;
+  });
+}
+
 export function threadStep(league: League, ctx: MoraleContext, clock: number, week: number, newYear: boolean): void {
   if (!THREAD_STEP.on) return;
   // The step reads pay (`demand`, `resignCall`) inside the morale step: it must leave no trace in the caches the AI's
@@ -192,6 +214,11 @@ function step(league: League, _ctx: MoraleContext, clock: number, week: number, 
       }
       continue;
     }
+    // He wrote you himself and heard nothing back: as good as staying with his agent.
+    if (t.kind === 'direct') {
+      if (clock - t.opened >= THREADS.unanswered) passedOver(league, t, false);
+      continue;
+    }
     // A rookie's guarantee ask still unanswered when camp is over counts as a no.
     if (t.kind === 'rookie') {
       if (clock - league.season * YEAR >= REGULAR) answerGuarantee(league, t, false, true);
@@ -221,6 +248,12 @@ function step(league: League, _ctx: MoraleContext, clock: number, week: number, 
   }
   if (!working) return;
   const yours = teamPlayers(league, user);
+
+  // A player goes around his agent: at most one a league year, one draw a step for the first whose talks just stuck.
+  if (league.directSeason !== league.season) {
+    const p = yours.filter((x) => goesDirect(league, x, clock)).sort((a, b) => a.id - b.id)[0];
+    if (p && new Rng(`${league.seed}:direct:${league.season}:${clock}`).chance(DIRECT.chance)) goDirect(league, p);
+  }
 
   // A pushy agent goes public, once a thread: after your insulting offer, or his date passing, since the last step. It
   // is your team's news (his deal's story, public), which SNN's edition can print.

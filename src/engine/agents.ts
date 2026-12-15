@@ -76,19 +76,28 @@ export function assignAgent(league: League, p: Player): void {
     p.agentId = null;
     return;
   }
+  p.agentId = pickAgent(league, p, rng);
+}
+
+/** An agent by size (the better the player, the more the big agents count) and fit, one draw; never `not`. */
+function pickAgent(league: League, p: Player, rng: Rng, not?: number): number {
   const cap = league.caps[league.season];
   const share = cap ? marketApy(leagueMarket(league), p) / cap : 0;
-  const agents = Object.values(league.agents);
+  const agents = Object.values(league.agents!).filter((a) => a.id !== not);
   const weights = agents.map((a) => a.size ** (1 + share * AGENTS.starLean) * styleFit(a.style, p.personality));
   let r = rng.next() * weights.reduce((s, w) => s + w, 0);
   for (let i = 0; i < agents.length; i++) {
     r -= weights[i];
-    if (r <= 0) {
-      p.agentId = agents[i].id;
-      return;
-    }
+    if (r <= 0) return agents[i].id;
   }
-  p.agentId = agents.at(-1)!.id;
+  return agents.at(-1)!.id;
+}
+
+/** A player who went around his agent lets him go (`threads.ts`): another agent, or more often than most, none. */
+export function fireAgent(league: League, p: Player, rng: Rng): void {
+  if (!league.agents || p.agentId == null) return;
+  const old = p.agentId;
+  p.agentId = rng.chance(AGENTS.selfShare * 5) ? null : pickAgent(league, p, rng, old);
 }
 
 /** His agent; null when he represents himself; undefined when he has none yet. */

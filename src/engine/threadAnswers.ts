@@ -9,7 +9,17 @@ import { setLettingWalk } from './offseason';
 import { expiringPlayers, tagBlocker } from './offseason/ai';
 import { answerTalk, canPromise, firmJolt } from './playerTalks';
 import { playerLine, threadFacts, YOUR_WORDS, agentLine } from './threadVoice';
-import { addEntry, answerGuarantee, closeHoldout, endThread, settleAsk, THREADS, threadNow } from './threads';
+import {
+  addEntry,
+  answerGuarantee,
+  closeHoldout,
+  endThread,
+  passedOver,
+  settleAsk,
+  takeHisNumber,
+  THREADS,
+  threadNow,
+} from './threads';
 import { answerDispute, disputeCard } from './disputes';
 import { setTradeStatus } from './trade/offers';
 import type { ContractThread, League, ThreadMove } from './types';
@@ -26,7 +36,9 @@ export type ThreadAnswer =
   | 'letWalk'
   | 'shop'
   | 'guarantee'
-  | 'noGuarantee';
+  | 'noGuarantee'
+  | 'takeHis'
+  | 'stayAgent';
 
 /** His holdout over a deal, while it is still yours to answer. */
 const holdoutOf = (league: League, t: ContractThread) => {
@@ -48,6 +60,8 @@ export function threadAnswers(league: League, t: ContractThread): ThreadAnswer[]
   if (!p || p.retired || p.teamId !== user || !yourTurn(t)) return [];
   // A rookie's guarantee ask: yes or no, nothing else.
   if (t.kind === 'rookie') return ['guarantee', 'noGuarantee'];
+  // He wrote you himself: his number (disabled while the rules refuse it), or his agent.
+  if (t.kind === 'direct') return ['takeHis', 'stayAgent'];
   const out: ThreadAnswer[] = [];
   const n = league.negotiations[p.id];
   const broken = n?.teamId === user && n.status === 'broken' && n.brokenPhase === league.phase;
@@ -108,6 +122,11 @@ export function answerThread(league: League, threadId: string, a: Exclude<Thread
   if (!t || !threadAnswers(league, t).includes(a)) return false;
   if (t.kind === 'holdout')
     return a === 'promise' || a === 'firm' || a === 'shop' ? answerHoldout(league, t, a) : false;
+  if (t.kind === 'direct') {
+    if (a === 'takeHis') return takeHisNumber(league, t);
+    passedOver(league, t, true);
+    return true;
+  }
   const p = league.players[t.playerId];
   const self = t.agentId == null;
   addEntry(league, t, { from: 'you', move: a as ThreadMove, text: YOUR_WORDS[a] });
@@ -153,6 +172,8 @@ export function answerThread(league: League, threadId: string, a: Exclude<Thread
       answerGuarantee(league, t, a === 'guarantee');
       return true;
     case 'shop':
+    case 'takeHis':
+    case 'stayAgent':
       return false;
   }
 }

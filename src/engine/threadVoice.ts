@@ -63,6 +63,11 @@ export interface ThreadFacts {
   held?: boolean;
   /** What sent a pushy agent to the reporters: your insulting offer or his date passing. */
   after?: 'insult' | 'deadline';
+  /** Going around his agent: his own number, and the agent's first name. */
+  own?: Offer;
+  agentFirst?: string;
+  /** He let his agent go and speaks for himself now. */
+  selfNow?: boolean;
 }
 
 /** The agent's banks: the moves every style writes, the counters by why the offer fell short. */
@@ -89,7 +94,17 @@ export const COMMON_MOVES = [
 export type AgentBank = (typeof COMMON_MOVES)[number];
 
 /** The player's own banks. */
-export const PLAYER_MOVES = ['ask', 'tense', 'signed', 'broken', 'shelved', 'declined', 'rookie'] as const;
+export const PLAYER_MOVES = [
+  'ask',
+  'tense',
+  'signed',
+  'broken',
+  'shelved',
+  'declined',
+  'rookie',
+  'direct',
+  'fired',
+] as const;
 export type PlayerBank = (typeof PLAYER_MOVES)[number];
 
 type L = Line<ThreadFacts>;
@@ -130,6 +145,11 @@ const ended = (hows: DisputeHow[], text: (f: ThreadFacts) => string): L => ({
   reads: 1,
   text,
 });
+/** Going around his agent: his number, the agent he means. */
+const ownW = (f: ThreadFacts) => perYear(f.own ?? f.ask);
+const agentW = (f: ThreadFacts) => f.agentFirst ?? 'my agent';
+const alone = (text: (f: ThreadFacts) => string): L => ({ when: (f) => !!f.selfNow, reads: 1, text });
+const newAgent = (text: (f: ThreadFacts) => string): L => ({ when: (f) => !f.selfNow, text });
 const onTag = (text: (f: ThreadFacts) => string): L => ({ when: (f) => f.kind === 'tag', reads: 1, text });
 /** A rookie's guarantee ask: made (and he holds in while it waits), said yes to, said no to, left unanswered. */
 const asks = (text: (f: ThreadFacts) => string): L => ({ when: (f) => f.granted === undefined && !f.ignored, text });
@@ -856,6 +876,16 @@ const PROUD: Record<PlayerBank, L[]> = {
     any(() => `Thank you for the pick. You will not regret it.`),
     any(() => `I came here to start, not to wait. I am ready.`),
   ],
+  direct: [
+    any((f) => `Forget what ${agentW(f)} sent back. Give me ${ownW(f)} and I sign today.`),
+    any((f) => `I am going around ${agentW(f)} on this. ${ownW(f)} over ${yearsW(f.own ?? f.ask)} gets it done.`),
+    any((f) => `This is between you and me now. Pay me ${ownW(f)} and the deal is done.`),
+  ],
+  fired: [
+    alone(() => `I am done with agents. From now on I speak for myself.`),
+    newAgent(() => `I have a new agent now. This one will listen to me.`),
+    any((f) => `I let ${agentW(f)} go. I should have done it sooner.`),
+  ],
 };
 
 const LOYAL: Record<PlayerBank, L[]> = {
@@ -897,6 +927,16 @@ const LOYAL: Record<PlayerBank, L[]> = {
     any(() => `My family and I are so grateful. I will give this team everything.`),
     any(() => `This is a dream for me. I will work every day to earn it.`),
   ],
+  direct: [
+    any((f) => `I do not want this to drag on. I want to stay, and ${ownW(f)} is enough for me.`),
+    any((f) => `${agentW(f)} is only doing the job, but I want to be here. Give me ${ownW(f)} and I will sign.`),
+    any((f) => `I am tired of waiting. I want to stay with the ${f.team}, and ${ownW(f)} gets it done.`),
+  ],
+  fired: [
+    alone(() => `I will handle my own contracts from now on.`),
+    newAgent(() => `I am glad this is done. I have made a change with my agent.`),
+    any((f) => `I let ${agentW(f)} go. I want people around me who want what I want.`),
+  ],
 };
 
 const PLAIN: Record<PlayerBank, L[]> = {
@@ -937,6 +977,16 @@ const PLAIN: Record<PlayerBank, L[]> = {
     any(() => `Thank you for the chance. I will be ready for camp.`),
     any(() => `I am excited to get to work. See you soon.`),
     any(() => `Thanks for picking me. I cannot wait to get started.`),
+  ],
+  direct: [
+    any((f) => `I am writing to you myself. ${ownW(f)} over ${yearsW(f.own ?? f.ask)} and I sign.`),
+    any((f) => `Let's get this done without the agents. I will sign for ${ownW(f)}.`),
+    any((f) => `This is my own number, not ${agentW(f)}'s. ${ownW(f)} and we have a deal.`),
+  ],
+  fired: [
+    alone(() => `I will represent myself from now on.`),
+    newAgent(() => `I have made a change with my agent.`),
+    any((f) => `${agentW(f)} and I have parted ways. Thank you for getting this done.`),
   ],
 };
 
@@ -1107,4 +1157,6 @@ export const YOUR_WORDS = {
   holdoutPromise: `Come back, and we will get a new deal done. You have my word.`,
   guarantee: `We will guarantee his second year too.`,
   noGuarantee: `We are keeping his rookie deal as it is.`,
+  takeHis: `You have a deal at your number. We will send the contract today.`,
+  stayAgent: `We would rather finish this with your agent.`,
 } as const;

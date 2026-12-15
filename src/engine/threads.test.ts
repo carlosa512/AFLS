@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { contractDecision, openContracts } from './contractMail';
 import { createLeague, rookieContract } from './generate';
 import { simToEndOfSeason } from './league';
@@ -11,8 +11,21 @@ import { activeRoster, setTeam, teamPlayers } from './roster';
 import { moraleContext, YEAR } from './morale';
 import { threadStep } from './threadStep';
 import { exerciseYours, tagYours } from './yourMoves';
-import { askGuarantee, sendOffer, startTalks, TAG_TALKS_UNTIL, THREADS, threadOf } from './threads';
-import type { League, Offer, Player } from './types';
+import {
+  askGuarantee,
+  DIRECT,
+  FIRE,
+  openThread,
+  ownNumber,
+  sendOffer,
+  startTalks,
+  TAG_TALKS_UNTIL,
+  THREADS,
+  threadOf,
+} from './threads';
+import { fireAgent } from './agents';
+import { Rng } from './rng';
+import type { AgentStyle, League, Offer, Player } from './types';
 
 let base = '';
 beforeAll(() => {
@@ -337,5 +350,120 @@ describe('rookie threads', () => {
     expect(extra.years[1].guaranteed).toBe(extra.years[1].base);
     expect({ ...extra, years: extra.years.map((y, i) => (i === 1 ? { ...y, guaranteed: 0 } : y)) }).toEqual(plain);
     expect(rookieContract(10, 2026, cap, 1, true)).toEqual(rookieContract(10, 2026, cap, 1));
+  });
+});
+
+describe('the player goes around his agent', () => {
+  const was = { ...DIRECT };
+  const fire = { ...FIRE };
+  afterEach(() => {
+    Object.assign(DIRECT, was);
+    Object.assign(FIRE, fire);
+  });
+  /** Your expiring player, loyal and in a good mood, two short offers into talks with his agent. */
+  const stuck = (l: League, p: Player, style: AgentStyle = 'pushy') => {
+    p.personality.loyalty = 0.8;
+    p.personality.greed = 0.7;
+    p.morale = { ...(p.morale ?? { level: 0 }), level: 3, jolts: [] };
+    if (p.agentId != null) l.agents![p.agentId].style = style;
+    negotiationFor(l, p, l.userTeamId).patience = 10;
+    const t = startTalks(l, p.id);
+    expect(sendOffer(l, p.id, short(l, p)).ok).toBe(true);
+    expect(sendOffer(l, p.id, short(l, p)).ok).toBe(true);
+    expect(t.end).toBeUndefined();
+    return t;
+  };
+  const nextStep = (l: League) => {
+    l.moraleAt = (l.moraleAt ?? 0) + 1;
+    threadStep(l, moraleContext(l), l.moraleAt, 0, false);
+  };
+  const twoExpiring = (l: League) =>
+    expiringPlayers(l, l.userTeamId)
+      .filter((p) => p.agentId != null && !wantsMarket(l, p))
+      .slice(0, 2);
+  const directOf = (l: League, p: Player) => l.threads!.find((x) => x.playerId === p.id && x.kind === 'direct');
+
+  it("writes at most one direct email a season, with his own number under his agent's ask", () => {
+    const l = fresh();
+    DIRECT.chance = 1;
+    const [a, b] = twoExpiring(l);
+    stuck(l, a);
+    stuck(l, b);
+    nextStep(l);
+    const direct = l.threads!.filter((t) => t.kind === 'direct');
+    expect(direct).toHaveLength(1);
+    expect(l.directSeason).toBe(l.season);
+    const p = l.players[direct[0].playerId];
+    expect(direct[0].by).toBe('player');
+    expect(direct[0].agentId).toBe(p.agentId);
+    expect(direct[0].entries[0]).toMatchObject({ from: 'player', move: 'direct' });
+    expect(direct[0].entries[0].offer).toEqual(ownNumber(l, p));
+    expect(ownNumber(l, p).apy).toBeLessThan(askOffer(demand(l, p, l.userTeamId)).apy);
+    expect(threadAnswers(l, direct[0])).toEqual(['takeHis', 'stayAgent']);
+    expect(owesYou(l, direct[0])).toBe(true);
+    // The other stuck thread, a step on: still none.
+    const other = direct[0].playerId === a.id ? b : a;
+    sendOffer(l, other.id, short(l, other));
+    nextStep(l);
+    expect(l.threads!.filter((t) => t.kind === 'direct')).toHaveLength(1);
+  });
+
+  it('taking his number signs him and cools his agent; he may let the agent go', () => {
+    const l = fresh();
+    DIRECT.chance = 1;
+    FIRE.pushy = 1;
+    const [p] = twoExpiring(l);
+    const old = p.agentId!;
+    const t = stuck(l, p);
+    nextStep(l);
+    const d = directOf(l, p)!;
+    expect(answerThread(l, d.id, 'takeHis')).toBe(true);
+    expect(isExpired(p.contract!, l.season)).toBe(false);
+    expect(p.contract!.apy).toBe(d.entries[0].offer!.apy);
+    expect(l.agents![old].withYou?.at(-1)?.kind).toBe('wentAround');
+    expect(d.end?.how).toBe('signed');
+    expect(t.end).toBeDefined();
+    expect(threadOf(l, p.id)).toBeUndefined();
+    expect(p.agentId).not.toBe(old);
+    expect(d.entries.at(-1)).toMatchObject({ from: 'player', move: 'fired' });
+    expect(d.agentId).toBe(old);
+    expect(answerThread(l, d.id, 'stayAgent')).toBe(false);
+  });
+
+  it('staying with his agent dips his mood and the talks go on', () => {
+    const l = fresh();
+    DIRECT.chance = 1;
+    const [p] = twoExpiring(l);
+    const t = stuck(l, p);
+    nextStep(l);
+    const d = directOf(l, p)!;
+    expect(answerThread(l, d.id, 'stayAgent')).toBe(true);
+    expect(p.morale?.jolts?.some((j) => j.kind === 'passedOver' && j.size < 0)).toBe(true);
+    expect(d.end).toBeDefined();
+    expect(threadOf(l, p.id)).toBe(t);
+  });
+
+  it("a fired agent's open thread keeps him; the next thread has the new one", () => {
+    const l = fresh();
+    const [p] = twoExpiring(l);
+    const old = p.agentId!;
+    const t = startTalks(l, p.id);
+    fireAgent(l, p, new Rng('fire-test'));
+    expect(p.agentId).not.toBe(old);
+    expect(t.agentId).toBe(old);
+    t.end = { how: 'closed', at: 0 };
+    expect(openThread(l, p, 'extension', 'agent').agentId).toBe(p.agentId);
+  });
+
+  it('a player who represents himself never goes direct, nor one not loyal enough', () => {
+    const l = fresh();
+    DIRECT.chance = 1;
+    const [a, b] = twoExpiring(l);
+    a.agentId = null;
+    stuck(l, a);
+    stuck(l, b);
+    b.personality.loyalty = DIRECT.loyalty - 0.1;
+    nextStep(l);
+    expect(l.threads!.filter((t) => t.kind === 'direct')).toHaveLength(0);
   });
 });

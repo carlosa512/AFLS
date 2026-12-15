@@ -6,12 +6,22 @@
  * disagree. Your team's only; nothing in an AI decision reads a thread.
  */
 import { noteAgent } from './agentMemory';
+import { fireAgent } from './agents';
 import { answerDispute, endDispute, rookieHoldIn } from './disputes';
 import { guaranteeYearTwo } from './finance/contract';
-import { answerTalk } from './playerTalks';
+import { answerTalk, firmSize } from './playerTalks';
+import { Rng } from './rng';
 import { addJolt, moraleClock } from './morale';
-import { askOffer, demand, makeOffer, negotiationFor, offerProblem, talkValue } from './offseason/negotiation';
-import { agentLine, playerLine, ridesAlong, threadFacts, yourOfferText } from './threadVoice';
+import {
+  askOffer,
+  demand,
+  makeOffer,
+  negotiationFor,
+  offerProblem,
+  signPlayer,
+  talkValue,
+} from './offseason/negotiation';
+import { agentLine, playerLine, ridesAlong, threadFacts, YOUR_WORDS, yourOfferText } from './threadVoice';
 import type {
   ContractThread,
   DisputeHow,
@@ -189,6 +199,72 @@ export function answerGuarantee(league: League, t: ContractThread, yes: boolean,
   const f = threadFacts(league, t, { granted: yes, held: !yes && heldIn(p, t), ignored });
   addEntry(league, t, { from: 'agent', move: 'guarantee', text: agentLine(league, t, 'guarantee', f) });
   endThread(league, t, yes ? 'signed' : 'declined');
+}
+
+/**
+ * The player going around his agent (spec §5): a loyal player in a good mood whose talks stuck (two offers short, or
+ * broken off) while his agent is pushy or greedy writes you himself, at most once a league year for your team (about
+ * one every two seasons for a GM who bargains hard), on `${seed}:direct:${season}:${clock}`.
+ */
+export const DIRECT = { chance: 0.5, loyalty: 0.5, greed: 0.6 };
+
+/** Taking his number: how likely he is to let his agent go after (a pushy one more), on `${seed}:fire:${id}:${season}`. */
+export const FIRE = { pushy: 0.7, other: 0.35 };
+
+/** His own number: the least he'd take with no greed in it, at his ask's years and guarantees. */
+export function ownNumber(league: League, p: Player): Offer {
+  const user = league.userTeamId;
+  const plain = demand(league, { ...p, personality: { ...p.personality, greed: 0 } }, user);
+  return { ...askOffer(demand(league, p, user)), apy: Math.round(plain.walkAway) };
+}
+
+/** He writes you himself, in a thread of his own (his agent's still on it); `threadStep.ts` decides when. */
+export function goDirect(league: League, p: Player): ContractThread {
+  const t = openThread(league, p, 'direct', 'player');
+  const own = ownNumber(league, p);
+  const agent = t.agentId == null ? undefined : league.agents?.[t.agentId];
+  const f = threadFacts(league, t, { own, agentFirst: agent?.firstName });
+  addEntry(league, t, { from: 'player', move: 'direct', offer: own, text: playerLine(league, t, 'direct', f) });
+  league.directSeason = league.season;
+  return t;
+}
+
+/** Why his number can't be signed now (the cap, the roster, the window), or null. */
+export function directProblem(league: League, t: ContractThread): string | null {
+  const p = league.players[t.playerId];
+  const own = t.entries[0]?.offer;
+  return p && own ? offerProblem(league, p, league.userTeamId, own) : 'Nothing to sign.';
+}
+
+/**
+ * Taking his number: he signs at once (not one of your offers, and his patience doesn't come into it), his agent
+ * remembers being gone around, and he may let the agent go. Whether it was done.
+ */
+export function takeHisNumber(league: League, t: ContractThread): boolean {
+  const p = league.players[t.playerId];
+  const own = t.entries[0]?.offer;
+  if (!p || !own || directProblem(league, t)) return false;
+  addEntry(league, t, { from: 'you', move: 'takeHis', text: YOUR_WORDS.takeHis });
+  const agent = t.agentId == null ? undefined : league.agents?.[t.agentId];
+  noteAgent(league, p, 'wentAround');
+  signPlayer(league, p, league.userTeamId, own);
+  for (const x of league.threads ?? []) if (x !== t && x.playerId === p.id) endThread(league, x, 'closed');
+  endThread(league, t, 'signed');
+  const rng = new Rng(`${league.seed}:fire:${p.id}:${league.season}`);
+  const fired = rng.chance(agent?.style === 'pushy' ? FIRE.pushy : FIRE.other);
+  if (fired) fireAgent(league, p, rng);
+  const f = threadFacts(league, t, { agentFirst: agent?.firstName, selfNow: p.agentId === null });
+  const move = fired ? 'fired' : 'signed';
+  addEntry(league, t, { from: 'player', move, text: playerLine(league, t, move, f) });
+  return true;
+}
+
+/** You went with his agent, or never answered him: he takes it like a firm answer, and the talks stay his agent's. */
+export function passedOver(league: League, t: ContractThread, answered: boolean): void {
+  const p = league.players[t.playerId];
+  if (answered) addEntry(league, t, { from: 'you', move: 'stayAgent', text: YOUR_WORDS.stayAgent });
+  addJolt(p, 'passedOver', -Math.max(0.5, firmSize(p)), threadNow(league));
+  endThread(league, t, 'closed');
 }
 
 /** His agent closes a holdout's thread: how it ended, in his words. */

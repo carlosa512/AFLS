@@ -565,6 +565,8 @@ export type MoraleJolt =
   | 'settled'
   // A rookie's guarantee ask you turned down (`threads.ts`).
   | 'refused'
+  // He went around his agent and you stayed with the agent (`threads.ts`).
+  | 'passedOver'
   // Discipline (`conduct.ts`): a fine, a suspension, a night on the bench.
   | 'fined'
   | 'suspended'
@@ -1036,6 +1038,8 @@ export type ThreadMove =
   | 'welcome'
   | 'guarantee'
   | 'noGuarantee'
+  | 'takeHis'
+  | 'stayAgent'
   | 'closed';
 
 /** One message in a contract thread, as sent. */
@@ -2829,6 +2833,8 @@ export interface League {
   agents?: Record<number, Agent>;
   /** Your team's contract talks as threads, kept two league years after they end. */
   threads?: ContractThread[];
+  /** The league year one of your players last went around his agent (at most one a year, `threads.ts`). */
+  directSeason?: number;
   nextGmId: number;
   leadership: {
     nextEventId: number;
