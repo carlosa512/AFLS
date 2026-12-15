@@ -32,7 +32,7 @@ import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v24';
+const VERSION = 'v25';
 
 function save(data: string, name: string, type: string) {
   const link = document.createElement('a');
@@ -253,7 +253,7 @@ function Studio() {
       <header>
         <h1>Sunday Ink</h1>
         <div className="views">
-          {['Editor', 'Review 40'].map((t, i) => (
+          {['Editor', 'Review 20'].map((t, i) => (
             <button key={t} className={i === view ? 'on' : ''} onClick={() => setView(i)}>
               {t}
             </button>
@@ -388,6 +388,7 @@ function Studio() {
                       'Short beard',
                       'Stubble',
                     ])}
+                  {!a.woman && a.beard === 4 && numeric('Moustache', 'stache', ['Full', 'Trimmed', 'With stubble'])}
                 </div>
               ) : (
                 <>

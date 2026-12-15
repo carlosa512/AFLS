@@ -98,7 +98,9 @@ export function Neck({ face: f, tall = 0 }: { face: Face; tall?: number }) {
 // Frame a helmet-free head against the width of the pads. The lighter
 // builds still fill the uniform. Stature mostly changes the eye line.
 export function uniformFit(tall: number, bulk: number) {
-  const build = Math.max(-0.7, Math.min(1, (bulk - tall * 0.15) * 1.21));
+  // A tall man carries his weight leaner. A short one is not made stockier:
+  // the camera already makes him smaller, and thick arms read squished (v24).
+  const build = Math.max(-0.7, Math.min(1, (bulk - Math.max(0, tall) * 0.15) * 1.21));
   // Keep the shoulders almost level. Larger builds fill more of the
   // frame, without carrying the whole width of the jaw into the neck.
   return {
@@ -107,8 +109,9 @@ export function uniformFit(tall: number, bulk: number) {
     padWidth: 1 + build * 0.063,
     slope: build * 0.035 + Math.min(0, build) * 0.024,
     shoulders: 0.979 + build * 0.048,
-    head: 0.953 + build * 0.003 - tall * 0.013,
-    offset: 1.42 - tall * 2.65,
+    // A light build's narrow shoulders left his head looking large (v24).
+    head: 0.953 + build * 0.003 + Math.min(0, build) * 0.016 - tall * 0.013,
+    offset: 1.42 - tall * 2.1,
     // A heavy build's pads rose into the jaw and the head looked squeezed down into them.
     rise: -1.65 - build * 1.7 - tall * 1.75,
   };

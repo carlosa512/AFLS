@@ -470,9 +470,10 @@ describe('Sunday Ink portraits', () => {
           ),
         )?.[1] ?? 1,
       );
-    expect(scale(67)).toBeLessThan(0.96);
-    expect(scale(80)).toBeGreaterThan(1.03);
-    expect(scale(74)).toBe(1);
+    expect(scale(67)).toBeLessThan(scale(74) - 0.04);
+    expect(scale(80)).toBeGreaterThan(scale(74) + 0.025);
+    // Zoomed out so the tallest still fits in the frame.
+    expect(scale(82)).toBeLessThanOrEqual(1.02);
   });
   it('varies how wide each face opens its eyes and how heavy its liner is, lids still over the iris', () => {
     for (const eye of eyeShapes.keys()) {
@@ -486,6 +487,22 @@ describe('Sunday Ink portraits', () => {
     const looks = Array.from({ length: 300 }, (_, i) => features('E' + i, 27, 230));
     for (const key of ['eye', 'eyeSize', 'open', 'liner'] as const)
       expect(new Set(looks.map((f) => f[key])).size).toBeGreaterThanOrEqual(3);
+  });
+  it('keeps the owner’s v24 notes: lone moustaches rarer and trimmed on the young, no brow scar on a woman', () => {
+    const men = Array.from({ length: 3000 }, (_, i) => features('M' + i, 24, 230));
+    const lone = men.filter((f) => f.beard === 4);
+    expect(lone.length / men.length).toBeLessThan(0.07);
+    expect(lone.length).toBeGreaterThan(0);
+    expect(lone.every((f) => f.stache > 0)).toBe(true);
+    const women = Array.from({ length: 3000 }, (_, i) => features('W' + i, 45, 165, true));
+    expect(women.some((f) => f.detail === 4)).toBe(false);
+    // Braids, locs and a puff are rare on a woman with light skin, common on dark.
+    const textured = (light: boolean) => {
+      const set = women.filter((f) => tones.findIndex((t) => t[0] === f.skin) <= 1 === light);
+      return set.filter((f) => ['braids', 'locs', 'puff'].includes(f.cut)).length / set.length;
+    };
+    expect(textured(true)).toBeLessThan(0.05);
+    expect(textured(false)).toBeGreaterThan(textured(true) * 2);
   });
   it('never rolls an open grin and lets personality influence expression', () => {
     const count = (label: string, mood: string) =>

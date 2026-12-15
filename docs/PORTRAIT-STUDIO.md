@@ -2,6 +2,27 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v25: from the owner's v24 Review 40 marks
+
+The v24 marks: 24 good, 16 bad, 12 passed. Bad for eyes 6, head shape 3, hair 2, beard 2 and other 2, plus one each for chin and expression.
+
+- **Fade.** The sides of the cut leaned in under a wider top, so it sat on the skull like a cap. It now follows the skull's own curve, about one unit out.
+- **Height.** The camera stands further back (`STATURE`): a 6'8" player had grown past the top of the ring. Now 6'10" is about full size, 6'2" a little smaller and 5'6" clearly smaller. The burst cut is a little flatter, because its curls stood a head taller than any other cut.
+- **Head size.** A light build's narrow shoulders made his head look large, so his head shrinks a little with them. A man on the staff has a slightly smaller head over the collar. A short player is no longer made stockier: his arms read squished.
+- **Eyes.** The extremes of size, openness and liner had stacked into tiny or saucer eyes, so those ranges are narrower. The open shape is a rounder almond, and it never takes the largest size: large blue open eyes read as anime.
+- **Moustaches.**
+  - A moustache on its own is half as common; the other half grow stubble.
+  - It comes in three looks: full, trimmed (a short level band over the lip), and trimmed over stubble.
+  - A player under 30 never wears the full one, which read as a seventies cop.
+  - The studio sets the look under Facial hair.
+- **Chin strap.** It takes a little off the chin, and a staff face no longer adds length on top of the longest chin. A long chin traced by a strap read sour.
+- **Women.**
+  - No brow scar unless it is set by hand.
+  - Braids, locs and a puff are rare on light skin.
+  - A round face at the broadest setting is narrower: it read as a melon.
+  - The thinnest lips are a little fuller.
+- Review 20 starts a fresh set: 10 men and 10 women on one page.
+
 ## v24: from the owner's notes on v23
 
 The owner: "Eyes are looking much better here." These are the notes that followed.

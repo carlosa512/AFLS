@@ -31,9 +31,11 @@ export interface PortraitProps {
   headset?: boolean;
 }
 
-export const STATURE = 0.07;
-const stature = (tall: number) =>
-  tall ? `translate(100 200) scale(${+(1 + tall * STATURE).toFixed(4)}) translate(-100 -200)` : undefined;
+// The camera stands back far enough that the tallest man still fits under the
+// ring: a 6'8" end grew past the top of the frame (the owner, v24).
+export const STATURE = { at: 0.97, up: 0.045, down: 0.07 };
+export const statureScale = (tall: number) => +(STATURE.at + tall * (tall > 0 ? STATURE.up : STATURE.down)).toFixed(4);
+const stature = (tall: number) => `translate(100 200) scale(${statureScale(tall)}) translate(-100 -200)`;
 
 export function Portrait({
   identity,
@@ -72,7 +74,8 @@ export function Portrait({
     : padded
       ? fit.shoulders
       : 1 + bulk * (bulk > 0 ? 0.05 : 0.03) - tall * 0.008;
-  const headScale = padded ? fit.head : (staff ? (woman ? 1.012 : 1.035) : 1) - tall * 0.009;
+  // A man on the staff read large-headed over a collar (the owner, v24).
+  const headScale = padded ? fit.head : (staff ? (woman ? 1.012 : 1.022) : 1) - tall * 0.009;
   const headOffset = staff ? (woman ? 7.7 : 5.5) - tall * 1.35 : padded ? fit.offset : 2.5 - tall * 2.8;
   const headFrame = 'translate(100 ' + (headOffset + 65) + ') scale(' + headScale + ') translate(-100 -65)';
   const chin = headOffset + 65 + headScale * (jawBottom(f, staff) - 65);

@@ -33,9 +33,10 @@ const drawings = [
   {
     name: 'Open',
     half: 6.42,
-    lift: 2.18,
-    lower: 2.15,
-    radius: 2.88,
+    // A rounder lid over a bigger iris read as anime (the owner, v24).
+    lift: 1.98,
+    lower: 1.98,
+    radius: 2.74,
     outer: 'C-4.61 -1.64 -2.55 -2.46',
     inner: 'C2.79 -2.04 4.54 -.95 6.42 .63',
     base: 'C4.1 1.71 2.35 2.14',

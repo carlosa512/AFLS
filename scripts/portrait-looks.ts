@@ -131,6 +131,8 @@ export interface Look {
   grey: number;
   cut: Cut;
   beard: number;
+  // A moustache's look (full, trimmed, over stubble); older saves roll it.
+  stache?: number;
   iris: number;
   eye: number;
   breadth: number;
@@ -365,6 +367,7 @@ export function roll(
     hair: f.hairIndex,
     tone: tones.findIndex((t) => t[0] === f.skin),
     beard: f.beard,
+    stache: f.stache,
     iris: irises.indexOf(f.iris),
     shape: f.shape,
     cheek: f.cheek + 1,
@@ -426,6 +429,7 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
       cut: a.cut,
       iris: irises[a.iris],
       beard: a.woman ? 0 : a.beard,
+      ...(a.stache === undefined ? {} : { stache: a.stache }),
       glasses: a.specs,
       frame: a.frame,
       detail: a.detail,

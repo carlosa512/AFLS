@@ -4,18 +4,18 @@ import { Portrait, type Role } from '../src/ui/portraits/Portrait';
 import { pick } from '../src/ui/staffLook';
 import { names, characters, references, roll, art, type Look } from './portrait-looks';
 
-// A review pass: forty rolled faces, twenty a page, each marked Good, Bad (with
+// A review pass: twenty rolled faces on a page, each marked Good, Bad (with
 // what is wrong) or swapped for a new face. The marks are kept in the browser
 // and saved as JSON with every look in full, so a set can be read back and the
 // rolls tuned toward the faces marked Good.
 
-const SIZE = 40,
+const SIZE = 20,
   PAGE = 20;
 // Each build starts a fresh set; an older build's marks stay under its own key.
 const reviewKey = (version: string) => 'afls-portrait-review-' + version;
-export const modes = ['Players', 'Staff', 'Mixed', '30 men, 10 women'];
-// The default set: thirty men (mostly players) and ten women on staff, five
-// to a page. A woman's id starts with W, so a new face in her slot is a woman.
+export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women'];
+// The default set: ten men (mostly players) and ten women on staff, every
+// other face. A woman's id starts with W, so a new face in her slot is a woman.
 const SPLIT = 3;
 export const tags = ['Colours', 'Head shape', 'Eyes', 'Hair', 'Chin / jaw', 'Beard', 'Body', 'Expression', 'Other'];
 type Verdict = 'good' | 'bad' | 'meh';
@@ -23,7 +23,7 @@ type Mark = { verdict: Verdict; tags: string[]; note: string; look: Look };
 type Saved = { mode: number; ids: string[]; page: number; marks: Record<string, Mark> };
 
 const newId = (woman = false) => (woman ? 'W' : 'R') + String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
-const newSet = (mode: number) => Array.from({ length: SIZE }, (_, i) => newId(mode === SPLIT && i % 4 === 3));
+const newSet = (mode: number) => Array.from({ length: SIZE }, (_, i) => newId(mode === SPLIT && i % 2 === 1));
 
 // Everything about a face comes from its id, so a mark can be redrawn exactly.
 export function reviewLook(id: string, mode: number): Look {
@@ -177,7 +177,7 @@ export function Review({ version, onOpen }: { version: string; onOpen: (look: Lo
           {SIZE - count('good') - count('bad')} to mark
           <small>{logged.length} marked in all</small>
         </div>
-        <button onClick={() => update({ ids: newSet(mode), page: 0 })}>New 40</button>
+        <button onClick={() => update({ ids: newSet(mode), page: 0 })}>New {SIZE}</button>
         <button onClick={copy}>Copy marks</button>
         <button
           className="solid"
