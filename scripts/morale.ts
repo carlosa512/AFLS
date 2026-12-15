@@ -10,7 +10,7 @@
  * 5. Nothing runs away: the league's mean at week 18 stays within ±1.0 of the first season's, and no level leaves
  *    −10…+10.
  * 6. Talks (G3): asks per club per season 4–30, every club counted alike (yours answered by the AI's rule, since nobody
- *    clicks), and 25–85% of the promises that resolve are kept (85% since AI clubs keep their promises, G4).
+ *    clicks, and your contract threads at a fair price), and 25–85% of the promises that resolve are kept (85% since AI clubs keep their promises, G4).
  * 8. Meetings (L2): meetings per club per season 3–6 (yours held by your coach, since nobody clicks); of the men in
  *    them, 35–60% take it well and 10–30% bristle; 5–20% of head coaches' word worn thin at season's end (judged over
  *    four leagues: three more play in child processes alongside, since one league read 0.16–0.21 from seed to seed),
@@ -64,6 +64,7 @@ import { beliefOf, beliefRead, lawyerIn, runnerOf } from '../src/engine/belief';
 import { staffWeek } from '../src/engine/staffEdge';
 import { credibilityRead } from '../src/engine/meetings';
 import { membersOf } from '../src/engine/meetings/suggest';
+import { scriptedGm } from '../src/engine/threadsGm';
 import type { League, Phase, Player } from '../src/engine/types';
 
 const arg = (name: string, fallback: string) => {
@@ -285,6 +286,9 @@ let broken = 0;
  * lands the same jolts on the men who bought in, `meetings/commitments.ts`). */
 let promised = new Set<number>();
 function talks(clock: number) {
+  // Your contract threads too, at a fair price (`threadsGm.ts`), as an AI club keeps its own: left unanswered, your
+  // players' deal asks sat open for eight seasons and moved the league's rooms (the Anchors line read 0.99 for 0.94).
+  scriptedGm(league, 'fair');
   for (const p of rostered(league)) {
     const t = p.morale!.talk;
     const key = `${league.season}:${p.teamId}`;
