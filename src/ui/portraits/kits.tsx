@@ -15,12 +15,24 @@ const digits = [
   'M5 0H23L28 5V17L24 21L28 25V37L23 42H5L0 37V25L4 21L0 17V5ZM9 8V17H19V8ZM9 25V34H19V25Z',
   'M5 0H23L28 5V37L23 42H5L0 37V30H9V34H19V25H5L0 20V5ZM9 8V17H19V8Z',
 ];
+const varsity = [
+  'M14 0Q0 0 0 14V28Q0 42 14 42Q28 42 28 28V14Q28 0 14 0ZM14 10Q18 10 18 15V27Q18 32 14 32Q10 32 10 27V15Q10 10 14 10Z',
+  'M3 6L10 0H20V33H26V42H2V33H9V10H3Z',
+  'M0 14Q0 0 14 0Q28 0 28 14Q28 21 18 27L11 32H28V42H0V33Q0 28 9 21Q18 15 18 12Q18 9 14 9Q10 9 10 14Z',
+  'M0 13Q0 0 14 0Q28 0 28 12Q28 19 23 21Q28 23 28 30Q28 42 14 42Q0 42 0 30H10Q10 34 14 34Q18 34 18 29Q18 25 10 25V17Q18 17 18 13Q18 9 14 9Q10 9 10 13Z',
+  digits[4],
+  'M1 0H28V9H10V16Q28 11 28 29Q28 42 14 42Q0 42 0 31H10Q10 34 14 34Q18 34 18 29Q18 22 10 24H1Z',
+  'M28 12H18Q18 9 14 9Q10 9 10 14V18Q28 12 28 29Q28 42 14 42Q0 42 0 28V14Q0 0 14 0Q28 0 28 12ZM14 24C9 24 9 34 14 34C19 34 19 24 14 24Z',
+  'M0 0H28V7L16 42H5L17 9H0Z',
+  'M14 0Q1 0 1 14Q1 19 5 21Q0 24 0 31Q0 42 14 42Q28 42 28 31Q28 24 23 21Q27 19 27 14Q27 0 14 0ZM14 10C9 10 9 19 14 19C19 19 19 10 14 10ZM14 25C9 25 9 34 14 34C19 34 19 25 14 25Z',
+  'M14 0Q0 0 0 13Q0 30 18 24V28Q18 33 14 33Q10 33 10 30H0Q0 42 14 42Q28 42 28 28V14Q28 0 14 0ZM14 8C9 8 9 18 14 18C19 18 19 8 14 8Z',
+];
 function NumberPatch({
   number,
   color,
   edge,
   small,
-  font = 'standard',
+  font = 'wide',
 }: {
   number: number;
   color: string;
@@ -32,7 +44,7 @@ function NumberPatch({
   const width = small ? 0.56 : font === 'tall' ? 1.33 : font === 'wide' ? 1.62 : 1.5;
   return (
     <g
-      transform={'translate(100 ' + (small ? 151 : 154) + ') scale(' + width + ' ' + (small ? 0.63 : 1.42) + ')'}
+      transform={'translate(100 ' + (small ? 151 : 162) + ') scale(' + width + ' ' + (small ? 0.63 : 1.68) + ')'}
       fill={color}
       stroke={edge}
       strokeWidth="3.6"
@@ -43,8 +55,8 @@ function NumberPatch({
       {label.split('').map((c, i) => (
         <path
           key={i}
-          d={digits[Number(c)]}
-          transform={'translate(' + ((i - (label.length - 1) / 2) * 34 - 14) + ' 0)'}
+          d={(small || font === 'standard' || font === 'squared' ? digits : varsity)[Number(c)]}
+          transform={'translate(' + ((i - (label.length - 1) / 2) * 32 - 14) + ' 0)'}
         />
       ))}
     </g>
@@ -53,13 +65,17 @@ function NumberPatch({
 
 const mirror = 'translate(200 0) scale(-1 1)';
 export function Neck({ face: f }: { face: Face }) {
-  const d = 'M76 85Q76 108 68 116L62 133L100 153L138 133L132 116Q124 108 124 85Z';
+  const d = 'M76 81Q76 108 70 112L62 133L100 153L138 133L130 112Q124 108 124 81Z';
   return (
-    <g transform={'translate(100 0) scale(' + (f.woman ? 0.78 : 1 + 0.13 * f.fullness) + ' 1) translate(-100 0)'}>
+    <g transform={'translate(100 0) scale(' + (f.woman ? 0.78 : 1 + 0.18 * f.fullness) + ' 1) translate(-100 0)'}>
       <path d={d} stroke={rim} strokeWidth="4" fill={f.skin} />
       <path d={d} stroke={ink} strokeWidth="1.3" fill={f.skin} />
-      <path d="M76 93L85 110L113 137L129 118L123 93Z" fill={f.shadow} />
-      <path d="M76 91L81 103L92 113Q100 116 108 113L119 103L124 92Z" fill={ink} />
+      <path d="M76 90L85 106L111 130L129 114L123 88Z" fill={f.shadow} />
+      <path
+        d="M75 98L81 111L90 119L85 109ZM125 98L119 111L110 119L115 109Z"
+        fill={ink}
+        opacity={0.12 + f.fullness * 0.14}
+      />
       <path d="M76 101L84 119L75 113L73 122L72 112Z" fill={f.light} />
     </g>
   );
@@ -102,17 +118,17 @@ export function Jersey({ face: f, colors, kit, number, gear, font, sleeves, capt
               opacity=".8"
             />
             {gear?.undershirt && (
-              <path d="M14 136L51 140L47 160Q28 151 11 154Z" fill={textile(gear.undershirt)} stroke={ink} />
+              <path d="M14 136L51 140L46 156Q28 149 11 151Z" fill={textile(gear.undershirt)} stroke={ink} />
             )}
-            <path d="M13 141L48 143L46 156L26 149L12 150Z" fill={ink} opacity=".36" />
+            <path d="M13 141L48 143L46 152L26 145L12 147Z" fill={ink} opacity=".36" />
           </g>
         );
       })}
       <path
-        d="M29 111Q58 104 73 111Q100 122 127 111Q142 104 171 111L153 146Q153 179 149 211H51Q47 179 47 146Z"
+        d="M29 111Q58 104 73 111Q85 122 100 130Q115 122 127 111Q142 104 171 111L153 146Q153 179 149 211H51Q47 179 47 146Z"
         fill={jersey}
-        stroke={rim}
-        strokeWidth="3.8"
+        stroke={ink}
+        strokeWidth="1.8"
       />
       {[0, 1].map((side) => (
         <g key={side} transform={side ? mirror : undefined}>
@@ -122,7 +138,8 @@ export function Jersey({ face: f, colors, kit, number, gear, font, sleeves, capt
           />
           <path d="M48 146L62 132L59 138L75 145L60 142L66 147L54 144L59 145L48 154Z" fill={tint(jersey, 0.24)} />
           <path d="M47 109Q56 107 66 112L57 112L62 115L49 114Z" fill={tint(jersey, 0.29)} />
-          <path d={cap} stroke={rim} strokeWidth="4" fill={jersey} />
+          <path d="M72 111Q61 107 48 108Q40 108 26 109Q10 109 9 125L8 139" stroke={rim} strokeWidth="4" fill="none" />
+          <path d="M72 111Q61 107 48 108" stroke={ink} strokeWidth="1.6" fill="none" />
           <path d={cap} stroke={ink} strokeWidth="1.45" fill={jersey} />
           <path d="M10 127Q25 118 50 117V122Q24 123 9 133Z" fill={colour} />
           <path d="M9 136Q26 126 50 125L49 130Q25 131 9 140Z" fill={accent} />
@@ -139,8 +156,8 @@ export function Jersey({ face: f, colors, kit, number, gear, font, sleeves, capt
           <path d="M48 108Q54 121 46 148Q45 163 51 200" fill="none" stroke={ink} strokeWidth="1.6" />
         </g>
       ))}
-      {base && <path d="M70 112Q100 127 130 112L100 140Z" fill={base} stroke={ink} />}
-      <path d="M61 114Q61 136 93 149L100 146L107 149Q139 136 139 114Z" fill={shade(jersey, 0.45)} />
+      <path d="M70 110Q100 129 130 110L100 140Z" fill={base ?? f.skin} stroke={ink} />
+      <path d="M61 114Q61 136 93 149L100 146L107 149Q139 136 139 114L100 129Z" fill={shade(jersey, 0.45)} />
       <path
         d="M61 113L71 110Q82 120 100 128Q118 120 129 110L139 113Q137 132 100 145Q63 132 61 113Z"
         fill={colour}

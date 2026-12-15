@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Portrait, type Role } from './Portrait';
+import { cuts, womensCuts } from './face';
+import { expressionFor, outfitFor } from './look';
+import { ORIGINS } from '../../engine/data/origins';
+import { schoolColors } from './schools';
+import type { Player } from '../../engine/types';
+
+const colors = { primary: '#002244', secondary: '#C60C30' };
+const draw = (role: Role, detail: number, woman = false) =>
+  renderToStaticMarkup(
+    <Portrait role={role} woman={woman} identity="same" age={35} colors={colors} size={36} face={{ detail }} />,
+  );
+describe('Sunday Ink portraits', () => {
+  it('restricts eye black and nasal strips to padded uniforms, even with explicit overrides', () => {
+    for (const detail of [2, 3]) {
+      for (const role of ['coach', 'medic', 'scout', 'gm', 'draft', 'combine'] as const)
+        for (const woman of [false, true]) expect(draw(role, detail, woman)).not.toContain('data-gear=');
+      for (const role of ['pro', 'college'] as const) {
+        expect(draw(role, detail)).toContain(detail === 2 ? 'data-gear="eye-black"' : 'data-gear="nose-strip"');
+        expect(draw(role, detail, true)).not.toContain('data-gear=');
+      }
+    }
+  });
+  it('provides distinct hair silhouettes at thumbnail size', () => {
+    for (const [woman, styles] of [
+      [false, cuts],
+      [true, womensCuts],
+    ] as const) {
+      const art = styles.map((cut) =>
+        renderToStaticMarkup(
+          <Portrait
+            role={woman ? 'medic' : 'pro'}
+            woman={woman}
+            identity="art"
+            age={33}
+            colors={colors}
+            size={36}
+            face={{ cut }}
+          />,
+        ),
+      );
+      expect(new Set(art).size).toBe(styles.length);
+      for (const svg of art) expect(svg).not.toMatch(/NaN|undefined/);
+    }
+  });
+  it('keeps an open grin rare and lets personality influence expression', () => {
+    const count = (label: string, mood: string) =>
+      Array.from({ length: 2000 }, (_, i) => expressionFor('p' + i, label)).filter((m) => m === mood).length;
+    expect(count('', 'grin')).toBeLessThan(160);
+    expect(count('Hothead', 'focused')).toBeGreaterThan(count('Easygoing', 'focused'));
+    expect(count('Disciplinarian', 'focused')).toBeGreaterThan(count('Player’s Coach', 'focused'));
+  });
+  it('provides every college with a home palette', () => {
+    for (const o of ORIGINS) if (o.kind === 'college') expect(schoolColors(o.name), o.name).toBeDefined();
+  });
+  it('changes clothes with the draft calendar, including selected players until camp', () => {
+    const p = { id: 1, scouting: {}, teamId: null } as Player;
+    const league = { draftClass: [p.id] };
+    expect(outfitFor({ ...league, phase: 'regular' }, p)).toBe('college');
+    expect(outfitFor({ ...league, phase: 'freeAgency' }, p)).toBe('combine');
+    const signed = { ...p, teamId: 1 };
+    expect(outfitFor({ ...league, phase: 'draft' }, signed)).toBe('draft');
+    expect(outfitFor({ draftClass: [], phase: 'regular' }, signed)).toBe('pro');
+  });
+});
