@@ -1,10 +1,11 @@
-import { art, fitCases, references, reviewCases, roll } from '../../../scripts/portrait-looks';
+import { art, contourCases, fitCases, references, reviewCases, roll } from '../../../scripts/portrait-looks';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Portrait, type Role } from './Portrait';
 import {
   cuts,
   faceWidth,
+  jawProfile,
   womensCuts,
   features,
   tones,
@@ -149,7 +150,9 @@ describe('Sunday Ink portraits', () => {
         for (const spacing of eyeSpacing)
           for (const eye of eyeShapes.keys()) {
             const { distance, half, radius, lift, lower, irisY } = eyeGeometry({ woman, cut, spacing, eye });
-            expect(lift).toBeLessThan(radius - irisY);
+            // Retain visible overlap even on the most open lid.
+            expect(lift).toBeLessThan(radius - irisY - 0.7);
+            expect(half).toBeLessThan(2.45 * radius);
             expect(lower).toBeLessThan(radius + irisY);
             expect(irisY).toBeGreaterThan(-lift);
             expect(irisY).toBeLessThan(lower);
@@ -227,6 +230,37 @@ describe('Sunday Ink portraits', () => {
       expect(svg.match(/data-iris=/g)).toHaveLength(2);
     });
   });
+  it('keeps the tapered and wide New England examples editable with the reported settings', () => {
+    expect(
+      contourCases.map(({ id, shape, breadth, jaw, eye, spacing }) => [id, shape, breadth, jaw, eye, spacing]),
+    ).toEqual([
+      ['R146987', 2, 1, 0, 5, 0],
+      ['R060495', 1, 2, 1, 1, 2],
+      ['R367913', 3, 2, 1, 4, 2],
+    ]);
+    for (const look of contourCases) {
+      const svg = renderToStaticMarkup(<Portrait {...art(look, 'pro', 320)} />);
+      expect(svg).toContain('data-neck="player"');
+      expect(svg.match(/data-arm=/g)).toHaveLength(2);
+    }
+  });
+  it('holds width below the cheekbone on long, lean tapered faces, including the narrowest chin', () => {
+    const player = contourCases[0];
+    for (const weight of [160, player.weight, 335]) {
+      const widths = [0, 1, 2].map((jaw) => {
+        const { face } = art({ ...player, weight, jaw }, 'pro', 320);
+        const profile = jawProfile({ ...features(player.id, player.age, weight), ...face });
+        // The skull has a half width of 31 at the top of the cheek.
+        expect(profile.cheek).toBeGreaterThan(30);
+        expect(profile.corner).toBeGreaterThan(22);
+        expect(profile.chinWidth).toBeGreaterThan(10.75);
+        expect(profile.chinWidth).toBeLessThan(profile.corner);
+        return profile.chinWidth;
+      });
+      expect(widths[0]).toBeLessThan(widths[1]);
+      expect(widths[1]).toBeLessThan(widths[2]);
+    }
+  });
   it('keeps the three head widths distinct and proportionate to the pad span', () => {
     for (const bulk of [-0.6, -0.3, 0, 0.5, 1]) {
       for (const shape of [0, 1, 2, 3, 4]) {
@@ -238,7 +272,9 @@ describe('Sunday Ink portraits', () => {
           // Temples span x=68..132. Each cap reaches from x=46 to x=6.5
           // before the jersey is scaled about x=100.
           const span = 2 * (54 + 39.5 * fit.padWidth) * fit.shoulders;
+          expect(fit.neck).toBeLessThan(23.5);
           for (const width of widths) {
+            expect(width).toBeLessThan(1.025);
             const ratio = (64 * width * fit.head) / span;
             expect(ratio).toBeGreaterThan(0.28);
             expect(ratio).toBeLessThan(0.365);

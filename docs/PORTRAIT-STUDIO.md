@@ -2,6 +2,21 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v21 handoff
+
+**Review numbered portraits → Portrait checks** opens the three latest New England 87 cases. Each JSON holds the inputs reproduced with `roll(references[0], false, id)` in v20 (`d971708b`). The first player's height and weight came from that roll because the screenshot cuts them off. The face and uniform settings stay fixed when comparing builds.
+
+| Saved input | What to compare |
+| --- | --- |
+| [R146987](portrait-review/R146987.json) | Tapered head, lean cheeks, long narrow chin. Look for width below the ears and a short flat base to the chin. |
+| [R060495](portrait-review/R060495.json) | Wide oval head and wide eye spacing on a 323 lb build. Check the hair silhouette, neck and room below each sleeve. |
+| [R367913](portrait-review/R367913.json) | Wide round head with a full beard. Check the deep-set lids and the gap between beard and collar. |
+
+- `jawProfile` in `face.tsx` controls the cheekbone and two lower widths separately. Judge the jaw with the beard off too. The tapered haircut has its own highlight inside the hairline.
+- `eyes.ts` holds six lid contours. The iris stays centered in the opening during spacing changes. Check both the Buffalo players and the two Buffalo scouts at full size and as thumbnails.
+- `kits.tsx` draws one continuous shoulder line and a shorter undershirt cuff. The neck flares into the collar in the jersey's coordinate system. Check the stitched hem, the inside edge of each arm and the collar against Buffalo 17, Cleveland 81 and Indianapolis 53.
+- The separate v21 comparison opens on the three cases with v20 on the left. **Originals** switches the left side to the supplied screenshots. Use **Face**, **Eyes** or **Pads** and the arrow keys to check the drawings. Art review remains open.
+
 ## v20 handoff
 
 Open **Review numbered portraits → Portrait checks**. The first six buttons load the New England 87 examples from the proportion review. The inputs were reconstructed by rolling the six IDs against the first reference in v19 (`329ff106`) with height and weight unlocked. The settings and automatic expressions are preserved. To compare a drawing in v19, load the same file through **Details → Load look**. In v20 you can also open `?look=R861704` or substitute another saved ID.

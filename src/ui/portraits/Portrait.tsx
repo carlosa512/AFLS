@@ -106,7 +106,7 @@ export function Portrait({
             </g>
           </g>
           <g transform={'translate(0 ' + bodyOffset + ')'}>
-            {!staff && <Neck face={f} tall={tall} />}
+            {!staff && !padded && <Neck face={f} tall={tall} />}
             <g transform={'translate(100 0) scale(' + scale + ' 1) translate(-100 0)'}>
               {staff && <StaffNeck face={f} role={role} />}
               {padded ? (

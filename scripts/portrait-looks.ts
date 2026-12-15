@@ -27,6 +27,9 @@ import R090263 from '../docs/portrait-review/R090263.json';
 import R201305 from '../docs/portrait-review/R201305.json';
 import R767902 from '../docs/portrait-review/R767902.json';
 import R197467 from '../docs/portrait-review/R197467.json';
+import R146987 from '../docs/portrait-review/R146987.json';
+import R060495 from '../docs/portrait-review/R060495.json';
+import R367913 from '../docs/portrait-review/R367913.json';
 
 export const names: Record<Role, string> = {
   pro: 'Player',
@@ -165,6 +168,9 @@ export const reviewCases = [R889656, R873131, R124461, R202660, R110942].map((a)
 
 // Six v19 New England rolls. Keep these exact selections for comparisons.
 export const fitCases = [R861704, R309074, R090263, R201305, R767902, R197467] as Look[];
+
+// Reproduce the tapered chin and the two wide profiles from v20.
+export const contourCases = [R146987, R060495, R367913] as Look[];
 
 const base: Look = {
   ...proportions,

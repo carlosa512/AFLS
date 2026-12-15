@@ -140,9 +140,8 @@ export function faceWidth(shape: number, breadth: number, fullness: number, woma
       1.094,
       Math.max(0.94, [0.985, 1.018, 0.998, 1.039, 1.04][shape] + (breadth - 1) * 0.036 + fullness * 0.022),
     );
-  const base = [0.974, 0.995, 0.984, 1.011, 1.006][shape];
-  const span = [0.027, 0.036, 0.034, 0.029, 0.032][shape];
-  return base + (breadth - 1) * span + fullness * 0.011;
+  const base = [0.97, 0.981, 0.98, 0.99, 0.987][shape];
+  return base + (breadth - 1) * 0.026 + fullness * 0.006;
 }
 
 export function features(id: string, age: number, weight: number, woman = false) {
@@ -320,11 +319,12 @@ function Hair({
     shaved: '',
     receding:
       'M66.97 65.08 L62.82 47.93 C62.45 6.05 136.64 6.95 137.18 47.21 L132.67 64.9 L127.8 51 Q125.09 27.17 116.97 27.53 L111.55 31.86 Q101.08 26.81 89.17 32.05 L85.38 26.63 Q75.09 27.35 72.38 52.62Z',
-    taper: 'M68 59L65 35L70 24Q84 15 100 18Q119 14 131 29L134 39L131 60L124 38Q101 33 78 38Z',
+    taper:
+      'M68 59L66 36Q65.8 25.6 76 21.4Q84.6 17 99.4 18Q114.2 16.9 123.3 22.2Q133 27 133.6 37L131 60L124 38Q101 33 78 38Z',
     twists: base,
     braids: plaitsTop,
     cornrows: rowsTop,
-    fro: 'M68 61L63 58Q52 57 54 48Q43 41 52 33Q46 22 57 21Q58 10 70 13Q77 4 85 10Q92 3 101 8Q114 3 118 11Q133 7 135 18Q147 15 146 29Q156 32 147 45Q148 54 135 55L132 62L127 43Q120 46 115 40Q108 45 101 41Q92 47 88 40Q80 47 74 44Z',
+    fro: 'M68 61L65 57Q54 55 57 48Q48 42 55 34Q50 25 60 22Q60 13 71 14Q78 6 86 11Q92 4 101 9Q111 4 118 12Q131 9 133 19Q144 17 143 29Q151 34 144 45Q145 53 134 55L132 62L127 43Q120 46 115 40Q108 45 101 41Q92 47 88 40Q80 47 74 44Z',
     waves:
       'M70.07 62.73 L67.29 45.27 Q60.33 26.36 80.86 23.09 Q85.73 16.91 95.13 20.18 Q105.22 14 114.27 21.64 Q130.62 19.45 134.45 35.82 L130.27 34 L130.27 61.64 L126.1 51.45 L123.31 39.82 L114.62 38.36 L110.79 42 L108.35 39.09 Q98.26 43.09 86.43 39.82 L78.08 42.73Z',
     part: 'M70.83 62.13 Q62.29 48.33 67.63 37 L62.29 39.48 Q62.29 26.73 74.39 25.32 Q80.79 14.35 91.11 18.95 Q105.69 11.16 114.59 20.01 Q131.31 16.82 134.86 34.88 L130.6 32.4 Q135.22 45.85 130.24 62.13 L124.9 49.04 Q120.63 36.65 111.03 32.4 L106.76 34.52 Q94.66 30.63 82.92 38.06 L85.77 34.52 Q74.74 38.06 70.83 62.13Z',
@@ -412,6 +412,11 @@ function Hair({
           fill={hi}
           d="M70.42 38.36 Q69.38 27.09 88.17 26.36 L82.25 28.55 L92.34 26.73 Q75.99 30.73 70.42 38.36Z M87.82 36.18 Q96.87 21.27 114.27 25.64 Q100.7 26 87.82 36.18Z M108 33.64 Q122.62 24.55 128.53 35.82 L120.53 31.45Z"
         />
+      ) : f.cut === 'taper' ? (
+        <path
+          fill={hi}
+          d="M69.6 34.7Q72.4 20.8 99.7 20.8L88.3 24.1L105.1 23Q81 27.2 77.7 29.8L81.6 26.9Z M113 21.7Q125 23.1 129 32.9L123.9 28.6L125.6 30.9Z"
+        />
       ) : f.cut === 'quiff' ? (
         <path
           fill={hi}
@@ -487,13 +492,13 @@ function Mustache({ hair, aged }: { hair: string; aged: boolean }) {
   );
 }
 
-// Eyelids move independently of the pupil. The three apertures have the
+// Eyelids move independently of the pupil. All six openings share the
 // same optical centre. Both lids overlap the iris even at the widest setting.
 // Mirrored facial geometry, but one light source on the viewer's left.
 function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }) {
   const { hair, shadow, iris } = f;
   const { distance, half, radius, irisY, top, fold, aperture, lid, lash } = eyeGeometry(f);
-  const angle = f.woman ? eyeTilts[f.tilt] : [-3.5, 0, 1.6, 2.9, 4][f.tilt];
+  const angle = f.woman ? eyeTilts[f.tilt] : [-2.9, 0, 1.5, 2.6, 3.4][f.tilt];
   const brow = [
     'M75.54 59.58 Q81.45 50.82 93.47 55.12 L95.84 58.64 Q84.12 54.65 75.54 59.58Z',
     'M75.63 58.76 Q80.32 53.53 84.84 53.89 L94.7 54.61 L96.14 57.76 L82.67 56.94Z',
@@ -522,26 +527,26 @@ function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }
           />
           <g transform={'translate(85.35 65) rotate(' + angle + ')'}>
             <path d={fold} fill={shadow} opacity={f.eye === 3 ? 0.95 : 0.76} />
-            <path d={aperture} fill="#FFF4DF" />
+            <path d={aperture} fill="#FFF3DF" />
             <g clipPath={'url(#' + uid + 'eye)'} data-iris="">
               <g transform={`translate(0 ${irisY}) scale(${radius / 2.65})`}>
-                <circle r="2.65" fill={iris} stroke="#11192C" strokeWidth=".58" />
+                <circle r="2.65" fill={iris} stroke="#11192C" strokeWidth=".53" />
                 <path
                   d="M-2.32 -.36Q-1.28 1.23 .16 .93L2.32 -.39Q2.12 2.21 .02 2.34 Q-2.15 2.21 -2.32 -.36"
-                  fill={tint(iris, 0.19)}
+                  fill={tint(iris, 0.14)}
                 />
                 <path
                   d="M-2.05 .53L-1.02 1.7L-.79 1.45L-.18 2.19Q-1.64 2 -2.05 .53M1.17 1.24L1.81 .89L1.32 1.65Z"
                   fill="#FFE4A1"
                   opacity=".41"
                 />
-                <circle cy="-.11" r="1.54" fill="#0C1528" />
+                <circle cy="-.11" r="1.62" fill="#0C1528" />
               </g>
-              <path d={top} fill="none" stroke={ink} opacity=".21" strokeWidth="1.2" />
+              <path d={top} fill="none" stroke={ink} opacity=".31" strokeWidth="1.48" />
               <circle cx={side ? 0.52 : -0.52} cy="-.95" r=".78" fill="#FFF2D9" opacity=".23" />
-              <circle cx={side ? 0.52 : -0.52} cy="-.92" r=".52" fill="#FFFCF3" />
+              <circle cx={side ? 0.52 : -0.52} cy="-.89" r=".55" fill="#FFFCF3" />
             </g>
-            <path d={lid} fill={ink} />
+            <path d={lid} fill={ink} stroke={ink} strokeWidth=".16" strokeLinejoin="round" />
             {f.woman && <path d={top} fill="none" stroke={ink} strokeWidth=".57" />}
             <path d={lash} fill={ink} opacity=".96" />
             {f.woman && (
@@ -554,8 +559,8 @@ function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }
           <path
             d={
               f.eye === 4 || f.eye === 0
-                ? 'M78 67.56 Q82.4 70.73 89.95 67.83 Q83.1 71.7 78 67.56'
-                : 'M79.61 68.14 Q85.48 70.03 90.25 68.18 Q85.42 70.91 79.61 68.14Z'
+                ? 'M79.1 67.94 Q84.3 70.53 90.45 67.52 Q84.3 71.26 79.1 67.94'
+                : 'M79.61 68.14 Q85.48 70.04 90.25 67.86 Q85.42 70.65 79.61 68.14Z'
             }
             fill={shadow}
             opacity={f.age < 35 ? 0.49 : 0.77}
@@ -695,6 +700,23 @@ function Nose({ face: f }: { face: Face }) {
 // The shadow down the face's right side, which a beard takes on too.
 const SHADE =
   'M114.98 20.13 L116.7 53.2 L106.68 62.37 L112.45 73.2 Q121.12 79.52 127.62 76.81 L123.1 90 L119.13 101.33 L114 107.3 Q108 111.15 100.36 111.44 L100.18 121.03 L144.04 118.69 L141.88 14.9Z';
+// Half widths at the cheekbone, jaw angle and chin. A lean cheek and
+// narrow chin can coincide, so keep the taper below the jaw angle.
+export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
+  if (woman)
+    return {
+      cheek: 29 + cheek * 1.3 + fullness * 1.2,
+      corner: jaw + [1.2, 2.5, -0.5, 4.3, 4.75][shape],
+      chinWidth: jaw * 0.52,
+    };
+  const tapered = shape === 2;
+  return {
+    cheek: 31.05 + cheek * 1.25 + fullness * 0.6 + (tapered ? 1.55 : 0),
+    corner: Math.min(25.75, [22.15, 22.8, 23.55, 23.35, 24.45][shape] + (jaw - 20) * (tapered ? 0.32 : 0.68)),
+    chinWidth: [11.6, 11.45, 12.55, 12.05, 12.55][shape] + (jaw - 20) * 0.43,
+  };
+}
+
 function maleHead(
   crown: string,
   cheek: number,
@@ -705,10 +727,12 @@ function maleHead(
   bottom: number,
 ) {
   const mid = (bottom + turn) / 2 - 1;
+  const flat = chinWidth * 0.34;
   return `${crown} L131 77
   Q${100 + cheek} 85 ${100 + corner} ${turn}
   Q${100 + taper} ${mid} ${100 + chinWidth} ${bottom - 2.7}
-  Q${100 + chinWidth - 4} ${bottom} 100 ${bottom} T${100 - chinWidth} ${bottom - 2.7}
+  Q${100 + chinWidth - 3.35} ${bottom} ${100 + flat} ${bottom} H${100 - flat}
+  Q${100 - chinWidth + 3.35} ${bottom} ${100 - chinWidth} ${bottom - 2.7}
   Q${100 - taper} ${mid} ${100 - corner} ${turn}
   Q${100 - cheek} 85 69 77Z`;
 }
@@ -862,7 +886,7 @@ export function FaceArt({
   padded: boolean;
   staff: boolean;
 }) {
-  const { skin, shadow, light, hair, beard, jaw } = f;
+  const { skin, shadow, light, hair, beard } = f;
   // Keep the corners under a moustache and soften the stretched smile
   // that a wide, full mouth used to produce.
   const raised = mouth === 'wry' || mouth === 'smile';
@@ -870,22 +894,11 @@ export function FaceArt({
   const mouthHeight = (raised ? [0.82, 0.95, 1.06] : [0.75, 1, 1.21])[f.volume];
   const mustache = [1, 2, 4, 5].includes(beard);
   const mouthY = beard === 4 && f.age > 45 ? 93 : raised && mustache ? 90.65 : 90;
-  // Fitted to the originals' outlines: a man's face is widest at the cheeks,
-  // high under the cheekbone, and tapers smoothly into a rounded chin narrower
-  // than the jaw. A narrow chin on a tapered head keeps a floor so it never
-  // comes to a point; a wide one stops short of a square, heroic chin.
-  // A round man keeps a jaw: a narrow one with a high turn made a soft oval
-  // that read as a woman in review.
-  const corner = f.woman
-    ? jaw + [1.2, 2.5, -0.5, 4.3, 4.75][f.shape]
-    : Math.min(25.75, Math.max(f.shape === 3 ? 20.5 : 19.2, jaw + [1.8, 2.7, -0.9, 3.4, 4.45][f.shape]));
-  const chinWidth = f.woman ? jaw * 0.52 : [10.8, 10.25, 9.7, 11.35, 11.85][f.shape] + (jaw - 20) * 0.53;
-  const fullness = f.fullness;
-  const cheek = f.woman ? 29 + f.cheek * 1.3 + fullness * 1.2 : 30.9 + f.cheek * 1.9 + fullness * 0.89;
+  const { cheek, corner, chinWidth } = jawProfile(f);
   const bottom = jawBottom(f, staff);
   const squared = f.shape === 4;
-  const turn = Math.min(bottom - 8, [97, 94, 93, 93, 97.35][f.shape] + (f.woman ? 0 : staff ? 4 : 2));
-  const slope = squared ? 0.65 : f.shape === 2 ? 0.49 : f.shape === 3 ? 0.59 : 0.56;
+  const turn = Math.min(bottom - 8, [97, 94, f.woman ? 93 : 94.25, 93, 97.35][f.shape] + (f.woman ? 0 : staff ? 4 : 2));
+  const slope = squared ? 0.65 : f.shape === 2 ? 0.52 : f.shape === 3 ? 0.59 : 0.56;
   const taper = slope * corner + (1 - slope) * chinWidth;
   // Ears sat about two units further out than the originals' on a player.
   const tuck = staff || f.woman ? 0 : 1.8;
@@ -911,7 +924,7 @@ export function FaceArt({
   const sideburn = f.cut === 'shaved' ? 68 : 60;
   // Shorter jaws also bring the features up. Keep eye-to-mouth spacing
   // stable and carry the cheek shadow, marks and glasses with the eyes.
-  const lift = f.woman ? -0.95 : staff ? -0.85 : (bottom - 112) * 0.53;
+  const lift = f.woman ? -0.95 : staff ? -0.85 : (bottom - 112) * 0.4 - 0.48;
   const mid = (bottom + turn) / 2 - 1;
   const edge =
     beard === 2
@@ -1004,7 +1017,12 @@ export function FaceArt({
       />
       {!['natural', 'bob', 'long', 'lob', 'fringe', 'locs', 'braids'].includes(f.cut) && (
         <path
-          d={crown + 'L131 64 M69 75Q69.7 84 74 90M131 75Q130.3 84 126 90'}
+          d={
+            crown +
+            (f.woman
+              ? 'L131 64 M69 75Q69.7 84 74 90M131 75Q130.3 84 126 90'
+              : `L131 64 M69 77 Q${100 - cheek} 85 ${102 - corner} ${turn} M131 77 Q${100 + cheek} 85 ${98 + corner} ${turn}`)
+          }
           stroke={rim}
           strokeWidth="3.5"
           fill="none"
@@ -1036,8 +1054,8 @@ export function FaceArt({
           {f.cheek === -1 && (
             <path
               fill={shadow}
-              opacity=".42"
-              d="M69 78L75 82L80 81L73 84L77.5 92L70 86Z M118 81Q123 81 128 76L124 88L121 84Z"
+              opacity=".34"
+              d="M69 78L75 82L79 81L73 84L77.5 92L70 86Z M120 81Q123 81 128 76L124 87L123 83Z"
             />
           )}
           {f.cheek === 1 && <path fill={light} opacity=".67" d="M72.4 76Q77.2 72 86.7 73.52L81 78L76 78.85Z" />}
