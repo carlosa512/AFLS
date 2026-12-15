@@ -11,7 +11,7 @@ import { answerDispute, endDispute, rookieHoldIn } from './disputes';
 import { guaranteeYearTwo } from './finance/contract';
 import { answerTalk, firmSize } from './playerTalks';
 import { Rng } from './rng';
-import { beat } from './stories';
+import { beat, openStory } from './stories';
 import { addJolt, moraleClock } from './morale';
 import {
   askOffer,
@@ -83,10 +83,15 @@ export function openThread(league: League, p: Player, kind: ThreadKind, by: Cont
 /** A rookie's formality and an option's notice are no part of his deal's story. */
 const TOLD_IN_STORY = new Set<ThreadKind>(['extension', 'resign', 'tag', 'holdout', 'direct']);
 
-/** A thread's turn as a beat on his deal's story (`stories.ts`), so the head coach's letter reads it as before. */
+/**
+ * A thread's turn as a beat on his deal's story (`stories.ts`), so the head coach's letter reads it as before: only a
+ * story already open (his ask, a dispute) hears it, as a meeting's beat reaches only a room already told
+ * (`roomBeat`). Talks alone open none, or every agent's note would be a story the coach tells.
+ */
 function storyBeat(league: League, t: ContractThread, kind: 'started' | 'settled' | 'ended', how: string): void {
-  if (!TOLD_IN_STORY.has(t.kind)) return;
-  beat(league, { kind: 'deal', teamId: league.userTeamId, playerId: t.playerId }, kind, threadNow(league), { how });
+  const on = { kind: 'deal' as const, teamId: league.userTeamId, playerId: t.playerId };
+  if (!TOLD_IN_STORY.has(t.kind) || !openStory(league, on)) return;
+  beat(league, on, kind, threadNow(league), { how });
 }
 
 /** His open thread, if he has one. */

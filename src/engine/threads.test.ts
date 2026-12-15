@@ -21,9 +21,11 @@ import {
   startTalks,
   TAG_TALKS_UNTIL,
   THREADS,
+  threadNow,
   threadOf,
 } from './threads';
 import { fireAgent } from './agents';
+import { beat } from './stories';
 import { Rng } from './rng';
 import type { AgentStyle, League, Offer, Player } from './types';
 
@@ -69,19 +71,34 @@ describe('contract threads', () => {
     expect(a.withYou?.at(-1)?.kind).toMatch(/paidUp|fair/);
   });
 
-  it("a thread's turns are beats on his deal story", () => {
+  it("a thread's turns are beats on his deal story when one is open, and open none", () => {
+    const dealStories = (l: League, p: Player) =>
+      [...(l.stories?.open ?? []), ...(l.stories?.closed ?? [])].filter(
+        (s) => s.kind === 'deal' && s.playerId === p.id,
+      );
+    // His deal story open (his ask, a dispute, as before): the thread's turns are its last two beats.
     const l = fresh();
     const p = expiring(l);
+    beat(l, { kind: 'deal', teamId: l.userTeamId, playerId: p.id }, 'asked', threadNow(l));
     startTalks(l, p.id);
     sendOffer(l, p.id, askOffer(demand(l, p, l.userTeamId)));
-    const story = [...(l.stories?.open ?? []), ...(l.stories?.closed ?? [])].find(
-      (s) => s.kind === 'deal' && s.playerId === p.id,
-    )!;
-    // His story may hold last season's beats: the thread's are the last two.
-    expect(story.beats.slice(-2).map((b) => [b.kind, b.how])).toEqual([
+    expect(
+      dealStories(l, p)
+        .at(-1)!
+        .beats.slice(-2)
+        .map((b) => [b.kind, b.how]),
+    ).toEqual([
       ['started', 'resign'],
       ['settled', 'signed'],
     ]);
+    // None open: talks alone open no story (the head coach's stories keep their count).
+    const m = fresh();
+    const q = expiring(m);
+    for (const s of dealStories(m, q)) m.stories!.open = m.stories!.open.filter((x) => x !== s);
+    const before = dealStories(m, q).length;
+    startTalks(m, q.id);
+    sendOffer(m, q.id, askOffer(demand(m, q, m.userTeamId)));
+    expect(dealStories(m, q)).toHaveLength(before);
   });
 
   it('never holds more than 8 entries or 3 offers', () => {
