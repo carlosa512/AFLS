@@ -132,11 +132,17 @@ export function portraitPick(id: string, key: string, count: number) {
   return ((h ^ (h >>> 16)) >>> 0) % count;
 }
 
-// Keep both edges inside the headset, even on broad, heavy players.
+// Roundness comes from the cheek and jaw silhouette. Reserve space for
+// the width selector even when a broad head and heavy build coincide.
 export function faceWidth(shape: number, breadth: number, fullness: number, woman: boolean) {
-  const base = (woman ? [0.985, 1.018, 0.998, 1.039, 1.04] : [0.965, 1.012, 0.995, 1.057, 1.05])[shape];
-  const span = (breadth - 1) * (woman ? 0.036 : 0.049);
-  return Math.min(1.094, Math.max(0.94, base + span + fullness * 0.022));
+  if (woman)
+    return Math.min(
+      1.094,
+      Math.max(0.94, [0.985, 1.018, 0.998, 1.039, 1.04][shape] + (breadth - 1) * 0.036 + fullness * 0.022),
+    );
+  const base = [0.974, 0.995, 0.984, 1.011, 1.006][shape];
+  const span = [0.027, 0.036, 0.034, 0.029, 0.032][shape];
+  return base + (breadth - 1) * span + fullness * 0.011;
 }
 
 export function features(id: string, age: number, weight: number, woman = false) {
@@ -430,15 +436,15 @@ function Hair({
 const lips = {
   focused: 'M85 91L95 87L100 88L105 87L115 91L105 91L100 92L95 91Z',
   calm: 'M86 90L96 87.7L100 89L104 87.7L114 90L105 92L100 93L94 92Z',
-  wry: 'M86 90L96 88.5L100 89.6L104 88.5L114 87L110 91L101 93L94 92Z',
-  smile: 'M85 88Q92 90 96 88.5L100 90L104 88.5Q110 90 115 88Q100 101 85 88',
+  wry: 'M86 90.45L96.5 88.26L100 89.02L103.8 88.14Q110 89.37 114 88.28L108.7 91.17L99.4 92.18L92.12 91.46Z',
+  smile: 'M85.25 88.8Q89 89.92 95.82 88.49L100 89.31L104.18 88.49Q111 89.92 114.75 88.8L106 91.96H94Z',
   grin: 'M88 88Q100 90.6 112 88Q100 101.5 88 88',
 };
 const lines = {
   focused: 'M85 91 Q100 86.25 115 91 Q100 90.25 85 91',
   calm: 'M86 90Q100 90.8 114 90Q100 93.75 86 90',
-  wry: 'M86 90Q104 92 114 87Q108 94 86 90',
-  smile: 'M85 88Q100 94 115 88Q100 97 85 88',
+  wry: 'M85.55 90.18Q102.2 91.19 114.36 88.05Q106.42 93.58 85.55 90.18Z',
+  smile: 'M84.9 88.58C93.27 90.99 106.73 90.99 115.1 88.58C108.19 93.23 91.81 93.23 84.9 88.58Z',
   grin: 'M88 88Q100 91 112 88Q100 100 88 88',
 };
 
@@ -493,10 +499,10 @@ function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }
     'M75.63 58.76 Q80.32 53.53 84.84 53.89 L94.7 54.61 L96.14 57.76 L82.67 56.94Z',
     'M75.14 59.82 Q81.25 50.63 93.58 54.98 L95.84 59.55 Q83.6 54.75 75.14 59.82Z',
     'M74.91 60.6 Q79.69 52.74 85.52 53.77 L94.27 55.24 L95.81 58.83 L93.17 59.3 Q86.81 57.97 82.5 57.38Z',
-    'M74.96 58.55Q78.5 55.12 83.12 54.93 L94.71 54.26L95.68 57.16L82.53 57.24Z',
+    'M74.96 58.55Q78.5 54.88 83.12 54.68 L94.71 54.81L95.68 57.84L82.53 57.14Z',
     'M75.61 60.65 Q77.91 55.74 82.67 53.12 L94.36 54.12 L95.89 56.97 L83.11 55.68 Q80.53 56.11 75.61 60.65Z',
   ][f.brow];
-  const furrow = mouth === 'focused' ? 1 : mouth === 'grin' || mouth === 'smile' ? -0.6 : 0;
+  const browAngle = mouth === 'focused' ? 3 : mouth === 'grin' ? -1.2 : 0;
   return (
     <>
       <defs>
@@ -565,7 +571,7 @@ function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }
               'translate(0 ' +
               ((f.woman ? 0.91 : 1.02) + (1 - f.browHeight) * 1.32 + (f.eye === 4 ? 0.58 : f.eye === 2 ? -0.25 : 0)) +
               ') rotate(' +
-              furrow * 3 +
+              (mouth === 'wry' && side ? -1.5 : browAngle) +
               ' 85 57)'
             }
           >
@@ -857,6 +863,13 @@ export function FaceArt({
   staff: boolean;
 }) {
   const { skin, shadow, light, hair, beard, jaw } = f;
+  // Keep the corners under a moustache and soften the stretched smile
+  // that a wide, full mouth used to produce.
+  const raised = mouth === 'wry' || mouth === 'smile';
+  const mouthWidth = raised ? [0.925, 1, beard === 1 || beard === 5 ? 1.01 : 1.057][f.lips] : [0.89, 1, 1.09][f.lips];
+  const mouthHeight = (raised ? [0.82, 0.95, 1.06] : [0.75, 1, 1.21])[f.volume];
+  const mustache = [1, 2, 4, 5].includes(beard);
+  const mouthY = beard === 4 && f.age > 45 ? 93 : raised && mustache ? 90.65 : 90;
   // Fitted to the originals' outlines: a man's face is widest at the cheeks,
   // high under the cheekbone, and tapers smoothly into a rounded chin narrower
   // than the jaw. A narrow chin on a tapered head keeps a floor so it never
@@ -865,14 +878,14 @@ export function FaceArt({
   // that read as a woman in review.
   const corner = f.woman
     ? jaw + [1.2, 2.5, -0.5, 4.3, 4.75][f.shape]
-    : Math.min(27, Math.max(f.shape === 3 ? 21 : 19.2, jaw + [1.8, 2.7, -0.9, 4.45, 5.4][f.shape]));
-  const chinWidth = f.woman ? jaw * 0.52 : [10.8, 10.25, 9.7, 12.1, 12.54][f.shape] + (jaw - 20) * 0.53;
+    : Math.min(25.75, Math.max(f.shape === 3 ? 20.5 : 19.2, jaw + [1.8, 2.7, -0.9, 3.4, 4.45][f.shape]));
+  const chinWidth = f.woman ? jaw * 0.52 : [10.8, 10.25, 9.7, 11.35, 11.85][f.shape] + (jaw - 20) * 0.53;
   const fullness = f.fullness;
-  const cheek = f.woman ? 29 + f.cheek * 1.3 + fullness * 1.2 : 31.35 + f.cheek * 2.1 + fullness * 1.13;
+  const cheek = f.woman ? 29 + f.cheek * 1.3 + fullness * 1.2 : 30.9 + f.cheek * 1.9 + fullness * 0.89;
   const bottom = jawBottom(f, staff);
   const squared = f.shape === 4;
   const turn = Math.min(bottom - 8, [97, 94, 93, 93, 97.35][f.shape] + (f.woman ? 0 : staff ? 4 : 2));
-  const slope = squared ? 0.72 : f.shape === 2 ? 0.49 : f.shape === 3 ? 0.64 : 0.56;
+  const slope = squared ? 0.65 : f.shape === 2 ? 0.49 : f.shape === 3 ? 0.59 : 0.56;
   const taper = slope * corner + (1 - slope) * chinWidth;
   // Ears sat about two units further out than the originals' on a player.
   const tuck = staff || f.woman ? 0 : 1.8;
@@ -987,7 +1000,7 @@ export function FaceArt({
       <path
         d={head}
         fill={mix(shadow, ink, f.woman ? 0.53 : beard === 3 || beard === 1 ? 0.55 : 0.79)}
-        transform={`translate(100 ${beard === 3 ? 1.3 : beard === 1 ? 3.35 : staff ? 2.75 : 2.9}) scale(.948 1) translate(-100 0)`}
+        transform={`translate(100 ${beard === 3 ? 1.3 : beard === 1 ? 3.35 : padded ? 2.45 : staff ? 2.75 : 2.9}) scale(.948 1) translate(-100 0)`}
       />
       {!['natural', 'bob', 'long', 'lob', 'fringe', 'locs', 'braids'].includes(f.cut) && (
         <path
@@ -1217,15 +1230,8 @@ export function FaceArt({
         {f.detail === 5 && <circle data-mark="mole" cx="111.6" cy="81.4" r=".75" fill={mix(shadow, ink, 0.45)} />}
         {staff && f.glasses > 0 && <Glasses face={f} />}
         <g
-          transform={
-            'translate(100 ' +
-            (beard === 4 && f.age > 45 ? 93 : 90) +
-            ') scale(' +
-            [0.89, 1, 1.09][f.lips] +
-            ' ' +
-            [0.75, 1, 1.21][f.volume] +
-            ') translate(-100 -90)'
-          }
+          data-mouth={mouth}
+          transform={`translate(100 ${mouthY}) scale(${mouthWidth} ${mouthHeight}) translate(-100 -90)`}
         >
           <path
             d={lips[mouth]}
@@ -1237,9 +1243,9 @@ export function FaceArt({
               <path
                 d={
                   mouth === 'wry'
-                    ? 'M86 90Q101 103 114 87L103 90.5Z'
+                    ? 'M86 90.45L95.23 94.12L103.18 93.95Q109.07 92.4 114 88.28L102 90.51Z'
                     : mouth === 'smile'
-                      ? 'M85 88Q100 104 115 88Q100 94 85 88'
+                      ? 'M85.25 88.8Q90.45 93.33 96.21 94.14H103.79Q109.55 93.33 114.75 88.8Q100 92.72 85.25 88.8Z'
                       : f.woman
                         ? 'M86 90Q100 101.5 114 90L105 91H95Z'
                         : 'M86 90L96 94.3H104L114 90L104 91H96Z'
@@ -1247,8 +1253,13 @@ export function FaceArt({
                 fill={f.woman ? mix(shadow, '#AB263D', 0.4) : shadow}
               />
               <path
-                transform={mouth === 'wry' ? 'rotate(-7 100 91)' : undefined}
-                d="M92 91.9Q100 92.55 108 91.9L103 93.35H97Z"
+                d={
+                  mouth === 'wry'
+                    ? 'M93.22 92.09Q100.07 92.78 106.65 91.37L103.13 92.93L97.3 93.21Z'
+                    : mouth === 'smile'
+                      ? 'M93.18 91.88Q100 92.65 106.82 91.88L102.9 93.22H97.1Z'
+                      : 'M92 91.9Q100 92.55 108 91.9L103 93.35H97Z'
+                }
                 fill={f.woman ? mix(skin, '#C33C47', 0.48) : light}
               />
             </>
@@ -1268,9 +1279,7 @@ export function FaceArt({
             </>
           )}
         </g>
-        {(beard === 1 || beard === 2 || beard === 4 || beard === 5) && (
-          <Mustache hair={beard === 4 ? hair : beardTone} aged={beard === 4 && f.age > 45} />
-        )}
+        {mustache && <Mustache hair={beard === 4 ? hair : beardTone} aged={beard === 4 && f.age > 45} />}
         {(beard === 2 || beard === 5) && <path d="M94 95.6H106L102.8 98.25H97.2Z" fill={beardTone} />}
       </g>
     </g>

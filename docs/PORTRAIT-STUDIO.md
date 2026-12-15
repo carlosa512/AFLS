@@ -2,6 +2,23 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v20 handoff
+
+Open **Review numbered portraits → Portrait checks**. The first six buttons load the New England 87 examples from the proportion review. The inputs were reconstructed by rolling the six IDs against the first reference in v19 (`329ff106`) with height and weight unlocked. The settings and automatic expressions are preserved. To compare a drawing in v19, load the same file through **Details → Load look**. In v20 you can also open `?look=R861704` or substitute another saved ID.
+
+| Saved input | Height and weight | What to compare |
+| --- | --- | --- |
+| [R861704](portrait-review/R861704.json) | 6′3″ · 204 lb | Round head, fuller lips and short smile |
+| [R309074](portrait-review/R309074.json) | 5′11″ · 181 lb | Wide head, narrow chin, lip clearance below the moustache |
+| [R090263](portrait-review/R090263.json) | 6′7″ · 195 lb | Tall, lean build, flat brows and pad span |
+| [R201305](portrait-review/R201305.json) | 6′6″ · 213 lb | Short square jaw and the lifted corner of the wry mouth |
+| [R767902](portrait-review/R767902.json) | 6′8″ · 323 lb | Heavy build, wide jaw, clearance over the collar |
+| [R197467](portrait-review/R197467.json) | 6′3″ · 201 lb | Narrow chin, goatee and smile |
+
+- Five of the six hit the same head width limit in v19. The shared male head now varies width by shape with a smaller weight adjustment. Cheeks and jaw corners carry more of the difference between round and square. The smile, wry mouth and brow adjustments follow the face across roles. The v19 iris and lid paths, trait selection and saved controls remain in place.
+- `uniformFit` in `src/ui/portraits/kits.tsx` controls framing for pro and college players. The pad changes width less than the upper arm. Check the raised yoke above the cap, the turn of the stripes, and the shadow on the arm under the stitched hem. Compare bare arms with undershirts, compression sleeves and white away jerseys.
+- The separate v20 comparison file pairs matching v19 and v20 inputs. Use **Your six** and the arrow keys, then **Face** or **Pads** to inspect a crop. **Builds** holds the face selections steady across four builds. **Buffalo** and **League** show additional players. **Save look** downloads the selected settings for the studio. Review marks remain separate by version.
+
 ## v19 handoff
 
 The v18 feedback was about eye quality and how alike generated players looked. Use `43409340` as the previous build. The eleven original screenshots are still the art references. The five saved cases below still use their original settings, with middle values for the four new controls.

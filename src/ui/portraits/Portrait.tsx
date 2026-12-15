@@ -3,7 +3,7 @@ import type { Gear, NumberFont, SleeveStyle } from '../../engine/types';
 import { kitFor, type Kit, type TeamColors } from '../color';
 import { pick } from '../staffLook';
 import { FaceArt, BackHair, features, hairFrame, jawBottom, ink, type Face } from './face';
-import { Combine, Jersey, Neck, Suit } from './kits';
+import { Combine, Jersey, Neck, Suit, uniformFit } from './kits';
 import { expressionFor, type Mouth, type Outfit } from './look';
 import { StaffNeck, staffFit, StaffTop } from './staff';
 import { CoachJacket, Headset } from './sideline';
@@ -60,29 +60,23 @@ export function Portrait({
   const suit = role === 'gm' ? '#172842' : ['#19283D', '#353943', '#263651', '#393344'][pick(identity, 'tailor', 4)];
   const padded = role === 'pro' || role === 'college';
   const staff = role === 'coach' || role === 'scout' || role === 'medic' || role === 'gm';
-  // Keep the crop anchored to the collar. The head stays one size for every
-  // build, as in the originals: stature shows only as a little more or less
-  // neck above the pads, and mass broadens the pads a little. A body that
-  // shrinks with weight makes the head read too big; one that swells and
-  // climbs the neck reads as a cartoon strongman.
   const tall = Math.max(-1, Math.min(1, (height - 74) / (height < 74 ? 9 : 8)));
   const bulk = f.fullness;
-  // At a given weight the shorter player carries more of it across the shoulders.
-  const build = Math.max(-0.7, Math.min(1, bulk - tall * 0.21));
+  const fit = uniformFit(tall, bulk);
   const scale = staff
     ? (woman && role === 'gm' ? 0.94 : 1) + bulk * 0.034
     : padded
-      ? 1 + build * (build > 0 ? 0.069 : 0.085)
+      ? fit.shoulders
       : 1 + bulk * (bulk > 0 ? 0.05 : 0.03) - tall * 0.008;
-  const headScale = (staff ? (woman ? 1.012 : 1.035) : 1) - tall * (padded ? 0.017 : 0.009);
-  // Measured on the originals, a player's eyes sit near 67 of 200 and the chin near 115.
-  const headOffset = staff ? (woman ? 7.7 : 5.5) - tall * 1.35 : 2.5 - tall * (padded ? 3.55 : 2.8);
+  const headScale = padded ? fit.head : (staff ? (woman ? 1.012 : 1.035) : 1) - tall * 0.009;
+  const headOffset = staff ? (woman ? 7.7 : 5.5) - tall * 1.35 : padded ? fit.offset : 2.5 - tall * 2.8;
   const headFrame = 'translate(100 ' + (headOffset + 65) + ') scale(' + headScale + ') translate(-100 -65)';
-  const rise = (padded ? -build * 4.3 : 7 - bulk * 2) - tall * 1.65;
   const chin = headOffset + 65 + headScale * (jawBottom(f, staff) - 65);
+  const rise = padded ? fit.rise : 7 - bulk * 2 - tall * 1.65;
+  // Leave room for the shadow under the jaw above the collar.
   const bodyOffset = staff
     ? staffFit(role, f, tall, chin).offset
-    : Math.max(rise, chin + headScale * 3.3 - (padded ? 118.6 : 116));
+    : Math.max(rise, chin + headScale * 3.3 - (padded ? 115 : 116));
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -118,7 +112,7 @@ export function Portrait({
               {padded ? (
                 <Jersey
                   face={f}
-                  build={build}
+                  fit={fit}
                   colors={colors}
                   kit={kit ?? kitFor(colors)}
                   number={number}

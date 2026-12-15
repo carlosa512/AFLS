@@ -21,6 +21,12 @@ import R873131 from '../docs/portrait-review/R873131.json';
 import R124461 from '../docs/portrait-review/R124461.json';
 import R202660 from '../docs/portrait-review/R202660.json';
 import R110942 from '../docs/portrait-review/R110942.json';
+import R861704 from '../docs/portrait-review/R861704.json';
+import R309074 from '../docs/portrait-review/R309074.json';
+import R090263 from '../docs/portrait-review/R090263.json';
+import R201305 from '../docs/portrait-review/R201305.json';
+import R767902 from '../docs/portrait-review/R767902.json';
+import R197467 from '../docs/portrait-review/R197467.json';
 
 export const names: Record<Role, string> = {
   pro: 'Player',
@@ -156,6 +162,9 @@ export const reviewCases = [R889656, R873131, R124461, R202660, R110942].map((a)
   ...proportions,
   ...a,
 })) as Look[];
+
+// Six v19 New England rolls. Keep these exact selections for comparisons.
+export const fitCases = [R861704, R309074, R090263, R201305, R767902, R197467] as Look[];
 
 const base: Look = {
   ...proportions,

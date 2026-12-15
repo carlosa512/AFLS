@@ -1,9 +1,21 @@
-import { art, references, reviewCases, roll } from '../../../scripts/portrait-looks';
+import { art, fitCases, references, reviewCases, roll } from '../../../scripts/portrait-looks';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Portrait, type Role } from './Portrait';
-import { cuts, womensCuts, features, tones, eyeGeometry, eyeSpacing, irises, rolledIris, greyStage } from './face';
+import {
+  cuts,
+  faceWidth,
+  womensCuts,
+  features,
+  tones,
+  eyeGeometry,
+  eyeSpacing,
+  irises,
+  rolledIris,
+  greyStage,
+} from './face';
 import { brows, eyeShapes } from './eyes';
+import { uniformFit } from './kits';
 import { staffFit } from './staff';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
@@ -198,6 +210,67 @@ describe('Sunday Ink portraits', () => {
     const arm = (height: number) => pose(height).match(/data-arm="right" transform="([^"]+)"/)?.[1];
     expect(arm(68)).toBeDefined();
     expect(arm(68)).not.toEqual(arm(81));
+  });
+  it('preserves the six reported builds and their automatic expressions', () => {
+    expect(fitCases.map(({ id, height, weight }) => [id, height, weight])).toEqual([
+      ['R861704', 75, 204],
+      ['R309074', 71, 181],
+      ['R090263', 79, 195],
+      ['R201305', 78, 213],
+      ['R767902', 80, 323],
+      ['R197467', 75, 201],
+    ]);
+    const expressions = ['smile', 'wry', 'smile', 'wry', 'calm', 'smile'];
+    fitCases.forEach((look, i) => {
+      const svg = renderToStaticMarkup(<Portrait {...art(look, 'pro', 320)} />);
+      expect(svg).toContain(`data-mouth="${expressions[i]}"`);
+      expect(svg.match(/data-iris=/g)).toHaveLength(2);
+    });
+  });
+  it('keeps the three head widths distinct and proportionate to the pad span', () => {
+    for (const bulk of [-0.6, -0.3, 0, 0.5, 1]) {
+      for (const shape of [0, 1, 2, 3, 4]) {
+        const widths = [0, 1, 2].map((breadth) => faceWidth(shape, breadth, bulk, false));
+        expect(widths[1] - widths[0]).toBeGreaterThan(0.025);
+        expect(widths[2] - widths[1]).toBeGreaterThan(0.025);
+        for (const tall of [-1, 0, 1]) {
+          const fit = uniformFit(tall, bulk);
+          // Temples span x=68..132. Each cap reaches from x=46 to x=6.5
+          // before the jersey is scaled about x=100.
+          const span = 2 * (54 + 39.5 * fit.padWidth) * fit.shoulders;
+          for (const width of widths) {
+            const ratio = (64 * width * fit.head) / span;
+            expect(ratio).toBeGreaterThan(0.28);
+            expect(ratio).toBeLessThan(0.365);
+          }
+        }
+      }
+    }
+  });
+  it('keeps both shoulder caps and their stripe clip inside each uniform SVG', () => {
+    for (const role of ['pro', 'college'] as const) {
+      const pair = renderToStaticMarkup(
+        <>
+          {fitCases.slice(0, 2).map((look, i) => (
+            <Portrait key={look.id} {...art({ ...look, away: !!i }, role, 320)} sleeves="three" />
+          ))}
+        </>,
+      );
+      const seen = new Set<string>();
+      const uniforms = pair.match(/<svg.*?<\/svg>/gs) ?? [];
+      expect(uniforms).toHaveLength(2);
+      for (const svg of uniforms) {
+        expect(svg.match(/data-pad="cap"/g)).toHaveLength(2);
+        const ids = new Set(Array.from(svg.matchAll(/id="([^"]+)"/g), (m) => m[1]));
+        for (const [, id] of svg.matchAll(/url\(#([^)]+)\)/g)) {
+          expect(ids.has(id)).toBe(true);
+          expect(seen.has(id)).toBe(false);
+        }
+        for (const id of ids) seen.add(id);
+      }
+    }
+    for (const role of ['combine', 'draft', 'coach', 'medic', 'scout', 'gm'] as const)
+      expect(draw(role, 0)).not.toContain('data-pad=');
   });
   it('keeps the reported beard inputs editable and follows the jaw on both chin straps', () => {
     expect(reviewCases.map((f) => [f.id, f.beard])).toEqual([

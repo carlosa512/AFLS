@@ -20,6 +20,7 @@ import {
   stages,
   references,
   reviewCases,
+  fitCases,
   samples,
   roll,
   art,
@@ -29,7 +30,7 @@ import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v19';
+const VERSION = 'v20';
 
 function save(data: string, name: string, type: string) {
   const link = document.createElement('a');
@@ -41,7 +42,7 @@ function save(data: string, name: string, type: string) {
 const lengths = ['Short', 'Medium', 'Long'],
   widths = ['Narrow', 'Medium', 'Wide'];
 const options = Array.from({ length: 100 }, (_, i) => String(i));
-const lookup = [...references, ...samples, ...reviewCases];
+const lookup = [...references, ...samples, ...reviewCases, ...fitCases];
 const initial = lookup.find((a) => a.id === new URLSearchParams(location.search).get('look')) ?? references[0];
 const cols = (n: number) => ({ '--cols': String(n) }) as CSSProperties;
 
@@ -505,6 +506,10 @@ function Studio() {
             </>
           )}
           <h2 id="review">Portrait checks &nbsp; / &nbsp; {VERSION}</h2>
+          <div className="grid" id="fit-cases" style={cols(fitCases.length)}>
+            {fitCases.map((b) => preset(b, 170, true))}
+          </div>
+          <h2>Facial hair and staff</h2>
           <div className="grid" id="cases">
             {reviewCases.map((b) => preset(b, 170, true))}
           </div>
