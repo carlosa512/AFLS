@@ -1,8 +1,9 @@
-import { art, references, roll } from '../../../scripts/portrait-looks';
+import { art, references, reviewCases, roll } from '../../../scripts/portrait-looks';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Portrait, type Role } from './Portrait';
 import { cuts, womensCuts, features, tones, eyeGeometry, eyeSpacing, irises, rolledIris, greyStage } from './face';
+import { staffFit } from './staff';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
 import { schoolColors } from './schools';
@@ -140,8 +141,78 @@ describe('Sunday Ink portraits', () => {
             expect(irisY).toBeGreaterThan(-lift);
             expect(irisY).toBeLessThan(lower);
             expect(distance + half).toBeLessThan(22);
-            expect(distance - half).toBeGreaterThan(6);
+            expect(distance - half).toBeGreaterThanOrEqual(half);
           }
+  });
+  it('keeps the three spacings distinct without moving a pupil inside its socket', () => {
+    for (const woman of [false, true])
+      for (const eye of [0, 1, 2]) {
+        const sockets = eyeSpacing.map((spacing) => eyeGeometry({ eye, spacing, woman, cut: woman ? 'bob' : 'burst' }));
+        expect(sockets[0].distance).toBeGreaterThanOrEqual(14);
+        expect(sockets[0].distance).toBeLessThan(sockets[1].distance);
+        expect(sockets[1].distance).toBeLessThan(sockets[2].distance);
+        expect(new Set(sockets.map((x) => x.aperture)).size).toBe(1);
+        expect(new Set(sockets.map((x) => x.irisY)).size).toBe(1);
+      }
+  });
+  it('keeps the reported beard inputs editable and follows the jaw on both chin straps', () => {
+    expect(reviewCases.map((f) => [f.id, f.beard])).toEqual([
+      ['R889656', 3],
+      ['R873131', 6],
+      ['R124461', 1],
+      ['R202660', 3],
+      ['R110942', 6],
+    ]);
+    for (const look of reviewCases.filter((l) => l.beard === 3)) {
+      const straps = [0, 1, 2].map((chin) => {
+        const svg = renderToStaticMarkup(<Portrait {...art({ ...look, chin }, 'pro', 320)} />);
+        const strap = svg.match(/data-beard="strap"><path d="([^"]+)" stroke="url[^"]+" stroke-width="([^"]+)"/);
+        expect(strap?.[1]).toMatch(/Z$/);
+        expect(Number(strap?.[2])).toBeLessThan(2);
+        return strap?.[1];
+      });
+      expect(new Set(straps).size).toBe(3);
+    }
+  });
+  it('fits each staff collar to the moving chin through changes of height, weight and facial hair', () => {
+    for (const role of ['gm', 'medic', 'scout', 'coach'] as const) {
+      for (const woman of [false, true])
+        for (const weight of [160, 269, 360])
+          for (const tall of [-1, 1]) {
+            const face = features('R889656', 29, weight, woman);
+            const a = staffFit(role, { ...face, beard: 0 }, tall, 114);
+            const b = staffFit(role, { ...face, beard: 0 }, tall, 121);
+            const depth = a.opening + a.offset - 114;
+            expect(depth).toBeGreaterThan(16);
+            expect(depth).toBeLessThan(role === 'medic' || role === 'gm' ? 27 : 29);
+            expect(b.offset - a.offset).toBeCloseTo(7);
+            expect(staffFit(role, { ...face, beard: 1 }, tall, 114).offset - a.offset).toBeCloseTo(2.6);
+          }
+      expect(renderToStaticMarkup(<Portrait {...art(reviewCases[0], role, 230)} />)).toContain(
+        'data-layer="staff-neck"',
+      );
+    }
+    expect(renderToStaticMarkup(<Portrait {...art(reviewCases[0], 'pro', 230)} />)).not.toContain(
+      'data-layer="staff-neck"',
+    );
+  });
+  it('keeps cornrows and long braids distinct on saved looks, with a smaller share of automatic braided cuts', () => {
+    const player = reviewCases.find((l) => l.id === 'R873131')!;
+    const long = reviewCases.find((l) => l.id === 'R110942')!;
+    for (const look of [player, long]) {
+      const svg = renderToStaticMarkup(<Portrait {...art(look, 'pro', 320)} />);
+      expect(svg).toContain('data-hair="' + look.cut + '"');
+      expect(svg).not.toContain('data-hair="' + (look === long ? 'cornrows' : 'braids') + '"');
+    }
+    for (const woman of [false, true]) {
+      const group = Array.from({ length: 2000 }, (_, i) => features('mix-' + i, 26, 208, woman)).filter((f) =>
+        ['cornrows', 'braids', 'locs', 'locfade', 'twists'].includes(f.cut),
+      );
+      expect(group.length).toBeGreaterThan(40);
+      expect(group.length).toBeLessThan(210);
+      expect(group.some((f) => f.cut === 'braids')).toBe(true);
+      expect(group.some((f) => f.cut === 'locs')).toBe(true);
+    }
   });
   it('uses the brown palette for automatic medium to dark looks and preserves manual iris choices', () => {
     for (const tone of [2, 3, 4, 5]) {

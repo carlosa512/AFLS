@@ -5,7 +5,7 @@ import { pick } from '../staffLook';
 import { FaceArt, BackHair, features, hairFrame, jawBottom, ink, type Face } from './face';
 import { Combine, Jersey, Neck, Suit } from './kits';
 import { expressionFor, type Mouth, type Outfit } from './look';
-import { StaffTop } from './staff';
+import { StaffNeck, staffFit, StaffTop } from './staff';
 import { CoachJacket, Headset } from './sideline';
 
 export type Role = Outfit | 'coach' | 'scout' | 'medic' | 'gm';
@@ -59,7 +59,7 @@ export function Portrait({
   const stripe = colors.secondary;
   const suit = role === 'gm' ? '#172842' : ['#19283D', '#353943', '#263651', '#393344'][pick(identity, 'tailor', 4)];
   const padded = role === 'pro' || role === 'college';
-  const staff = ['coach', 'scout', 'medic', 'gm'].includes(role);
+  const staff = role === 'coach' || role === 'scout' || role === 'medic' || role === 'gm';
   // Keep the crop anchored to the collar. The head stays one size for every
   // build, as in the originals: stature shows only as a little more or less
   // neck above the pads, and mass broadens the pads a little. A body that
@@ -72,13 +72,13 @@ export function Portrait({
     : 1 + bulk * (bulk > 0 ? 0.05 : 0.03) - tall * 0.008;
   const headScale = (staff ? (woman ? 1.012 : 1.035) : 1) - tall * 0.009;
   // Measured on the originals, a player's eyes sit near 67 of 200 and the chin near 115.
-  const headOffset = (staff ? (woman ? 7.7 : 5.5) : 2.5) - tall * 2.8;
+  const headOffset = staff ? (woman ? 7.7 : 5.5) - tall * 1.35 : 2.5 - tall * 2.8;
   const headFrame = 'translate(100 ' + (headOffset + 65) + ') scale(' + headScale + ') translate(-100 -65)';
   const rise = (padded ? 0 : 7) - bulk * (padded ? 3.1 : 2) - tall * 1.65;
-  const chin = headOffset + 65 + headScale * (jawBottom(f, staff) + 3.3 - 65);
+  const chin = headOffset + 65 + headScale * (jawBottom(f, staff) - 65);
   const bodyOffset = staff
-    ? (role === 'gm' ? 15 : -0.65) - bulk * 2 - tall * 1.25
-    : Math.max(rise, chin - (padded ? 118.6 : 116));
+    ? staffFit(role, f, tall, chin).offset
+    : Math.max(rise, chin + headScale * 3.3 - (padded ? 118.6 : 116));
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -108,8 +108,9 @@ export function Portrait({
             </g>
           </g>
           <g transform={'translate(0 ' + bodyOffset + ')'}>
-            <Neck face={f} extended={staff && role !== 'gm'} tall={tall} />
+            {!staff && <Neck face={f} tall={tall} />}
             <g transform={'translate(100 0) scale(' + scale + ' 1) translate(-100 0)'}>
+              {staff && <StaffNeck face={f} role={role} />}
               {padded ? (
                 <Jersey
                   face={f}

@@ -2,7 +2,7 @@ import { memo, useState, useRef, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { Portrait, type Role } from '../src/ui/portraits/Portrait';
-import { cutsFor, greyings, frameStyles } from '../src/ui/portraits/face';
+import { cuts, womensCuts, type Cut, greyings, frameStyles } from '../src/ui/portraits/face';
 
 const details = ['None', 'Freckles', 'Eye black', 'Nose strip', 'Brow scar', 'Mole'];
 import {
@@ -17,6 +17,7 @@ import {
   allRoles,
   stages,
   references,
+  reviewCases,
   samples,
   roll,
   art,
@@ -26,7 +27,7 @@ import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v17';
+const VERSION = 'v18';
 
 function save(data: string, name: string, type: string) {
   const link = document.createElement('a');
@@ -38,7 +39,7 @@ function save(data: string, name: string, type: string) {
 const lengths = ['Short', 'Medium', 'Long'],
   widths = ['Narrow', 'Medium', 'Wide'];
 const options = Array.from({ length: 100 }, (_, i) => String(i));
-const lookup = [...references, ...samples];
+const lookup = [...references, ...samples, ...reviewCases];
 const initial = lookup.find((a) => a.id === new URLSearchParams(location.search).get('look')) ?? references[0];
 const cols = (n: number) => ({ '--cols': String(n) }) as CSSProperties;
 
@@ -65,14 +66,14 @@ function Studio() {
   // Players in uniform may wear eye black or a nose strip; only staff wear glasses.
   const marks = kit ? [0, 1, 2, 3, 4, 5] : [0, 1, 4, 5];
   const wearsGlasses = a.role === 'coach' || staffs.includes(a.role);
-  const styles = cutsFor(a.tone, a.woman);
+  const styles: readonly Cut[] = a.woman ? womensCuts : cuts;
   const edited = lookup.find((row) => row.id === a.id);
   const isEdited = edited && Object.keys(edited).some((k) => a[k as keyof Look] !== edited[k as keyof Look]);
   const original = originals[a.id];
   const sliderStart = useRef<Look | null>(null);
   function edit(patch: Partial<Look>, top = false) {
     const next = { ...a, ...patch };
-    const list = cutsFor(next.tone, next.woman);
+    const list = next.woman ? womensCuts : cuts;
     if (!list.some((c) => c === next.cut)) next.cut = next.woman ? 'bob' : 'part';
     if (next.woman) next.beard = 0;
     if (!sliderStart.current || sliderStart.current === a) history.current = [...history.current.slice(-59), a];
@@ -487,7 +488,11 @@ function Studio() {
               {roleGrid(stages)}
             </>
           )}
-          <h2 id="review">Numbered portraits</h2>
+          <h2 id="review">Portrait checks &nbsp; / &nbsp; {VERSION}</h2>
+          <div className="grid" id="cases">
+            {reviewCases.map((b) => preset(b, 170, true))}
+          </div>
+          <h2>Numbered portraits</h2>
           <div className="grid" id="references">
             {references.map((b) => preset(b, 170))}
           </div>

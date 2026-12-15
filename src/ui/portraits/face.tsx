@@ -1,4 +1,4 @@
-import { Cornrows, FadeTop, Locs, locksTop, LongHair, scallop } from './texture';
+import { Cornrows, Plaits, plaitsTop, rowsTop, FadeTop, Locs, locksTop, LongHair, scallop } from './texture';
 import { contrast, mix, shade, tint } from '../color';
 import { pick } from '../staffLook';
 import type { Mouth } from './look';
@@ -70,6 +70,8 @@ const textured: ReadonlySet<Cut> = new Set([
   'locfade',
   'burst',
 ]);
+// Keep braids, twists and locs less frequent on new faces. Saved cuts bypass this choice.
+const plaited = new Set<Cut>(['braids', 'cornrows', 'locs', 'locfade', 'twists']);
 // Short cuts are faded: below this height the cut's own sides are clipped to
 // stubble that thins out toward the ears (a high fade near 45, a low taper
 // near 56). A cut whose top hangs out over the sides fades below the overhang.
@@ -93,7 +95,7 @@ export function cutsFor(tone: number, woman = false): readonly Cut[] {
   if (woman) return styles;
   return styles.filter((cut) => (tone >= 2 && tone <= 5) || !textured.has(cut));
 }
-export const eyeSpacing = [13.25, 13.95, 14.7];
+export const eyeSpacing = [14.05, 14.55, 15.05];
 export const irises = ['#72412D', '#995A33', '#577480', '#74603A', '#465C49', '#482B24'];
 // The automatic palette is weighted separately from the colour picker.
 export function rolledIris(tone: number, index: number) {
@@ -143,7 +145,7 @@ export function features(id: string, age: number, weight: number, woman = false)
           : 100;
   const rest = options.filter((c) => c !== 'receding' && c !== 'shaved' && c !== 'flat');
   const thinning = woman ? 0 : Math.min(55, Math.max(0, (age - 38) * 3));
-  const cut: Cut = woman
+  const candidate: Cut = woman
     ? chosen
     : roll('thin', 100) < thinning
       ? roll('bald', 3) === 0
@@ -152,8 +154,18 @@ export function features(id: string, age: number, weight: number, woman = false)
       : roll('keep', 100) < keep
         ? chosen
         : rest[roll('cut-again', rest.length)];
-  const hairIndex =
-    woman && roll('mahogany', 6) === 0 ? 5 : roll('hair', textured.has(cut) || (tone >= 3 && tone <= 5) ? 2 : 5);
+  let cut = candidate;
+  if (plaited.has(cut) && roll('texture', 100) >= 42) {
+    const alternatives = rest.filter((c) => !plaited.has(c));
+    cut = alternatives[roll('loose-cut', alternatives.length)];
+  }
+  const hairIndex = plaited.has(cut)
+    ? roll('hair', 4) === 3
+      ? 1
+      : 0
+    : woman && roll('mahogany', 6) === 0
+      ? 5
+      : roll('hair', textured.has(cut) || (tone >= 3 && tone <= 5) ? 2 : 5);
   const color = hairColors[hairIndex];
   const hair = greyed(color, greyStage(id, age));
   const beard = woman ? 0 : [0, 0, 0, 1, 2, 3, 4, 5, 6, 6][roll('beard', 10)];
@@ -282,8 +294,8 @@ function Hair({
       'M66.97 65.08 L62.82 47.93 C62.45 6.05 136.64 6.95 137.18 47.21 L132.67 64.9 L127.8 51 Q125.09 27.17 116.97 27.53 L111.55 31.86 Q101.08 26.81 89.17 32.05 L85.38 26.63 Q75.09 27.35 72.38 52.62Z',
     taper: 'M68 59L65 35L70 24Q84 15 100 18Q119 14 131 29L134 39L131 60L124 38Q101 33 78 38Z',
     twists: base,
-    braids: base,
-    cornrows: base,
+    braids: plaitsTop,
+    cornrows: rowsTop,
     fro: 'M68 61L63 58Q52 57 54 48Q43 41 52 33Q46 22 57 21Q58 10 70 13Q77 4 85 10Q92 3 101 8Q114 3 118 11Q133 7 135 18Q147 15 146 29Q156 32 147 45Q148 54 135 55L132 62L127 43Q120 46 115 40Q108 45 101 41Q92 47 88 40Q80 47 74 44Z',
     waves:
       'M70.07 62.73 L67.29 45.27 Q60.33 26.36 80.86 23.09 Q85.73 16.91 95.13 20.18 Q105.22 14 114.27 21.64 Q130.62 19.45 134.45 35.82 L130.27 34 L130.27 61.64 L126.1 51.45 L123.31 39.82 L114.62 38.36 L110.79 42 L108.35 39.09 Q98.26 43.09 86.43 39.82 L78.08 42.73Z',
@@ -304,7 +316,6 @@ function Hair({
   if (!d) return null;
   // A burst fade's curls sit on a faded cap, so its stubble covers the cap.
   if (fill) return <path d={f.cut === 'burst' ? base : d} fill={fill} opacity={opacity} />;
-  const rowed = f.cut === 'cornrows' || f.cut === 'braids';
   const topped = ['sponge', 'locfade', 'burst', 'textured', 'twists'].includes(f.cut);
   if (outline && (f.cut === 'locfade' || f.cut === 'twists'))
     return (
@@ -329,7 +340,9 @@ function Hair({
           fill={hi}
           d="M67.74 51.35Q67.74 32.65 89.9 29.42Q79.47 32.32 73.61 43.29 Q85.99 30.39 98.04 29.42Q76.54 40.39 67.74 51.35Z M86.97 23.94 Q92.18 13.94 105.54 17.81 Q93.81 17.48 86.97 23.94Z M101.96 30.71Q125.42 19.74 130.63 51.35Q125.09 42.32 115.64 36.52 L121.51 38.45Z"
         />
-      ) : rowed ? (
+      ) : f.cut === 'braids' ? (
+        <Plaits face={f} />
+      ) : f.cut === 'cornrows' ? (
         <Cornrows face={f} />
       ) : topped ? (
         <FadeTop face={f} />
@@ -452,14 +465,19 @@ function Mustache({ hair, aged }: { hair: string; aged: boolean }) {
 // peaking at the middle, a large iris that both lids just cut, the inner
 // corner a little lower than the outer.
 export function eyeGeometry(f: Pick<Face, 'eye' | 'spacing' | 'cut' | 'woman'>) {
-  const distance = Math.min(f.cut === 'shaved' ? 14.05 : 14.85, Math.max(13.25, f.spacing + (f.woman ? 0.36 : -0.22)));
-  const half = [6.6, 6.85, 7.05][f.eye];
+  // Reserve at least one eye width at the bridge even for the open eye.
+  // Move the entire socket, so the pupil never drifts toward the nose.
+  const half = [6.38, 6.64, 6.82][f.eye];
+  const distance = Math.min(
+    f.cut === 'shaved' ? 14.65 : 15.12,
+    Math.max(half * 2 + 0.54, f.spacing + (f.woman ? 0.1 : 0)),
+  );
   // Both lids overlap the same round iris. Put the apex just outside
   // centre and keep the catchlight on the lit side, even in the mirror.
-  const lift = [1.4, 1.75, 2.1][f.eye] + (f.woman ? 0.18 : 0);
+  const lift = [1.48, 1.72, 1.95][f.eye] + (f.woman ? 0.18 : 0);
   const lower = [1.56, 1.83, 2.04][f.eye];
-  const radius = 2.85;
-  const irisY = -0.48;
+  const radius = 2.8;
+  const irisY = -0.34;
   const top = `M${-half} .1 C${-half + 2.3} ${-lift * 0.76} -2.4 ${-lift * 1.05} -.55 ${-lift} Q2.25 ${-lift} ${half} .65`;
   const bottom = ` C${half - 2} ${lower * 1.17} ${-half + 2.4} ${lower * 1.34} ${-half} .1`;
   return { distance, half, lift, lower, radius, irisY, top, bottom, aperture: top + bottom + 'Z' };
@@ -540,10 +558,10 @@ function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }
             <path
               d={
                 f.brow === 1
-                  ? 'M75.63 58.76 Q80.32 53.53 84.84 53.89 L95.31 54.61 L96.8 58.04 L82.67 57.14Z'
+                  ? 'M75.63 58.76 Q80.32 53.53 84.84 53.89 L94.7 54.61 L96.14 58.04 L82.67 57.14Z'
                   : f.brow === 3
-                    ? 'M74.91 60.6 Q79.96 52.5 86.1 53.44 L95.2 54.87 L96.65 58.84 L94.49 59.18 L82.31 57.14Z'
-                    : 'M75.27 59.16 Q81.77 51.18 94.04 55.15 L96.21 58.58 Q84.3 54.81 75.27 59.16Z'
+                    ? 'M74.91 60.6 Q79.96 52.5 86.1 53.44 L94.3 54.87 L95.86 58.84 L94.1 59.18 L82.31 57.14Z'
+                    : 'M75.27 59.16 Q81.77 51.18 93.85 55.15 L95.92 58.58 Q84.3 54.81 75.27 59.16Z'
               }
               fill={browColor(f.age >= 55 ? mix(hair, '#49312D', 0.72) : shade(hair, 0.14), f.skin)}
               transform={f.woman ? 'translate(0 20.4) scale(1 .62)' : undefined}
@@ -655,14 +673,14 @@ function maleHead(
 
 // Fitted to the originals' jaw outlines: from the eyes to the chin they run 44
 // to 50 units on a player, so the steps stay inside that. A full beard is
-// trimmed a unit and a half shorter, because its own bulk hangs below the jaw;
+// trimmed two units shorter, because its own bulk hangs below the jaw;
 // a lift on every beard, a short chin and a round head together left faces
 // with no chin at all.
 const CHIN_STEP = [-2, 0, 1.5];
 export function jawBottom(f: Face, staff: boolean) {
   if (f.woman) return 111.5 + f.chin * 2.5 - (f.shape === 3 ? 2 : 0);
   const chin = CHIN_STEP[f.chin + 1] ?? f.chin * 3;
-  const beard = f.beard === 1 ? 1.5 : 0;
+  const beard = f.beard === 1 ? 2 : 0;
   return 112 + chin + (staff ? 3 : 0) - beard - (f.shape === 3 ? 1.75 : 0);
 }
 
@@ -692,20 +710,22 @@ function beardEdge(beard: number, bottom: number, top: number, lift: number) {
   const cheek =
     beard === 1
       ? [
-          [68.8, top],
-          [69.12, 67],
-          [73.4, 72.9],
-          [76.6, 81.7, 84.8, 84.85],
-          [87.6, 83.4, 88.4, 88.4],
+          [67.85, top],
+          [69.3, 66, 71.6, 70.9],
+          [71.25, 69],
+          [75, 79.2, 83.4, 83.5 + lift],
+          [82.6, 82.15 + lift],
+          [85.85, 85.2 + lift],
+          [88.1, 84.4 + lift],
         ]
       : // A short beard keeps to the jaw and chin, its cheek line low and
         // close-trimmed, rising to the moustache at the mouth's corners.
         [
-          [68.7, top],
-          [71.2, 71],
-          [72.2, 85.5, 78.6, 89.6],
-          [83.2, 88.4],
-          [86.8, 85.6, 88.4, 88.6],
+          [67.6, top],
+          [69, 69, 71.7, 77.6],
+          [71.2, 74.5],
+          [75.1, 86.8, 81.95, 89.9 + lift],
+          [85.5, 85.8 + lift, 88.25, 85.6 + lift],
         ];
   if (beard === 6)
     // Stubble covers the upper lip too: a bare lip under a shadowed jaw looked
@@ -715,9 +735,9 @@ function beardEdge(beard: number, bottom: number, top: number, lift: number) {
       [
         [69, top],
         [69, 67],
-        [73.7, 79, 87, 88.9 + lift],
-        [89.8, 90.85 + lift],
-        [90.5, 94.2 + lift, 100, 94.5 + lift],
+        [72, 78, 83.7, 87.35 + lift],
+        [87, 90.85 + lift],
+        [94, 95.6 + lift, 100, 95.6 + lift],
       ],
       tail,
     );
@@ -727,12 +747,12 @@ function beardEdge(beard: number, bottom: number, top: number, lift: number) {
     [52, top],
     [
       ...cheek,
-      [87.6, 92 + lift],
-      [88, 94 + lift],
-      [90, 93.5 + lift],
-      [94, 95.5 + lift],
-      [93.5, 95 + lift],
-      [100, 95.5 + lift],
+      [85.9, 87 + lift, 85.25, 90.85 + lift],
+      [86, 94.2 + lift, 93.2, 96.25 + lift],
+      [90.4, 96 + lift],
+      [94.1, 98.45 + lift, 97.8, 98.55 + lift],
+      [95.4, 96.4 + lift],
+      [100, 96.95 + lift],
     ],
     tail,
   );
@@ -755,8 +775,9 @@ function goateeEdge(chinWidth: number, bottom: number) {
     'Z',
   );
 }
-// The jaw's own outline from ear to ear, for a chin strap to run along.
-function jawRun(
+// A strap grows from narrow points at the temples and widens at the
+// chin. Inset each control point from the live jaw, then clip to that jaw.
+function strapEdge(
   cheek: number,
   corner: number,
   turn: number,
@@ -766,12 +787,20 @@ function jawRun(
   bottom: number,
   top: number,
 ) {
-  return `M69 ${top}V77Q${100 - cheek} 85 ${100 - corner} ${turn}Q${100 - taper} ${mid} ${100 - chinWidth} ${bottom - 2.7}
-  Q${104 - chinWidth} ${bottom} 100 ${bottom}Q${96 + chinWidth} ${bottom} ${100 + chinWidth} ${bottom - 2.7}
-  Q${100 + taper} ${mid} ${100 + corner} ${turn}Q${100 + cheek} 85 131 77V${top}`;
+  return mirrored(
+    [61, top],
+    [
+      [67.55, top],
+      [70.05, 72, 72, 77.25],
+      [71.7, 76.6],
+      [103.95 - cheek, 84, 103.45 - corner, turn - 1.65],
+      [102.2 - taper, mid - 2.25, 101.2 - chinWidth, bottom - 7.1],
+      [104.7 - chinWidth, bottom - 5, 100, bottom - 5],
+    ],
+    'V125H61Z',
+  );
 }
 
-// Compress only tall styles. The part and short waves have their own fitted outlines.
 const HAIR_FLAT: Partial<Record<Cut, number>> = { quiff: 0.9, crop: 0.97 };
 export function hairFrame(f: Pick<Face, 'woman' | 'cut'>) {
   const k = f.woman ? 1 : (HAIR_FLAT[f.cut] ?? 1);
@@ -828,8 +857,8 @@ export function FaceArt({
   // blond or copper beard is a shade darker than the hair: at the hair's own
   // tone it read as a pale patch of skin.
   const beardTone = beardColor(f.hairIndex >= 3 ? shade(hair, 0.14) : hair, skin);
-  const stubble = mix(shadow, hair, 0.66);
-  const sideburn = f.cut === 'shaved' ? 66 : 64;
+  const stubble = mix(shadow, hair, 0.7);
+  const sideburn = f.cut === 'shaved' ? 68 : 60;
   // Shorter jaws also bring the features up. Keep eye-to-mouth spacing
   // stable and carry the cheek shadow, marks and glasses with the eyes.
   const lift = f.woman ? -0.95 : staff ? -0.85 : (bottom - 112) * 0.53;
@@ -838,19 +867,19 @@ export function FaceArt({
     beard === 2
       ? goateeEdge(chinWidth, bottom)
       : beard === 3
-        ? jawRun(cheek, corner, turn, taper, mid, chinWidth, bottom, sideburn)
+        ? strapEdge(cheek, corner, turn, taper, mid, chinWidth, bottom, sideburn)
         : beardEdge(beard, bottom, sideburn, lift);
   // A full beard has bulk: it hangs a little past the jaw, with its own outline.
   const bulk =
     beard === 1
-      ? maleHead(crown, cheek + 1, corner + 1.6, turn + 1, taper + 1.6, chinWidth + 1.8, bottom + 2.6) + head
+      ? maleHead(crown, cheek + 0.75, corner + 0.85, turn + 0.85, taper + 0.9, chinWidth + 1.1, bottom + 2.6) + head
       : '';
   const fade = FADES[f.cut];
   const maneLight = mix(beardTone, hair === hairColors[0] ? '#93B6C7' : '#EFBB92', 0.27);
   // Cheek planes follow the fall of the beard and break under the lip.
   const plumes =
     beard === 1
-      ? 'M73 74L79.8 86L79.6 83L84.9 92.4L84 89L86.9 95L82 93L83 95L77 89Z M89 94L96 97L94 97L98.5 101L90 96L93 97Z'
+      ? 'M72.5 74L76.5 82.6L76.1 79L81.3 87L81 83.2L85 93L79.3 88.6L81.6 92.9L75.4 87.4Z M84.4 93.3L92.1 99.5L89 96L98.5 102.3L94.8 101.3L97.8 104L88 99L90.4 100.7Z'
       : 'M73 81L79 93L78 89L87 100L82 97L84 101L76 95Z M88 94L97 98L95 98L97 101Z';
   return (
     <g transform={'translate(100 0) scale(' + f.width + ' 1) translate(-100 0)'}>
@@ -862,9 +891,9 @@ export function FaceArt({
             hair, fading in from the cheeks: ink dots read as a hard screen. A
             beard's edge is the same dots in its own tone, so it grows out of
             the skin rather than ending on a cut line. */}
-        <pattern id={uid + 'stubble'} width="2.18" height="2.18" patternUnits="userSpaceOnUse">
-          <circle cx=".55" cy=".55" r=".54" fill={stubble} />
-          <circle cx="1.64" cy="1.64" r=".54" fill={stubble} />
+        <pattern id={uid + 'stubble'} width="2.08" height="2.08" patternUnits="userSpaceOnUse">
+          <circle cx=".52" cy=".52" r=".45" fill={stubble} />
+          <circle cx="1.56" cy="1.56" r=".4" fill={stubble} />
         </pattern>
         <pattern id={uid + 'bristle'} width="1.6" height="1.6" patternUnits="userSpaceOnUse">
           <circle cx=".4" cy=".4" r=".45" fill={beardTone} />
@@ -920,8 +949,8 @@ export function FaceArt({
       </g>
       <path
         d={head}
-        fill={f.woman ? mix(shadow, ink, 0.58) : mix(ink, shadow, 0.085)}
-        transform={`translate(100 ${staff && !f.woman ? 4.7 : 3.25}) scale(.948 1) translate(-100 0)`}
+        fill={mix(shadow, ink, f.woman ? 0.53 : beard === 3 || beard === 1 ? 0.55 : 0.79)}
+        transform={`translate(100 ${beard === 3 ? 1.3 : beard === 1 ? 3.35 : staff ? 2.75 : 2.9}) scale(.948 1) translate(-100 0)`}
       />
       {!['natural', 'bob', 'long', 'lob', 'fringe', 'locs', 'braids'].includes(f.cut) && (
         <path
@@ -1012,22 +1041,37 @@ export function FaceArt({
           </g>
         )}
         {beard === 3 && (
-          // A chin strap is the jaw's own outline drawn thick, half of it
-          // inside the face, with a fringe of bristles on its inner edge.
-          <g fill="none" strokeLinejoin="round">
-            <path d={edge} stroke={'url(#' + uid + 'bristle)'} strokeWidth="12" opacity=".75" />
-            <path d={edge} stroke={beardTone} strokeWidth="8" />
+          <g data-beard="strap">
+            <path d={edge} stroke={'url(#' + uid + 'bristle)'} strokeWidth="1.45" fill="none" opacity=".6" />
+            <path d={edge} fill={beardTone} />
+            <g clipPath={'url(#' + uid + 'beard)'}>
+              <path d={SHADE} fill={shade(beardTone, 0.4)} opacity=".7" />
+              {[0, 1].map((side) => (
+                <path
+                  key={side}
+                  transform={side ? 'translate(200 0) scale(-1 1)' : undefined}
+                  d={`M70.75 78 Q73 ${turn - 5} ${103 - corner} ${turn - 1} L${101 - corner} ${turn - 2} L${104 - chinWidth} ${bottom - 4} Q${100 - corner} ${turn + 2} 70.75 78Z`}
+                  fill={maneLight}
+                  opacity={side ? 0.39 : 0.88}
+                />
+              ))}
+              <path
+                d={`M93 ${bottom - 4.5}L102 ${bottom - 3.2}L99 ${bottom - 3.1}L104 ${bottom - 1.9}L96 ${bottom - 2.35}Z`}
+                fill={maneLight}
+                opacity=".7"
+              />
+            </g>
           </g>
         )}
         {beard === 6 && (
-          <g mask={'url(#' + uid + 'soft)'}>
+          <g data-beard="stubble" mask={'url(#' + uid + 'soft)'}>
             <path
               d="M86 88Q88 83 97 83L100 84L103 83Q112 83 114 88Q107 85 100 87Q94 85 86 88Z"
               opacity=".39"
               fill={'url(#' + uid + 'stubble)'}
             />
-            <path d={edge} fill={stubble} opacity=".075" />
-            <path d={edge} fill={'url(#' + uid + 'stubble)'} opacity=".84" />
+            <path d={edge} fill={stubble} opacity=".145" />
+            <path d={edge} fill={'url(#' + uid + 'stubble)'} opacity=".72" />
           </g>
         )}
         {(beard === 1 || beard === 2 || beard === 5) && (
@@ -1036,7 +1080,7 @@ export function FaceArt({
               d={edge}
               fill="none"
               stroke={'url(#' + uid + 'bristle)'}
-              strokeWidth={beard === 2 ? 0 : 1.1}
+              strokeWidth={beard === 2 ? 0 : 0.75}
               opacity=".62"
             />
             <path d={edge} fill={beardTone} />
@@ -1047,9 +1091,14 @@ export function FaceArt({
                   <path d={plumes} />
                   <path d={plumes} transform="translate(200 0) scale(-1 1)" />
                   <path
-                    d={`M78 93L94 ${bottom - 3}L101 ${bottom - 0.2}L111 ${bottom - 5}L129 87L119 116H77Z`}
-                    fill={ink}
-                    opacity=".28"
+                    d={`M69 82L82 96L80 93L94 ${bottom - 3.8}L103 ${bottom - 3}L114 ${bottom - 6.5}L127 88L124 95L133 78L128 119H70Z`}
+                    fill={shade(beardTone, 0.49)}
+                    opacity=".74"
+                  />
+                  <path
+                    transform={`translate(0 ${bottom - lift})`}
+                    opacity=".64"
+                    d="M88 -7L95 -5L93 -7L99 -4.9L98 -6L106 -5.5L100 -4.2L102 -3.5L96 -3.8Z"
                   />
                 </g>
               )}

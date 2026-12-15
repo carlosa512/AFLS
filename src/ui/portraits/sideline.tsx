@@ -7,7 +7,7 @@ const mirror = 'translate(200 0) scale(-1 1)';
 export function CoachJacket({ colors }: { colors: TeamColors }) {
   const { primary, secondary } = colors;
   const body =
-    'M66.97 119.31 C54.69 131.23 18.59 126.35 9.39 149.82 L2.71 205.42 L197.29 205.42 L190.61 149.82 C181.41 126.35 145.31 131.23 133.03 119.31 L100 151.44 Z';
+    'M66.97 119.31 C54.69 131.23 18.59 126.35 9.39 149.82 L1 220 L199 220 L190.61 149.82 C181.41 126.35 145.31 131.23 133.03 119.31 L100 151.44 Z';
   return (
     <>
       <path d={body} fill={primary} stroke={rim} strokeWidth="4.6" />
@@ -44,8 +44,8 @@ export function CoachJacket({ colors }: { colors: TeamColors }) {
           />
         </g>
       ))}
-      <path d="M97.11 153.79 L102.89 153.79 L102.89 204.15 L97.11 204.15Z" fill={ink} />
-      <path d="M99.1 169.31 L100.72 169.31 L100.72 202.35 L99.1 202.35Z" fill="#4C5B72" />
+      <path d="M97.11 153.79 L102.89 153.79 L102.89 218 L97.11 218Z" fill={ink} />
+      <path d="M99.1 169.31 L100.72 169.31 L100.72 218 L99.1 218Z" fill="#4C5B72" />
       <path d="M98.92 154.33 L100.9 154.33 L100.9 157.4 L98.92 157.4Z" fill={primary} />
       <path d="M97.11 160.29 L102.71 160.29 L101.62 168.95 L98.38 168.95Z" fill={rim} stroke={ink} strokeWidth=".8" />
     </>

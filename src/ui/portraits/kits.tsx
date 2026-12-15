@@ -73,10 +73,8 @@ function NumberPatch({
 }
 
 const mirror = 'translate(200 0) scale(-1 1)';
-export function Neck({ face: f, extended = false, tall = 0 }: { face: Face; extended?: boolean; tall?: number }) {
-  const d = extended
-    ? 'M73 74 Q73 112 68 118 L60 130 L100 154 L140 130 L132 118 Q127 112 127 74Z'
-    : 'M75 73Q75 106 72 111L62 132L100 144L138 132L128 111Q125 106 125 73Z';
+export function Neck({ face: f, tall = 0 }: { face: Face; tall?: number }) {
+  const d = 'M75 73Q75 106 72 111L62 132L100 144L138 132L128 111Q125 106 125 73Z';
   return (
     <g
       transform={
@@ -85,16 +83,13 @@ export function Neck({ face: f, extended = false, tall = 0 }: { face: Face; exte
     >
       <path d={d} stroke={rim} strokeWidth="4" fill={f.skin} />
       <path d={d} stroke={ink} strokeWidth="1.3" fill={f.skin} />
-      <path
-        d={extended ? 'M73 102L82 115L109 139L131 122L127 115L127 91Z' : 'M75 97L82 107L104 127L128 110L124 93Z'}
-        fill={f.shadow}
-      />
+      <path d="M75 97L82 107L104 127L128 110L124 93Z" fill={f.shadow} />
       <path
         d="M75 98L81 111L90 119L85 109ZM125 98L119 111L110 119L115 109Z"
         fill={ink}
-        opacity={extended ? 0 : 0.045 + f.fullness * 0.07}
+        opacity={0.045 + f.fullness * 0.07}
       />
-      <path d={extended ? 'M73 111L83 130L70 122Z' : 'M74 100L84 120L73 112Z'} fill={f.light} />
+      <path d="M74 100L84 120L73 112Z" fill={f.light} />
     </g>
   );
 }
@@ -361,7 +356,7 @@ export function Suit({
     <>
       <path d={shoulders} fill={jacket} stroke={rim} strokeWidth="4" />
       <path d={shoulders} fill={jacket} stroke={ink} strokeWidth="1.3" />
-      <path d="M71 112L100 135L129 112L116 210H84Z" fill="#FCFAF3" stroke={ink} />
+      <path d="M71 112L100 135L129 112L104 210H96Z" fill="#FCFAF3" stroke={ink} />
       {!woman && (
         <g stroke={ink} strokeWidth="1.2">
           <path d="M95 148H105L112 202H88Z" fill={primary} />

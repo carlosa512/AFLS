@@ -28,10 +28,18 @@ export function Locs({ hair }: { hair: string }) {
 
 // The back strands pass behind the ears and continue beneath the jersey.
 const braids = [
-  'M73 47C57 53 66 83 56 115L65 126Q72 109 71 86L72 90L77 76Z',
-  'M69 42Q59 44 57 60L58 58Q54 67 57 81L56 79Q56 92 52 121L60 125Q65 100 64 94L65 97L65 80L64 82Q64 62 72 54Z',
-  'M66 38Q58 45 55 60L56 59Q52 65 53 84L52 83Q53 94 48 114L54 123L58 99L59 101L59 85L60 86Q57 75 61 66L60 67Q61 54 69 45Z',
+  'M73 48C59 58 67 76 64 88L65 87Q65 92 63 98L64 97L61 113Q60 126 66 133L71 130Q68 119 72 101L73 82L79 77Z',
+  'M70 39Q61 41 59 58L60 57Q55 65 58 81L57 80Q59 96 56 106L57 105L54 121L59 134Q61 123 64 114L63 115Q68 101 65 87L66 89Q64 64 72 54Z',
+  'M67 36Q58 43 56 59L57 58Q52 65 54 81L53 80Q55 91 52 98L53 97Q52 105 48 114L49 113L47 128L51 132L55 114L55 117Q61 101 59 84L60 85Q57 75 61 66L60 67Q62 54 70 45Z',
 ];
+// The weave turns with each strand. Break up the direction at the overlaps
+// and leave the undersides in shade.
+const braidLight = `M57 60L61 52L59 63L60 61L56 69L55 66L56 64Z M55 72L58 68L57 75L58 73L56 82L56 78L54.8 80Z
+  M54.6 84Q55 88 58.2 91L56 91L57.5 96L55 93Z M53.5 102L57.2 98L54 108L54 105L51 112Z M50.5 115L53 112L50 123Z
+  M61.3 87L62 77L64 83L63.6 89L62 86.8L62.4 90Z M60.7 94L64 90L63 101L62.3 98L60.2 104Z
+  M58.5 110L62.6 106L60.7 116L60 113L57.4 121Z M66 99L69 93L68 101L69 100L65 111Z`;
+const braidShade = `M55 71L55.6 68L58.5 73Z M54.6 81L58 84L58 86Z M54.8 95L57.8 93L57.7 96Z
+  M53 105L56.6 108L54 108Z M60 94L61 91L64 96Z M60 104L63.5 107L61 107Z M65 108L68 111L66 111Z`;
 export function LongHair({ face: f }: { face: Face }) {
   const edge = shade(f.hair, 0.58),
     facet = tint(f.hair, 0.068);
@@ -80,23 +88,11 @@ export function LongHair({ face: f }: { face: Face }) {
             <path key={i} d={path} fill={i === 1 ? f.hair : facet} stroke={edge} strokeWidth="1.05" />
           ))}
           <path
-            d="M54 86L57 76L54 81L55 69L56 71L58 59L60 55L58 64L59 63L57 72L58 79L57 77L56 89L56 84L53 98ZM52 104L55 95L51 115L51 109L49 112ZM59 93L62 84L61 102L60 98L58 113L58 105L56 110ZM66 91L68 85L66 106L65 103L63 115Z"
-            fill={tint(f.hair, 0.2)}
-            opacity=".7"
+            d={braidLight}
+            fill={mix(f.hair, cool(f.hair) ? '#8D97BD' : '#E3AE89', 0.29)}
+            opacity={side ? 0.55 : 0.95}
           />
-          {[0, 1, 2].map((n) => (
-            <g key={n} transform={'translate(' + n * 5.9 + ' 0)'}>
-              {Array.from({ length: 16 }, (_, i) => (
-                <path
-                  key={i}
-                  d="M-2 0L.5 2.3L2 1L0 4Z"
-                  transform={'translate(' + (56 - Math.max(0, i - 8) ** 2 * 0.106) + ' ' + (59 + i * 3.6) + ')'}
-                  fill={i % 2 ? edge : tint(f.hair, 0.2)}
-                  opacity=".8"
-                />
-              ))}
-            </g>
-          ))}
+          <path d={braidShade} fill={edge} />
         </g>
       ))}
     </>
@@ -123,21 +119,6 @@ export function scallop(
   for (let i = 1; i <= n; i++)
     d += 'Q' + at(from + ((to - from) * (i - 0.5)) / n, depth * 1.8) + ' ' + at(from + ((to - from) * i) / n, 0);
   return d;
-}
-
-// Where each coil sits on a top: rows across an ellipse, staggered, nudged a
-// little off the grid so the texture never reads as a pattern.
-function coilSpots(cx: number, cy: number, rx: number, ry: number, floor: number, step: number) {
-  const spots: [number, number][] = [];
-  for (let row = 0; ; row++) {
-    const y = cy - ry + 3 + row * step * 0.8;
-    if (y > floor) break;
-    for (let x = cx - rx + (row % 2 ? step / 2 : 0); x <= cx + rx; x += step) {
-      const k = ((x - cx) / (rx - 2.5)) ** 2 + ((y - cy) / (ry - 2.5)) ** 2;
-      if (k < 1) spots.push([x + Math.sin(x * 7.1 + y) * 0.8, y + Math.cos(x * 3.3 - y) * 0.6]);
-    }
-  }
-  return spots;
 }
 
 // Draw from the crown out. A clump has its own tapered contour and one
@@ -254,144 +235,131 @@ export function FadeTop({ face: f, outline = false }: { face: Face; outline?: bo
         />
       </>
     );
-  // Coils are tight and uneven, catching light on the lit side of the head
-  // and sinking into shadow on the other.
-  const spots = f.cut === 'burst' ? coilSpots(100, 31, 24, 20, 37, 4.2) : coilSpots(100, 36, 31, 18.5, 37, 4.3);
+  // Broken, overlapping crescents catch the light on groups of curls.
+  // The flatter sponge cut has a broader shelf than the burst fade.
   return (
-    <g fill="none" strokeLinecap="round">
-      {spots.map(([x, y], i) => {
-        const r = 1.05 + ((i * 7) % 5) * 0.1;
-        const turn = ((i * 53) % 360) - 180;
-        const lit = Math.max(0.25, Math.min(0.95, 0.95 - (x - 82) / 45));
-        return (
-          <g key={i} transform={`rotate(${turn} ${x} ${y})`}>
-            <path d={`M${x - r} ${y + 0.4}a${r} ${r} 0 0 0 ${r * 2} 0`} stroke={dark} strokeWidth=".7" />
-            <path d={`M${x - r} ${y}a${r} ${r} 0 1 1 ${r} ${r}`} stroke={hi} strokeWidth=".65" opacity={lit} />
-          </g>
-        );
-      })}
+    <g transform={f.cut === 'sponge' ? 'translate(100 38) scale(1.22 .81) translate(-100 -38)' : undefined}>
+      <path
+        fill={dark}
+        opacity=".68"
+        d="M76 30Q75 24 80 24Q82 19 87 21Q90 17 95 20Q90 19 88 24Q83 21 81 27Q78 26 76 30Z
+        M90 31Q94 27 97 30Q100 25 105 27Q111 23 115 29Q109 26 106 30Q102 27 99 33Q95 30 90 31Z
+        M107 16Q115 14 117 21Q124 22 123 29Q121 23 115 24Q114 18 107 16Z
+        M76 38Q80 31 85 35Q87 30 93 33L95 36Q89 33 87 37Q82 35 76 38Z"
+      />
+      <path
+        fill={hi}
+        d="M79 23Q81 13 90 17Q84 17 79 23Z M88 15Q92 9 98 13Q92 12 88 15Z
+        M96 20Q97 14 104 15L107 18Q101 15 96 20Z M85 26Q86 21 92 24Q88 24 85 26Z
+        M76 35Q76 27 84 29Q79 30 76 35Z M99 25Q104 19 109 24Q103 22 99 25Z"
+      />
+      <path
+        fill={hi}
+        opacity=".63"
+        d="M87 30Q91 23 97 28Q91 26 87 30Z M108 12Q112 10 115 16L112 14Z
+        M115 21Q121 16 124 25Q120 20 115 21Z M103 34Q106 27 113 31Q107 30 103 34Z
+        M114 29Q121 26 122 35Q119 29 114 29Z M82 33Q85 30 88 32L85 32Z"
+      />
     </g>
   );
 }
 
-// Cornrows run from the hairline back over the skull, narrowing as they turn
-// away, with the scalp showing in the partings between them. Each row is
-// plaited: small lobes leaning left and right in turn, lit on one side.
-type Pt = [number, number];
-const quad = (s: Pt, c: Pt, e: Pt, t: number): Pt => [
-  (1 - t) ** 2 * s[0] + 2 * (1 - t) * t * c[0] + t * t * e[0],
-  (1 - t) ** 2 * s[1] + 2 * (1 - t) * t * c[1] + t * t * e[1],
-];
-// Fan out from the crown and let each row sweep round the forehead.
-// The tiny changes in pitch keep the roots from forming a straight fringe.
-const ROWS: [Pt, Pt, Pt][] = [
-  [
-    [70, 48],
-    [66, 36],
-    [75, 24],
-  ],
-  [
-    [75, 41],
-    [72, 29],
-    [82, 20],
-  ],
-  [
-    [81, 38],
-    [80, 28],
-    [88, 18.5],
-  ],
-  [
-    [88, 36],
-    [88, 26],
-    [93, 17],
-  ],
-  [
-    [96, 35],
-    [96, 25],
-    [97, 16.7],
-  ],
-  [
-    [104, 35],
-    [105, 23],
-    [102, 16.8],
-  ],
-  [
-    [112, 36],
-    [114, 26],
-    [107, 17.2],
-  ],
-  [
-    [119, 38],
-    [121, 28],
-    [112, 19],
-  ],
-  [
-    [125, 41],
-    [128, 30],
-    [118, 20.5],
-  ],
-  [
-    [130, 48],
-    [135, 37],
-    [125, 24],
-  ],
-];
+// Tight cornrows start flush at the forehead and sweep back toward the
+// crown. The partings follow the skull, narrowing into the temple fade.
+export const rowsTop =
+  'M68.8 60L67.6 39Q66.6 31 72.4 27Q74.5 21 81 21Q85.4 16.6 91.2 17.4Q96 15.2 100 16.5Q106 14.9 111 17.6Q117.2 17 121 21.6Q128 22.5 129.2 29Q134 33 132.1 43L131 60L126 43L120 37.9L116 38L109 36.4L102 36L100 36.5L98 36.1L91 36.55L87 37.1L81 37.9L74 43Z';
 export function Cornrows({ face: f }: { face: Face }) {
-  const scalp = mix(f.shadow, f.hair, 0.34);
-  const body = tint(f.hair, 0.05);
-  const edge = shade(f.hair, 0.55);
-  const lit = cool(f.hair) ? mix(f.hair, '#ACB8DF', 0.34) : mix(f.hair, '#E8B98C', 0.3);
+  const edge = shade(f.hair, 0.54);
+  const sheen = mix(f.hair, cool(f.hair) ? '#A8B7DE' : '#F0BB8A', 0.31);
   return (
-    <g>
-      <path d="M69 61L67 35Q69 18 98 16Q127 16 133 35L131 61L124 39L116 35H84L76 39Z" fill={scalp} />
-      {ROWS.map(([s, c, e], r) => {
-        const n = 8;
-        const width = r === 0 || r === ROWS.length - 1 ? 4.2 : 5.65;
-        const wide = (t: number) => width * (0.45 + 0.56 * Math.sin(t * Math.PI) ** 0.38);
-        const left: Pt[] = [];
-        const right: Pt[] = [];
-        const lobes: { at: Pt; angle: number; w: number; len: number; side: number }[] = [];
-        for (let i = 0; i <= n; i++) {
-          const t = i / n;
-          const p = quad(s, c, e, t);
-          const q = quad(s, c, e, Math.min(1, t + 0.01));
-          const back = quad(s, c, e, Math.max(0, t - 0.01));
-          const angle = Math.atan2(q[1] - back[1], q[0] - back[0]);
-          const nx = -Math.sin(angle);
-          const ny = Math.cos(angle);
-          const w = wide(t) / 2;
-          const shift = i === 0 ? 0 : i % 2 === 1 ? 0.24 : -0.24;
-          left.push([p[0] + nx * (w + shift), p[1] + ny * (w + shift)]);
-          right.push([p[0] - nx * (w - shift), p[1] - ny * (w - shift)]);
-          if (i < n) {
-            const m = quad(s, c, e, t + 0.5 / n);
-            const len = Math.hypot(...([0, 1].map((k) => quad(s, c, e, t + 1 / n)[k] - p[k]) as Pt));
-            lobes.push({ at: m, angle: (angle * 180) / Math.PI, w: wide(t + 0.5 / n), len, side: i % 2 ? 1 : -1 });
-          }
-        }
-        const outline =
-          'M' +
-          left.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') +
-          'L' +
-          right
-            .reverse()
-            .map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1))
-            .join('L') +
-          `Q${s[0]} ${s[1] + 2.75} ${left[0][0].toFixed(1)} ${left[0][1].toFixed(1)}Z`;
-        return (
-          <g key={r}>
-            <path d={outline} fill={body} stroke={ink} strokeWidth=".8" strokeLinejoin="round" />
-            {lobes.map(({ at, angle, w, len, side }, i) => (
-              <g key={i} transform={`translate(${at[0].toFixed(2)} ${at[1].toFixed(2)}) rotate(${angle.toFixed(1)})`}>
-                <g transform={`scale(${len.toFixed(2)} ${(side * w).toFixed(2)})`}>
-                  <path d="M-.5 -.36Q-.85 .34 -.17 .49Q.28 .56 .68 -.28L.22 -.02Z" fill={edge} />
-                  <path d="M-.45 .39Q-.32 -.04 .56 -.4Q.12 .36 -.45 .39" fill={lit} opacity={side === 1 ? 0.38 : 0.8} />
-                </g>
-              </g>
-            ))}
-          </g>
-        );
-      })}
+    <g data-hair="cornrows">
+      <path d="M100 16.3Q98.9 24 99.5 36L100.6 36Q99.8 26 100 16.3" fill={mix(f.shadow, f.hair, 0.36)} />
+      {[0, 1].map((side) => (
+        <g key={side} transform={side ? mirror : undefined}>
+          <path
+            fill={edge}
+            d="M97.8 17Q93 21 92.8 25L92.3 23Q90.6 28 91.8 36.3L88.8 36.6Q87.6 27 91.5 21.2Q93.8 18 97.8 17Z
+          M90.1 18Q85 22.4 83.4 28L83 26Q81.7 31 82.8 37.2L79.8 38.5Q78 25 90.1 18Z
+          M81 21.8Q74.9 28 75 36L74 34.5L74 43L71.3 49Q68 31.7 81 21.8Z
+          M99.1 19L97.8 29L96.3 27.6Q97.6 32 99 36.1H99.9Z"
+          />
+          <path
+            d="M95.2 17.1Q87.8 23 89.7 36.7L91.1 36.4Q89.2 22 95.2 17.1Z
+          M88.2 18.4Q77.6 26 80.2 38.5L81.7 37.5Q79.2 25.8 88.2 18.4Z
+          M80 22.7Q69.4 31 72 47L73.5 43Q71 32 80 22.7Z"
+            fill={mix(f.shadow, f.hair, 0.33)}
+          />
+          <path
+            d="M98.6 17.7Q93.7 20 92.6 26L95.6 22.9L94.5 23.1Z
+          M92.5 30Q92.8 25.8 97 24.4L95.2 27.3L95.9 27Z M93.1 34.7Q93.2 31 96 29.1L95.1 31.9L96 31.5Z
+          M90.9 18.9Q84.1 22.2 83.2 29L86.9 24.4L85.1 25.3Z M83.5 33.3Q83 29.2 87.2 27.7L86.1 29.6L87.7 29Z
+          M83.1 21.8Q77.5 23.5 76.1 31.1L79.6 27L78.3 27.5Z M75.3 36.4Q74.8 33.2 78.2 30.4L77.4 33L78 32.8Z
+          M72 29Q68.2 32.7 69.4 39L71.5 33.7L70.1 35Z"
+            fill={sheen}
+            opacity={side ? 0.52 : 0.93}
+          />
+          <path
+            fill={sheen}
+            opacity={side ? 0.38 : 0.63}
+            d="M97.45 21L98.6 24.7L96.1 23.15Z M97.1 28L98.55 32L95.6 29.2Z M87 24.2L89 26.7L86.25 25.75Z M88 31L88.7 34.3L86.1 32Z M77.9 28.4L79.2 30.25L77.4 29.85Z M76.3 37.5L78.7 34.3L78.3 36.2Z"
+          />
+          <path
+            d="M96.5 24L99 27L98.8 24.8Z M94.9 31.6L98.3 34L98 32Z M85.4 25.2L88.8 28L88.3 25.8Z M84.9 32L88.1 35.1L87.7 32.9Z M75.9 33.5L78.8 36L78.4 34Z"
+            fill={edge}
+          />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+// On long braids the part is higher and off centre. Draw the plaits across
+// one another and back behind the ears, leaving the forehead clear.
+export const plaitsTop =
+  'M69 60L65 51Q61.6 49 63 42Q61 35 66 30Q65 24 72.2 22Q75 16.3 83.5 16.8Q89 12.3 97 14Q103 11 110 15Q117.7 13 122 19.3Q129.4 20 131 26Q136 29 135 35Q139.3 41 135.2 48L131.4 58L126 43L119.8 37.8Q99.6 33.5 80.1 37.5L74.6 43Z';
+export function Plaits({ face: f }: { face: Face }) {
+  const seam = shade(f.hair, 0.59);
+  const hi = mix(f.hair, cool(f.hair) ? '#8295BD' : '#E3AD82', 0.32);
+  const shadePlane = mix(f.hair, hi, 0.36);
+  return (
+    <g data-hair="braids">
+      <path
+        fill={seam}
+        d="M65 43Q73 25 92 18Q85 27 71 37L69 43L66 48Z M69 52Q80 32 94 28L104 26L81 37.5L74.5 43L69 59Z
+      M103 24Q121 26 133 48L131 57L126 42L119.5 37.5L106 34Z"
+      />
+      <path
+        d="M96 14Q87 13 82 21L82.4 19Q77 19.2 72 29L72.4 27Q64.4 32.3 63 42C68.6 39.6 73.4 33 73.6 32.3L73 34.2Q83 28.2 86 23.5L85 25.8Q91 23.9 96 14Z
+      M114 16Q123 18 125 26L126 24Q133 30 135 42L129 37L129.6 39Q121 34.4 118 26L118.3 28Q113.3 24.8 114 16Z"
+        fill={shadePlane}
+        stroke={seam}
+        strokeWidth=".83"
+      />
+      <path
+        fill={shadePlane}
+        stroke={seam}
+        strokeWidth=".87"
+        d="M103 14Q96 12 92 19L92.4 17Q87.8 18.4 85.2 26.2L85.2 24.1Q77 26.4 74.7 35L74.8 33Q67.3 37.3 65.5 47.8Q71.6 46 76 39.4L76 41Q82.1 38 86.8 31.6L86.5 33C94.6 30 102.6 21.4 103 14Z
+      M104 14Q112.5 12.4 117 24L117 21.7Q122 23.2 124.5 31L124.7 29.4Q132.5 32.8 135.3 46Q130.5 45.8 124 37.7L124.9 40Q117 36 113 28.8L113.6 31Q107 29 104 14Z"
+      />
+      <path
+        d="M105.3 14Q100 10.3 97.9 25L97 22Q93.4 24.2 91 31L91.2 29.7L85 36.1L98 34.1L101 29L104.1 32.9L104 30L109.3 35L117.2 36.5L111 26.3L111.1 28.3Q109 17.1 105.3 14Z"
+        fill={shadePlane}
+        stroke={seam}
+        strokeWidth=".8"
+      />
+      <path
+        fill={seam}
+        d="M65 38L69.3 34.1L67.5 34.2Z M73.3 31.2L79.3 26L78 28.9Z M84 26L86 22.3L90.5 21Z M75.3 34.5L80.4 32L76.8 35Z
+       M90.1 28.5L95 21L93.8 25Z M101 30Q99.1 28.2 99.5 25.6L101.8 27L103.4 21.5L103.6 27Z M107 23L109.9 24.1L110.2 26Z
+       M114 27L119.1 28.9L116 29Z M121.6 32L125.3 33L127.3 35.8Z M129 39.2L132.1 40L133 42Z"
+      />
+      <path
+        fill={hi}
+        d="M88 16Q79 18 75 27L80 22L78 25Z M70.7 30L68 36L73 29Z M98 15Q91 16 87.4 25L93 19.7L91.8 22Z
+      M84 26.6Q78 27.4 76 35.6L81 30.3L79.3 33Z M73 36L68 42L72 40Z M103.8 15Q100.5 14.8 99.6 25L102.1 21.4L102 26Z M96.3 26.1L91.5 33L95 30.8L94.2 33Z
+      M109 16L113 18L115 24L112 20.4L113 23Z M120.6 26.5L123.1 33L118 26.9Z M126 32Q131 35 132.5 40L128.3 35.9L128.7 38Z"
+      />
     </g>
   );
 }

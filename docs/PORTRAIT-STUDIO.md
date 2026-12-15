@@ -2,6 +2,24 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v18 handoff
+
+Open **Review numbered portraits → Portrait checks** or append `?look=R889656` to the studio URL. These five editable looks reconstruct the reported examples using the v17 generator and the settings visible in the screenshots. For a direct comparison, load the same JSON through **Details → Load look** in v17 (`095f94cf`) and v18. Review 40 keeps marks separate for each version. The art is still open for review.
+
+| Saved input | What to compare |
+| --- | --- |
+| [R889656](portrait-review/R889656.json) | Buffalo 17, age 29, 6′8″ and 269 lb. Switch from player to medic, GM, coach and scout. Look at the exposed neck, collar, eye spacing, short coils and chin strap. |
+| [R873131](portrait-review/R873131.json) | Cornrows with curved scalp partings, close eye spacing and light stubble. |
+| [R124461](portrait-review/R124461.json) | Full beard on a short chin. Check the space below the lip and the contour under the jaw. |
+| [R202660](portrait-review/R202660.json) | Chin strap on a fuller cheek. Check the sideburn taper at the ear and the edge under the chin. |
+| [R110942](portrait-review/R110942.json) | Long braids on a longer chin. Look for overlapping plaits at the part and separate lengths behind both ears. |
+
+The four New England examples start from number 87. Keep these inputs fixed when changing the generator. Every case uses the shared drawing code.
+
+- Staff collars follow the jaw and beard. The neck tapers behind the jaw and meets each garment at its opening. Check short and long chins at different heights and weights.
+- Eye spacing now has a lower bound based on eye width for both profiles. Chin straps trace the jaw. Full and short beards leave more room around the lips, and the stubble is lighter.
+- Cornrows and long braids have separate crowns. Keep Cleveland 81 as the reference for long locs. **New face** keeps 42% of initial braid, cornrow, twist and loc selections and draws the remainder from other styles. Saved cuts keep their colours and styles. Changing skin tone in the editor preserves the chosen cut.
+
 ## v17 portrait review
 
 This pass builds on Claude’s v16 commit `419b4af7`. Use the numbered gallery to compare the shared renderer with the original screenshots. **Show original** displays the saved crop. **Show v17**, changing an option, or Undo returns to the editable drawing. Saving an SVG requires the editable drawing. The owner has not approved the art yet.
@@ -54,7 +72,7 @@ The editor's header has **Review 40**: forty rolled faces (Players, Staff or Mix
 
 ### Reproduce the review
 
-Open `portrait-studio.html`. Under **Details → Load look**, choose the files in [portrait-review](portrait-review/). These editable reproductions use the visible IDs and the New England 87 starting settings. Loading a file applies the current renderer to its saved parameters. To reproduce the old generated colours, use the old generator at `ddbfcfe5`. The eleven original targets are in the originals folder. The four JSON files preserve separate problem cases from the earlier generator.
+Open `portrait-studio.html`. Under **Details → Load look**, choose the files in [portrait-review](portrait-review/). The four earlier examples below use the visible IDs and the New England 87 starting settings. Loading a file applies the current renderer to its saved parameters. To reproduce the old generated colours, use the old generator at `ddbfcfe5`. The eleven original targets are in the originals folder. The five v18 cases are listed above.
 
 | Case | What to inspect |
 | --- | --- |

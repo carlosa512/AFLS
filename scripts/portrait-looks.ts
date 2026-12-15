@@ -6,6 +6,11 @@ import type { Mouth } from '../src/ui/portraits/look';
 import { schoolColors } from '../src/ui/portraits/schools';
 import { pick } from '../src/ui/staffLook';
 import { kitFor } from '../src/ui/color';
+import R889656 from '../docs/portrait-review/R889656.json';
+import R873131 from '../docs/portrait-review/R873131.json';
+import R124461 from '../docs/portrait-review/R124461.json';
+import R202660 from '../docs/portrait-review/R202660.json';
+import R110942 from '../docs/portrait-review/R110942.json';
 
 export const names: Record<Role, string> = {
   pro: 'Player',
@@ -131,6 +136,9 @@ export interface Look {
   mouth: number;
   headset: boolean;
 }
+// The v17 inputs stay fixed when New face probabilities change.
+export const reviewCases = [R889656, R873131, R124461, R202660, R110942] as Look[];
+
 const base: Look = {
   id: 'R465553',
   club: 'NE',

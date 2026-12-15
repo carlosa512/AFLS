@@ -1,12 +1,51 @@
 import { shade, tint, type TeamColors } from '../color';
-import { ink, rim } from './face';
+import { ink, rim, type Face } from './face';
 const mirror = 'translate(200 0) scale(-1 1)';
+// The opening is measured to the lowest visible point of skin on each
+// garment. Fit that point to the actual chin, including the beard's overhang.
+const collars = {
+  gm: { y: 109, half: 30, opening: 135, depth: 20 },
+  medic: { y: 122, half: 29, opening: 148, depth: 21.5 },
+  scout: { y: 121, half: 29, opening: 149, depth: 23.5 },
+  coach: { y: 118, half: 33, opening: 145, depth: 22 },
+};
+type StaffRole = keyof typeof collars;
+export function staffFit(role: StaffRole, f: Face, tall: number, chin: number) {
+  const { opening, depth } = collars[role];
+  const drop = depth + (f.woman ? 2 : 0) + tall * 1.55 - f.fullness * 1.8;
+  const offset = chin + (f.beard === 1 ? 2.6 : 0) + drop - opening;
+  return { offset, opening };
+}
+
+// Taper behind the jaw and flare into the collar. The collar and neck share
+// the same coordinate system so even the narrowest neck meets both lapels.
+export function StaffNeck({ face: f, role }: { face: Face; role: StaffRole }) {
+  const { y, half, opening } = collars[role];
+  const w = (f.woman ? 17.5 : 20.7) + f.fullness * 1.35 + (f.jaw - 20) * 0.22;
+  const x = 100 - w,
+    left = 100 - half;
+  const d = `M${x} -36 C${x} -10 ${x - 0.5} -6 ${x - 3} -4 Q${x - 5} -1 ${left - 3} 2 L${left - 7} 11 L100 ${opening - y + 8}
+    L${207 - left} 11 L${203 - left} 2 Q${205 - x} -1 ${203 - x} -4 C${200.5 - x} -6 ${200 - x} -10 ${200 - x} -36Z`;
+  return (
+    <g data-layer="staff-neck" transform={`translate(0 ${y})`}>
+      <path d={d} stroke={rim} strokeWidth="4" fill={f.skin} />
+      <path d={d} stroke={ink} strokeWidth="1.25" fill={f.skin} />
+      <path
+        fill={f.shadow}
+        d={`M${x + 1} -19L${x + 1} -6 Q${x + 5} 2 106 ${opening - y - 4} L${199 - left} 2 Q${199 - x} -2 ${199 - x} -8 V-21Z`}
+      />
+      <path fill={f.light} d={`M${x + 1} -7 Q${x} 0 ${left + 1} 2 L${x + 7} 12Z`} />
+      <path fill={ink} opacity=".12" d={`M${198 - x} -9L${199 - x} -1 L111 11Z`} />
+    </g>
+  );
+}
+
 export function StaffTop({ role, colors }: { role: 'scout' | 'medic'; colors: TeamColors }) {
   return role === 'medic' ? <Scrubs /> : <Polo colors={colors} />;
 }
 
 const shoulder =
-  'M71.94 122.9 Q62.58 132.9 32.58 142.9 Q20.32 147.74 18.06 161.29 L9.68 207.42 L190.32 207.42 L181.94 161.29 Q179.68 147.74 167.42 142.9 Q137.42 132.9 128.06 122.9 L100 151.29Z';
+  'M71.94 122.9 Q62.58 132.9 32.58 142.9 Q20.32 147.74 18.06 161.29 L6.6 225 L193.4 225 L181.94 161.29 Q179.68 147.74 167.42 142.9 Q137.42 132.9 128.06 122.9 L100 151.29Z';
 function Shirt({ color, trim }: { color: string; trim: string }) {
   return (
     <>
@@ -75,14 +114,14 @@ function Polo({ colors }: { colors: TeamColors }) {
           />
         </g>
       ))}
-      <path d="M81.29 192.9L118.71 192.9L118.71 215.16L81.29 215.16Z" fill="#EEECE4" stroke={ink} strokeWidth="1.6" />
-      <path d="M83.23 194.84L116.77 194.84L116.77 200.65L83.23 200.65Z" fill={primary} />
+      <path d="M81.29 192.9L118.71 192.9L118.71 222L81.29 222Z" fill="#EEECE4" stroke={ink} strokeWidth="1.6" />
+      <path d="M83.23 194.84L116.77 194.84L116.77 209L83.23 209Z" fill={primary} />
     </>
   );
 }
 function Scrubs() {
   const hose =
-    'M67.43 127.08 C49.38 137.35 42.3 172.04 61.42 180.18 Q71.33 184.07 73.1 200.71 M132.57 127.08 C143.89 137.35 152.39 155.75 137.17 168.85';
+    'M67.43 127.08 C49.38 137.35 42.3 172.04 61.42 180.18 Q72.6 184.7 73.4 200T85 221 M132.57 127.08 C143.89 137.35 152.39 155.75 137.17 168.85';
   return (
     <>
       <Shirt color="#68B6B5" trim="#B3D8D5" />
