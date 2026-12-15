@@ -1,4 +1,5 @@
 import { PracticeSquad } from './PracticeSquad';
+import { exerciseYours, tagYours } from '../../engine/yourMoves';
 import { useEffect, useRef, useState } from 'react';
 import { GeneralManagers } from './GeneralManagers';
 import { capSpace } from '../../engine/finance/cap';
@@ -7,14 +8,7 @@ import { fifthYearOptionValue } from '../../engine/finance/market';
 import { tallyLine, walkLine } from '../../engine/compView';
 import { FA_DAYS, letRestWalk, lettingWalk, setLettingWalk } from '../../engine/offseason';
 import { askTier, openContracts, openOptions, TIER_ORDER, TIER_TITLE } from '../../engine/contractMail';
-import {
-  applyFranchiseTag,
-  exerciseFifthYearOption,
-  expiringPlayers,
-  needGain,
-  tagBlocker,
-  tagValue,
-} from '../../engine/offseason/ai';
+import { expiringPlayers, needGain, tagBlocker, tagValue } from '../../engine/offseason/ai';
 import { positionDepth } from '../../engine/offseason/draft';
 import { demand, extensionBlocker, freeAgents, wantsMarket } from '../../engine/offseason/negotiation';
 import { inRace } from '../../engine/offseason/race';
@@ -286,7 +280,7 @@ export function Resign({ league, negotiate }: { league: League; negotiate: (p: P
                                     className="btn btn-sm"
                                     disabled={!!blocker}
                                     title={blocker ?? 'One-year deal, fully guaranteed'}
-                                    onClick={() => store.mutate((l) => applyFranchiseTag(l, l.players[p.id]))}
+                                    onClick={() => store.mutate((l) => tagYours(l, l.players[p.id]))}
                                   >
                                     Tag {money(tagValue(league, p))}
                                   </button>
@@ -318,7 +312,7 @@ export function Resign({ league, negotiate }: { league: League; negotiate: (p: P
                 className="btn btn-sm"
                 onClick={() =>
                   store.mutate((l) => {
-                    for (const p of openOptions(l)) exerciseFifthYearOption(l, p, false);
+                    for (const p of openOptions(l)) exerciseYours(l, p, false);
                   })
                 }
               >
@@ -354,13 +348,13 @@ export function Resign({ league, negotiate }: { league: League; negotiate: (p: P
                       <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                         <button
                           className="btn btn-sm btn-primary"
-                          onClick={() => store.mutate((l) => exerciseFifthYearOption(l, l.players[p.id], true))}
+                          onClick={() => store.mutate((l) => exerciseYours(l, l.players[p.id], true))}
                         >
                           Exercise
                         </button>
                         <button
                           className="btn btn-sm"
-                          onClick={() => store.mutate((l) => exerciseFifthYearOption(l, l.players[p.id], false))}
+                          onClick={() => store.mutate((l) => exerciseYours(l, l.players[p.id], false))}
                         >
                           Decline
                         </button>

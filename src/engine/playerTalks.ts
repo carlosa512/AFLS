@@ -18,6 +18,7 @@ import {
   type MoraleContext,
   type MoraleFactors,
 } from './morale';
+import { noteAgent } from './agentMemory';
 import { teamPlayers } from './roster';
 import { tierOf, weightOf } from './standing';
 import { PER_CLUB, talkOf, yourClub } from './talkBasics';
@@ -156,6 +157,9 @@ function settle(league: League, p: Player, t: Talk, kept: boolean, clock: number
   const pr = t.promise!;
   if (!kept)
     t.sour = { cause: pr.kind, at: clock, run: 0, ...(pr.dispute ? { after: pr.dispute, now: true as const } : {}) };
+  // A deal you promised: his agent remembers whether you kept it (your club only: AI clubs' promises are their own).
+  if (pr.kind === 'deal' && p.teamId !== null && p.teamId === yourClub(league))
+    noteAgent(league, p, kept ? 'promiseKept' : 'promiseBroken');
   delete t.promise;
   if (p.teamId !== null) closeStory(league, { kind: pr.kind, teamId: p.teamId, playerId: p.id }, k, clock);
 }
