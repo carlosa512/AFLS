@@ -17,7 +17,7 @@ const digits = [
 ];
 const varsity = [
   'M14 0Q0 0 0 14V28Q0 42 14 42Q28 42 28 28V14Q28 0 14 0ZM14 10Q18 10 18 15V27Q18 32 14 32Q10 32 10 27V15Q10 10 14 10Z',
-  'M3 6L10 0H20V33H26V42H2V33H9V10H3Z',
+  'M3 6L10 0H20V33H26V42H2V33H8V9H3Z',
   'M0 14Q0 0 14 0Q28 0 28 14Q28 21 18 27L11 32H28V42H0V33Q0 28 9 21Q18 15 18 12Q18 9 14 9Q10 9 10 14Z',
   'M0 13Q0 0 14 0Q28 0 28 12Q28 19 23 21Q28 23 28 30Q28 42 14 42Q0 42 0 30H10Q10 34 14 34Q18 34 18 29Q18 25 10 25V17Q18 17 18 13Q18 9 14 9Q10 9 10 13Z',
   digits[4],
@@ -41,7 +41,7 @@ function NumberPatch({
   font?: NumberFont;
 }) {
   const label = String(number);
-  const width = small ? 0.56 : font === 'tall' ? 1.33 : font === 'wide' ? 1.62 : 1.5;
+  const width = small ? 0.56 : font === 'tall' ? 1.33 : font === 'wide' ? 1.54 : 1.46;
   return (
     <g
       transform={'translate(100 ' + (small ? 151 : 160) + ') scale(' + width + ' ' + (small ? 0.63 : 1.68) + ')'}
@@ -104,6 +104,13 @@ interface JerseyProps {
 export function Jersey({ face: f, colors, kit, number, gear, font, sleeves, captain = 0, base }: JerseyProps) {
   const { jersey, ink: colour, accent, trim } = kit;
   const textile = (c: GearColor) => (c === 'white' ? '#F1F4F9' : c === 'black' ? '#172131' : colors[c]);
+  // A lighter build has a narrower pad and a little more shoulder slope.
+  // Shear the pad and the arm around their common attachment point. This
+  // leaves the collar fixed, and the upper arm still hangs vertically.
+  const drop = Math.max(-0.65, Math.min(1, -1.5 * f.fullness));
+  const slope = 'translate(72 0) matrix(1 ' + -0.108 * drop + ' 0 1 0 0) translate(-72 0)';
+  const armWidth = 1 - 0.18 * drop;
+  const padWidth = 1 - 0.125 * drop;
   const cap = 'M48 108 Q40 108 26 109 Q10 109 9 125L8 140L11 142C21 139 35 141 46 147Q55 127 48 108Z';
   return (
     <>
@@ -116,20 +123,23 @@ export function Jersey({ face: f, colors, kit, number, gear, font, sleeves, capt
         const fill = covered ? textile(sleeve.color) : f.skin;
         return (
           <g key={side} transform={side ? mirror : undefined}>
-            <g data-arm={side ? 'left' : 'right'}>
+            <g
+              data-arm={side ? 'left' : 'right'}
+              transform={slope + ' translate(46 0) scale(' + armWidth + ' 1) translate(-46 0)'}
+            >
               <path
-                d="M13 133C8 148 7 166 10 186L19 202H44C42 181 49 170 47 139Z"
+                d="M13 133C10 151 7 160 10 183L16 199H43C48 184 46 179 47 166L47 140Z"
                 fill={fill}
                 stroke={ink}
                 strokeWidth="1.35"
               />
               {/* The inner deltoid turns away from the light under the sleeve. */}
               <path
-                d="M41 142Q43 150 39 158L42 155Q41 168 36 181L35 199L45 199L48 143Z"
+                d="M41 141Q41 149 37 154L41 152C43 160 38 173 34 177L36 176L32 190L41 191Q48 177 46 158L47 144Z"
                 fill={covered ? shade(fill, 0.31) : f.shadow}
               />
               <path
-                d="M14 144Q10 157 12 172L19 154L18 160L25 144Z"
+                d="M13 144Q10 157 12 172L19 154L19 160L24 151L28 145Z"
                 fill={covered ? tint(fill, 0.29) : f.light}
                 opacity=".53"
               />
@@ -156,13 +166,14 @@ export function Jersey({ face: f, colors, kit, number, gear, font, sleeves, capt
                   <path d="M40 144L39 152L46 155L47 145Z" fill={ink} opacity=".29" />
                 </>
               )}
-              <path d="M10 140L47 141L46 152Q27 143 10 146Z" fill={ink} opacity=".27" />
+              <path d="M10 140L47 141L46 151Q27 142 10 146Z" fill={ink} opacity=".27" />
             </g>
+            <path d="M46 146C45 161 49 175 43 187L54 201L52 167Z" fill={ink} />
           </g>
         );
       })}
       <path
-        d="M29 111Q58 104 73 111Q85 122 100 130Q115 122 127 111Q142 104 171 111L154 146C151 165 147 171 147 211H53C53 171 49 165 46 146Z"
+        d={`M45 ${109 + drop * 3}Q58 ${106 + drop} 73 111Q85 122 100 130Q115 122 127 111Q142 ${106 + drop} 155 ${109 + drop * 3}L154 146C151 165 147 171 147 211H53C53 171 49 165 46 146Z`}
         fill={jersey}
         stroke={ink}
         strokeWidth="1.8"
@@ -183,23 +194,29 @@ export function Jersey({ face: f, colors, kit, number, gear, font, sleeves, capt
             opacity=".55"
           />
           <path d="M62 126Q67 139 96 149L90 148Q69 141 62 126Z" fill={tint(jersey, 0.28)} opacity=".7" />
-          <path d="M47 109Q56 107 66 112L57 112L62 115L49 114Z" fill={tint(jersey, 0.29)} />
-          <path d="M72 111Q61 107 48 108Q40 108 26 109Q10 109 9 125L8 139" stroke={rim} strokeWidth="4" fill="none" />
-          <path d="M72 111Q61 107 48 108" stroke={ink} strokeWidth="1.6" fill="none" />
-          <path d={cap} stroke={ink} strokeWidth="1.45" fill={jersey} />
-          <path d="M10 127Q25 118 50 117V122Q24 123 9 133Z" fill={colour} />
-          <path d="M9 136Q26 126 50 125L49 130Q25 131 9 140Z" fill={accent} />
-          {sleeves === 'three' && <path d="M11 124Q25 116 49 115" fill="none" stroke={colour} strokeWidth="1.5" />}
-          <path d="M18 114Q24 110 45 110L37 113L42 114L23 116Z" fill={tint(jersey, 0.35)} />
-          <path d="M11 139Q31 136 48 137L46 146Q27 138 11 141Z" fill={ink} opacity=".48" />
-          <path
-            d="M13 140Q26 137 45 145M47 112Q52 125 46 143"
-            fill="none"
-            stroke={tint(jersey, 0.4)}
-            strokeDasharray="1 1.8"
-            strokeWidth=".55"
-          />
-          <path d="M48 108Q54 121 46 147C45 158 53 181 53 200" fill="none" stroke={ink} strokeWidth="1.6" />
+          <g transform={slope}>
+            <path d="M47 109Q56 107 66 112L57 112L62 115L49 114Z" fill={tint(jersey, 0.29)} />
+            <path d="M72 111Q61 107 48 108" stroke={rim} strokeWidth="4" fill="none" />
+            <path d="M72 111Q61 107 48 108" stroke={ink} strokeWidth="1.6" fill="none" />
+            <g transform={'translate(48 0) scale(' + padWidth + ' 1) translate(-48 0)'}>
+              <path d="M48 108Q40 108 26 109Q10 109 9 125L8 139" stroke={rim} strokeWidth="4" fill="none" />
+
+              <path d={cap} stroke={ink} strokeWidth="1.45" fill={jersey} />
+              <path d="M10 127Q25 118 50 117V122Q24 123 9 133Z" fill={colour} />
+              <path d="M9 136Q26 126 50 125L49 130Q25 131 9 140Z" fill={accent} />
+              {sleeves === 'three' && <path d="M11 124Q25 116 49 115" fill="none" stroke={colour} strokeWidth="1.5" />}
+              <path d="M18 114Q24 110 45 110L37 113L42 114L23 116Z" fill={tint(jersey, 0.35)} />
+              <path d="M11 139Q31 136 48 137L46 146Q27 138 11 141Z" fill={ink} opacity=".48" />
+              <path
+                d="M13 140Q26 137 45 145M47 112Q52 125 46 143"
+                fill="none"
+                stroke={tint(jersey, 0.4)}
+                strokeDasharray="1 1.8"
+                strokeWidth=".55"
+              />
+              <path d="M48 108Q54 121 46 147" fill="none" stroke={ink} strokeWidth="1.6" />
+            </g>
+          </g>
         </g>
       ))}
       {base && <path data-gear="base" d="M70 110Q100 129 130 110L100 140Z" fill={base} stroke={ink} strokeWidth=".9" />}

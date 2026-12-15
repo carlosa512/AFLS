@@ -2,7 +2,7 @@ import { useId } from 'react';
 import type { Gear, NumberFont, SleeveStyle } from '../../engine/types';
 import { kitFor, type Kit, type TeamColors } from '../color';
 import { pick } from '../staffLook';
-import { FaceArt, BackHair, features, ink, type Face } from './face';
+import { FaceArt, BackHair, features, jawBottom, ink, type Face } from './face';
 import { Combine, Jersey, Neck, Suit } from './kits';
 import { expressionFor, type Mouth, type Outfit } from './look';
 import { StaffTop } from './staff';
@@ -62,13 +62,17 @@ export function Portrait({
   const staff = ['coach', 'scout', 'medic', 'gm'].includes(role);
   // Keep the crop anchored to the collar. Stature affects head size and
   // the distance above the pads, while mass lifts and broadens the pads.
-  const tall = Math.max(-1, Math.min(1, (height - 74) / 8));
+  const tall = Math.max(-1, Math.min(1, (height - 74) / (height < 74 ? 9 : 8)));
   const bulk = f.fullness;
-  const scale = staff ? (woman && role === 'gm' ? 0.94 : 1) + bulk * 0.034 : 1 + bulk * 0.078 - tall * 0.026;
+  const scale = staff ? (woman && role === 'gm' ? 0.94 : 1) + bulk * 0.034 : 1 + bulk * 0.085 - tall * 0.022;
   const headScale = (staff && !woman ? 1.035 : 1) - tall * 0.039;
   const headOffset = (staff ? (woman ? 8 : 5.5) : 2.5) - tall * 4.9;
   const headFrame = 'translate(100 ' + (headOffset + 65) + ') scale(' + headScale + ') translate(-100 -65)';
-  const bodyOffset = (staff ? (role === 'gm' ? 15 : 0) : padded ? 0 : 7) - bulk * (padded ? 6 : 2) - tall * 1.25;
+  const rise = (padded ? 0 : 7) - bulk * (padded ? 6 : 2) - tall * 1.25;
+  const chin = headOffset + 65 + headScale * (jawBottom(f, staff) + 3.3 - 65);
+  const bodyOffset = staff
+    ? (role === 'gm' ? 15 : 0) - bulk * 2 - tall * 1.25
+    : Math.max(rise, chin - (padded ? 121 : 116));
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -91,7 +95,9 @@ export function Portrait({
         <path d="M0 135L200 31V65L0 169Z" fill={stripe} />
         <g data-layer="person">
           <g transform={headFrame}>
-            <BackHair face={f} />
+            <g transform={'translate(100 0) scale(' + f.width + ' 1) translate(-100 0)'}>
+              <BackHair face={f} />
+            </g>
           </g>
           <g transform={'translate(0 ' + bodyOffset + ')'}>
             <Neck face={f} extended={staff && role !== 'gm'} tall={tall} />

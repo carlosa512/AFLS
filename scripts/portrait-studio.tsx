@@ -1,4 +1,4 @@
-import { useState, useRef, type CSSProperties } from 'react';
+import { memo, useState, useRef, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { Portrait, type Role } from '../src/ui/portraits/Portrait';
@@ -35,7 +35,16 @@ const lookup = [...references, ...samples];
 const initial = lookup.find((a) => a.id === new URLSearchParams(location.search).get('look')) ?? references[0];
 const cols = (n: number) => ({ '--cols': String(n) }) as CSSProperties;
 
+const FixedPortrait = memo(({ look, size }: { look: Look; size: number }) => (
+  <Portrait {...art(look, look.role, size)} />
+));
+const heightLabel = (inches: number) => Math.floor(inches / 12) + '′ ' + (inches % 12) + '″';
+const makeBatch = () =>
+  Array.from({ length: 10 }, () => 'R' + String(Math.floor(Math.random() * 1000000)).padStart(6, '0'));
+
 function Studio() {
+  const [keepBuild, setKeepBuild] = useState(false);
+  const [batch, nextBatch] = useState(makeBatch);
   const [a, set] = useState<Look>(initial);
   const [tab, setTab] = useState(0);
   const [status, notify] = useState('');
@@ -46,12 +55,14 @@ function Studio() {
   const kit = a.role === 'pro' || a.role === 'college';
   const styles = cutsFor(a.tone, a.woman);
   const edited = lookup.find((row) => row.id === a.id);
+  const isEdited = edited && Object.keys(edited).some((k) => a[k as keyof Look] !== edited[k as keyof Look]);
+  const sliderStart = useRef<Look | null>(null);
   function edit(patch: Partial<Look>, top = false) {
     const next = { ...a, ...patch };
     const list = cutsFor(next.tone, next.woman);
     if (!list.some((c) => c === next.cut)) next.cut = next.woman ? 'bob' : 'part';
     if (next.woman) next.beard = 0;
-    history.current = [...history.current.slice(-59), a];
+    if (!sliderStart.current || sliderStart.current === a) history.current = [...history.current.slice(-59), a];
     set(next);
     notify('');
     if (top) window.scrollTo(0, 0);
@@ -92,6 +103,16 @@ function Studio() {
           min={min}
           max={max}
           value={a[key]}
+          onPointerDown={(e) => {
+            sliderStart.current = a;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onLostPointerCapture={() => {
+            sliderStart.current = null;
+          }}
+          onBlur={() => {
+            sliderStart.current = null;
+          }}
           onChange={(e) => edit({ [key]: Number(e.target.value) })}
         />
       </div>
@@ -109,7 +130,22 @@ function Studio() {
       </div>
     );
   }
-  function preset(b: Look, size: number) {
+  function compare(key: 'age' | 'height' | 'weight', values: number[]) {
+    return (
+      <div className="grid compare" id={'compare-' + key} style={cols(values.length)}>
+        {values.map((v) => {
+          const b = { ...a, [key]: v };
+          return (
+            <button key={v} className={a[key] === v ? 'current' : ''} onClick={() => edit({ [key]: v }, true)}>
+              <Portrait {...art(b, b.role, 222)} />
+              {key === 'height' ? heightLabel(v) : key === 'age' ? 'Age ' + v : v + ' lb'}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+  function preset(b: Look, size: number, generated = false) {
     return (
       <button
         key={b.id}
@@ -119,8 +155,13 @@ function Studio() {
           setTab(0);
         }}
       >
-        <Portrait {...art(b, b.role, size)} />
+        <FixedPortrait look={b} size={size} />
         {b.id}
+        {generated && (
+          <span className="measure">
+            {heightLabel(b.height)} · {b.weight} lb
+          </span>
+        )}
       </button>
     );
   }
@@ -181,12 +222,17 @@ function Studio() {
           <Portrait {...art(a, a.role, 768)} />
           <div className="identity">
             {a.id}
-            {edited && JSON.stringify(edited) !== JSON.stringify(a) ? ' · edited' : ''}
+            {isEdited ? ' · edited' : ''}
             <button onClick={copy}>Copy look</button>
           </div>
           <div className="presets">{samples.map((b) => preset(b, 46))}</div>
           <div className="meta">
             {shapes[a.shape]} · {lengths[a.chin]} length · {widths[a.jaw]} chin
+          </div>
+          <div className="bodylink">
+            <a href="#build" onClick={() => setTab(3)}>
+              {heightLabel(a.height)} · {a.weight} lb
+            </a>
           </div>
           <a href="#review">Review numbered portraits ↓</a>
           <div className="status" role="status">
@@ -274,7 +320,11 @@ function Studio() {
           ) : (
             <>
               {range('WEIGHT', 'weight', 160, 360, ' lb')}
-              {range('HEIGHT', 'height', 65, 82, ' in')}
+              {range('HEIGHT', 'height', 65, 82, ' in', heightLabel(a.height))}
+              <label className="lock">
+                <input type="checkbox" checked={keepBuild} onChange={(e) => setKeepBuild(e.target.checked)} /> Keep
+                height and weight for new faces
+              </label>
               {a.role === 'pro' && <div className="staff">{school}</div>}
               {a.role === 'coach' && (
                 <div className="staff">
@@ -351,7 +401,7 @@ function Studio() {
             >
               Undo
             </button>
-            <button onClick={() => edit(roll(a))}>New face</button>
+            <button onClick={() => edit(roll(a, keepBuild))}>New face</button>
             <button className="solid" onClick={svg}>
               Save SVG ↓
             </button>
@@ -359,7 +409,26 @@ function Studio() {
         </div>
       </div>
       <h2>Same person &nbsp; / &nbsp; Eligible roles</h2>
-      {roleGrid(roles)}
+      <section id="roles">{roleGrid(roles)}</section>
+      <section id="build">
+        <h2>Weight &nbsp; / &nbsp; {heightLabel(a.height)}</h2>
+        {compare('weight', [175, 225, 285, 350])}
+        <h2>Height &nbsp; / &nbsp; {a.weight} lb</h2>
+        {compare('height', [66, 71, 76, 81])}
+      </section>
+      <section id="aging">
+        <h2>Age &nbsp; / &nbsp; {names[a.role]}</h2>
+        {compare('age', [25, 35, 55, 70])}
+      </section>
+      <section>
+        <h2>Generated faces &nbsp; / &nbsp; {names[a.role]}</h2>
+        <div className="grid" id="generated">
+          {batch.map((id) => preset(roll(a, keepBuild, id), 170, true))}
+        </div>
+        <button className="batch" onClick={() => nextBatch(makeBatch())}>
+          Generate 10 more
+        </button>
+      </section>
       {!a.woman && (
         <>
           <h2>Draft class &nbsp; / &nbsp; {a.school}</h2>

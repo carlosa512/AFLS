@@ -362,3 +362,37 @@ footer {
   min-height: 44px;
   border-radius: 4px;
 }
+
+.measure,
+.bodylink {
+  font: 600 12px/1.6 var(--mono);
+  text-transform: none;
+  letter-spacing: 0;
+  display: block;
+}
+.bodylink {
+  margin: 0 auto 8px;
+}
+.lock {
+  font-size: 14px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.lock input {
+  width: 18px;
+  height: 18px;
+}
+.batch {
+  display: block;
+  margin: 16px auto 0;
+}
+@media (max-width: 680px) {
+  .grid.compare,
+  #generated {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .measure {
+    font-size: 11px;
+  }
+}
