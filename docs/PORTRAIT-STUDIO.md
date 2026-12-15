@@ -28,9 +28,23 @@ Every change below was measured on the originals (eye line, chin, outline half-w
 - **Greying.** None before 50, then by chance: salt and pepper first, grey and white later, and about one in seven never greys (`greyStage`). The editor's Greying control overrides it.
 - **Arms and neck.** Faceted shading on the arms as in the originals; the neck widens less with weight.
 
+### v16: from the owner's first Review 40 marks
+
+The first set of marks (21 bad, 21 good, 5 passed) and the screenshots that followed drove this build.
+
+- **Chins.** From the eyes to the chin the originals run 44 to 50 units on a player. A short chin, a beard lift and a round head had stacked to about 39, a face with no chin; the steps are now `CHIN_STEP` −2, 0, +1.5, a full beard is trimmed 1.5 shorter (its bulk hangs below the jaw) and a round head 1.
+- **Beards.** Each beard is the face below its own edge, clipped to the jaw, so it follows whatever chin it is on, and meets the hair at the sideburn. Full and short beards run in under the moustache with no skin between; stubble covers the upper lip. A chin strap is the jaw's own outline drawn thick. Edges are bristles, not a cut line; a full beard has bulk and its own outline, with the jaw line hidden under it. A beard darkens only as far as it needs to stand off the skin (blond and copper read as a pale patch), toward a warm black for brown hair. Chin beard became **Short beard**.
+- **Men read as men.** A round man keeps a jaw (it made a soft oval), a man's eye turns up at most 3.5° and his lid stops short of a flick (a steep tilt with a wing read as eyeliner), and his lips are less red.
+- **Fades.** Short cuts fade: below a height set per cut (`FADES`) the cut's own sides become stubble that thins toward the ears, following each cut's hairline. New cuts: **Coil top fade**, **Short locs fade**, **Burst fade** and **Textured crop**. Short twists are now twisted locks falling like a mop.
+- **Cornrows and braids.** Plaited rows run from the hairline back over the skull, narrowing as they turn away, with the scalp in the partings; long braids use the same rows on top.
+- **Who has which cut.** Bald and receding heads are for older men (past 40 a man is more and more likely to be thinning, about half by 60); a young player is almost never thinning and only now and then shaves his head. The high top is rolled rarely.
+- **Captain patch.** A small crest sewn onto the chest in the jersey's colours, turned and shaded with it, an embroidered C and a star for each year; a veteran captain's C is gold.
+- **Also.** No automatic open grin (it is the editor's), brows that show on every skin tone, a warmer espresso, softer stubble and freckles, a brow scar and a mole, and glasses for staff only in four frame styles and four colours.
+- **Review sheets.** Faces rendered with one `renderToStaticMarkup` call each share React's `useId`, so every face's clips point at the first face's; render a sheet as one tree.
+
 ### Review 40
 
-The editor's header has **Review 40**: forty rolled faces (Players, Staff or Mixed), twenty a page. Mark each **Good** or **Bad** (with what is off: colours, head shape, eyes, hair, chin, beard, body, expression, or a note), or swap it for a **New face** (an unmarked face is logged as a pass). Marks stay in the browser; **Save marks** downloads them as JSON with every look in full, so a set can be loaded back by id and the rolls tuned toward the Good ones. A face opens in the editor when tapped. Open it directly with `portrait-studio.html?view=review`.
+The editor's header has **Review 40**: forty rolled faces (Players, Staff or Mixed), twenty a page. Mark each **Good** or **Bad** (with what is off: colours, head shape, eyes, hair, chin, beard, body, expression, or a note), or swap it for a **New face** (an unmarked face is logged as a pass). Marks stay in the browser; **Save marks** downloads them as JSON with every look in full, so a set can be loaded back by id and the rolls tuned toward the Good ones. A face opens in the editor when tapped. Open it directly with `portrait-studio.html?view=review`. Each build starts a fresh set under its own storage key, so an older build's marks are kept.
 
 ### Reproduce the review
 

@@ -2,7 +2,9 @@ import { memo, useState, useRef, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { Portrait, type Role } from '../src/ui/portraits/Portrait';
-import { cutsFor, greyings } from '../src/ui/portraits/face';
+import { cutsFor, greyings, frameStyles } from '../src/ui/portraits/face';
+
+const details = ['None', 'Freckles', 'Eye black', 'Nose strip', 'Brow scar', 'Mole'];
 import {
   names,
   characters,
@@ -24,7 +26,7 @@ import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v15';
+const VERSION = 'v16';
 
 function save(data: string, name: string, type: string) {
   const link = document.createElement('a');
@@ -60,6 +62,9 @@ function Studio() {
   const roles = a.woman ? staffs : allRoles;
   const rolesMenu = a.woman ? staffs : [...allRoles, ...stages.slice(0, 3)];
   const kit = a.role === 'pro' || a.role === 'college';
+  // Players in uniform may wear eye black or a nose strip; only staff wear glasses.
+  const marks = kit ? [0, 1, 2, 3, 4, 5] : [0, 1, 4, 5];
+  const wearsGlasses = a.role === 'coach' || staffs.includes(a.role);
   const styles = cutsFor(a.tone, a.woman);
   const edited = lookup.find((row) => row.id === a.id);
   const isEdited = edited && Object.keys(edited).some((k) => a[k as keyof Look] !== edited[k as keyof Look]);
@@ -90,7 +95,7 @@ function Studio() {
     );
   }
   function numeric(title: string, key: keyof Look, items: string[], off = false) {
-    return choose(title, items, Number(a[key]), (v) => edit({ [key]: key === 'specs' ? !!v : v }), off);
+    return choose(title, items, Number(a[key]), (v) => edit({ [key]: v }), off);
   }
   function range(title: string, key: 'age' | 'weight' | 'height', min: number, max: number, unit: string, note = '') {
     return (
@@ -181,7 +186,8 @@ function Studio() {
   }
   async function load(f: File) {
     try {
-      const b = { eye: 1, tilt: 2, nose: 1, lips: 1, grey: 0, ...JSON.parse(await f.text()) };
+      const b = { eye: 1, tilt: 2, nose: 1, lips: 1, grey: 0, frame: 0, ...JSON.parse(await f.text()) };
+      if (typeof b.specs === 'boolean') b.specs = Number(b.specs);
       if (
         !Object.entries(references[0]).every(([k, v]) => typeof b[k] === typeof v) ||
         !Object.hasOwn(names, b.role) ||
@@ -326,12 +332,14 @@ function Studio() {
                     edit({ character: characters[i], mouth: 0 }),
                   )}
                   {numeric('Expression', 'mouth', mouths)}
-                  {numeric(
+                  {choose(
                     'Details',
-                    'detail',
-                    kit ? ['None', 'Freckles', 'Eye black', 'Nose strip'] : ['None', 'Freckles'],
+                    marks.map((m) => details[m]),
+                    Math.max(0, marks.indexOf(a.detail)),
+                    (i) => edit({ detail: marks[i] }),
                   )}
-                  {numeric('Glasses', 'specs', ['None', 'Frames'])}
+                  {numeric('Glasses', 'specs', frameStyles, !wearsGlasses)}
+                  {numeric('Frame colour', 'frame', ['Black', 'Tortoise', 'Gold', 'Silver'], !wearsGlasses || !a.specs)}
                 </div>
               ) : tab === 2 ? (
                 <div className="panel">
@@ -349,8 +357,8 @@ function Studio() {
                       'Full beard',
                       'Goatee',
                       'Chin strap',
-                      'Mustache',
-                      'Chin beard',
+                      'Moustache',
+                      'Short beard',
                       'Stubble',
                     ])}
                 </div>

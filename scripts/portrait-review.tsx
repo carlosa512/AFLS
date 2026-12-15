@@ -11,7 +11,8 @@ import { names, characters, references, roll, art, type Look } from './portrait-
 
 const SIZE = 40,
   PAGE = 20;
-const KEY = 'afls-portrait-review';
+// Each build starts a fresh set; an older build's marks stay under its own key.
+const KEY = 'afls-portrait-review-v16';
 export const modes = ['Players', 'Staff', 'Mixed'];
 export const tags = ['Colours', 'Head shape', 'Eyes', 'Hair', 'Chin / jaw', 'Beard', 'Body', 'Expression', 'Other'];
 type Verdict = 'good' | 'bad' | 'meh';

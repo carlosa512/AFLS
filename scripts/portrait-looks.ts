@@ -44,6 +44,10 @@ export const hairNames: Record<Cut, string> = {
   cornrows: 'Cornrows',
   fro: 'Afro',
   taper: 'Taper',
+  sponge: 'Coil top fade',
+  locfade: 'Short locs fade',
+  burst: 'Burst fade',
+  textured: 'Textured crop',
   bob: 'Side-swept bob',
   bun: 'Bun',
   natural: 'Natural curls',
@@ -113,7 +117,9 @@ export interface Look {
   spacing: number;
   brow: number;
   detail: number;
-  specs: boolean;
+  // 0 none, else a frame style (frameStyles); only staff wear them.
+  specs: number;
+  frame: number;
   number: number;
   away: boolean;
   base: number;
@@ -151,7 +157,8 @@ const base: Look = {
   spacing: 0,
   brow: 3,
   detail: 0,
-  specs: false,
+  specs: 0,
+  frame: 0,
   number: 87,
   away: false,
   base: 1,
@@ -250,9 +257,9 @@ export const samples: Look[] = [
     weight: 292,
   }),
   references[2],
-  staff('S4', 'BUF', { cut: 'bob', tone: 1, hair: 0, specs: true, mouth: 4 }),
+  staff('S4', 'BUF', { cut: 'bob', tone: 1, hair: 0, specs: 1, mouth: 4 }),
   staff('S5', 'MIA', { role: 'medic', cut: 'ponytail', tone: 4, mouth: 5 }),
-  sample('S6', 'SF', { role: 'gm', age: 52, specs: true, cut: 'waves', hair: 2, shape: 4 }),
+  sample('S6', 'SF', { role: 'gm', age: 52, specs: 1, cut: 'waves', hair: 2, shape: 4 }),
   sample('S7', 'BUF', { number: 86, cut: 'curls', tone: 3, beard: 2 }),
 ];
 export function roll(
@@ -292,8 +299,10 @@ export function roll(
     jaw: f.jaw < 19 ? 0 : f.jaw < 22 ? 1 : 2,
     spacing: eyeSpacing.indexOf(f.spacing),
     brow: f.brow,
-    detail: f.detail < (a.role === 'pro' || a.role === 'college' ? 4 : 2) ? f.detail : 0,
-    specs: f.glasses,
+    // Eye black and nose strips are for players in uniform, glasses for staff.
+    detail: f.detail <= 5 && (a.role === 'pro' || a.role === 'college' || f.detail < 2 || f.detail > 3) ? f.detail : 0,
+    specs: staffs.includes(a.role) || a.role === 'coach' ? f.glasses : 0,
+    frame: f.frame,
     mouth: 0,
   };
 }
@@ -340,11 +349,12 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
       iris: irises[a.iris],
       beard: a.woman ? 0 : a.beard,
       glasses: a.specs,
+      frame: a.frame,
       detail: a.detail,
       chin: a.chin - 1,
       cheek: a.cheek - 1,
       shape: a.shape,
-      width: [0.995, 1.03, 0.99, 1.06, 1.05][a.shape] + 0.014 * bulk,
+      width: [0.995, 1.03, 0.99, 1.045, 1.05][a.shape] + 0.014 * bulk,
       jaw: [17, 20, 22][a.jaw] + bulk * 1.4 - (a.woman ? 1 : 0),
       spacing: eyeSpacing[a.spacing],
       brow: a.brow,

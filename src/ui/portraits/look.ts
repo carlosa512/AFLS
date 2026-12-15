@@ -53,6 +53,8 @@ for (const [mood, labels] of [
 export function expressionFor(id: string, label?: string | null): Mouth {
   const mood = character.get(label ?? '') ?? 'neutral';
   const chance = { stern: 0, reserved: 2, confident: 6, warm: 13, neutral: 5 }[mood];
-  if (pick(id, 'grin', 100) < chance) return 'grin';
+  // The open grin is left to the editor: in review it read as forced every
+  // time it was rolled, so a face that would have grinned smiles instead.
+  if (pick(id, 'grin', 100) < chance) return 'smile';
   return moods[mood][pick(id, 'resting-mouth', 4)];
 }

@@ -24,6 +24,37 @@ describe('Sunday Ink portraits', () => {
       }
     }
   });
+  it('keeps glasses for staff and draws the softer marks on anyone', () => {
+    const look = (role: Role, face: Record<string, number>) =>
+      renderToStaticMarkup(<Portrait role={role} identity="same" age={45} colors={colors} size={36} face={face} />);
+    for (const glasses of [1, 2, 3, 4]) {
+      for (const role of ['pro', 'college'] as const)
+        expect(look(role, { glasses })).not.toContain('data-gear="glasses"');
+      for (const role of ['coach', 'scout', 'medic', 'gm'] as const)
+        expect(look(role, { glasses })).toContain('data-gear="glasses"');
+    }
+    for (const role of ['pro', 'coach'] as const) {
+      expect(look(role, { detail: 4 })).toContain('data-mark="scar"');
+      expect(look(role, { detail: 5 })).toContain('data-mark="mole"');
+    }
+  });
+  it('saves bald and receding heads for older men and rolls the high top rarely', () => {
+    const share = (age: number, test: (cut: string) => boolean) => {
+      const faces = Array.from({ length: 1500 }, (_, i) => features('age-' + i, age, 230));
+      return faces.filter((f) => test(f.cut)).length / faces.length;
+    };
+    const thin = (cut: string) => cut === 'shaved' || cut === 'receding';
+    expect(share(24, (c) => c === 'receding')).toBe(0);
+    expect(share(24, thin)).toBeLessThan(0.04);
+    expect(share(62, thin)).toBeGreaterThan(0.45);
+    expect(share(24, (c) => c === 'flat')).toBeLessThan(0.02);
+  });
+  it('sews a captain patch onto the jersey only for captains', () => {
+    const drawCaptain = (captain: number) =>
+      renderToStaticMarkup(<Portrait {...art({ ...references[7], captain }, 'pro', 300)} />);
+    expect(drawCaptain(0)).not.toContain('data-gear="captain"');
+    expect(drawCaptain(3)).toContain('data-gear="captain"');
+  });
   it('provides distinct hair silhouettes at thumbnail size', () => {
     for (const [woman, styles] of [
       [false, cuts],
@@ -51,7 +82,7 @@ describe('Sunday Ink portraits', () => {
     for (let i = 0; i < 1000; i++) {
       const face = features('player-' + i, 26, 180);
       if (tones.slice(0, 2).some((t) => t[0] === face.skin)) {
-        expect(['waves', 'part', 'fade', 'buzz', 'quiff', 'shaved', 'taper']).toContain(face.cut);
+        expect(['waves', 'part', 'fade', 'buzz', 'quiff', 'shaved', 'taper', 'textured']).toContain(face.cut);
       }
       seen.add(face.cut);
       expect(features('player-' + i, 26, 350).cut).toBe(face.cut);
@@ -109,10 +140,10 @@ describe('Sunday Ink portraits', () => {
     expect(share(80, (s) => s === 0)).toBeGreaterThan(0.05);
     for (const id of ids) expect(greyStage(id, 70)).toBeGreaterThanOrEqual(greyStage(id, 60));
   });
-  it('keeps an open grin rare and lets personality influence expression', () => {
+  it('never rolls an open grin and lets personality influence expression', () => {
     const count = (label: string, mood: string) =>
       Array.from({ length: 2000 }, (_, i) => expressionFor('p' + i, label)).filter((m) => m === mood).length;
-    expect(count('', 'grin')).toBeLessThan(160);
+    for (const label of ['', 'Easygoing', 'Clutch', 'Loyal Lieutenant']) expect(count(label, 'grin')).toBe(0);
     expect(count('Hothead', 'focused')).toBeGreaterThan(count('Easygoing', 'focused'));
     expect(count('Disciplinarian', 'focused')).toBeGreaterThan(count('Player’s Coach', 'focused'));
   });

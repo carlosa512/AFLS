@@ -1,5 +1,5 @@
 import type { Gear, GearColor, NumberFont, SleeveStyle } from '../../engine/types';
-import { shade, tint, type Kit, type TeamColors } from '../color';
+import { mix, shade, tint, type Kit, type TeamColors } from '../color';
 import { ink, rim, type Face } from './face';
 
 // Block lettering as paths keeps the digits intact in exported SVGs and at thumbnail size.
@@ -238,16 +238,64 @@ export function Jersey({ face: f, colors, kit, number, gear, font, sleeves, capt
         strokeWidth=".7"
       />
       <NumberPatch number={number} color={colour} edge={trim} font={font} />
-      {captain > 0 && (
-        <g transform="translate(128 134)">
-          <rect width="15" height="17" rx="1" fill={captain > 4 ? '#EABD47' : jersey} stroke={colour} />
-          <path d="M11 5V3H4V11H11V9" fill="none" stroke={colour} strokeWidth="2" />
-          {[0, 1, 2, 3].map((i) => (
-            <circle key={i} cx={3 + i * 3} cy="14" r="1.2" fill={i < captain ? '#FADC77' : colour} />
-          ))}
-        </g>
-      )}
+      {captain > 0 && <CaptainPatch years={captain} jersey={jersey} colour={colour} trim={trim} />}
     </>
+  );
+}
+
+// A five-pointed star of radius r, centred on the origin.
+const star = (r: number) =>
+  Array.from({ length: 10 }, (_, i) => {
+    const a = (Math.PI * i) / 5 - Math.PI / 2;
+    const k = i % 2 ? r * 0.45 : r;
+    return (i ? 'L' : 'M') + (k * Math.cos(a)).toFixed(2) + ' ' + (k * Math.sin(a)).toFixed(2);
+  }).join('') + 'Z';
+
+// The captain's patch is sewn onto the chest: a small crest in the jersey's
+// own colours, turned with the chest and shaded with it, an embroidered C and
+// a star for each year as captain. A long-serving captain's C is gold; a gold
+// patch read as a sticker on the shirt.
+function CaptainPatch({
+  years,
+  jersey,
+  colour,
+  trim,
+}: {
+  years: number;
+  jersey: string;
+  colour: string;
+  trim: string;
+}) {
+  const crest = 'M0 0H11V8.4Q11 12.6 5.5 13.6Q0 12.6 0 8.4Z';
+  const thread = years > 4 ? '#E3B54A' : colour;
+  return (
+    <g transform="translate(117.5 135.5) rotate(-7) skewY(-4)" data-gear="captain">
+      <path d={crest} fill={mix(jersey, colour, 0.12)} stroke={trim === jersey ? colour : trim} strokeWidth=".8" />
+      <path
+        d="M.9 .9H10.1V8.3Q10.1 11.8 5.5 12.7Q.9 11.8 .9 8.3Z"
+        fill="none"
+        stroke={tint(jersey, 0.45)}
+        strokeWidth=".3"
+        strokeDasharray=".6 .5"
+        opacity=".8"
+      />
+      <path
+        d="M7.9 3.3Q7.2 2.1 5.6 2.1Q3 2.1 3 4.9Q3 7.7 5.6 7.7Q7.2 7.7 7.9 6.5"
+        fill="none"
+        stroke={thread}
+        strokeWidth="1.35"
+      />
+      {[0, 1, 2, 3].map((i) => (
+        <path
+          key={i}
+          d={star(0.85)}
+          transform={'translate(' + (2.3 + i * 2.13) + ' 10)'}
+          fill={i < years ? '#E3B54A' : colour}
+          opacity={i < years ? 1 : 0.35}
+        />
+      ))}
+      <path d="M6.2 0H11V8.4Q11 12.3 6.2 13.5Z" fill={ink} opacity=".14" />
+    </g>
   );
 }
 
