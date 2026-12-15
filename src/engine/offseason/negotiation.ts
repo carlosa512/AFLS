@@ -7,6 +7,7 @@
  * because you countered; patience is the only thing a lowball offer costs.
  */
 import { assignAgent } from '../agents';
+import { agentLean } from '../agentMemory';
 import { contractLean, noteDeparture, snubCheck } from '../relationships';
 import { moraleLevel } from '../morale';
 import { moodLean } from '../moodScale';
@@ -108,16 +109,24 @@ export function demand(league: League, player: Player, teamId: number): Demand {
   const pressure = own ? 0 : marketPressure(league);
   const lean = contractLean(league, player, teamId);
   const mood = moodTerms(league, player, own);
+  // His agent's memory of you, in your talks only (`agentMemory.ts`): neutral with no moments.
+  const agent = agentLean(league, player, teamId);
   return {
     market,
-    askApy: Math.max(min, Math.round(market * (1 + p.greed * 0.15) * lean.ask * mood.price)),
+    askApy: Math.max(min, Math.round(market * (1 + p.greed * 0.15) * lean.ask * mood.price * agent.price)),
     askYears: dealYears(player, market / m.cap),
     askGtdPct: Math.round(guaranteeAsk(m, player) * 100) / 100,
     walkAway: Math.max(
       min,
-      market * (0.9 + 0.08 * p.greed) * (own ? 1 - 0.07 * p.loyalty : 1) * (1 - pressure) * lean.walkAway * mood.price,
+      market *
+        (0.9 + 0.08 * p.greed) *
+        (own ? 1 - 0.07 * p.loyalty : 1) *
+        (1 - pressure) *
+        lean.walkAway *
+        mood.price *
+        agent.price,
     ),
-    patience: Math.max(1, 1 + Math.round(p.patience * 3) + mood.patience),
+    patience: Math.max(1, 1 + Math.round(p.patience * 3) + mood.patience + agent.patience),
   };
 }
 

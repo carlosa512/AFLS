@@ -1,6 +1,7 @@
 import { endJobs, setJobs } from '../benching';
 import { habitsNewYear } from '../gmHabitsYear';
 import { memoryNewYear } from '../gmMemory';
+import { agentsNewYear } from '../agentMemory';
 import { beliefNewYear } from '../belief';
 import { meetingsStep } from '../meetings';
 import { storiesStep } from '../storiesStep';
@@ -178,6 +179,7 @@ export function beginOffseason(league: League): void {
   // very step still counts as a starter (a deal that fell through to a retiree isn't "gone"). Expiring deals keep their
   // club until free agency, and picks are pruned only at finishDraft, so both still read here.
   memoryNewYear(league);
+  agentsNewYear(league);
   const retirees: Player[] = [];
   // Who started the season just played: a starter still on the field leans away from retiring (`retireChance`).
   const started = startedLastSeason(league, last);
