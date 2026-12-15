@@ -13,6 +13,7 @@ import { REGULAR, YEAR, type MoraleContext } from './morale';
 import { expiringPlayers, resignCall } from './offseason/ai';
 import { demand, extensionBlocker, wantsMarket } from './offseason/negotiation';
 import { teamPlayers } from './roster';
+import { answerTalk } from './playerTalks';
 import { Rng } from './rng';
 import { addEntry, endThread, openThread, threadOf, THREADS } from './threads';
 import type { AgentStyle, ContractThread, League, Player } from './types';
@@ -62,6 +63,22 @@ export const agentOpen = (league: League): number =>
 
 const styleOf = (league: League, p: Player): AgentStyle | 'self' =>
   p.agentId == null ? 'self' : (league.agents?.[p.agentId]?.style ?? 'steady');
+
+/** Whether his ask made at `at` already has its thread. */
+const askHasThread = (league: League, p: Player, at: number) =>
+  (league.threads ?? []).some((t) => t.playerId === p.id && t.by === 'player' && t.opened >= at);
+
+/**
+ * Your answer when you last put his talks off ("later" or "not now"), while the season it put them off for is still
+ * on: the reply his next deal ask hears without a thread (as a room's losing hears `losingAnswer`).
+ */
+function putOff(league: League, p: Player): 'reassure' | 'firm' | undefined {
+  if (league.phase !== 'preseason' && league.phase !== 'regular' && league.phase !== 'playoffs') return undefined;
+  const year = `ct:${league.season}:`;
+  const last = (league.threads ?? []).filter((t) => t.playerId === p.id && t.end && t.id.startsWith(year)).at(-1);
+  const yours = last?.entries.filter((e) => e.from === 'you').at(-1)?.move;
+  return yours === 'later' ? 'reassure' : yours === 'notNow' ? 'firm' : undefined;
+}
 
 const talkedThisYear = (league: League, p: Player) =>
   (league.threads ?? []).some((t) => t.playerId === p.id && t.id.startsWith(`ct:${league.season}:`));
@@ -145,9 +162,16 @@ export function threadStep(league: League, _ctx: MoraleContext, clock: number, w
   if (!working) return;
   const yours = teamPlayers(league, user);
 
-  // 5. His own deal ask opens his thread, in his words.
+  // 5. His own deal ask opens his thread, in his words: once an ask (it may still stand a step after its talk ended).
   for (const p of yours) {
-    if (p.morale?.talk?.ask?.cause !== 'deal' || threadOf(league, p.id)) continue;
+    const ask = p.morale?.talk?.ask;
+    if (ask?.cause !== 'deal' || threadOf(league, p.id) || askHasThread(league, p, ask.at)) continue;
+    // You put his talks off this season: he hears the same answer again, and no new thread starts.
+    const off = putOff(league, p);
+    if (off) {
+      answerTalk(league, p.id, off);
+      continue;
+    }
     const t = openThread(league, p, 'extension', 'player');
     addEntry(league, t, { from: 'player', move: 'ask', text: playerLine(league, t, 'ask', threadFacts(league, t)) });
   }

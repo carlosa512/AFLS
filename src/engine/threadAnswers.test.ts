@@ -8,7 +8,8 @@ import { expiringPlayers, tagBlocker } from './offseason/ai';
 import { wantsMarket } from './offseason/negotiation';
 import { activeRoster } from './roster';
 import { answerThread, threadAnswers, yourTurn } from './threadAnswers';
-import { addEntry, openThread, startTalks } from './threads';
+import { addEntry, openThread, sendOffer, startTalks } from './threads';
+import { askOffer, demand } from './offseason/negotiation';
 import type { League, Player } from './types';
 
 let season = '';
@@ -98,4 +99,25 @@ describe('your answers in a thread', () => {
     expect(t.end?.how).toBe('declined');
     expect(openContracts(l).map((x) => x.id)).not.toContain(p.id);
   });
+
+  it('his own ask is answered by whatever ends his thread: later, not now or your offer', () => {
+    const l = inSeason();
+    const [a, b, c] = activeRoster(l, l.userTeamId);
+    const later = askThread(l, a);
+    expect(answerThread(l, later.id, 'later')).toBe(true);
+    expect(a.morale!.talk!.ask).toBeUndefined();
+    expect(a.morale!.talk!.answered).toMatchObject({ reply: 'reassure', cause: 'deal' });
+
+    askThread(l, b);
+    expect(answerThread(l, threadOfAsk(l, b), 'notNow')).toBe(true);
+    expect(b.morale!.talk!.answered).toMatchObject({ reply: 'firm', cause: 'deal' });
+
+    askThread(l, c);
+    const r = sendOffer(l, c.id, askOffer(demand(l, c, l.userTeamId)));
+    expect(r.ok).toBe(true);
+    expect(c.morale!.talk!.ask).toBeUndefined();
+    expect(c.morale!.talk!.answered).toMatchObject({ cause: 'deal' });
+  });
 });
+
+const threadOfAsk = (l: League, p: Player) => l.threads!.find((t) => t.playerId === p.id && !t.end)!.id;

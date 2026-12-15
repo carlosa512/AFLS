@@ -5,7 +5,7 @@ import { moraleClock, moraleContext } from './morale';
 import { resignCall } from './offseason/ai';
 import { activeRoster, setTeam, teamPlayers } from './roster';
 import { agentOpen, RAISE, THREAD_STEP, threadStep } from './threadStep';
-import { threadOf, THREADS } from './threads';
+import { openThread, threadOf, THREADS } from './threads';
 import type { AgentStyle, League, Player } from './types';
 
 let base = '';
@@ -47,6 +47,40 @@ describe('the thread step', () => {
     expect(t.entries[0]).toMatchObject({ from: 'player', move: 'ask' });
     step(l);
     expect(l.threads!.filter((x) => x.playerId === p.id)).toHaveLength(1);
+  });
+
+  it('an ask after you put his talks off this season is answered as you did, with no new thread', () => {
+    const l = fresh();
+    const [a, b] = activeRoster(l, l.userTeamId);
+    for (const [p, move, reply] of [
+      [a, 'later', 'reassure'],
+      [b, 'notNow', 'firm'],
+    ] as const) {
+      const t = openThread(l, p, 'extension', 'agent');
+      t.entries.push({ at: moraleClock(l), from: 'you', move, text: '' });
+      t.end = { how: move === 'later' ? 'shelved' : 'declined', at: moraleClock(l) };
+      p.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'deal', at: moraleClock(l) } } };
+      step(l);
+      expect(l.threads!.filter((x) => x.playerId === p.id)).toHaveLength(1);
+      expect(p.morale.talk!.ask).toBeUndefined();
+      expect(p.morale.talk!.answered).toMatchObject({ reply, cause: 'deal' });
+    }
+  });
+
+  it('one ask opens one thread: an ask still standing after its thread ended opens no other', () => {
+    const l = fresh();
+    const p = activeRoster(l, l.userTeamId)[0];
+    p.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'deal', at: moraleClock(l) } } };
+    step(l);
+    threadOf(l, p.id)!.end = { how: 'signed', at: moraleClock(l) };
+    l.week++;
+    step(l);
+    expect(l.threads!.filter((x) => x.playerId === p.id)).toHaveLength(1);
+    // A new ask, after the first one's thread, is a new talk.
+    p.morale.talk!.ask = { cause: 'deal', at: moraleClock(l) + 1 };
+    l.week++;
+    step(l);
+    expect(l.threads!.filter((x) => x.playerId === p.id)).toHaveLength(2);
   });
 
   it('never more than three agent-started threads open', () => {

@@ -96,6 +96,12 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   his three styles (terse, plain, warm) in `.check/coach-letters.md`, for reading his voice. Run it after changing
   `coachWeek.ts`, `coachWeekVoice.ts` or the lines his letter uses; `voiceRange.test.ts` holds each common bank to three
   lines a style, and `aroundShape` (`voice.ts`) keeps two rows of a letter from one sentence with a name swapped.
+- `npm run threads [-- seed] [--seasons n]` — a preview, not a check: seasons of contract threads with your own players
+  (`threads.ts`, words in `threadVoice.ts`), played by a GM who answers them in turn (`threadsGm.ts`: fair, lowball,
+  stall, ignore), in `.check/threads.md`: entries that break a house rule first, then each thread as its chain and its
+  end. Run it after changing `threadVoice.ts`, `threadStep.ts` or the answers; `threads.season.test.ts` holds a season
+  to the caps (eight messages, three offers, three agents' talks open), no sentence twice and every talk ended by the
+  new league year.
 - `npm run former-letters [-- seed] [--seasons n] [--counts]` — a preview, not a check: seasons of the director's
   "where are they now" letters and notes in `.check/former-letters.md`; `--counts` heads it with key people, letter rows
   and notes a season for three seeds, the figures `FORMER`, `LETTER` and `NOTES` are tuned from.

@@ -5,12 +5,11 @@
  * through `tagYours`, letting him walk through the re-sign gate), so the thread only tells it. Kept apart from
  * `threads.ts`, which the morale step reads, because these reach into the offseason calendar.
  */
-import { moraleClock } from './morale';
 import { setLettingWalk } from './offseason';
 import { expiringPlayers, tagBlocker } from './offseason/ai';
 import { answerTalk, canPromise, firmJolt } from './playerTalks';
 import { playerLine, threadFacts, YOUR_WORDS, agentLine } from './threadVoice';
-import { addEntry, endThread, THREADS } from './threads';
+import { addEntry, endThread, settleAsk, THREADS, threadNow } from './threads';
 import type { ContractThread, League, ThreadMove } from './types';
 import { tagYours } from './yourMoves';
 
@@ -58,12 +57,14 @@ export function answerThread(league: League, threadId: string, a: Exclude<Thread
   };
   switch (a) {
     case 'later':
+      settleAsk(league, t, 'reassure');
       addEntry(league, t, { from: 'agent', move: 'shelved', text: agentLine(league, t, 'shelved', facts) });
       endThread(league, t, 'shelved');
       say('shelved');
       return true;
     case 'notNow':
-      firmJolt(league, p, league.moraleAt ?? moraleClock(league));
+      // His own ask hears a firm no through the talk (its jolt included); an agent's is a firm no to the man.
+      if (!settleAsk(league, t, 'firm')) firmJolt(league, p, threadNow(league));
       endThread(league, t, 'declined');
       say('declined');
       return true;

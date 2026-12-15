@@ -87,6 +87,10 @@ const statW = (f: ThreadFacts) => (f.stat ? `${f.stat.n} ${f.stat.what}` : '');
 const inSeason = (f: ThreadFacts) => f.phase === 'regular' || f.phase === 'playoffs' || f.phase === 'complete';
 const seasonW = (f: ThreadFacts) => (inSeason(f) ? 'this season' : 'last season');
 const spring = (f: ThreadFacts) => f.phase === 'resign';
+/** A season still ahead or under way: "after the season" means something. */
+const seasonOn = (f: ThreadFacts) => f.phase === 'preseason' || f.phase === 'regular' || f.phase === 'playoffs';
+/** The offseason's no answer: the market, not the season's end, is what comes next. */
+const offseason = (f: ThreadFacts) => !seasonOn(f);
 /** When a deadline falls, after "by" or "before". */
 const when = (f: ThreadFacts) => (!f.deadlineWeek || f.deadlineWeek <= 1 ? 'the opener' : `week ${f.deadlineWeek}`);
 
@@ -168,7 +172,11 @@ const PUSHY: Record<AgentBank, L[]> = {
     any(() => `Time is up. We will see you in the spring.`),
   ],
   noAnswer: [
-    any(() => `I have not heard back, so I will take that as your answer. We will talk after the season.`),
+    {
+      when: seasonOn,
+      text: () => `I have not heard back, so I will take that as your answer. We will talk after the season.`,
+    },
+    { when: offseason, text: (f) => `No answer from you, so ${f.first} will see what the market says.` },
     any((f) => `No reply. ${f.first} noticed, and so did I.`),
     any(() => `You had a chance to answer. We will wait for the market now.`),
   ],
@@ -247,9 +255,11 @@ const STEADY: Record<AgentBank, L[]> = {
     any(() => `We ran out of time. Let's talk again after the season.`),
   ],
   noAnswer: [
-    any(() => `I have not heard back, so we will pick this up after the season.`),
-    any(() => `It sounds like now is not the time. We can talk after the season.`),
-    any(() => `No reply yet, so I will put this aside until the season ends.`),
+    { when: seasonOn, text: () => `I have not heard back, so we will pick this up after the season.` },
+    { when: seasonOn, text: () => `It sounds like now is not the time. We can talk after the season.` },
+    { when: seasonOn, text: () => `No reply yet, so I will put this aside until the season ends.` },
+    { when: offseason, text: () => `I have not heard back, so we will listen to other teams.` },
+    { when: offseason, text: () => `It sounds like you have other plans. We will see what is out there.` },
   ],
 };
 
@@ -327,9 +337,11 @@ const FRIENDLY: Record<AgentBank, L[]> = {
     any(() => `Too bad we could not finish in time. Let's catch up after the season.`),
   ],
   noAnswer: [
-    any(() => `I know you are busy. We can talk after the season.`),
-    any(() => `I did not hear back, but no worries. Let's catch up after the season.`),
-    any(() => `No reply, so I will check in again after the season.`),
+    { when: seasonOn, text: () => `I know you are busy. We can talk after the season.` },
+    { when: seasonOn, text: () => `I did not hear back, but no worries. Let's catch up after the season.` },
+    { when: seasonOn, text: () => `No reply, so I will check in again after the season.` },
+    { when: offseason, text: () => `I know it is a busy time. We will see what other teams think.` },
+    { when: offseason, text: () => `I did not hear back, so we will listen to other offers.` },
   ],
 };
 
@@ -396,7 +408,8 @@ const SELF: Record<AgentBank, L[]> = {
     any(() => `No deal by the date, so we wait.`),
   ],
   noAnswer: [
-    any(() => `You never answered. We talk after the season.`),
+    { when: seasonOn, text: () => `You never answered. We talk after the season.` },
+    { when: offseason, text: () => `You never answered. I will see what is out there.` },
     any(() => `I am still waiting on an answer, so we will leave it for now.`),
     any(() => `No reply. I will play it out.`),
   ],

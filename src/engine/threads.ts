@@ -6,10 +6,21 @@
  * disagree. Your team's only; nothing in an AI decision reads a thread.
  */
 import { noteAgent } from './agentMemory';
+import { answerTalk } from './playerTalks';
 import { moraleClock } from './morale';
 import { askOffer, demand, makeOffer, negotiationFor, offerProblem, talkValue } from './offseason/negotiation';
 import { agentLine, playerLine, ridesAlong, threadFacts, yourOfferText } from './threadVoice';
-import type { ContractThread, League, Offer, OfferReason, Player, ThreadEnd, ThreadEntry, ThreadKind } from './types';
+import type {
+  ContractThread,
+  League,
+  Offer,
+  OfferReason,
+  Player,
+  ThreadEnd,
+  ThreadEntry,
+  ThreadKind,
+  TalkReply,
+} from './types';
 
 export const THREADS = {
   /** Messages a thread holds at most, yours included. */
@@ -27,6 +38,12 @@ export const THREADS = {
 /** Under this share of what he'd walk away for, a deal squeezed him; at his ask or over, you paid him. */
 const SQUEEZED = 1.03;
 
+/**
+ * The thread clock: the morale step's (`moraleAt`), so a message, the ask it answers and your reply after the step all
+ * read the same step. `moraleClock` alone reads a week behind the step in season.
+ */
+export const threadNow = (league: League): number => league.moraleAt ?? moraleClock(league);
+
 export function openThread(league: League, p: Player, kind: ThreadKind, by: ContractThread['by']): ContractThread {
   const threads = (league.threads ??= []);
   const prefix = `ct:${league.season}:${p.id}:`;
@@ -37,7 +54,7 @@ export function openThread(league: League, p: Player, kind: ThreadKind, by: Cont
     agentId: p.agentId ?? null,
     kind,
     by,
-    opened: moraleClock(league),
+    opened: threadNow(league),
     offers: 0,
     entries: [],
   };
@@ -66,12 +83,12 @@ export function addEntry(league: League, t: ContractThread, e: Omit<ThreadEntry,
     if (e.from === 'agent' && last?.from === 'agent') last.text = `${last.text} ${e.text}`;
     return;
   }
-  t.entries.push({ ...e, at: moraleClock(league) });
+  t.entries.push({ ...e, at: threadNow(league) });
 }
 
 export function endThread(league: League, t: ContractThread, how: ThreadEnd): void {
   if (t.end) return;
-  t.end = { how, at: moraleClock(league) };
+  t.end = { how, at: threadNow(league) };
 }
 
 /** Your talks with him: his open thread, or a new one you start (a re-signing in the window, else an extension). */
@@ -79,6 +96,16 @@ export function startTalks(league: League, playerId: number): ContractThread {
   const open = threadOf(league, playerId);
   if (open) return open;
   return openThread(league, league.players[playerId], league.phase === 'resign' ? 'resign' : 'extension', 'you');
+}
+
+/**
+ * His own deal ask, answered by your first word in his thread: he heard back, so the talk clock (`waitFor`) doesn't
+ * count him ignored while you talk. Whether you took it up or put it off decides the reply. Whether it answered.
+ */
+export function settleAsk(league: League, t: ContractThread, reply: TalkReply): boolean {
+  const p = league.players[t.playerId];
+  if (t.by !== 'player' || p?.morale?.talk?.ask?.cause !== 'deal') return false;
+  return answerTalk(league, p.id, reply);
 }
 
 export interface SendResult {
@@ -117,6 +144,7 @@ export function sendOffer(league: League, playerId: number, offer: Offer): SendR
 
   addEntry(league, t, { from: 'you', move: 'offer', offer, text: yourOfferText(offer) });
   t.offers++;
+  settleAsk(league, t, 'reassure');
   const facts = threadFacts(league, t, { offer, reason: r.reason });
   const self = t.agentId == null;
   const agent = (move: ThreadEntry['move']) => {
