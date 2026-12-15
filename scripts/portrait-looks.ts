@@ -271,7 +271,8 @@ export const references: Look[] = [
     hair: 2,
     tone: 0,
     iris: 3,
-    cheek: 0,
+    // The original editor's screenshot has this face on Natural cheeks.
+    cheek: 1,
     sleeve: 2,
     side: 1,
     color: 2,

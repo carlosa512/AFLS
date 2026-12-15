@@ -2,6 +2,24 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v27: face structure from the originals, v26 finished
+
+The owner: the originals had better variety in facial structure. Faces were measured against the eleven originals, with each face's width read against its length from eye to chin.
+
+- **Cheeks.** The originals ran 10 to 17% wider at the cheekbone, except the lean faces, which already matched. The cheekbone's width (`bone` in `jawProfile`) now follows the Cheeks setting:
+  - Lean keeps the old width.
+  - Natural is about a unit wider on each side.
+  - Full is about two units wider, and carries its width down to the jaw's corner.
+  - A round or square woman takes only part of the widening, so she doesn't read as a melon.
+- **Head shapes.** A long head is a little narrower. A round one is wider and a little shorter. Neither changes chin length, which drew complaints from v15 on.
+- **Shadows meet their shapes** (the pass v26 named):
+  - The light on the cheekbone, the side shadows and the white rim move with the cheekbone's width.
+  - The ears move out with it too.
+  - The shadow under the lower lip hangs from the lip and is as wide as the mouth. At a fixed spot it floated under thin or raised lips.
+- R802396 is set to Natural cheeks, as the original editor's screenshot shows.
+- Faces are still about 10% smaller in the frame than in the originals. That is the v25 zoom-out for tall players, kept on purpose.
+- Review 20 starts a fresh set, 10 men and 10 women. The women are unchanged apart from the cheeks; mark what reads wrong.
+
 ## v26 checkpoint for review
 
 Built on f9f91318, including Claude's v23 through v25. Open Portrait checks for the five New England players from the v25 screenshots. The inputs are frozen in docs/portrait-review. R746353 uses the height and weight from its v25 roll because the screenshot ends above those values.

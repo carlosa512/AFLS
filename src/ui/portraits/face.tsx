@@ -760,44 +760,75 @@ function Nose({ face: f }: { face: Face }) {
 
 // The cheekbone catches light just below the socket. Carry its lower
 // edge into the shadow on the far cheek, then follow the angle of the jaw.
-function cheekPlanes(f: Face, corner: number, turn: number, bottom: number) {
+function cheekPlanes(f: Face, bone: number, corner: number, turn: number, bottom: number) {
   const lean = -f.cheek - f.fullness * 0.45;
   const ridge = 76.35 - lean * 1.48;
-  const edge = 127.1 - lean * 1.6;
+  // The shadow meets the outline where the cheekbone does, however wide it is.
+  const out = bone - 31;
+  const edge = 127.1 - lean * 1.6 + out;
   const temple = [115.8, 116.6, 117.85, 118.3, 117][f.shape];
   const shade = `M${temple - 1.9} 19L${temple} 53.6L106.86 62.21L111.4 ${ridge - 4.4}
     Q119.9 ${ridge + 2.85} ${edge} ${ridge} L${edge - 2.5} ${ridge + 7.33}
     L${100 + corner - 4.2} ${turn - 1} Q111.3 ${bottom - 2.4} 100 ${bottom - 1.8}V122H145V16Z`;
-  const light = `M71.72 ${ridge - 0.63} Q77.45 ${ridge - 3.93} ${85.42 - lean * 1.4} ${ridge - 3.08} L${80.9 - lean} ${ridge + 0.95}L74.25 ${ridge + 2.65}Z`;
+  const light = `M${71.72 - out} ${ridge - 0.63} Q${77.45 - out * 0.5} ${ridge - 3.93} ${85.42 - lean * 1.4} ${ridge - 3.08} L${80.9 - lean} ${ridge + 0.95}L${74.25 - out} ${ridge + 2.65}Z`;
   return { shade, light, ridge, edge };
 }
 
 // Half widths at the cheekbone, jaw angle and chin. A lean cheek and
 // narrow chin can coincide, so keep the taper below the jaw angle.
+// The originals' faces ran wider at the cheekbone the fuller the cheek: a lean
+// face kept close to the eyes, a full one carried its width down to the jaw
+// (measured against the owner's originals, v27). `bone` is the half width at
+// the cheekbone; the lean face keeps the width every face had before.
+const BONE = { man: [-0.3, 1.1, 2.3], woman: [0, 1.1, 2.2] };
 export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
-  if (woman)
+  const step = cheek + 1;
+  if (woman) {
+    // A round or square woman's full cheek stops short: all of it read as a
+    // melon (the owner, v24).
+    const bone = 31 + BONE.woman[step] * (shape >= 3 ? 0.6 : 1);
     return {
-      cheek: 29 + cheek * 1.3 + fullness * 1.2,
-      corner: jaw + [1.2, 2.5, -0.5, 4.3, 4.75][shape],
+      bone,
+      cheek: 29 + cheek * 1.3 + fullness * 1.2 + (bone - 31) * 1.15,
+      corner: jaw + [1.2, 2.5, -0.5, 4.3, 4.75][shape] + Math.max(0, cheek) * 0.6,
       chinWidth: jaw * 0.52,
     };
+  }
   const tapered = shape === 2;
+  const round = shape === 3;
+  // A long head reads long by being a little narrower, not by a longer chin
+  // (long chins drew the owner's complaints from v15 on).
+  const bone = 31 + BONE.man[step] + Math.max(0, fullness) * 0.5 + [-0.5, 0, 0, 0.6, 0.2][shape];
   return {
+    bone,
     // Weight fills the cheeks before the jaw, so the widest point stays at the
     // cheekbone and a heavy face rounds out rather than squaring off.
-    cheek: 31.05 + cheek * 1.25 + fullness * 0.6 + Math.max(0, fullness) * 1.1 + (tapered ? 1.55 : 0),
+    cheek:
+      bone +
+      0.05 +
+      cheek * 0.95 +
+      fullness * 0.6 +
+      Math.max(0, fullness) * 0.8 +
+      (tapered ? 1.55 : 0) +
+      (round ? 0.9 : 0),
     // A round man's jaw is full and wide (a narrow one under round cheeks
     // read as a light bulb), and a heavy man's jaw widens a little with his neck.
+    // A fuller cheek carries the jaw's corner out with it.
     corner: Math.min(
-      26.5,
-      [23.95, 22.8, 23.55, 24.75, 25.52][shape] + (jaw - 20) * (tapered ? 0.32 : 0.68) + Math.max(0, fullness) * 0.55,
+      27.5,
+      [23.95, 22.8, 23.55, 25.6, 25.52][shape] +
+        (jaw - 20) * (tapered ? 0.32 : 0.68) +
+        Math.max(0, fullness) * 0.55 +
+        [-0.2, 0.75, 1.5][step] * (tapered ? 0.4 : 1),
     ),
-    chinWidth: [12.13, 11.6, 12.55, 13.5, 13.52][shape] + (jaw - 20) * 0.43 + Math.max(0, fullness) * 0.7,
+    chinWidth:
+      [12.13, 11.6, 12.55, 14.3, 13.52][shape] + (jaw - 20) * 0.43 + Math.max(0, fullness) * 0.7 + [0, 0.35, 0.7][step],
   };
 }
 
 function maleHead(
   crown: string,
+  bone: number,
   cheek: number,
   corner: number,
   turn: number,
@@ -809,13 +840,13 @@ function maleHead(
   // Round into the underside continuously. A hard corner and a horizontal
   // segment made a short chin look like a long, jutting one.
   const bend = chinWidth * 0.58;
-  return `${crown} L131 77
+  return `${crown} L${100 + bone} 77
   Q${100 + cheek} 85 ${100 + corner} ${turn}
   Q${100 + taper} ${mid} ${100 + chinWidth} ${bottom - 3.35}
   C${100 + chinWidth - 3.1} ${bottom - 1.05} ${100 + bend} ${bottom} 100 ${bottom}
   S${100 - chinWidth + 3.1} ${bottom - 1.05} ${100 - chinWidth} ${bottom - 3.35}
   Q${100 - taper} ${mid} ${100 - corner} ${turn}
-  Q${100 - cheek} 85 69 77Z`;
+  Q${100 - cheek} 85 ${100 - bone} 77Z`;
 }
 
 // Keep the long-head and long-chin controls from stacking extra length.
@@ -830,7 +861,7 @@ export function jawBottom(f: Face, staff: boolean) {
   // A staff face sits a little longer, but not on top of the longest chin.
   const sit = staff ? (f.chin >= 1 ? 0.6 : 1.35) : 0;
   // A round head lost too much: with a short chin it left a short jaw over a long neck.
-  return 110.35 + chin + sit - beard + [0.35, 0, -0.35, -0.55, -0.25][f.shape];
+  return 110.35 + chin + sit - beard + [0.35, 0, -0.35, -0.95, -0.25][f.shape];
 }
 
 // A symmetrical outline from its left half: the start, then lines [x, y] and
@@ -979,17 +1010,22 @@ export function FaceArt({
   const mouthHeight = Math.max(f.woman ? 0.92 : 0, (raised ? [0.82, 0.95, 1.06] : [0.75, 1, 1.21])[f.volume]);
   const mustache = [1, 2, 4, 5].includes(beard);
   const mouthY = beard === 4 && f.age > 45 ? 93 : raised && mustache ? 90.65 : 90;
-  const { cheek, corner, chinWidth } = jawProfile(f);
+  // The lower lip's lowest point, before the mouth is scaled about y 90.
+  const lowerLip =
+    mouth === 'grin' ? 94.75 : mouth === 'wry' ? 94.12 : mouth === 'smile' ? 94.14 : f.woman ? 95.75 : 94.3;
+  const lipShadow = mouthY + (lowerLip - 90) * mouthHeight + 1.75;
+  const { bone, cheek, corner, chinWidth } = jawProfile(f);
   const bottom = jawBottom(f, staff);
   const squared = f.shape === 4;
   const turn = f.woman
     ? [97, 94, 93, 93, 97.35][f.shape]
     : Math.min(bottom - 8, [97.1, 94.75, 94.28, 95.25, 98.5][f.shape] + (staff ? 1.35 : 0));
-  const planes = cheekPlanes(f, corner, turn, bottom);
+  const planes = cheekPlanes(f, bone, corner, turn, bottom);
   const slope = squared ? 0.54 : f.shape === 2 ? 0.5 : f.shape === 3 ? 0.68 : 0.59;
   const taper = slope * corner + (1 - slope) * chinWidth;
   // Ears sat about two units further out than the originals' on a player.
-  const tuck = staff || f.woman ? 0 : 1.8;
+  // A wider cheekbone carries the ears out with it, or it covers them.
+  const tuck = (staff || f.woman ? 0 : 1.8) - (bone - 31) * 0.85;
   // A shaved skull is broad and rounded, widest above the ears, never a
   // pointed dome. Under hair the skull sits low enough for the cut to cover it.
   const crown =
@@ -999,11 +1035,11 @@ export function FaceArt({
         ? 'M68 59C66 25 80 24 100 24S134 25 132 59'
         : 'M68 59C66 25 80 25 100 25S134 25 132 59';
   const head = f.woman
-    ? `${crown} L131 77
+    ? `${crown} L${100 + bone} 77
   C${101 + cheek} 87 ${103 + corner} ${turn + 4} ${100 + chinWidth} ${bottom - 2.7}
   Q${100 + chinWidth - 3.3} ${bottom} 100 ${bottom} T${100 - chinWidth} ${bottom - 2.7}
-  C${97 - corner} ${turn + 4} ${99 - cheek} 87 69 77Z`
-    : maleHead(crown, cheek, corner, turn, taper, chinWidth, bottom);
+  C${97 - corner} ${turn + 4} ${99 - cheek} 87 ${100 - bone} 77Z`
+    : maleHead(crown, bone, cheek, corner, turn, taper, chinWidth, bottom);
   // Beards are clipped to the jaw, so each follows the chin it is drawn on. A
   // blond or copper beard is a shade darker than the hair: at the hair's own
   // tone it read as a pale patch of skin.
@@ -1025,7 +1061,16 @@ export function FaceArt({
   const stubbleEdge = stacheStubble ? beardEdge(6, bottom, sideburn, lift) : edge;
   const bulk =
     beard === 1
-      ? maleHead(crown, cheek + 0.75, corner + 0.85, turn + 0.85, taper + 0.9, chinWidth + 1.1, bottom + 2.6) + head
+      ? maleHead(
+          crown,
+          bone + 0.75,
+          cheek + 0.75,
+          corner + 0.85,
+          turn + 0.85,
+          taper + 0.9,
+          chinWidth + 1.1,
+          bottom + 2.6,
+        ) + head
       : '';
   const fade = FADES[f.cut];
   const maneLight = mix(beardTone, hair === hairColors[0] || isGrey(hair) ? '#C6D3DE' : '#EFBB92', 0.27);
@@ -1110,8 +1155,8 @@ export function FaceArt({
           d={
             crown +
             (f.woman
-              ? 'L131 64 M69 75Q69.7 84 74 90M131 75Q130.3 84 126 90'
-              : `L131 64 M69 77 Q${100 - cheek} 85 ${102 - corner} ${turn} M131 77 Q${100 + cheek} 85 ${98 + corner} ${turn}`)
+              ? `L131 64 M${100 - bone} 75Q${100.7 - bone} 84 74 90M${100 + bone} 75Q${99.3 + bone} 84 126 90`
+              : `L131 64 M${100 - bone} 77 Q${100 - cheek} 85 ${102 - corner} ${turn} M${100 + bone} 77 Q${100 + cheek} 85 ${98 + corner} ${turn}`)
           }
           stroke={rim}
           strokeWidth="3.5"
@@ -1150,12 +1195,12 @@ export function FaceArt({
           {!f.woman && (
             <>
               <path
-                d={`M69.4 76L73.4 ${planes.ridge + 4.6}L${80 - f.cheek * 2} ${planes.ridge + 3.6}L74.28 ${planes.ridge + 7}L${104 - corner} ${turn + 0.5}L67 88Z`}
+                d={`M${100.4 - bone} 76L${104.4 - bone} ${planes.ridge + 4.6}L${80 - f.cheek * 2} ${planes.ridge + 3.6}L${105.28 - bone} ${planes.ridge + 7}L${104 - corner} ${turn + 0.5}L${98 - bone} 88Z`}
                 fill={shadow}
                 opacity={0.33 - f.cheek * 0.13}
               />
               <path
-                d={`M${planes.edge} ${planes.ridge}L119.8 ${planes.ridge + 7.1}L${planes.edge - 4.1} ${planes.ridge + 6.5}L${98 + corner} ${turn - 1}L134 91L133 66Z`}
+                d={`M${planes.edge} ${planes.ridge}L119.8 ${planes.ridge + 7.1}L${planes.edge - 4.1} ${planes.ridge + 6.5}L${98 + corner} ${turn - 1}L137 91L137 66Z`}
                 fill={shadow}
                 opacity=".47"
               />
@@ -1170,10 +1215,12 @@ export function FaceArt({
         <path
           fill={shadow}
           opacity=".58"
-          d={`M69 58L70.5 80L${103 - corner} ${turn - 2.6}L${101 - chinWidth} ${bottom - 6}Q98 ${bottom - 1.8} ${99 + chinWidth} ${bottom - 5.5}L${98 + corner} ${turn - 3.6}L128 79L136 124H65Z`}
+          d={`M69 58L${101.5 - bone} 80L${103 - corner} ${turn - 2.6}L${101 - chinWidth} ${bottom - 6}Q98 ${bottom - 1.8} ${99 + chinWidth} ${bottom - 5.5}L${98 + corner} ${turn - 3.6}L${97 + bone} 79L136 124H65Z`}
         />
+        {/* The shadow under the lower lip hangs from the lip, as wide as the
+            mouth: at a fixed place it floated under a thin or raised lip. */}
         <path
-          transform={`translate(0 ${lift + (f.woman || (beard === 4 && f.age > 45) ? 1.45 : 0)})`}
+          transform={`translate(100 ${lift + lipShadow - 96.05}) scale(${mouthWidth} 1) translate(-100 0)`}
           fill={shadow}
           d="M92.6 96.05 Q99.1 98.22 107.4 96.05 Q100 100.02 92.6 96.05Z"
         />

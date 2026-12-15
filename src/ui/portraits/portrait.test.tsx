@@ -336,6 +336,24 @@ describe('Sunday Ink portraits', () => {
       expect(widths[1]).toBeLessThan(widths[2]);
     }
   });
+  it('carries a fuller cheek out to the cheekbone and jaw, as the originals do', () => {
+    const player = contourCases[0];
+    for (const woman of [false, true]) {
+      for (const shape of [0, 1, 2, 3, 4]) {
+        const [lean, natural, full] = [-1, 0, 1].map((cheek) =>
+          jawProfile({ ...features(player.id, player.age, player.weight, woman), shape, cheek }),
+        );
+        // A lean face keeps the old width; the full one is clearly broader.
+        expect(Math.abs(lean.bone - 31)).toBeLessThan(woman ? 0.01 : 0.9);
+        expect(natural.bone).toBeGreaterThan(lean.bone + 0.6);
+        expect(full.bone).toBeGreaterThan(natural.bone + 0.6);
+        expect(full.cheek - lean.cheek).toBeGreaterThan(woman ? 3.5 : 3.8);
+        expect(full.corner).toBeGreaterThanOrEqual(lean.corner);
+        // A round or square woman stops short of a melon.
+        if (woman && shape >= 3) expect(full.bone).toBeLessThan(32.5);
+      }
+    }
+  });
   it('keeps the three head widths distinct and proportionate to the pad span', () => {
     for (const bulk of [-0.6, -0.3, 0, 0.5, 1]) {
       for (const shape of [0, 1, 2, 3, 4]) {
