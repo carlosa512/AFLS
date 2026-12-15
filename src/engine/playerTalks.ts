@@ -18,6 +18,7 @@ import {
   type MoraleContext,
   type MoraleFactors,
 } from './morale';
+import { noteAgent } from './agentMemory';
 import { teamPlayers } from './roster';
 import { tierOf, weightOf } from './standing';
 import { PER_CLUB, talkOf, yourClub } from './talkBasics';
@@ -156,6 +157,9 @@ function settle(league: League, p: Player, t: Talk, kept: boolean, clock: number
   const pr = t.promise!;
   if (!kept)
     t.sour = { cause: pr.kind, at: clock, run: 0, ...(pr.dispute ? { after: pr.dispute, now: true as const } : {}) };
+  // A deal you promised: his agent remembers whether you kept it (your club only: AI clubs' promises are their own).
+  if (pr.kind === 'deal' && p.teamId !== null && p.teamId === yourClub(league))
+    noteAgent(league, p, kept ? 'promiseKept' : 'promiseBroken');
   delete t.promise;
   if (p.teamId !== null) closeStory(league, { kind: pr.kind, teamId: p.teamId, playerId: p.id }, k, clock);
 }
@@ -191,6 +195,16 @@ function checkPromise(league: League, p: Player, ctx: MoraleContext, clock: numb
   const need = (pr.role ?? 0) >= 2 ? 0.6 : 0.2;
   if (pr.games >= 2 && perGame > 0 && pr.snaps / pr.games / perGame >= need) settle(league, p, t, true, clock);
   else if (pr.left <= 0) settle(league, p, t, false, clock);
+}
+
+/** A firm no: an even-tempered man takes it; a volatile one sulks, more the hotter he runs. */
+/** How hard a firm answer lands on him: harder the shorter his temper. */
+export const firmSize = (p: Player): number =>
+  Math.min(1.5, Math.max(0, -0.5 * ((temperamentOf(p) - TRAIT_MEAN) / 3.5)));
+
+export function firmJolt(_league: League, p: Player, clock: number): void {
+  const firm = -firmSize(p);
+  if (firm <= -0.01) addJolt(p, 'firm', firm, clock);
 }
 
 /** An answer lands: the jolt it gives, the promise it makes, and the record of it. */
@@ -240,9 +254,7 @@ function applyReply(
     addJolt(p, 'reassured', 0.5 ** (t.reassured ?? 0), clock);
     t.reassured = (t.reassured ?? 0) + 1;
   } else {
-    // Firm: an even-tempered man takes it; a volatile one sulks, more the hotter he runs.
-    const firm = -Math.min(1.5, Math.max(0, -0.5 * ((temperamentOf(p) - TRAIT_MEAN) / 3.5)));
-    if (firm <= -0.01) addJolt(p, 'firm', firm, clock);
+    firmJolt(league, p, clock);
     if (reply === 'ignored') addJolt(p, 'ignored', -1, clock);
   }
   t.answered = { reply, at: clock, ask: t.ask?.at ?? clock, cause };

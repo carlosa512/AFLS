@@ -5,6 +5,7 @@
  * the user's view only: our scouts' reads, the doctor's estimate, the public consensus.
  */
 import { useState, type ReactNode } from 'react';
+import { tagYours } from '../engine/yourMoves';
 import { focusMatchups, type MatchupFact } from '../engine/opposition';
 import { periodLine, playerOfTheGame } from '../engine/awards';
 import {
@@ -44,12 +45,13 @@ import {
   medicName,
   medicResignForecast,
 } from '../engine/medical';
-import { askOffer, demand, makeOffer, rookieCost, ROSTER_MAX } from '../engine/offseason/negotiation';
-import { applyFranchiseTag, tagBlocker, tagValue } from '../engine/offseason/ai';
+import { askOffer, demand, rookieCost, ROSTER_MAX } from '../engine/offseason/negotiation';
+import { sendOffer, startTalks } from '../engine/threads';
+import { tagBlocker, tagValue } from '../engine/offseason/ai';
 import { setLettingWalk } from '../engine/offseason';
 import { letGo } from '../engine/offseason/race';
 import { raceView } from '../engine/offseason/raceView';
-import { NegotiationDialog } from './negotiation';
+import { TalksDialog } from './thread';
 import { RacePanel, RacePlace } from './race';
 import { contractDecision, liveCall, signAtAskProblem } from '../engine/contractMail';
 import { coachSchemeLabel } from '../engine/schemes';
@@ -2895,7 +2897,7 @@ function FaRaceCards({
           Let him go
         </button>
       </div>
-      {talking && <NegotiationDialog league={league} player={p} onClose={() => setTalking(false)} />}
+      {talking && <TalksDialog league={league} player={p} onClose={() => setTalking(false)} />}
     </Card>
   );
 }
@@ -3952,7 +3954,13 @@ function ContractControls({
         className={`btn btn-sm${call === 'Keep' ? ' btn-primary' : ''}`}
         disabled={!!signProblem}
         title={signProblem ?? undefined}
-        onClick={() => store.mutate((l) => void makeOffer(l, l.players[playerId], l.userTeamId, ask))}
+        onClick={() =>
+          store.mutate((l) => {
+            // Signed at his ask, in his thread: the agent's yes and the player's word are filed with it.
+            startTalks(l, playerId);
+            sendOffer(l, playerId, ask);
+          })
+        }
       >
         Sign at ask
       </button>
@@ -3960,7 +3968,7 @@ function ContractControls({
         className={`btn btn-sm${call === 'Tag' ? ' btn-primary' : ''}`}
         disabled={!!tagProblem}
         title={tagProblem ?? 'One-year deal, fully guaranteed'}
-        onClick={() => store.mutate((l) => applyFranchiseTag(l, l.players[playerId]))}
+        onClick={() => store.mutate((l) => tagYours(l, l.players[playerId]))}
       >
         Tag {money(tagValue(league, p))}
       </button>

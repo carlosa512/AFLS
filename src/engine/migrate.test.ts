@@ -634,3 +634,17 @@ describe('save v107', () => {
     }
   });
 });
+
+describe('save v108', () => {
+  it('a v107 save gets the agents a new league of its seed would have', () => {
+    const fresh = createLeague({ seed: 'v108-a' });
+    const old = createLeague({ seed: 'v108-a' });
+    delete old.agents;
+    for (const p of Object.values(old.players)) delete p.agentId;
+    old.version = 107;
+    const up = migrateLeague(old)!;
+    expect(up.version).toBe(SAVE_VERSION);
+    expect(Object.keys(up.agents!)).toHaveLength(Object.keys(fresh.agents!).length);
+    for (const p of Object.values(fresh.players)) expect(up.players[p.id].agentId).toBe(p.agentId);
+  });
+});

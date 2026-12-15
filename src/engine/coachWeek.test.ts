@@ -97,7 +97,7 @@ const nextLetter = (l: League) => {
 describe('the head coach’s weekly letter', () => {
   it('files one letter for a step with an ask, a room and a request, and none of the old ids', () => {
     const l = inSeason();
-    const p = asking(l, 'deal');
+    const p = asking(l, 'snaps');
     splitUnit(l, 'WR');
     expect(requestMeeting(l, 'DL')).not.toBeNull();
     deliverMail(l);
@@ -115,7 +115,7 @@ describe('the head coach’s weekly letter', () => {
     ]);
     expect(m.sections!.every((s) => s.layout === 'letter')).toBe(true);
     const ask = rowsOf(m).find((r) => r.talk?.playerId === p.id)!;
-    expect(ask.lead).toMatch(/^(came to see me|asked to see me|stopped by my office) about his contract\.$/);
+    expect(ask.lead).toMatch(/^(came to see me|asked to see me|stopped by my office) about his snaps\.$/);
     // The rest is told with a word that it asks nothing.
     expect(m.sections!.find((s) => s.title === 'This week')!.lead).toBe('The rest needs nothing from you.');
     expect(rowsOf(m).some((r) => r.talk?.playerId === p.id)).toBe(true);
@@ -201,17 +201,17 @@ describe('the head coach’s weekly letter', () => {
 
   it("writes at most every other step: the second step's ask rides in the third step's letter, still answerable", () => {
     const l = inSeason();
-    const a = asking(l, 'deal', 0);
+    const a = asking(l, 'snaps', 0);
     deliverMail(l);
     expect(letters(l)).toHaveLength(1);
     nextStep(l);
-    const b = asking(l, 'deal', 1);
+    const b = asking(l, 'snaps', 1);
     deliverMail(l);
     // Nothing is filed the step after a letter, and nothing is lost: the ask waits, open, not ignored.
     expect(letters(l)).toHaveLength(1);
     expect(b.morale!.talk!.ask).toBeDefined();
     expect(answerTalk(l, b.id, 'reassure')).toBe(true);
-    b.morale!.talk = { club: l.userTeamId, ask: { cause: 'deal', at: l.moraleAt! } };
+    b.morale!.talk = { club: l.userTeamId, ask: { cause: 'snaps', at: l.moraleAt! } };
     nextStep(l);
     deliverMail(l);
     expect(letters(l)).toHaveLength(2);
@@ -222,7 +222,7 @@ describe('the head coach’s weekly letter', () => {
 
   it('a meeting held the step after a letter is told by its result, never as a late plan', () => {
     const l = inSeason();
-    asking(l, 'deal', 0);
+    asking(l, 'snaps', 0);
     deliverMail(l);
     expect(letters(l)).toHaveLength(1);
     nextStep(l);
@@ -260,7 +260,7 @@ describe('the head coach’s weekly letter', () => {
     expect(letters(l)[0].covered).toContain(key);
     // Told once: the next letter does not warn again.
     nextLetter(l);
-    asking(l, 'deal', 0);
+    asking(l, 'snaps', 0);
     deliverMail(l);
     expect(letters(l)).toHaveLength(2);
     expect(dueKeys(l)).toEqual([key]);
@@ -269,7 +269,7 @@ describe('the head coach’s weekly letter', () => {
   it('a letter three steps out and a held step still warn before it comes due', () => {
     const l = inSeason();
     const { key } = commit(l, { backing: 'jobs', scope: 'DL', named: [] }, 3);
-    asking(l, 'deal', 0);
+    asking(l, 'snaps', 0);
     deliverMail(l);
     expect(dueKeys(l)).toEqual([]);
     nextStep(l);
@@ -294,7 +294,7 @@ describe('the head coach’s weekly letter', () => {
     nextStep(l);
     deliverMail(l);
     nextStep(l);
-    asking(l, 'deal', 0);
+    asking(l, 'snaps', 0);
     deliverMail(l);
     expect(dueKeys(l)).toHaveLength(1);
   });
@@ -406,7 +406,7 @@ describe('the head coach’s weekly letter', () => {
   it('rides a meeting’s result in the next letter filed for something else', () => {
     const l = held('words');
     nextLetter(l);
-    const p = asking(l, 'deal');
+    const p = asking(l, 'snaps');
     deliverMail(l);
     expect(letters(l)).toHaveLength(2);
     expect(told(letters(l)[1])).toBe(true);
@@ -471,7 +471,7 @@ describe('the head coach’s weekly letter', () => {
     deliverMail(l);
     expect(letters(l)).toHaveLength(0);
     nextStep(l);
-    const p = asking(l, 'deal');
+    const p = asking(l, 'snaps');
     deliverMail(l);
     expect(letters(l)).toHaveLength(1);
     expect(closes(letters(l)[0], id)).toBe(true);
@@ -483,7 +483,7 @@ describe('the head coach’s weekly letter', () => {
 
   it('carries an unanswered ask as a short row, never his quote twice', () => {
     const l = inSeason();
-    const p = asking(l, 'deal');
+    const p = asking(l, 'snaps');
     deliverMail(l);
     const [first] = letters(l);
     const quote = rowsOf(first).find((r) => r.talk?.playerId === p.id)!.note!;
@@ -500,7 +500,7 @@ describe('the head coach’s weekly letter', () => {
 
   it('does not ask again what an old-format letter is already asking', () => {
     const l = inSeason();
-    const p = asking(l, 'deal');
+    const p = asking(l, 'snaps');
     l.inbox!.push({
       id: `talk:${l.season}:${l.moraleAt}:${p.id}`,
       season: l.season,
@@ -531,7 +531,7 @@ describe('the head coach’s weekly letter', () => {
 
   it('answering a row files nothing new and changes nothing filed', () => {
     const l = inSeason();
-    const p = asking(l, 'deal');
+    const p = asking(l, 'snaps');
     deliverMail(l);
     const letter = letters(l)[0];
     const before = JSON.stringify(letter);
@@ -549,7 +549,7 @@ describe('the head coach’s weekly letter', () => {
     splitUnit(l, unit);
     const p = [...men(l, unit)].sort((a, b) => weightOf(l, b, ctx) - weightOf(l, a, ctx))[0];
     expect(shareWord(l, p, ctx)).not.toBeNull();
-    p.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'deal', at: l.moraleAt! - 3 } } };
+    p.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'snaps', at: l.moraleAt! - 3 } } };
     const at = l.moraleAt! - 2;
     l.stories = {
       next: 3,
@@ -584,7 +584,7 @@ describe('the head coach’s weekly letter', () => {
     const unit: Unit = 'QB';
     splitUnit(l, unit);
     const p = [...men(l, unit)].sort((a, b) => weightOf(l, b, ctx) - weightOf(l, a, ctx))[0];
-    p.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'deal', at: l.moraleAt! - 3 } } };
+    p.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'snaps', at: l.moraleAt! - 3 } } };
     const at = l.moraleAt! - 2;
     l.stories = {
       next: 3,
@@ -669,7 +669,7 @@ describe('the head coach’s weekly letter', () => {
 
   it('never repeats a subject in a league year', () => {
     const l = inSeason();
-    const p = asking(l, 'deal');
+    const p = asking(l, 'snaps');
     deliverMail(l);
     for (let i = 0; i < 3; i++) {
       p.morale!.talk!.ask = { cause: 'deal', at: l.moraleAt! };
@@ -685,7 +685,7 @@ describe('the head coach’s weekly letter', () => {
 
   it('still reads, and still asks, the letters old saves already hold', () => {
     const l = inSeason();
-    const p = asking(l, 'deal');
+    const p = asking(l, 'snaps');
     const old = (id: string): InboxMessage => ({
       id,
       season: l.season,
@@ -876,7 +876,7 @@ describe('the head coach’s letters on a benching', () => {
     expect(q[0].morale?.talk?.ask?.cause).toBe('benched');
   });
 
-  it('told he was back in, he started, and when he asks about his deal nothing says a promise is still out', () => {
+  it('told he was back in, he started, and when he asks about his snaps nothing says a promise is still out', () => {
     const { l, team, q } = club('bench-then-deal');
     order(team, [q[1].id, q[0].id]);
     step(l);
@@ -887,7 +887,7 @@ describe('the head coach’s letters on a benching', () => {
     expect(q[0].morale!.talk!.kept ?? 0).toBe(0);
     for (let i = 0; i < 2; i++) {
       l.moraleAt = l.moraleAt! + 1;
-      q[0].morale!.talk!.ask = { cause: 'deal', at: l.moraleAt };
+      q[0].morale!.talk!.ask = { cause: 'snaps', at: l.moraleAt };
       deliverMail(l);
     }
     const row = letters(l)
@@ -1031,7 +1031,7 @@ describe('the coverage note', () => {
 describe('men still waiting on an answer', () => {
   it('are one short section: who, and their answers, under one sentence', () => {
     const l = inSeason();
-    const [a, b] = [asking(l, 'deal', 0), asking(l, 'deal', 1)];
+    const [a, b] = [asking(l, 'snaps', 0), asking(l, 'snaps', 1)];
     deliverMail(l);
     // Unanswered, a letter later.
     nextLetter(l);
@@ -1040,7 +1040,7 @@ describe('men still waiting on an answer', () => {
     const m = letters(l).at(-1)!;
     const waiting = m.sections!.find((s) => s.title === 'Still waiting on you')!;
     expect(waiting).toBeDefined();
-    expect(waiting.lead).toBe('Two players are still waiting on you about their contracts.');
+    expect(waiting.lead).toBe('Two players are still waiting on you about their snaps.');
     expect(waiting.rows.map((r) => r.playerId).sort()).toEqual([a.id, b.id].sort());
     expect(waiting.rows.every((r) => r.compact && r.talk)).toBe(true);
     // After the new ask, before the notes.
@@ -1049,7 +1049,7 @@ describe('men still waiting on an answer', () => {
 
   it('names one man, and says only that they wait when they ask about different things', () => {
     const l = inSeason();
-    const a = asking(l, 'deal', 0);
+    const a = asking(l, 'snaps', 0);
     deliverMail(l);
     nextLetter(l);
     asking(l, 'snaps', 2);
@@ -1057,18 +1057,29 @@ describe('men still waiting on an answer', () => {
     const one = letters(l)
       .at(-1)!
       .sections!.find((s) => s.title === 'Still waiting on you')!;
-    expect(one.lead).toBe(`${a.lastName} is still waiting on you about his contract.`);
+    expect(one.lead).toBe(`${a.lastName} is still waiting on you about his snaps.`);
     const m = inSeason();
-    asking(m, 'deal', 0);
+    asking(m, 'feud', 0);
     asking(m, 'snaps', 1);
     deliverMail(m);
     nextLetter(m);
-    asking(m, 'deal', 2);
+    asking(m, 'feud', 2);
     deliverMail(m);
     const mixed = letters(m)
       .at(-1)!
       .sections!.find((s) => s.title === 'Still waiting on you')!;
     expect(mixed.lead).toBe('Two players are still waiting on an answer from you.');
+  });
+});
+
+describe('a deal ask', () => {
+  it('files no row in the head coach’s letter: his contract thread carries it', () => {
+    const l = inSeason();
+    const p = asking(l, 'deal');
+    asking(l, 'snaps', 1);
+    deliverMail(l);
+    const rows = letters(l).flatMap(rowsOf);
+    expect(rows.some((r) => r.talk?.playerId === p.id || r.playerId === p.id)).toBe(false);
   });
 });
 
@@ -1095,7 +1106,7 @@ describe('the teammate note and the subject', () => {
     const at = teammateStep(l)!;
     expect(at).not.toBeNull();
     l.moraleAt = at.clock;
-    asking(l, 'deal', 5); // a note never files a letter alone
+    asking(l, 'snaps', 5); // a note never files a letter alone
     deliverMail(l);
     const rows = mateRows(l);
     expect(rows).toHaveLength(1);
@@ -1110,7 +1121,7 @@ describe('the teammate note and the subject', () => {
     const at = teammateStep(l)!;
     l.moraleAt = at.clock;
     l.mailTold = { ...l.mailTold, [`mate:${l.season}:${at.id}`]: 1 };
-    asking(l, 'deal', 5);
+    asking(l, 'snaps', 5);
     deliverMail(l);
     expect(mateRows(l).some((r) => r.playerId === at.id)).toBe(false);
   });
@@ -1121,7 +1132,7 @@ describe('the teammate note and the subject', () => {
     l.moraleAt = at.clock;
     const other = l.teams.find((t) => t.id !== l.userTeamId)!;
     setTeam(l, l.players[at.id], other.id);
-    asking(l, 'deal', 5);
+    asking(l, 'snaps', 5);
     deliverMail(l);
     expect(mateRows(l).some((r) => r.playerId === at.id)).toBe(false);
   });

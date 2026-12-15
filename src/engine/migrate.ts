@@ -1,3 +1,4 @@
+import { generateAgents } from './agents';
 import { moraleClock, seedMorale } from './morale';
 import { STARTERS } from './positions';
 import { seedFoundingTrees } from './trees';
@@ -465,6 +466,11 @@ export function migrateLeague(league: League): League | null {
   if (league.version < 107) {
     toV107(league);
     league.version = 107;
+  }
+  // v108: players' agents (`agents.ts`), made on their own streams as a new league of the seed makes them.
+  if (league.version < 108) {
+    if (!league.agents) generateAgents(league);
+    league.version = 108;
   }
   return league;
 }

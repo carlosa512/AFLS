@@ -51,7 +51,10 @@ function fact(
   };
 }
 
-/** The head coach's letters: one as a dispute starts, one as it ends (only for one he wrote to you about). */
+/**
+ * The head coach's letters on a trade request: one as it starts, one as it leaks, one as it ends (only for one he wrote
+ * to you about). A hold-in or holdout over a deal is the agent's, in the player's contract thread.
+ */
 export function disputeMail(league: League, have: Set<string>): Draft[] {
   const out: Draft[] = [];
   const coach = headCoach(league);
@@ -66,7 +69,8 @@ export function disputeMail(league: League, have: Set<string>): Draft[] {
     const m = p.morale;
     if (!m) continue;
     const d = m.dispute;
-    if (d && d.club === p.teamId) {
+    // A holdout over his deal is told by his agent in his contract thread (`threadStep.ts`); a trade request stays here.
+    if (d && d.club === p.teamId && d.kind === 'trade') {
       const id = disputeLetterId(d.since, p.id);
       if (!have.has(id)) {
         const f = fact(league, p, d.kind, undefined, d.cause);

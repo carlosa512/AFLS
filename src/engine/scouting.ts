@@ -1104,6 +1104,21 @@ const productionCache = new WeakMap<League, { season: number; ref: ProductionTab
 // keeps the table from its first read, and a letter filling it first would change what the sim reads after.
 const mailCache = new WeakMap<League, { stamp: string; ref: ProductionTable }>();
 
+/**
+ * Runs `fn` with a live slot of its own and puts the sim's back as it was: for a reader inside the morale step that
+ * prices a player (the contract threads, `threadStep.ts`), which reads roles through `contractLean`'s rapport.
+ */
+export function apartFromLiveProduction<T>(league: League, fn: () => T): T {
+  const live = productionCache.get(league);
+  productionCache.delete(league);
+  try {
+    return fn();
+  } finally {
+    if (live) productionCache.set(league, live);
+    else productionCache.delete(league);
+  }
+}
+
 /** A league-average starter at each position last season: the league's starting-sized group by snaps (or volume), averaged. */
 function productionReference(league: League, season: number, mail = false): Partial<Record<Position, SeasonReference>> {
   const done = season < league.season;

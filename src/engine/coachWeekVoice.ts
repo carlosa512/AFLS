@@ -134,6 +134,11 @@ export const HEADLINE: readonly Line<StoryFact>[] = [
     reads: 3,
     text: (f) => `${last(f)} wants a trade`,
   },
+  {
+    when: (f) => isMan(f) && f.beat === 'leaked' && f.how === 'agent',
+    reads: 3,
+    text: (f) => `${poss(last(f))} agent went public`,
+  },
   { when: (f) => isMan(f) && f.beat === 'leaked', reads: 2, text: (f) => `${poss(last(f))} request is public` },
   { when: (f) => isMan(f) && f.beat === 'disputeEnd', reads: 2, text: (f) => `${poss(last(f))} dispute is over` },
   { when: (f) => isMan(f) && f.beat === 'left', reads: 2, text: (f) => `${last(f)} has left` },

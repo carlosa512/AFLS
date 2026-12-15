@@ -3,9 +3,11 @@
  * from last season's standings and playoff exits, AI boards that blend talent, position
  * value and need, and slotted rookie contracts.
  */
+import { capHit } from '../finance/contract';
 import { sizeZ } from '../size';
 import { sizeBias } from '../gmTraits';
 import { pathwayClass } from './arrivals';
+import { assignAgent } from '../agents';
 import { rollCollegeSeason } from '../college';
 import { employed } from '../employment';
 import { clearWatchedProspects, seedWatch } from '../watch';
@@ -355,6 +357,7 @@ export function draftPlayer(league: League, pick: DraftPick, player: Player): vo
   const depth = positionDepth(league, team.id)[player.position];
   setTeam(league, player, team.id);
   player.contract = rookieContract(pick.overall!, league.season, league.caps[league.season], pick.round);
+  assignAgent(league, player, capHit(player.contract, league.season) / league.caps[league.season]);
   player.draft = {
     season: league.season,
     round: pick.round,

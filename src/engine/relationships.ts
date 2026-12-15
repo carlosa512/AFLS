@@ -325,6 +325,26 @@ const leanCache = new WeakMap<
   { step: string; byPlayer: Map<number, { sig: string; byTeam: Map<number, Lean> }> }
 >();
 
+/**
+ * Runs `fn` on caches of its own and puts the league's back as they were: for a reader inside the morale step that
+ * prices a player (the contract threads, `threadStep.ts`). Both caches keep an answer for a season or a week, so one
+ * filled early would hand the AI's later reads an old answer.
+ */
+export function apartFromRelationshipCaches<T>(league: League, fn: () => T): T {
+  const rapport = rapportCache.get(league);
+  const lean = leanCache.get(league);
+  rapportCache.delete(league);
+  leanCache.delete(league);
+  try {
+    return fn();
+  } finally {
+    if (rapport) rapportCache.set(league, rapport);
+    else rapportCache.delete(league);
+    if (lean) leanCache.set(league, lean);
+    else leanCache.delete(league);
+  }
+}
+
 export function contractLean(league: League, p: Player, teamId: number): Lean {
   // Free agency asks this for every club an offer is weighed for, every day: kept through the phase (coaches have
   // moved by then), per player, until his club, his departures, his ties or where his friends play change.

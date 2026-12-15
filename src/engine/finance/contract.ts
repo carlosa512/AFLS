@@ -187,6 +187,12 @@ export function buildContract(
   return { kind, signedSeason: start, signedWeek, apy: Math.round(terms.total / n), length: n, years, bonuses };
 }
 
+/** A rookie deal's second-year base guaranteed too: what a Day 2 pick's agent may ask for (`rookieContract`). */
+export function guaranteeYearTwo(c: Contract): void {
+  const y = c.years[1];
+  if (y && !y.void) y.guaranteed = y.base;
+}
+
 /** Total guaranteed at signing: the bonus plus guaranteed base. */
 export function totalGuaranteed(c: Contract): number {
   return (

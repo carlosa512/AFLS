@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
-import { answerDispute } from '../engine/disputes';
 import { createLeague } from '../engine/generate';
 import { deliverMail } from '../engine/inbox';
 import { activeRoster } from '../engine/roster';
-import { MailCards, answerDisputeLetter } from './mail';
+import { MailCards } from './mail';
+import { ThreadView } from './thread';
+import { moraleContext } from '../engine/morale';
+import { threadStep } from '../engine/threadStep';
+import { threadOf } from '../engine/threads';
+import { answerThread } from '../engine/threadAnswers';
+import type { League, Player } from '../engine/types';
 import { NavContext, type Nav } from './nav';
 import { LockerRoom } from './screens/LockerRoom';
 import { PlayerCard } from './screens/PlayerCard';
@@ -20,7 +25,7 @@ const nav = {
 } as unknown as Nav;
 const render = (el: ReactElement) => renderToStaticMarkup(<NavContext.Provider value={nav}>{el}</NavContext.Provider>);
 
-/** One of your men holding out, his letter filed. */
+/** One of your men holding out over his deal, told in his contract thread. */
 function holdout() {
   const l = createLeague({ seed: 'dispute-ui' });
   const p = activeRoster(l, l.userTeamId).find((x) => x.morale && x.contract?.kind === 'veteran')!;
@@ -29,39 +34,40 @@ function holdout() {
     jolts: [],
     dispute: { kind: 'holdOut', cause: 'deal', since: l.moraleAt!, club: l.userTeamId },
   };
+  threadStep(l, moraleContext(l), l.moraleAt!, 0, false);
   deliverMail(l);
-  return { l, p, m: l.inbox!.find((x) => x.id.startsWith('dispute:'))! };
+  return { l, p };
 }
+const view = (l: League, p: Player) => render(<ThreadView league={l} playerId={p.id} />);
 
-describe('a dispute’s letter (G4)', () => {
-  it('offers talks, a promise, a firm line and shopping him', () => {
-    const { l, m } = holdout();
-    const html = render(<MailCards league={l} message={m} />);
-    for (const b of ['Negotiate', 'Promise a deal', 'Hold firm', 'Shop him']) expect(html).toContain(b);
+describe('a holdout in his contract thread (G4)', () => {
+  it("files no head coach's letter, and offers talks, a promise, a firm line and shopping him", () => {
+    const { l, p } = holdout();
+    expect(l.inbox!.some((x) => x.id.startsWith('dispute:'))).toBe(false);
+    const html = view(l, p);
+    for (const b of ['Make an offer', 'Promise a deal', 'Hold firm', 'Shop him']) expect(html).toContain(b);
   });
 
-  it('reads “He won’t take your word” past four broken promises', () => {
-    const { l, p, m } = holdout();
+  it('offers no promise past four broken promises', () => {
+    const { l, p } = holdout();
     p.morale!.talk = { club: l.userTeamId, broken: 4 };
-    const html = render(<MailCards league={l} message={m} />);
-    expect(html).toContain('He won’t take your word');
-    expect(html).not.toContain('Promise a deal');
+    expect(view(l, p)).not.toContain('Promise a deal');
   });
 
-  it('shows what you said once answered, with no buttons', () => {
-    const { l, p, m } = holdout();
-    answerDispute(l, p.id, 'firm');
-    const html = render(<MailCards league={l} message={m} />);
-    expect(html).toContain('You held firm');
+  it('keeps talks open once answered, with no other answer', () => {
+    const { l, p } = holdout();
+    answerThread(l, threadOf(l, p.id)!.id, 'firm');
+    const html = view(l, p);
+    expect(html).toContain('Make an offer');
     expect(html).not.toContain('Shop him');
   });
 
   it('puts him on your trade block when you shop him, and only then', () => {
     const shop = holdout();
-    answerDisputeLetter(shop.l, shop.p.id, 'shop');
+    answerThread(shop.l, threadOf(shop.l, shop.p.id)!.id, 'shop');
     expect(shop.l.market?.status[shop.p.id]).toBe('listed');
     const firm = holdout();
-    answerDisputeLetter(firm.l, firm.p.id, 'firm');
+    answerThread(firm.l, threadOf(firm.l, firm.p.id)!.id, 'firm');
     expect(firm.l.market?.status[firm.p.id]).toBeUndefined();
   });
 });

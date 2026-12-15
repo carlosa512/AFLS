@@ -461,6 +461,12 @@ describe('your club’s public storylines', () => {
     const opened = check(write(), 2);
     expect(opened.map((s) => s.paragraphs[0]).join(' ')).toContain(`${qb.firstName} ${qb.lastName}`);
     expect(opened.find((s) => s.angle === 'leaked')!.paragraphs[0]).toContain('according to reports');
+    // His agent going public about his contract talks.
+    wipe();
+    beat(l, { kind: 'deal', teamId: l.userTeamId, playerId: wr.id }, 'leaked', at0, { how: 'agent', pub: true });
+    const agent = check(write(), 1)[0];
+    expect(agent.paragraphs[0]).toMatch(/agent for .* says contract talks/);
+    expect(agent.headline).toContain('agent');
     // How much he had played is said more than one way: a man who started them all is not "16 of 16".
     const everyGame = opened.map((s) => s.paragraphs[0]).filter((p) => /\b(\d+|\w+) of [^.]*\b\1 games\b/.test(p));
     expect(everyGame).toEqual([]);
