@@ -27,6 +27,8 @@ const ANSWER_LABEL: Record<ThreadAnswer, string> = {
   tag: 'Tag',
   letWalk: 'Let walk',
   shop: 'Shop him',
+  guarantee: 'Guarantee year two',
+  noGuarantee: 'Keep the scale deal',
 };
 /** A holdout's answers keep the words its letter used. */
 const HOLDOUT_LABEL: Partial<Record<ThreadAnswer, string>> = { promise: 'Promise a deal', firm: 'Hold firm' };

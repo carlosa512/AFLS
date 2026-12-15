@@ -122,7 +122,17 @@ describe('thread voice', () => {
           }))
         : move === 'option'
           ? [{ exercised: true }, { exercised: false }]
-          : [{}];
+          : move === 'guarantee'
+            ? [
+                {},
+                { held: true },
+                { granted: true },
+                { granted: false },
+                { granted: false, held: true },
+                { granted: false, ignored: true },
+                { granted: false, ignored: true, held: true },
+              ]
+            : [{}];
 
   it('names no style, standing or screen, and keeps the house rules', () => {
     const reasons: OfferReason[] = ['close', 'apart', 'short', 'years'];

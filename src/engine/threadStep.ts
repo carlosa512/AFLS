@@ -17,7 +17,18 @@ import { answerTalk } from './playerTalks';
 import { apartFromRelationshipCaches } from './relationships';
 import { Rng } from './rng';
 import { apartFromLiveProduction } from './scouting';
-import { addEntry, closeHoldout, endThread, openThread, TAG_TALKS_UNTIL, threadOf, THREADS } from './threads';
+import {
+  addEntry,
+  answerGuarantee,
+  askGuarantee,
+  closeHoldout,
+  endThread,
+  openThread,
+  TAG_TALKS_UNTIL,
+  threadOf,
+  THREADS,
+  welcomeRookie,
+} from './threads';
 import type { AgentStyle, ContractThread, League, Player } from './types';
 
 /** Tests and the AI-only check turn the step off. */
@@ -34,6 +45,12 @@ export const RAISE: Record<AgentStyle | 'self', { camp: number; season: number }
   friendly: { camp: 0, season: 0.03 },
   self: { camp: 0.2, season: 0.05 },
 };
+
+/**
+ * How likely a Day 2 pick's agent is to ask for his second year guaranteed too, by his way of doing business: about one
+ * ask a draft for your team (a friendly agent, or a player with none, takes the scale as it is).
+ */
+export const ROOKIE_ASK: Partial<Record<AgentStyle, number>> = { pushy: 0.8, steady: 0.5 };
 
 /** A deadline set in season runs this many steps. One set at camp falls on the opener. */
 export const DEADLINE = { inSeason: 4 };
@@ -174,6 +191,11 @@ function step(league: League, _ctx: MoraleContext, clock: number, week: number, 
       }
       continue;
     }
+    // A rookie's guarantee ask still unanswered when camp is over counts as a no.
+    if (t.kind === 'rookie') {
+      if (clock - league.season * YEAR >= REGULAR) answerGuarantee(league, t, false, true);
+      continue;
+    }
     // A tag's talks: open for a long deal until camp, then he plays the year on the tag.
     if (t.kind === 'tag') {
       if (clock - league.season * YEAR >= TAG_TALKS_UNTIL) {
@@ -203,13 +225,34 @@ function step(league: League, _ctx: MoraleContext, clock: number, week: number, 
   for (const p of yours) {
     const d = p.morale?.dispute;
     if (!d || d.kind === 'trade' || d.club !== user) continue;
-    const told = (league.threads ?? []).some((t) => t.playerId === p.id && t.kind === 'holdout' && t.opened >= d.since);
+    // Told already: in a holdout thread, or in the rookie thread whose guarantee ask started it.
+    const told = (league.threads ?? []).some(
+      (t) =>
+        t.playerId === p.id &&
+        (t.kind === 'holdout' ? t.opened >= d.since : t.kind === 'rookie' && t.opened === d.since),
+    );
     if (told) continue;
     const t = threadOf(league, p.id) ?? openThread(league, p, 'holdout', 'agent');
     t.kind = 'holdout';
     delete t.deadline;
     const facts = threadFacts(league, t, { dispute: { kind: d.kind } });
     addEntry(league, t, { from: 'agent', move: 'holdout', text: agentLine(league, t, 'holdout', facts) });
+  }
+
+  // Camp opens on the draft just made: your first-rounders' signed deals, and a Day 2 pick's agent may ask for more.
+  if (league.phase === 'preseason') {
+    for (const p of [...yours].sort((a, b) => a.id - b.id)) {
+      const d = p.draft;
+      if (!d || d.season !== league.season || d.teamId !== user || p.contract?.kind !== 'rookie') continue;
+      if ((league.threads ?? []).some((t) => t.playerId === p.id && t.kind === 'rookie')) continue;
+      if (d.round === 1) {
+        welcomeRookie(league, p);
+        continue;
+      }
+      const rate = d.round <= 3 && p.agentId != null ? (ROOKIE_ASK[styleOf(league, p) as AgentStyle] ?? 0) : 0;
+      if (rate > 0 && new Rng(`${league.seed}:thread:${league.season}:${clock}:${p.id}`).chance(rate))
+        askGuarantee(league, p);
+    }
   }
 
   // 5. His own deal ask opens his thread, in his words: once an ask (it may still stand a step after its talk ended).

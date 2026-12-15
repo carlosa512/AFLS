@@ -563,6 +563,8 @@ export type MoraleJolt =
   // A job question left open, and a clear word on it (`benching.ts`).
   | 'unsure'
   | 'settled'
+  // A rookie's guarantee ask you turned down (`threads.ts`).
+  | 'refused'
   // Discipline (`conduct.ts`): a fine, a suspension, a night on the bench.
   | 'fined'
   | 'suspended'
@@ -1031,6 +1033,9 @@ export type ThreadMove =
   | 'direct'
   | 'fired'
   | 'rookie'
+  | 'welcome'
+  | 'guarantee'
+  | 'noGuarantee'
   | 'closed';
 
 /** One message in a contract thread, as sent. */

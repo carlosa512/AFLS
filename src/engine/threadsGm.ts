@@ -2,8 +2,8 @@
  * A scripted GM for the contract threads' season test and preview (`threads.season.test.ts`, `scripts/threads.ts`):
  * answers every thread waiting on you by one habit. Never called by the game.
  *
- *   fair     his ask less 3%, then his ask
- *   lowball  70% of his market, then 85%, then 95%
+ *   fair     his ask less 3%, then his ask (a rookie's guarantee: yes)
+ *   lowball  70% of his market, then 85%, then 95% (a rookie's guarantee: no)
  *   stall    "later" (or nothing, where the moment has no later)
  *   ignore   nothing
  *   turns    the four above in turn, by the thread's place in the league's list
@@ -36,6 +36,10 @@ function answer(league: League, t: ContractThread, habit: GmHabit): void {
   if (can.length === 0 || habit === 'ignore') return;
   if (habit === 'stall') {
     if (can.includes('later')) answerThread(league, t.id, 'later');
+    return;
+  }
+  if (can.includes('guarantee')) {
+    answerThread(league, t.id, habit === 'fair' ? 'guarantee' : 'noGuarantee');
     return;
   }
   // An offer the rules refuse posts nothing: put the talk off where the moment allows, else leave it.

@@ -9,13 +9,24 @@ import { setLettingWalk } from './offseason';
 import { expiringPlayers, tagBlocker } from './offseason/ai';
 import { answerTalk, canPromise, firmJolt } from './playerTalks';
 import { playerLine, threadFacts, YOUR_WORDS, agentLine } from './threadVoice';
-import { addEntry, closeHoldout, endThread, settleAsk, THREADS, threadNow } from './threads';
+import { addEntry, answerGuarantee, closeHoldout, endThread, settleAsk, THREADS, threadNow } from './threads';
 import { answerDispute, disputeCard } from './disputes';
 import { setTradeStatus } from './trade/offers';
 import type { ContractThread, League, ThreadMove } from './types';
 import { tagYours } from './yourMoves';
 
-export type ThreadAnswer = 'offer' | 'later' | 'notNow' | 'promise' | 'reassure' | 'firm' | 'tag' | 'letWalk' | 'shop';
+export type ThreadAnswer =
+  | 'offer'
+  | 'later'
+  | 'notNow'
+  | 'promise'
+  | 'reassure'
+  | 'firm'
+  | 'tag'
+  | 'letWalk'
+  | 'shop'
+  | 'guarantee'
+  | 'noGuarantee';
 
 /** His holdout over a deal, while it is still yours to answer. */
 const holdoutOf = (league: League, t: ContractThread) => {
@@ -35,6 +46,8 @@ export function threadAnswers(league: League, t: ContractThread): ThreadAnswer[]
   const p = league.players[t.playerId];
   const user = league.userTeamId;
   if (!p || p.retired || p.teamId !== user || !yourTurn(t)) return [];
+  // A rookie's guarantee ask: yes or no, nothing else.
+  if (t.kind === 'rookie') return ['guarantee', 'noGuarantee'];
   const out: ThreadAnswer[] = [];
   const n = league.negotiations[p.id];
   const broken = n?.teamId === user && n.status === 'broken' && n.brokenPhase === league.phase;
@@ -134,6 +147,10 @@ export function answerThread(league: League, threadId: string, a: Exclude<Thread
     case 'letWalk':
       setLettingWalk(league, p.id, true);
       endThread(league, t, 'declined');
+      return true;
+    case 'guarantee':
+    case 'noGuarantee':
+      answerGuarantee(league, t, a === 'guarantee');
       return true;
     case 'shop':
       return false;

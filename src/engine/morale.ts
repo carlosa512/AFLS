@@ -456,6 +456,7 @@ const JOLT_WORDS: Record<MoraleJolt, string> = {
   meeting: 'The coach got through to him',
   unsure: "Doesn't know where he stands",
   settled: 'Knows where he stands',
+  refused: 'Wanted more guaranteed',
 };
 
 /** A meeting jolt is the one kind that goes either way (L2): one that bristled reads as this. */

@@ -256,6 +256,17 @@ function runRequest(
 }
 
 /**
+ * A Day 2 rookie whose pushy agent asked for his second year guaranteed (`askGuarantee`): he reports to camp and won't
+ * practice while the ask waits. A yes ends it (`signed`); otherwise it ends with camp (`week1`).
+ */
+export function rookieHoldIn(league: League, p: Player, clock: number): void {
+  const m = p.morale;
+  if (!m || m.dispute || p.teamId === null) return;
+  m.dispute = { kind: 'holdIn', cause: 'deal', since: clock, club: p.teamId };
+  beat(league, disputeOn(p, m.dispute), 'dispute', clock, { how: 'holdIn' });
+}
+
+/**
  * An AI club's answer, by the rule it answers talks with: a GM who'd promise negotiates, and settles when it would keep
  * him and can fit his walk-away (`aiSettle`); anyone else holds firm. The checks answer your club's by it too.
  */

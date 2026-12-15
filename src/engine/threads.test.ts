@@ -1,17 +1,17 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { contractDecision, openContracts } from './contractMail';
-import { createLeague } from './generate';
+import { createLeague, rookieContract } from './generate';
 import { simToEndOfSeason } from './league';
-import { beginOffseason } from './offseason';
+import { advanceOffseason, beginOffseason } from './offseason';
 import { expiringPlayers, tagBlocker } from './offseason/ai';
-import { isExpired } from './finance/contract';
+import { isExpired, totalGuaranteed } from './finance/contract';
 import { answerThread, owesYou, threadAnswers } from './threadAnswers';
 import { askOffer, demand, negotiationFor, wantsMarket } from './offseason/negotiation';
-import { activeRoster, setTeam } from './roster';
+import { activeRoster, setTeam, teamPlayers } from './roster';
 import { moraleContext, YEAR } from './morale';
 import { threadStep } from './threadStep';
 import { exerciseYours, tagYours } from './yourMoves';
-import { sendOffer, startTalks, TAG_TALKS_UNTIL, THREADS, threadOf } from './threads';
+import { askGuarantee, sendOffer, startTalks, TAG_TALKS_UNTIL, THREADS, threadOf } from './threads';
 import type { League, Offer, Player } from './types';
 
 let base = '';
@@ -221,5 +221,121 @@ describe('contract threads', () => {
     const d = holdout();
     sendOffer(d.l, d.p.id, short(d.l, d.p));
     expect(d.p.morale!.dispute?.answered?.choice ?? d.p.morale!.disputeEnd?.how).toMatch(/negotiate|signed/);
+  });
+});
+
+describe('rookie threads', () => {
+  let camp = '';
+  beforeAll(() => {
+    const l = fresh();
+    while (l.phase !== 'preseason') advanceOffseason(l, { autoUser: true });
+    camp = JSON.stringify(l);
+  });
+  const atCamp = (): League => JSON.parse(camp);
+  const picks = (l: League) =>
+    teamPlayers(l, l.userTeamId).filter((p) => p.draft?.season === l.season && p.draft.teamId === l.userTeamId);
+  /** Your Day 2 pick with an agent of this style, and no rookie thread yet. */
+  const dayTwo = (l: League, style: 'pushy' | 'steady'): Player => {
+    const p = picks(l).find((x) => x.draft!.round >= 2 && x.draft!.round <= 3 && x.agentId != null)!;
+    l.agents![p.agentId!].style = style;
+    l.threads = (l.threads ?? []).filter((t) => t.playerId !== p.id);
+    return p;
+  };
+  const toWeekOne = (l: League) => {
+    while (l.phase !== 'regular') advanceOffseason(l, { autoUser: true });
+  };
+
+  it('the draft never waits: every pick signs at the scale at the pick', () => {
+    const l = atCamp();
+    const ps = picks(l);
+    expect(ps.length).toBeGreaterThan(0);
+    for (const p of ps) {
+      expect(p.contract?.kind).toBe('rookie');
+      expect(p.contract?.signedSeason).toBe(l.season);
+    }
+  });
+
+  it("a first-rounder's thread is a formality: filed, closed, nothing asked", () => {
+    const l = atCamp();
+    const first = picks(l).find((p) => p.draft!.round === 1)!;
+    const t = l.threads!.find((x) => x.playerId === first.id && x.kind === 'rookie')!;
+    expect(t.entries[0].move).toBe('welcome');
+    expect(t.end?.how).toBe('closed');
+    expect(t.entries.some((e) => e.from === 'you')).toBe(false);
+    expect(threadAnswers(l, t)).toEqual([]);
+    expect(owesYou(l, t)).toBe(false);
+  });
+
+  it('yes guarantees his second year', () => {
+    const l = atCamp();
+    const p = dayTwo(l, 'steady');
+    const t = askGuarantee(l, p);
+    expect(threadAnswers(l, t)).toEqual(['guarantee', 'noGuarantee']);
+    expect(owesYou(l, t)).toBe(true);
+    const before = totalGuaranteed(p.contract!);
+    const second = p.contract!.years[1].base;
+    expect(answerThread(l, t.id, 'guarantee')).toBe(true);
+    expect(totalGuaranteed(p.contract!)).toBe(before + second);
+    expect(t.end?.how).toBe('signed');
+    expect(p.morale?.dispute).toBeUndefined();
+    expect(answerThread(l, t.id, 'noGuarantee')).toBe(false);
+
+    // A pushy agent's client holds in while the ask waits; the yes ends it.
+    const l2 = atCamp();
+    const q = dayTwo(l2, 'pushy');
+    const t2 = askGuarantee(l2, q);
+    expect(q.morale?.dispute?.kind).toBe('holdIn');
+    expect(answerThread(l2, t2.id, 'guarantee')).toBe(true);
+    expect(q.morale?.dispute).toBeUndefined();
+    expect(q.morale?.disputeEnd?.how).toBe('signed');
+  });
+
+  it("no dips his mood, and a pushy agent's client holds in through camp and is back for week 1", () => {
+    const l = atCamp();
+    const steady = dayTwo(l, 'steady');
+    expect(answerThread(l, askGuarantee(l, steady).id, 'noGuarantee')).toBe(true);
+    expect(steady.morale?.jolts?.some((j) => j.kind === 'refused' && j.size < 0)).toBe(true);
+    expect(steady.morale?.dispute).toBeUndefined();
+
+    const l2 = atCamp();
+    const p = dayTwo(l2, 'pushy');
+    const t = askGuarantee(l2, p);
+    const before = totalGuaranteed(p.contract!);
+    expect(answerThread(l2, t.id, 'noGuarantee')).toBe(true);
+    expect(totalGuaranteed(p.contract!)).toBe(before);
+    expect(t.end?.how).toBe('declined');
+    expect(p.morale?.jolts?.some((j) => j.kind === 'refused')).toBe(true);
+    expect(p.morale?.dispute?.kind).toBe('holdIn');
+    toWeekOne(l2);
+    const q = l2.players[p.id];
+    expect(q.morale?.dispute).toBeUndefined();
+    expect(q.morale?.disputeEnd?.how).toBe('week1');
+  });
+
+  it('an ask left unanswered counts as no once camp is over', () => {
+    const l = atCamp();
+    const p = dayTwo(l, 'steady');
+    const t = askGuarantee(l, p);
+    toWeekOne(l);
+    const after = l.threads!.find((x) => x.id === t.id)!;
+    expect(after.end?.how).toBe('declined');
+    expect(after.entries.at(-1)?.from).toBe('agent');
+    expect(l.players[p.id].morale?.jolts?.some((j) => j.kind === 'refused')).toBe(true);
+
+    // A pushy agent's client left waiting sat out camp, as after a no.
+    const l2 = atCamp();
+    const q = dayTwo(l2, 'pushy');
+    askGuarantee(l2, q);
+    toWeekOne(l2);
+    expect(l2.players[q.id].morale?.disputeEnd?.how).toBe('week1');
+  });
+
+  it('rookieContract guarantees year two only when asked', () => {
+    const cap = 255_000;
+    const plain = rookieContract(40, 2026, cap, 2);
+    const extra = rookieContract(40, 2026, cap, 2, true);
+    expect(extra.years[1].guaranteed).toBe(extra.years[1].base);
+    expect({ ...extra, years: extra.years.map((y, i) => (i === 1 ? { ...y, guaranteed: 0 } : y)) }).toEqual(plain);
+    expect(rookieContract(10, 2026, cap, 1, true)).toEqual(rookieContract(10, 2026, cap, 1));
   });
 });

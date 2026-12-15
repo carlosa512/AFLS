@@ -6,9 +6,10 @@
  * disagree. Your team's only; nothing in an AI decision reads a thread.
  */
 import { noteAgent } from './agentMemory';
-import { answerDispute } from './disputes';
+import { answerDispute, endDispute, rookieHoldIn } from './disputes';
+import { guaranteeYearTwo } from './finance/contract';
 import { answerTalk } from './playerTalks';
-import { moraleClock } from './morale';
+import { addJolt, moraleClock } from './morale';
 import { askOffer, demand, makeOffer, negotiationFor, offerProblem, talkValue } from './offseason/negotiation';
 import { agentLine, playerLine, ridesAlong, threadFacts, yourOfferText } from './threadVoice';
 import type {
@@ -133,6 +134,61 @@ export function noteOption(league: League, p: Player, exercised: boolean): void 
   const text = agentLine(league, t, 'option', threadFacts(league, t, { exercised }));
   addEntry(league, t, { from: 'agent', move: 'option', text });
   endThread(league, t, 'closed');
+}
+
+/** A first-round pick's thread: his agent sends the signed scale deal, and the rookie adds a note. Nothing is asked. */
+export function welcomeRookie(league: League, p: Player): void {
+  const t = openThread(league, p, 'rookie', 'agent');
+  const f = threadFacts(league, t);
+  addEntry(league, t, { from: 'agent', move: 'welcome', text: agentLine(league, t, 'welcome', f) });
+  if (t.agentId != null)
+    addEntry(league, t, { from: 'player', move: 'rookie', text: playerLine(league, t, 'rookie', f) });
+  endThread(league, t, 'closed');
+}
+
+const pushyOn = (league: League, t: ContractThread) =>
+  t.agentId != null && league.agents?.[t.agentId]?.style === 'pushy';
+
+/** The hold-in his guarantee ask started, open or ended. */
+function heldIn(p: Player, t: ContractThread): boolean {
+  const m = p.morale;
+  if (m?.dispute) return m.dispute.kind === 'holdIn' && m.dispute.cause === 'deal' && m.dispute.since >= t.opened;
+  return m?.disputeEnd?.kind === 'holdIn' && m.disputeEnd.since >= t.opened;
+}
+
+/**
+ * A Day 2 pick's agent asks for his second year guaranteed too (`ROOKIE_ASK`, `threadStep.ts`), to be answered in camp.
+ * A pushy agent's client reports and won't practice while it waits (`rookieHoldIn`): a yes ends it, a no or no answer
+ * keeps him out through camp.
+ */
+export function askGuarantee(league: League, p: Player): ContractThread {
+  const t = openThread(league, p, 'rookie', 'agent');
+  if (pushyOn(league, t) && league.phase === 'preseason') rookieHoldIn(league, p, threadNow(league));
+  const f = threadFacts(league, t, { held: heldIn(p, t) });
+  addEntry(league, t, { from: 'agent', move: 'guarantee', text: agentLine(league, t, 'guarantee', f) });
+  return t;
+}
+
+/** A refused guarantee's dip in his mood. */
+const REFUSED = -0.5;
+
+/**
+ * The guarantee ask answered (your words are already on the thread) or, `ignored`, left until camp was over. Yes: his
+ * second year's base is guaranteed, and a hold-in over it ends. No: a small dip in his mood, and a hold-in stays through
+ * camp.
+ */
+export function answerGuarantee(league: League, t: ContractThread, yes: boolean, ignored = false): void {
+  const p = league.players[t.playerId];
+  const clock = threadNow(league);
+  const d = p.morale?.dispute;
+  const holding = !!d && heldIn(p, t);
+  if (yes && p.contract) guaranteeYearTwo(p.contract);
+  if (yes && holding) endDispute(league, p, 'signed', clock);
+  if (!yes) addJolt(p, 'refused', REFUSED, clock);
+  if (!yes && holding) d!.answered = { choice: 'firm', at: clock };
+  const f = threadFacts(league, t, { granted: yes, held: !yes && heldIn(p, t), ignored });
+  addEntry(league, t, { from: 'agent', move: 'guarantee', text: agentLine(league, t, 'guarantee', f) });
+  endThread(league, t, yes ? 'signed' : 'declined');
 }
 
 /** His agent closes a holdout's thread: how it ended, in his words. */

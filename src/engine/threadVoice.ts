@@ -57,6 +57,10 @@ export interface ThreadFacts {
   exercised?: boolean;
   /** A holdout over his deal: its kind, your answer to it, how it ended. */
   dispute?: { kind: 'holdIn' | 'holdOut'; reply?: 'firm' | 'shop'; how?: DisputeHow };
+  /** A rookie's guarantee ask answered: yes or no (unset while it waits; `ignored` when camp ended without one). */
+  granted?: boolean;
+  /** Turned down, he holds in through camp. */
+  held?: boolean;
 }
 
 /** The agent's banks: the moves every style writes, the counters by why the offer fell short. */
@@ -77,11 +81,13 @@ export const COMMON_MOVES = [
   'option',
   'holdout',
   'closing',
+  'welcome',
+  'guarantee',
 ] as const;
 export type AgentBank = (typeof COMMON_MOVES)[number];
 
 /** The player's own banks. */
-export const PLAYER_MOVES = ['ask', 'tense', 'signed', 'broken', 'shelved', 'declined'] as const;
+export const PLAYER_MOVES = ['ask', 'tense', 'signed', 'broken', 'shelved', 'declined', 'rookie'] as const;
 export type PlayerBank = (typeof PLAYER_MOVES)[number];
 
 type L = Line<ThreadFacts>;
@@ -123,6 +129,22 @@ const ended = (hows: DisputeHow[], text: (f: ThreadFacts) => string): L => ({
   text,
 });
 const onTag = (text: (f: ThreadFacts) => string): L => ({ when: (f) => f.kind === 'tag', reads: 1, text });
+/** A rookie's guarantee ask: made (and he holds in while it waits), said yes to, said no to, left unanswered. */
+const asks = (text: (f: ThreadFacts) => string): L => ({ when: (f) => f.granted === undefined && !f.ignored, text });
+const asksHeld = (text: (f: ThreadFacts) => string): L => ({
+  when: (f) => f.granted === undefined && !f.ignored && !!f.held,
+  reads: 1,
+  text,
+});
+const granted = (text: (f: ThreadFacts) => string): L => ({ when: (f) => f.granted === true, text });
+const refused = (text: (f: ThreadFacts) => string): L => ({ when: (f) => f.granted === false && !f.ignored, text });
+const holdsOff = (text: (f: ThreadFacts) => string): L => ({
+  when: (f) => f.granted === false && !f.ignored && !!f.held,
+  reads: 1,
+  text,
+});
+const unanswered = (text: (f: ThreadFacts) => string): L => ({ when: (f) => !!f.ignored, text });
+const satOut = (text: (f: ThreadFacts) => string): L => ({ when: (f) => !!f.ignored && !!f.held, reads: 1, text });
 
 // ---- the agents -----------------------------------------------------------------------------------------------------
 
@@ -242,6 +264,39 @@ const PUSHY: Record<AgentBank, L[]> = {
     ended(['week1'], (f) => `${f.first} will play this season. His price after it will be higher.`),
     any(() => `That ends it for now.`),
   ],
+  welcome: [
+    any(
+      (f) =>
+        `${f.first} has signed his rookie deal. The scale set the money this time. His next contract is the one we will talk about.`,
+    ),
+    any(
+      (f) =>
+        `The rookie deal is signed, and ${f.first} is ready for camp. I expect we will be talking again in a few years.`,
+    ),
+    any((f) => `${f.first} is under contract for four years at the scale. Enjoy that price while you have it.`),
+  ],
+  guarantee: [
+    asksHeld(
+      (f) =>
+        `${f.first} signed at the scale, and we want his second year guaranteed too. He is at camp, but he will not practice until you say yes.`,
+    ),
+    asksHeld(
+      (f) =>
+        `One thing on ${f.first}'s rookie deal. Guarantee his second year, and he is on the practice field the same day.`,
+    ),
+    asksHeld(
+      (f) => `Guarantee ${f.first}'s second year as well. Until you do, he will be at camp but he will not practice.`,
+    ),
+    asks((f) => `${f.first} signed at the scale, and we want his second year guaranteed too.`),
+    granted((f) => `Good. ${f.first} will be on the practice field today.`),
+    granted((f) => `That is the right call. ${f.first} will not forget it.`),
+    holdsOff((f) => `Then ${f.first} will report, but he will not practice until the season starts.`),
+    holdsOff(() => `He will be at every meeting in camp. He will not practice until the opener.`),
+    refused((f) => `That is your call. ${f.first} will remember it.`),
+    satOut((f) => `You never answered on the guarantee, so ${f.first} did not practice in camp. That was your choice.`),
+    satOut((f) => `We never heard back about the guarantee, so ${f.first} sat out camp. He will remember it.`),
+    unanswered(() => `No answer on the guarantee. That tells us enough.`),
+  ],
 };
 
 const STEADY: Record<AgentBank, L[]> = {
@@ -355,6 +410,24 @@ const STEADY: Record<AgentBank, L[]> = {
     ended(['gaveIn'], (f) => `${f.first} has decided to come back without a new deal. We will talk again.`),
     ended(['week1'], (f) => `${f.first} will play this season. We can pick up the deal after it.`),
     any(() => `We can close this for now.`),
+  ],
+  welcome: [
+    any((f) => `${f.first}'s rookie contract is signed. It runs four years at the scale, and all of it is guaranteed.`),
+    any((f) => `${f.first} has signed, and he is looking forward to camp. Thank you for making this easy.`),
+    any((f) => `The paperwork on ${f.first}'s rookie deal is done. He will be ready when camp opens.`),
+  ],
+  guarantee: [
+    asks((f) => `One request on ${f.first}'s rookie deal. We would like his second-year salary guaranteed as well.`),
+    asks((f) => `${f.first} has signed at the scale. We are asking you to guarantee his second year too.`),
+    asks(
+      (f) => `Before camp gets going, we would like ${f.first}'s second year guaranteed. It would mean a lot to him.`,
+    ),
+    granted((f) => `Thank you. ${f.first} will be ready when camp opens.`),
+    granted((f) => `We appreciate it. That gives ${f.first} some security as he starts.`),
+    refused((f) => `Understood. ${f.first} is disappointed, but he will be at camp and ready to work.`),
+    refused((f) => `We hoped for a yes. ${f.first} will still be ready for camp.`),
+    unanswered(() => `We did not hear back about the guarantee, so we will take that as a no.`),
+    unanswered((f) => `Camp came and went without an answer on the guarantee. ${f.first} noticed.`),
   ],
 };
 
@@ -473,6 +546,21 @@ const FRIENDLY: Record<AgentBank, L[]> = {
     ended(['week1'], (f) => `${f.first} is going to play. We would still love to talk after the season.`),
     any(() => `I am glad this part is over.`),
   ],
+  welcome: [
+    any(
+      (f) => `Congratulations on the pick. ${f.first} has signed, and he could not be happier to join the ${f.team}.`,
+    ),
+    any((f) => `${f.first} signed today, and his family is thrilled. Thank you for believing in him.`),
+    any((f) => `It was a pleasure to get ${f.first}'s rookie deal done. He is excited to get to work.`),
+  ],
+  guarantee: [
+    asks(
+      (f) => `If you can, we would love to see ${f.first}'s second year guaranteed. There is no pressure either way.`,
+    ),
+    granted((f) => `Thank you so much. ${f.first} is thrilled.`),
+    refused((f) => `That is okay. ${f.first} is just happy to be here.`),
+    unanswered((f) => `We never heard about the guarantee, and that is fine. ${f.first} is happy to be here.`),
+  ],
 };
 
 /** A player with no agent writes every message himself. */
@@ -576,6 +664,17 @@ const SELF: Record<AgentBank, L[]> = {
     ended(['week1'], () => `I will play this year. We talk after it.`),
     any(() => `That is it for now.`),
   ],
+  welcome: [
+    any(() => `I signed my rookie contract today. Thank you for picking me.`),
+    any(() => `My contract is signed. I am ready for camp.`),
+    any(() => `I am under contract and ready to work. Thank you for the chance.`),
+  ],
+  guarantee: [
+    asks(() => `I signed at the scale. I would like my second year guaranteed too.`),
+    granted(() => `Thank you. I will be ready for camp.`),
+    refused(() => `Okay. I will be at camp anyway.`),
+    unanswered(() => `I never heard back about my second year. I will take that as a no.`),
+  ],
 };
 
 /** What any agent says when his own lines are spent: plain, and still his client's case. */
@@ -611,6 +710,16 @@ const PLAIN_AGENT: Record<AgentBank, L[]> = {
     heard('shop', () => `We will see who calls.`),
   ],
   closing: [any(() => `That ends it for now.`)],
+  welcome: [any((f) => `${f.first} has signed his rookie contract.`), any(() => `The rookie deal is signed.`)],
+  guarantee: [
+    asks(() => `We would like his second year guaranteed as well.`),
+    asksHeld(() => `He will not practice until his second year is guaranteed.`),
+    granted(() => `Thank you for the guarantee.`),
+    holdsOff(() => `He will not practice until the season starts.`),
+    refused(() => `Understood.`),
+    unanswered(() => `We will take the silence as a no.`),
+    satOut(() => `He sat out camp, and we will take the silence as a no.`),
+  ],
 };
 
 const PLAIN_SELF: Record<AgentBank, L[]> = {
@@ -642,6 +751,16 @@ const PLAIN_SELF: Record<AgentBank, L[]> = {
     heard('shop', () => `Go ahead.`),
   ],
   closing: [any(() => `That is it for now.`)],
+  welcome: [any(() => `I have signed my rookie contract.`), any(() => `My deal is signed.`)],
+  guarantee: [
+    asks(() => `I would like my second year guaranteed.`),
+    asksHeld(() => `I will not practice until my second year is guaranteed.`),
+    granted(() => `Thanks for the guarantee.`),
+    holdsOff(() => `I will not practice until the season starts.`),
+    refused(() => `Understood.`),
+    unanswered(() => `I will take the silence as a no.`),
+    satOut(() => `I sat out camp, and I will take the silence as a no.`),
+  ],
 };
 
 const AGENT_BANKS: Record<AgentStyle | 'self', Record<AgentBank, L[]>> = {
@@ -703,6 +822,11 @@ const PROUD: Record<PlayerBank, L[]> = {
     { when: (f) => !f.ignored, text: () => `Fine. Next spring I get to choose too.` },
     { when: (f) => !f.ignored, text: () => `Then I will let my play do the talking.` },
   ],
+  rookie: [
+    any(() => `I know what I can do, and I am going to show it. See you at camp.`),
+    any(() => `Thank you for the pick. You will not regret it.`),
+    any(() => `I came here to start, not to wait. I am ready.`),
+  ],
 };
 
 const LOYAL: Record<PlayerBank, L[]> = {
@@ -739,6 +863,11 @@ const LOYAL: Record<PlayerBank, L[]> = {
     { when: (f) => !f.ignored, text: () => `I will keep working. Maybe next year.` },
     { when: (f) => !f.ignored, text: () => `Okay. I hope the answer changes.` },
   ],
+  rookie: [
+    any((f) => `Thank you for believing in me. I am proud to join the ${f.team}.`),
+    any(() => `My family and I are so grateful. I will give this team everything.`),
+    any(() => `This is a dream for me. I will work every day to earn it.`),
+  ],
 };
 
 const PLAIN: Record<PlayerBank, L[]> = {
@@ -774,6 +903,11 @@ const PLAIN: Record<PlayerBank, L[]> = {
     { when: (f) => !f.ignored, text: () => `Okay. I will keep my head down and play.` },
     { when: (f) => !f.ignored, text: () => `Understood. We can come back to it later.` },
     { when: (f) => !f.ignored, text: () => `Fair enough. I will focus on the season.` },
+  ],
+  rookie: [
+    any(() => `Thank you for the chance. I will be ready for camp.`),
+    any(() => `I am excited to get to work. See you soon.`),
+    any(() => `Thanks for picking me. I cannot wait to get started.`),
   ],
 };
 
@@ -940,4 +1074,6 @@ export const YOUR_WORDS = {
   shop: `We are going to listen to offers for him.`,
   holdoutFirm: `We are not going to give a new deal to a player who is not here.`,
   holdoutPromise: `Come back, and we will get a new deal done. You have my word.`,
+  guarantee: `We will guarantee his second year too.`,
+  noGuarantee: `We are keeping his rookie deal as it is.`,
 } as const;
