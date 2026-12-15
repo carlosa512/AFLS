@@ -31,7 +31,8 @@ export type NameFor =
   | { kind: 'coach'; role: CoachRole }
   | { kind: 'scout'; role: StaffRole }
   | { kind: 'medic'; role: MedicRole }
-  | { kind: 'official' };
+  | { kind: 'official' }
+  | { kind: 'agent' };
 
 export interface Identity {
   firstName: string;
@@ -48,6 +49,8 @@ export interface Identity {
 const FLATTEN = 0.6;
 /** Redraws before accepting a clash (a reserved name, first = last, a surname a crew already has). */
 const TRIES = 30;
+/** Agents who are women: the scouts' share (`WOMEN_SHARE`). */
+export const AGENT_WOMEN = 0.07;
 
 const RESERVED = new Set(RESERVED_FULL_NAMES);
 
@@ -99,6 +102,8 @@ function mixFor(who: NameFor, woman: boolean): Mix {
       return woman ? WOMEN_MIX[who.role] : MEDIC_MIX[who.role];
     case 'official':
       return OFFICIAL_MIX;
+    case 'agent':
+      return woman ? WOMEN_MIX.proScout : SCOUT_MIX.proScout;
   }
 }
 
@@ -108,7 +113,10 @@ export function identityFrom(
   who: NameFor,
   avoidLast?: ReadonlySet<string>,
 ): Identity & { heritage: Heritage } {
-  const woman = (who.kind === 'scout' || who.kind === 'medic') && rng.chance(WOMEN_SHARE[who.role]);
+  const woman =
+    who.kind === 'agent'
+      ? rng.chance(AGENT_WOMEN)
+      : (who.kind === 'scout' || who.kind === 'medic') && rng.chance(WOMEN_SHARE[who.role]);
   const m = mixFor(who, woman);
   // players were born around 2000; staff and referees a generation earlier
   const generation = who.kind === 'player' ? 'young' : 'older';

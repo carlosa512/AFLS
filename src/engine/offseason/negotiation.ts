@@ -6,6 +6,7 @@
  * Lessons from Football Manager complaints (see docs/research): demands never inflate just
  * because you countered; patience is the only thing a lowball offer costs.
  */
+import { assignAgent } from '../agents';
 import { contractLean, noteDeparture, snubCheck } from '../relationships';
 import { moraleLevel } from '../morale';
 import { moodLean } from '../moodScale';
@@ -18,19 +19,10 @@ import { numberOnArrival } from '../jerseys';
 import { clamp, Rng } from '../rng';
 import { activeRoster, setTeam, syncDepthChart, teamRatings, unsignedPlayers } from '../roster';
 import { promisedDeal } from '../disputeRead';
-import type { Contract, League, Negotiation, Player } from '../types';
+import type { Contract, League, Negotiation, Offer, Player } from '../types';
 import { OFFSEASON_PHASES } from '../types';
 
-export interface Offer {
-  years: number;
-  /** Average per year, $K (bonus included). */
-  apy: number;
-  /** Share of the total paid as a signing bonus (0–1). */
-  bonusPct: number;
-  /** Share of the total guaranteed (bonus + guaranteed base), ≥ bonusPct. */
-  gtdPct: number;
-  voidYears: number;
-}
+export type { Offer } from '../types';
 
 export interface Demand {
   market: number;
@@ -429,6 +421,7 @@ export function signPlayer(
   if (walkedFrom !== undefined) noteDeparture(league, player, walkedFrom, 'walked');
   player.contract = prospectiveContract(league, player, teamId, offer, kind);
   setTeam(league, player, teamId);
+  assignAgent(league, player);
   // Paid over a starter in his room who's still on an older deal: it may not go down well.
   if (own && kind !== 'tag') snubCheck(league, player);
   if (kind !== 'tag') player.tagCount = 0; // a new deal ends any run of consecutive tags

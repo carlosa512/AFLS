@@ -15,7 +15,6 @@ import type {
   GameDayList,
 } from './personnel/types';
 import type { Weather } from './weather';
-import type { Offer } from './offseason/negotiation';
 import type { FieldFacts } from './field/moment';
 import type { AgingFamily } from './attributes';
 import type { FieldSnapshot } from './field/snapshot';
@@ -469,6 +468,8 @@ export interface Player {
   combine?: Combine;
   /** What the player weighs in a negotiation; 0–1 each. */
   personality: Personality;
+  /** His agent (`agents.ts`); null when he represents himself; absent for a prospect before the draft and a retired player. */
+  agentId?: number | null;
   /** Hidden makeup (1–20 each). Never shown as numbers: scouts describe it in words (`characterRead`). */
   traits: Traits;
   /** On-field habits and their grip (1 = starting to show, 2 = established, 3 = ingrained): see `quirks.ts`. */
@@ -957,6 +958,57 @@ export interface Tie {
   with: number;
   since: number;
   why?: 'benched' | 'snubbed';
+}
+
+/** How an agent does business (`agents.ts`): his tactics and words, never his client's price. */
+export type AgentStyle = 'pushy' | 'steady' | 'friendly';
+
+/** What an agent remembers of your dealings with his clients (`agentMemory.ts`). */
+export type AgentMomentKind =
+  | 'paidUp'
+  | 'fair'
+  | 'squeezed'
+  | 'lowball'
+  | 'brokeOff'
+  | 'promiseKept'
+  | 'promiseBroken'
+  | 'tagged'
+  | 'cutSoon'
+  | 'tradedSoon'
+  | 'wentAround';
+
+export interface AgentMoment {
+  kind: AgentMomentKind;
+  playerId: number;
+  season: number;
+  phase: Phase;
+  /** A second tag in a row: it counts twice. */
+  double?: true;
+}
+
+/** A player's agent: a named person with several clients, who remembers how you treated them. */
+export interface Agent {
+  id: number;
+  firstName: string;
+  lastName: string;
+  woman?: true;
+  style: AgentStyle;
+  /** How big his business is: a few big agents hold many of the best players. */
+  size: number;
+  /** His dealings with your GM (`agentMemory.ts`). Absent: nothing yet. */
+  withYou?: AgentMoment[];
+}
+
+/** An offer in contract talks: years, money a year and its structure. */
+export interface Offer {
+  years: number;
+  /** Average per year, $K (bonus included). */
+  apy: number;
+  /** Share of the total paid as a signing bonus (0–1). */
+  bonusPct: number;
+  /** Share of the total guaranteed (bonus + guaranteed base), ≥ bonusPct. */
+  gtdPct: number;
+  voidYears: number;
 }
 
 export interface Personality {
@@ -2689,6 +2741,8 @@ export interface League {
   /** The user's persistent identity; does not change when a different team is viewed or managed. */
   userGmId: number;
   gms: Record<number, GeneralManager>;
+  /** Players' agents (`agents.ts`): named people with clients. Absent on saves before v108 until migrated. */
+  agents?: Record<number, Agent>;
   nextGmId: number;
   leadership: {
     nextEventId: number;

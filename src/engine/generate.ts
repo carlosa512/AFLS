@@ -52,8 +52,9 @@ import { startDraftClass } from './offseason/draft';
 import { DRAFT_ROUNDS, MAX_FUTURE_DRAFT_YEARS } from './draftConstants';
 import type { Contract, DraftPick, GmTraits, League, Personality, Player, Position, Ratings, Team } from './types';
 import { ATTRIBUTES, POSITIONS } from './types';
+import { generateAgents } from './agents';
 
-export const SAVE_VERSION = 107;
+export const SAVE_VERSION = 108;
 /** 2026 salary cap, in thousands of dollars. */
 export const SALARY_CAP = BASE_CAP;
 export { DRAFT_ROUNDS, MAX_FUTURE_DRAFT_YEARS };
@@ -989,6 +990,8 @@ export function createLeague(options: NewLeagueOptions = {}): League {
   generateMedicalWorld(league);
   league.userTeamId = options.userTeamId ?? 0;
   generateCrews(league);
+  // Players' agents, on their own streams (`agents.ts`).
+  generateAgents(league);
   league.personnel = initialPersonnelState();
   league.personnel.enabled = options.personnel ?? false;
   for (const p of Object.values(league.players)) ensureService(p, season);

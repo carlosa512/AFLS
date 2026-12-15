@@ -6,6 +6,7 @@
 import { sizeZ } from '../size';
 import { sizeBias } from '../gmTraits';
 import { pathwayClass } from './arrivals';
+import { assignAgent } from '../agents';
 import { rollCollegeSeason } from '../college';
 import { employed } from '../employment';
 import { clearWatchedProspects, seedWatch } from '../watch';
@@ -354,6 +355,7 @@ export function draftPlayer(league: League, pick: DraftPick, player: Player): vo
   // Read before he joins the roster: the habit log asks what the room looked like when the pick was made.
   const depth = positionDepth(league, team.id)[player.position];
   setTeam(league, player, team.id);
+  assignAgent(league, player);
   player.contract = rookieContract(pick.overall!, league.season, league.caps[league.season], pick.round);
   player.draft = {
     season: league.season,
