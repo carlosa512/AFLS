@@ -24,6 +24,8 @@ import {
   contourCases,
   collarCases,
   eyeCases,
+  strongCases,
+  revisitCases,
   samples,
   roll,
   art,
@@ -33,7 +35,7 @@ import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v27';
+const VERSION = 'v28';
 
 function save(data: string, name: string, type: string) {
   const link = document.createElement('a');
@@ -45,14 +47,27 @@ function save(data: string, name: string, type: string) {
 const lengths = ['Short', 'Medium', 'Long'],
   widths = ['Narrow', 'Medium', 'Wide'];
 const options = Array.from({ length: 100 }, (_, i) => String(i));
-const lookup = [...references, ...samples, ...reviewCases, ...fitCases, ...contourCases, ...collarCases, ...eyeCases];
+const lookup = [
+  ...references,
+  ...samples,
+  ...reviewCases,
+  ...fitCases,
+  ...contourCases,
+  ...collarCases,
+  ...eyeCases,
+  ...revisitCases,
+  ...strongCases,
+];
 const builds = [
   { height: 69, weight: 180 },
   { height: 73, weight: 220 },
   { height: 75, weight: 266 },
   { height: 78, weight: 325 },
 ];
-const initial = lookup.find((a) => a.id === new URLSearchParams(location.search).get('look')) ?? references[0];
+const params = new URLSearchParams(location.search);
+const startView =
+  params.get('view') ?? (params.has('look') ? 'editor' : document.getElementById('studio')?.dataset.view);
+const initial = lookup.find((a) => a.id === params.get('look')) ?? references[0];
 const cols = (n: number) => ({ '--cols': String(n) }) as CSSProperties;
 
 const FixedPortrait = memo(({ look, size }: { look: Look; size: number }) => (
@@ -69,7 +84,7 @@ function Studio() {
   const [tab, setTab] = useState(0);
   const [status, notify] = useState('');
   const [showOriginal, setShowOriginal] = useState(false);
-  const [view, setView] = useState(new URLSearchParams(location.search).get('view') === 'review' ? 1 : 0);
+  const [view, setView] = useState(startView === 'review' ? 1 : 0);
   const history = useRef<Look[]>([]);
   const file = useRef<HTMLInputElement>(null);
   const roles = a.woman ? staffs : allRoles;
@@ -532,7 +547,15 @@ function Studio() {
               {roleGrid(stages)}
             </>
           )}
-          <h2 id="review">Portrait checks &nbsp; / &nbsp; {VERSION}</h2>
+          <h2 id="review">Revisited &nbsp; / &nbsp; v27 feedback</h2>
+          <div className="grid" id="revisit-cases" style={cols(5)}>
+            {revisitCases.map((b) => preset(b, 170))}
+          </div>
+          <h2>Favorites &nbsp; / &nbsp; v27</h2>
+          <div className="grid" id="strong-cases" style={cols(4)}>
+            {strongCases.map((b) => preset(b, 185, true))}
+          </div>
+          <h2>Eyes &nbsp; / &nbsp; New England</h2>
           <div className="grid" id="eye-cases" style={cols(eyeCases.length)}>
             {eyeCases.map((b) => preset(b, 185, true))}
           </div>

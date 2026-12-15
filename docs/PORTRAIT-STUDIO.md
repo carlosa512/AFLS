@@ -2,6 +2,16 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v28 — Shorter chins and the next 20
+
+The two v27 exports covered the same 20 faces, with 10 marked good and 10 marked bad. The editor keeps the ten flagged looks under **Revisited** and the eight examples from the screenshots under **Favorites**. The files in `docs/portrait-review/v27/` hold the inputs for both groups and the ten marked good, including the original age and build. Open, for example, `?look=W332776` or `?look=R934435` to check them.
+
+- The longest female chin on a non-round head ends at 108.37 instead of 114, with a shallower shadow below. The cheek flows into a rounded chin. Male chins changed less, and square and round jaws turn in slightly earlier. Short, medium and long are still distinct.
+- The lower eyelid follows the eye opening. Deep-set eyes on women open a little more. The glasses bridge and temples follow the rims. The bob, lob and long hair have separate front and back shapes with a shared outer rim.
+- Cheek highlights and shadows follow eye spacing, cheek fullness and the jaw. The jersey casts shadows from the actual collar and sleeve edges. Check both home and away captains in the new set, R773273 and R623283.
+- **Review 20** starts with the same 20 new IDs for everyone, alternating 10 men and 10 women. They cover eight players, a coach, a male scout and ten women on staff. The set deliberately exercises the flagged combinations. **New 20** generates another set. The review uses the mixed hash in `portraitPick` so staff selection no longer excludes all captains from the player slots.
+- The v28 browser key is `afls-portrait-review-v28`. **Save marks** exports the complete settings with each mark. Use the saved settings when comparing versions because the role and wardrobe draws changed. To make a standalone file that opens in review, run `node scripts/portrait-studio.mjs review.html --review`. The default build still opens in the editor.
+
 ## v27: face structure from the originals, v26 finished
 
 The owner: the originals had better variety in facial structure. Faces were measured against the eleven originals, with each face's width read against its length from eye to chin.

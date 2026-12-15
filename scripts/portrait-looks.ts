@@ -17,6 +17,8 @@ import {
 import type { Mouth } from '../src/ui/portraits/look';
 import { schoolColors } from '../src/ui/portraits/schools';
 import { kitFor } from '../src/ui/color';
+import favorites from '../docs/portrait-review/v27/favorites.json';
+import revisited from '../docs/portrait-review/v27/revisited.json';
 import C1 from '../docs/portrait-review/C1.json';
 import C2 from '../docs/portrait-review/C2.json';
 import R402443 from '../docs/portrait-review/R402443.json';
@@ -186,6 +188,9 @@ export const contourCases = [R146987, R060495, R367913] as Look[];
 export const collarCases = [C1, C2] as Look[];
 
 // Freeze the five v25 player rolls for side-by-side facial and jersey review.
+// Freeze inputs so later generator changes cannot alter the v27 comparisons.
+export const strongCases = favorites as Look[];
+export const revisitCases = revisited as Look[];
 export const eyeCases = [R402443, R241839, R186587, R941422, R746353] as Look[];
 
 const base: Look = {

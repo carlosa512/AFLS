@@ -1,7 +1,7 @@
 import { memo, useEffect, useState } from 'react';
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { Portrait, type Role } from '../src/ui/portraits/Portrait';
-import { pick } from '../src/ui/staffLook';
+import { portraitPick as pick } from '../src/ui/portraits/face';
 import { names, characters, references, roll, art, type Look } from './portrait-looks';
 
 // A review pass: twenty rolled faces on a page, each marked Good, Bad (with
@@ -17,6 +17,29 @@ export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women'];
 // The default set: ten men (mostly players) and ten women on staff, every
 // other face. A woman's id starts with W, so a new face in her slot is a woman.
 const SPLIT = 3;
+// Everyone starts on the same v28 portraits. New 20 still rolls fresh IDs.
+export const reviewIds = [
+  'R308687',
+  'W141244',
+  'R679221',
+  'W699080',
+  'R773273',
+  'W836920',
+  'R967111',
+  'W768030',
+  'R375973',
+  'W815026',
+  'R279515',
+  'W637468',
+  'R623283',
+  'W288026',
+  'R778947',
+  'W737194',
+  'R430307',
+  'W925298',
+  'R955703',
+  'W113676',
+];
 export const tags = ['Colours', 'Head shape', 'Eyes', 'Hair', 'Chin / jaw', 'Beard', 'Body', 'Expression', 'Other'];
 type Verdict = 'good' | 'bad' | 'meh';
 type Mark = { verdict: Verdict; tags: string[]; note: string; look: Look };
@@ -27,6 +50,7 @@ const newSet = (mode: number) => Array.from({ length: SIZE }, (_, i) => newId(mo
 
 // Everything about a face comes from its id, so a mark can be redrawn exactly.
 export function reviewLook(id: string, mode: number): Look {
+  // Mix all bits for each draw. The raw low bits sent every captain to the same staff job.
   const slotWoman = id.startsWith('W');
   const staff =
     slotWoman ||
@@ -71,7 +95,7 @@ function load(key: string): Saved {
   } catch {
     // Nothing saved yet, or storage is blocked: start a fresh set.
   }
-  return { mode: SPLIT, ids: newSet(SPLIT), page: 0, marks: {} };
+  return { mode: SPLIT, ids: [...reviewIds], page: 0, marks: {} };
 }
 
 function download(data: string, name: string) {

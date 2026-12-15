@@ -6,8 +6,11 @@ import {
   fitCases,
   references,
   reviewCases,
+  strongCases,
+  revisitCases,
   roll,
 } from '../../../scripts/portrait-looks';
+import { reviewIds, reviewLook } from '../../../scripts/portrait-review';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Portrait, type Role } from './Portrait';
@@ -84,6 +87,42 @@ describe('Sunday Ink portraits', () => {
       expect(look).toEqual(roll(references[0], false, look.id));
       expect(art(look, 'pro', 360).face).toMatchObject({ eye: look.eye, shape: look.shape });
     }
+  });
+  it('opens with twenty fresh looks including home and away captains and staff in glasses', () => {
+    const looks = reviewIds.map((id) => reviewLook(id, 3));
+    expect(looks).toHaveLength(20);
+    expect(new Set(reviewIds).size).toBe(20);
+    expect(looks.every((a, i) => a.woman === (i % 2 === 1))).toBe(true);
+    expect(looks.some((a) => a.woman && a.specs && a.chin === 2)).toBe(true);
+    for (const away of [true, false]) {
+      expect(looks.some((a) => a.role === 'pro' && a.captain > 0 && a.away === away)).toBe(true);
+    }
+    expect(strongCases).toHaveLength(8);
+    expect(revisitCases).toHaveLength(10);
+    for (const a of [...strongCases, ...revisitCases]) expect(reviewIds).not.toContain(a.id);
+  });
+  it('keeps three distinct chin lengths within the shorter jaw on each female head shape', () => {
+    for (const a of revisitCases.filter((a) => a.woman)) {
+      for (let shape = 0; shape < 5; shape++) {
+        const heights = [0, 1, 2].map((chin) => {
+          const { face } = art({ ...a, shape, chin }, a.role, 300);
+          return jawBottom({ ...features(a.id, a.age, a.weight, true), ...face }, true);
+        });
+        expect(heights[0]).toBeLessThan(heights[1]);
+        expect(heights[1]).toBeLessThan(heights[2]);
+        expect(heights[2]).toBeLessThan(109);
+      }
+    }
+  });
+  it('casts both sleeve shadows and the collar shadow from the sewn edges', () => {
+    const svg = renderToStaticMarkup(<Portrait {...art(references[7], 'pro', 300)} />);
+    const shadows = [...svg.matchAll(/data-shadow="sleeve"><path d="([^"]+)"/g)];
+    expect(shadows).toHaveLength(2);
+    for (const [, edge] of shadows) expect(svg).toContain('d="' + edge + '" stroke=');
+    const binding = svg.split('data-layer="collar">')[1].split('</g>')[0];
+    const edges = [...binding.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]);
+    expect(edges[2]).toBeTruthy();
+    expect(edges.slice(0, 2)).toEqual([edges[2], edges[2]]);
   });
   it('sews a captain patch onto the jersey only for captains', () => {
     const drawCaptain = (captain: number) =>
