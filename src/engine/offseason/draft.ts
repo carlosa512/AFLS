@@ -3,6 +3,7 @@
  * from last season's standings and playoff exits, AI boards that blend talent, position
  * value and need, and slotted rookie contracts.
  */
+import { capHit } from '../finance/contract';
 import { sizeZ } from '../size';
 import { sizeBias } from '../gmTraits';
 import { pathwayClass } from './arrivals';
@@ -355,8 +356,8 @@ export function draftPlayer(league: League, pick: DraftPick, player: Player): vo
   // Read before he joins the roster: the habit log asks what the room looked like when the pick was made.
   const depth = positionDepth(league, team.id)[player.position];
   setTeam(league, player, team.id);
-  assignAgent(league, player);
   player.contract = rookieContract(pick.overall!, league.season, league.caps[league.season], pick.round);
+  assignAgent(league, player, capHit(player.contract, league.season) / league.caps[league.season]);
   player.draft = {
     season: league.season,
     round: pick.round,

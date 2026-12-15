@@ -68,21 +68,23 @@ export function generateAgents(league: League): void {
 /**
  * Give a player his agent, on `${seed}:agent:${playerId}`: none at `selfShare`, else weighted by the agent's size (the
  * better the player, the more the big agents count) and how his style fits the player. A defined `agentId` stays.
+ * `share`: his pay as a share of the cap where it is known already (a draftee's rookie deal), so the pick never builds
+ * the league's pay market for one player.
  */
-export function assignAgent(league: League, p: Player): void {
+export function assignAgent(league: League, p: Player, share?: number): void {
   if (p.agentId !== undefined || !league.agents || p.retired) return;
   const rng = new Rng(`${league.seed}:agent:${p.id}`);
   if (rng.chance(AGENTS.selfShare)) {
     p.agentId = null;
     return;
   }
-  p.agentId = pickAgent(league, p, rng);
+  p.agentId = pickAgent(league, p, rng, undefined, share);
 }
 
 /** An agent by size (the better the player, the more the big agents count) and fit, one draw; never `not`. */
-function pickAgent(league: League, p: Player, rng: Rng, not?: number): number {
+function pickAgent(league: League, p: Player, rng: Rng, not?: number, known?: number): number {
   const cap = league.caps[league.season];
-  const share = cap ? marketApy(leagueMarket(league), p) / cap : 0;
+  const share = known ?? (cap ? marketApy(leagueMarket(league), p) / cap : 0);
   const agents = Object.values(league.agents!).filter((a) => a.id !== not);
   const weights = agents.map((a) => a.size ** (1 + share * AGENTS.starLean) * styleFit(a.style, p.personality));
   let r = rng.next() * weights.reduce((s, w) => s + w, 0);
