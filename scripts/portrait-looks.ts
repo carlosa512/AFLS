@@ -12,6 +12,7 @@ import {
   eyeSpacing,
   greyed,
   greyStage,
+  leanJaw,
 } from '../src/ui/portraits/face';
 import type { Mouth } from '../src/ui/portraits/look';
 import { schoolColors } from '../src/ui/portraits/schools';
@@ -432,7 +433,8 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
       cheek: a.cheek - 1,
       shape: a.shape,
       width: faceWidth(a.shape, a.breadth, bulk, a.woman),
-      jaw: [17, 20, 22][a.jaw] + bulk * 1.4 - (a.woman ? 1 : 0),
+      // A man's narrowest jaw under a broad skull read as a light bulb.
+      jaw: (a.woman ? [16, 19, 21] : [18.2, 20, 22])[a.jaw] + leanJaw(bulk),
       spacing: eyeSpacing[a.spacing],
       brow: a.brow,
     },

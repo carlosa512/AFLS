@@ -2,6 +2,24 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v23: from the owner's v22 Review 40 marks
+
+The v22 marks: 23 good, 17 bad, 5 passed. Bad for eyes 6 (four noted "too soft" or "curved"), hair 5, head shape 2, chin or jaw 2, and one each for the neck and the mouth. All 17 were men; the set had no women.
+
+- **Eyes, redrawn from the originals.** The owner: still "too cartoony", "not anime enough", "less dynamic". Measured against the originals at full size, each eye now has the same build:
+  - The opening arches higher on top than it dips below.
+  - `eyes.ts` builds the lash line from each opening, so it is no longer a hand-drawn dome. It is heaviest over the outer third, thins over the iris and runs to a fine point at the bridge. It carries on past the outer corner in a wedge about two units long.
+  - The lower lid is a line about half as heavy. It fades out before the inner corner, so the eye is never closed in a full outline.
+  - Each of the six shapes keeps its own weights and tail (`ink`).
+  - The iris is one flat colour in a fine dark rim, with a pupil about half its width, light pooling low on the far side and one clean catchlight. The navy ring, the glints and the grey band on the white are gone.
+  - A woman's lash line is lighter, and her own flick replaces the tail.
+  - A man's eyes tilt up at most 2°.
+- **Men's brows.** They sit about 0.6 lower, the Arched, Angled and Peaked brows are flatter (`flatten`), and they stand further off the skin (`browColor`). Sandy and copper brows on light skin used to disappear.
+- **Hair by skin.** On the two darkest tones, a side part, quiff, swept waves or a textured fringe read as a wig. `cutsFor` keeps those `straight` cuts off tones 4 and 5, which now roll the textured cuts. The textured crop's fringe is shorter and choppier, because the long pointed one hanging to the brows read emo. Saved looks keep their cut.
+- **Heads.** A lean build narrowed only the jaw, which left a broad skull over a thin chin, a light bulb. `leanJaw` now halves the narrowing. A man's narrowest jaw setting is wider, a round man's jaw is fuller and lower, and a heavy man's jaw widens with his neck. The bald dome is lower and slimmer. The short chin and the round head no longer stack into a short jaw over a long neck.
+- **Mouth.** The focused mouth is level. It was an arch with a pointed bow, which read as a pout.
+- **Review 40.** The default set is **30 men, 10 women**. Women are on staff (scout, medic, GM), five to a page, and their ids start with W, so **New face** in a woman's slot gives another woman. The other three sets are unchanged.
+
 ## v22 handoff
 
 Open **Review numbered portraits → Portrait checks** for [C1](portrait-review/C1.json), the freckled player, and [C2](portrait-review/C2.json), the bearded GM. Both are editable recreations. The close-ups showed no IDs or measurements. Open either directly with `?look=C1` or `?look=C2`.

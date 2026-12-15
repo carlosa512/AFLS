@@ -13,20 +13,32 @@ const SIZE = 40,
   PAGE = 20;
 // Each build starts a fresh set; an older build's marks stay under its own key.
 const reviewKey = (version: string) => 'afls-portrait-review-' + version;
-export const modes = ['Players', 'Staff', 'Mixed'];
+export const modes = ['Players', 'Staff', 'Mixed', '30 men, 10 women'];
+// The default set: thirty men (mostly players) and ten women on staff, five
+// to a page. A woman's id starts with W, so a new face in her slot is a woman.
+const SPLIT = 3;
 export const tags = ['Colours', 'Head shape', 'Eyes', 'Hair', 'Chin / jaw', 'Beard', 'Body', 'Expression', 'Other'];
 type Verdict = 'good' | 'bad' | 'meh';
 type Mark = { verdict: Verdict; tags: string[]; note: string; look: Look };
 type Saved = { mode: number; ids: string[]; page: number; marks: Record<string, Mark> };
 
-const newId = () => 'R' + String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
-const newSet = () => Array.from({ length: SIZE }, newId);
+const newId = (woman = false) => (woman ? 'W' : 'R') + String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
+const newSet = (mode: number) => Array.from({ length: SIZE }, (_, i) => newId(mode === SPLIT && i % 4 === 3));
 
 // Everything about a face comes from its id, so a mark can be redrawn exactly.
 export function reviewLook(id: string, mode: number): Look {
-  const staff = mode === 1 || (mode === 2 && pick(id, 'kind', 10) < 3);
-  const role: Role = staff ? (['coach', 'scout', 'medic', 'gm'] as const)[pick(id, 'job', 4)] : 'pro';
-  const woman = staff && role !== 'coach' && pick(id, 'woman', 3) === 0;
+  const slotWoman = id.startsWith('W');
+  const staff =
+    slotWoman ||
+    mode === 1 ||
+    (mode === 2 && pick(id, 'kind', 10) < 3) ||
+    (mode === SPLIT && pick(id, 'kind', 4) === 0);
+  const role: Role = slotWoman
+    ? (['scout', 'medic', 'gm'] as const)[pick(id, 'job', 3)]
+    : staff
+      ? (['coach', 'scout', 'medic', 'gm'] as const)[pick(id, 'job', 4)]
+      : 'pro';
+  const woman = slotWoman || (mode !== SPLIT && staff && role !== 'coach' && pick(id, 'woman', 3) === 0);
   return roll(
     {
       ...references[0],
@@ -59,7 +71,7 @@ function load(key: string): Saved {
   } catch {
     // Nothing saved yet, or storage is blocked: start a fresh set.
   }
-  return { mode: 0, ids: newSet(), page: 0, marks: {} };
+  return { mode: SPLIT, ids: newSet(SPLIT), page: 0, marks: {} };
 }
 
 function download(data: string, name: string) {
@@ -109,7 +121,7 @@ export function Review({ version, onOpen }: { version: string; onOpen: (look: Lo
   function replace(look: Look) {
     const next = { ...marks };
     if (!next[look.id]) next[look.id] = { verdict: 'meh', tags: [], note: '', look };
-    update({ ids: ids.map((id) => (id === look.id ? newId() : id)), marks: next });
+    update({ ids: ids.map((id) => (id === look.id ? newId(id.startsWith('W')) : id)), marks: next });
   }
   function report() {
     const tally: Record<string, number> = {};
@@ -149,7 +161,10 @@ export function Review({ version, onOpen }: { version: string; onOpen: (look: Lo
       <div className="review-bar">
         <label>
           <span>Faces</span>
-          <select value={mode} onChange={(e) => update({ mode: Number(e.target.value), ids: newSet(), page: 0 })}>
+          <select
+            value={mode}
+            onChange={(e) => update({ mode: Number(e.target.value), ids: newSet(Number(e.target.value)), page: 0 })}
+          >
             {modes.map((m, i) => (
               <option key={m} value={i}>
                 {m}
@@ -162,7 +177,7 @@ export function Review({ version, onOpen }: { version: string; onOpen: (look: Lo
           {SIZE - count('good') - count('bad')} to mark
           <small>{logged.length} marked in all</small>
         </div>
-        <button onClick={() => update({ ids: newSet(), page: 0 })}>New 40</button>
+        <button onClick={() => update({ ids: newSet(mode), page: 0 })}>New 40</button>
         <button onClick={copy}>Copy marks</button>
         <button
           className="solid"

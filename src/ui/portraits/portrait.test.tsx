@@ -23,6 +23,7 @@ import {
   irises,
   rolledIris,
   greyStage,
+  cutsFor,
 } from './face';
 import { brows, eyeShapes } from './eyes';
 import { uniformFit } from './kits';
@@ -152,6 +153,29 @@ describe('Sunday Ink portraits', () => {
     expect(drawLook(35)).toContain('data-lines="light"');
     expect(drawLook(54)).not.toContain('data-lines="deep"');
     expect(drawLook(55)).toContain('data-lines="deep"');
+  });
+  it('keeps swept straight cuts off the two darkest skins and draws the lids like the originals', () => {
+    for (const tone of [4, 5])
+      for (const cut of ['waves', 'part', 'quiff', 'textured'] as const) expect(cutsFor(tone)).not.toContain(cut);
+    for (let i = 0; i < 600; i++) {
+      const f = features('R' + (310000 + i), 27, 240);
+      if ([4, 5].includes(tones.findIndex((t) => t[0] === f.skin)))
+        expect(['waves', 'part', 'quiff', 'textured']).not.toContain(f.cut);
+    }
+    // The originals' lash line runs out past the outer corner in a tail of
+    // about two units, and the lower lid fades out before the inner corner.
+    const xs = (path: string) =>
+      path
+        .match(/-?\d*\.?\d+/g)!
+        .map(Number)
+        .filter((_, i) => i % 2 === 0);
+    for (const woman of [false, true])
+      for (const eye of eyeShapes.keys()) {
+        const e = eyeGeometry({ eye, spacing: eyeSpacing[1], woman, cut: 'buzz' });
+        expect(Math.min(...xs(e.lid))).toBeGreaterThanOrEqual(-e.half - 2.1);
+        if (!woman) expect(Math.min(...xs(e.lid))).toBeLessThanOrEqual(-e.half - 1.5);
+        expect(Math.max(...xs(e.lash))).toBeLessThanOrEqual(e.half - 1.5);
+      }
   });
   it('keeps both lids over the iris, including wide spacing on shaved heads and women’s profiles', () => {
     for (const woman of [false, true])
