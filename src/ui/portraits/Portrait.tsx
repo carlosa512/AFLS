@@ -117,7 +117,7 @@ export function Portrait({
           <g transform={'translate(0 ' + bodyOffset + ')'}>
             {!staff && !padded && <Neck face={f} tall={tall} />}
             <g transform={'translate(100 0) scale(' + scale + ' 1) translate(-100 0)'}>
-              {staff && collar && <StaffNeck face={f} role={role} neck={collar.neck} />}
+              {staff && collar && <StaffNeck face={f} role={role} neck={collar.neck} open={collar.open} />}
               {padded ? (
                 <Jersey
                   face={f}
@@ -134,7 +134,7 @@ export function Portrait({
               ) : role === 'combine' ? (
                 <Combine number={number} stripe={stripe} />
               ) : role === 'draft' || role === 'gm' ? (
-                <Suit colors={colors} jacket={suit} woman={woman} gmNeck={role === 'gm' ? collar?.neck : undefined} />
+                <Suit colors={colors} jacket={suit} woman={woman} gmNeck={role === 'gm' ? collar?.open : undefined} />
               ) : role === 'coach' ? (
                 <CoachJacket colors={colors} />
               ) : (

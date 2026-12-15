@@ -2,6 +2,17 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v29: numbers cropped again, game uniforms, the v28 handoff finished
+
+The owner on v28's numbers: still going for realism, they were made too large, and the circle should cut through them. This finishes the pass v28's chat started and couldn't commit.
+
+- **Numbers.** Smaller and narrower (`NUMBER`, `NUMBER_WIDTH` in `kits.tsx`): two digits now fit between the arm seams in every font, and the circle crops their foot again. Between 60 and 85% of a digit shows at every height and weight, enough to tell a 9 from an 8. A tall player's number sits a little lower, with the camera.
+- **Game uniforms.** The Uniform picker has Home, Away, Color rush, Blackout and Classic, drawn from the club's own sets in the game (`dressedIn` in `src/ui/uniform.ts`, which `uniformFor` now uses too). Classic is always slab digits. A club with no blackout set wears its color rush.
+- **GM collar.** The head sits higher in the suit and the collar's points lower, so a short neck shows above the shirt. A woman's collar stands open a little wider.
+- **Hair.** The pixie is close at the sides, with a wisp before the ear and a fringe swept off a side part. The fringe is soft, pointed bangs that stop above the brows and the glasses. On a woman, waves are a short wavy bob off a side part. The old close crop read as an older man. Same roll, so no other face changes.
+- **Eyes to mouth.** A player's eyes sit 1.2 units higher and his nose tip 0.8 lower (`EYE_RAISE`, `NOSE_STRETCH` in `face.tsx`), closer to the originals' spacing. The shadow down the far side follows the eye socket up. Chins are unchanged from v28.
+- **Review 20** starts with 20 new IDs: home and away captains (R816829, R122567), a Buffalo classic (R766814, #88), a Jacksonville color rush (R759388), a Chicago blackout (R608238), numbers 96 and 98, two staff men, and ten women in ten different cuts, the silver pixie (W045837) and the fringe (W618207) among them. The browser key is `afls-portrait-review-v29`.
+
 ## v28 — Shorter chins and the next 20
 
 The two v27 exports covered the same 20 faces, with 10 marked good and 10 marked bad. The editor keeps the ten flagged looks under **Revisited** and the eight examples from the screenshots under **Favorites**. The files in `docs/portrait-review/v27/` hold the inputs for both groups and the ten marked good, including the original age and build. Open, for example, `?look=W332776` or `?look=R934435` to check them.

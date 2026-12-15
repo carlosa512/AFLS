@@ -13,7 +13,7 @@ import {
 import { reviewIds, reviewLook } from '../../../scripts/portrait-review';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Portrait, type Role } from './Portrait';
+import { Portrait, statureScale, type Role } from './Portrait';
 import {
   cuts,
   faceWidth,
@@ -33,7 +33,7 @@ import {
   cutsFor,
 } from './face';
 import { brows, eyeShapes } from './eyes';
-import { uniformFit } from './kits';
+import { NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
 import { staffFit } from './staff';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
@@ -460,6 +460,36 @@ describe('Sunday Ink portraits', () => {
       expect(new Set(straps).size).toBe(3);
     }
   });
+  it('keeps a jersey number between the arm seams and lets the circle crop its foot (the owner, v28)', () => {
+    // Two digits sit on a pitch of 32, 60 units across before the font's width.
+    for (const width of Object.values(NUMBER_WIDTH)) expect(60 * width).toBeLessThanOrEqual(NUMBER.span);
+    for (const height of [66, 70, 74, 78, 82])
+      for (const weight of [175, 240, 345]) {
+        const tall = Math.max(-1, Math.min(1, (height - 74) / (height < 74 ? 9 : 8)));
+        const face = features('R123456', 27, weight, false);
+        const fit = uniformFit(tall, face.fullness);
+        // Where Portrait puts the body under this chin, then the camera.
+        const chin = fit.offset + 65 + fit.head * (jawBottom(face, false) - 65);
+        const body = Math.max(fit.rise, chin + fit.head * 3.3 - 115);
+        const scale = statureScale(tall);
+        const top = 200 - scale * (200 - body - fit.numberTop);
+        const shown = (199 - top) / (42 * NUMBER.height * scale);
+        // Never the whole number, and never so little that a 9 reads as an 8.
+        expect(shown).toBeLessThan(0.85);
+        expect(shown).toBeGreaterThan(0.6);
+      }
+  });
+  it('opens a GM collar past the neck, more for a woman, and leaves other staff collars at the neck', () => {
+    for (const woman of [false, true]) {
+      const face = features('R889656', 40, 200, woman);
+      const gm = staffFit('gm', face, 0, 114);
+      expect(gm.open - gm.neck).toBeCloseTo(woman ? 4.5 : 2.5);
+      for (const role of ['medic', 'scout', 'coach'] as const) {
+        const fit = staffFit(role, face, 0, 114);
+        expect(fit.open).toBe(fit.neck);
+      }
+    }
+  });
   it('fits each staff collar to the moving chin through changes of height, weight and facial hair', () => {
     for (const role of ['gm', 'medic', 'scout', 'coach'] as const) {
       for (const woman of [false, true])
@@ -469,8 +499,9 @@ describe('Sunday Ink portraits', () => {
             const a = staffFit(role, { ...face, beard: 0 }, tall, 114);
             const b = staffFit(role, { ...face, beard: 0 }, tall, 121);
             const depth = a.opening + a.offset - 114;
-            expect(depth).toBeGreaterThan(role === 'gm' ? 12 : 16);
-            expect(depth).toBeLessThan(role === 'gm' ? 19 : role === 'medic' ? 27 : 29);
+            // A GM's chin clears the collar's points by a short neck (the owner, v28).
+            expect(depth).toBeGreaterThan(role === 'gm' ? 15 : 16);
+            expect(depth).toBeLessThan(role === 'gm' ? 23 : role === 'medic' ? 27 : 29);
             expect(b.offset - a.offset).toBeCloseTo(7);
             expect(staffFit(role, { ...face, beard: 1 }, tall, 114).offset - a.offset).toBeCloseTo(2.6);
           }

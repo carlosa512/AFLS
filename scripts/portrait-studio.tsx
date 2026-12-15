@@ -35,7 +35,8 @@ import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v28';
+const VERSION = 'v29';
+const SETS = ['rush', 'blackout', 'classic'] as const;
 
 function save(data: string, name: string, type: string) {
   const link = document.createElement('a');
@@ -442,9 +443,9 @@ function Studio() {
                   {numeric('Jersey #', 'number', options)}
                   {choose(
                     'Uniform',
-                    ['Home', 'Away'],
-                    a.role === 'college' ? 0 : Number(a.away),
-                    (i) => edit({ away: !!i }),
+                    ['Home', 'Away', 'Color rush', 'Blackout', 'Classic'],
+                    a.role === 'college' ? 0 : a.uniform ? 2 + SETS.indexOf(a.uniform) : Number(a.away),
+                    (i) => edit(i < 2 ? { away: !!i, uniform: undefined } : { away: false, uniform: SETS[i - 2] }),
                     a.role === 'college',
                   )}
                   {numeric('Base layer', 'base', ['None', 'White', 'Black', 'Club'])}

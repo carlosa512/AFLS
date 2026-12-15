@@ -4,7 +4,8 @@ const mirror = 'translate(200 0) scale(-1 1)';
 // The opening is measured to the lowest visible point of skin on each
 // garment. Fit that point to the actual chin, including the beard's overhang.
 const collars = {
-  gm: { opening: 127.5, depth: 14.75 },
+  // The chin clears the collar's points by a short neck (the owner, v28).
+  gm: { opening: 127.5, depth: 18.6 },
   // A shorter, fuller neck under scrubs, a polo and a jacket: a long one that
   // flared into the collar read as a pencil neck (the owner, v23).
   medic: { y: 122, half: 29, opening: 148, depth: 20.5 },
@@ -21,14 +22,20 @@ export function staffFit(role: StaffRole, f: Face, tall: number, chin: number) {
     (f.woman ? 17.5 : role === 'gm' ? 20.7 : 21.9) +
     (f.jaw - 20) * 0.22 +
     (role === 'gm' ? f.fullness * 2.8 - tall * 0.55 : f.fullness * 1.35);
-  return { offset, opening, neck };
+  // The shirt's collar stands open around the neck, not against it: closed in to
+  // the neck, its points rose beside the jaw and the head sat down in the shirt
+  // with no neck showing (the owner, v28). A woman's narrower neck opens further.
+  const open = neck + (role === 'gm' ? (f.woman ? 4.5 : 2.5) : 0);
+  return { offset, opening, neck, open };
 }
 
 // The shirt sits against the sides of the neck and curves into the knot.
 // Its outer corners stay on the jacket even when the collar size changes.
-function DressNeck({ face: f, neck }: { face: Face; neck: number }) {
+function DressNeck({ face: f, neck, open }: { face: Face; neck: number; open: number }) {
   const x = 100 - neck;
-  const d = `M${x} 78 V98 Q${x} 108 ${x - 4} 115 L100 137 L${204 - x} 115 Q${200 - x} 108 ${200 - x} 98 V78Z`;
+  // The neck widens into the base of the open collar.
+  const o = 100 - open - 2.5;
+  const d = `M${x} 78 V98 Q${x} 107 ${o} 114 L100 137 L${200 - o} 114 Q${200 - x} 107 ${200 - x} 98 V78Z`;
   return (
     <g data-layer="staff-neck">
       <path d={d} stroke={rim} strokeWidth="4" fill={f.skin} />
@@ -42,8 +49,18 @@ function DressNeck({ face: f, neck }: { face: Face; neck: number }) {
   );
 }
 
-export function StaffNeck({ face: f, role, neck: w }: { face: Face; role: StaffRole; neck: number }) {
-  if (role === 'gm') return <DressNeck face={f} neck={w} />;
+export function StaffNeck({
+  face: f,
+  role,
+  neck: w,
+  open = w,
+}: {
+  face: Face;
+  role: StaffRole;
+  neck: number;
+  open?: number;
+}) {
+  if (role === 'gm') return <DressNeck face={f} neck={w} open={open} />;
   const { y, half, opening } = collars[role];
   const x = 100 - w,
     left = 100 - half;

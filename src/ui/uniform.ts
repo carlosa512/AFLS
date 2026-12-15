@@ -107,33 +107,32 @@ const special = (u: ClubUniforms, name: NonNullable<Game['uniform']>) =>
 /** A jersey light enough that the visitors can't wear white against it. */
 const light = (jersey: string) => contrast(jersey, '#FFFFFF') < 1.5;
 
+/** `team` in one of its sets, outside any game (the portrait studio, previews); `uniformFor` picks the set for a game. */
+export function dressedIn(team: Pick<Team, 'colors' | 'helmet' | 'uniforms'>, set: Dressed['set']): Dressed {
+  const u = clubUniforms(team);
+  const colors = { primary: team.colors[0], secondary: team.colors[1] };
+  if (set === 'home' || set === 'away')
+    return { set, kit: kitFor(colors, set === 'away'), sleeves: 'two', font: u.font, helmet: helmetDesignOf(team) };
+  const worn = special(u, set);
+  return {
+    set: set === 'blackout' && !u.blackout ? 'rush' : set,
+    kit: kitOf(worn, colors.secondary),
+    sleeves: worn.sleeves,
+    font: set === 'classic' ? 'slab' : u.font,
+    helmet: worn.helmet ?? helmetDesignOf(team),
+  };
+}
+
 /**
  * What `team` wears: in a game the schedule stamped, the home team its special set (it beats the hot-day white) and the
  * visitors white, or their colours against a whiteout; otherwise the plain kit by `wearsWhite`. In this week's game,
  * or `game` for one already played.
  */
 export function uniformFor(league: League | null, team: Team, game?: Game): Dressed {
-  const u = clubUniforms(team);
-  const colors = { primary: team.colors[0], secondary: team.colors[1] };
   const g = gameOf(league, team.id, game);
-  const plain = (away: boolean): Dressed => ({
-    set: away ? 'away' : 'home',
-    kit: kitFor(colors, away),
-    sleeves: 'two',
-    font: u.font,
-    helmet: helmetDesignOf(team),
-  });
+  const plain = (away: boolean): Dressed => dressedIn(team, away ? 'away' : 'home');
   if (g?.uniform && !g.playoffRound) {
-    if (g.homeId === team.id) {
-      const set = special(u, g.uniform);
-      return {
-        set: g.uniform === 'blackout' && !u.blackout ? 'rush' : g.uniform,
-        kit: kitOf(set, colors.secondary),
-        sleeves: set.sleeves,
-        font: g.uniform === 'classic' ? 'slab' : u.font,
-        helmet: set.helmet ?? helmetDesignOf(team),
-      };
-    }
+    if (g.homeId === team.id) return dressedIn(team, g.uniform);
     // the visitors need the home club's set to know whether it's a whiteout
     const homeTeam = league?.teams[g.homeId];
     if (homeTeam) return plain(!light(special(clubUniforms(homeTeam), g.uniform).jersey));

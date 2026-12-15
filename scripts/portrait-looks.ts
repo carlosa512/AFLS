@@ -17,6 +17,8 @@ import {
 import type { Mouth } from '../src/ui/portraits/look';
 import { schoolColors } from '../src/ui/portraits/schools';
 import { kitFor } from '../src/ui/color';
+import { dressedIn } from '../src/ui/uniform';
+import { UNIFORMS } from '../src/engine/data/uniforms';
 import favorites from '../docs/portrait-review/v27/favorites.json';
 import revisited from '../docs/portrait-review/v27/revisited.json';
 import C1 from '../docs/portrait-review/C1.json';
@@ -162,6 +164,8 @@ export interface Look {
   frame: number;
   number: number;
   away: boolean;
+  /** A special set from the club's own designs (the game's data); unset, the home or away kit. */
+  uniform?: 'rush' | 'blackout' | 'classic';
   base: number;
   captain: number;
   sleeve: number;
@@ -397,9 +401,15 @@ export function roll(
   };
 }
 export function art(a: Look, role: Role, size: number): PortraitProps {
-  const [primary, secondary] = (TEAM_SEEDS.find((t) => t.abbrev === a.club) ?? TEAM_SEEDS[0]).colors;
+  const club = TEAM_SEEDS.find((t) => t.abbrev === a.club) ?? TEAM_SEEDS[0];
+  const [primary, secondary] = club.colors;
   const colors = (role !== 'pro' && stages.includes(role) && schoolColors(a.school)) || { primary, secondary };
-  const kit = kitFor(colors, role === 'pro' && a.away);
+  // A pro wears his club's real uniform: its kit, sleeve stripes and number font, as the game dresses it.
+  const dressed =
+    role === 'pro'
+      ? dressedIn({ ...club, uniforms: UNIFORMS[club.abbrev] }, a.uniform ?? (a.away ? 'away' : 'home'))
+      : undefined;
+  const kit = dressed?.kit ?? kitFor(colors);
   const gearColor = (['white', 'black', 'primary', 'secondary'] as const)[a.color];
   const [skin, shadow, light] = tones[a.tone];
   const bulk = Math.max(-0.6, Math.min(1, (a.weight - 235) / 115));
@@ -409,6 +419,8 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
     size,
     colors,
     kit,
+    font: dressed?.font,
+    sleeves: dressed?.sleeves,
     identity: a.id,
     woman: a.woman,
     age: a.age,

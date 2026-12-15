@@ -3,7 +3,7 @@ import { createLeague } from '../engine/generate';
 import type { Game, League, Team } from '../engine/types';
 import { contrast, shade } from './color';
 import { helmetDesignOf } from './helmet';
-import { clubUniforms, numberOutline, uniformFor, wearsWhite } from './uniform';
+import { clubUniforms, dressedIn, numberOutline, uniformFor, wearsWhite } from './uniform';
 
 const league = createLeague({ seed: 'dress' });
 const club = (l: League, abbrev: string) => l.teams.find((t) => t.abbrev === abbrev)!;
@@ -78,5 +78,20 @@ describe('uniformFor', () => {
     const kc = club(league, 'KC');
     expect(uniformFor({ ...league, phase: 'freeAgency' } as League, kc).set).toBe('home'); // the offseason
     expect(uniformFor(null, kc).set).toBe('home');
+  });
+});
+
+describe('dressedIn', () => {
+  it('dresses a club in any of its sets the way a game would, classic in slab digits', () => {
+    const dress = (abbrev: string, set: Parameters<typeof dressedIn>[1]) => dressedIn(club(league, abbrev), set);
+    const g = homeGame(league, 'JAX', 'rush');
+    expect(dress('JAX', 'rush')).toEqual(uniformFor(league, club(league, 'JAX'), g));
+    expect(dress('BUF', 'classic').font).toBe('slab');
+    expect(dress('BUF', 'home').font).toBe(clubUniforms(club(league, 'BUF')).font);
+    expect(dress('CHI', 'blackout').set).toBe('blackout');
+    // A club with no blackout set wears its colour rush instead.
+    expect(clubUniforms(club(league, 'BUF')).blackout).toBeUndefined();
+    expect(dress('BUF', 'blackout').set).toBe('rush');
+    expect(dress('BUF', 'away').kit.jersey).not.toBe(dress('BUF', 'home').kit.jersey);
   });
 });

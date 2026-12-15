@@ -17,28 +17,30 @@ export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women'];
 // The default set: ten men (mostly players) and ten women on staff, every
 // other face. A woman's id starts with W, so a new face in her slot is a woman.
 const SPLIT = 3;
-// Everyone starts on the same v28 portraits. New 20 still rolls fresh IDs.
+// Everyone starts on the same v29 portraits: home and away captains, a Buffalo
+// classic, a Jacksonville color rush, a Chicago blackout, numbers with 6, 8 and
+// 9, and a woman in every cut. New 20 still rolls fresh IDs.
 export const reviewIds = [
-  'R308687',
-  'W141244',
-  'R679221',
-  'W699080',
-  'R773273',
-  'W836920',
-  'R967111',
-  'W768030',
-  'R375973',
-  'W815026',
-  'R279515',
-  'W637468',
-  'R623283',
-  'W288026',
-  'R778947',
-  'W737194',
-  'R430307',
-  'W925298',
-  'R955703',
-  'W113676',
+  'R816829',
+  'W045837',
+  'R122567',
+  'W618207',
+  'R766814',
+  'W940402',
+  'R759388',
+  'W773654',
+  'R608238',
+  'W056928',
+  'R657399',
+  'W226645',
+  'R126098',
+  'W129121',
+  'R534723',
+  'W246502',
+  'R092704',
+  'W705106',
+  'R987766',
+  'W844443',
 ];
 export const tags = ['Colours', 'Head shape', 'Eyes', 'Hair', 'Chin / jaw', 'Beard', 'Body', 'Expression', 'Other'];
 type Verdict = 'good' | 'bad' | 'meh';
@@ -74,6 +76,10 @@ export function reviewLook(id: string, mode: number): Look {
       character: characters[pick(id, 'character', characters.length)],
       number: 1 + pick(id, 'number', 98),
       away: pick(id, 'away', 3) === 0,
+      // About one player in three wears a special set, so a page shows them all.
+      uniform: ([undefined, undefined, undefined, undefined, undefined, 'rush', 'classic', 'blackout'] as const)[
+        pick(id, 'uniform', 8)
+      ],
       sleeve: pick(id, 'sleeve', 3),
       base: pick(id, 'base', 4),
       color: pick(id, 'color', 4),

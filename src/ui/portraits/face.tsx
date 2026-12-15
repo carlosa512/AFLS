@@ -280,6 +280,17 @@ const curls =
   'M54.76 93.59 Q41.98 92.18 49.58 78.37 Q41.29 70.58 49.58 60.32 Q43.71 49.35 53.72 41.56 Q52.69 29.17 63.74 27.4 Q65.81 16.78 78.24 18.9 Q84.11 10.76 96.2 14.3 Q111.74 9.35 122.79 19.26 Q133.84 18.55 135.23 29.17 Q145.93 30.58 144.55 42.62 Q156.29 46.16 149.73 58.9 Q159.75 67.75 150.77 78.37 Q158.02 87.93 147.31 94.3 Q146.28 103.86 137.64 102.44 L129.01 101.73 L69.26 101.73 Q55.45 105.98 54.76 93.59Z';
 // Ink the cream rim behind both sections so it only follows the silhouette.
 const layeredCuts: Cut[] = ['bob', 'long', 'lob', 'fringe', 'puff', 'ponytail'];
+// On a woman, waves are a short wavy bob off a side part: the men's close
+// crop read as an older man (the owner, v28). Same roll, so no face reshuffles.
+const wavyBob = (f: Pick<Face, 'woman' | 'cut'>) => f.woman && f.cut === 'waves';
+const layered = (f: Pick<Face, 'woman' | 'cut'>) => layeredCuts.includes(f.cut) || wavyBob(f);
+// Cuts whose hair hangs over the ears and down the sides of the face.
+const framing = (f: Pick<Face, 'woman' | 'cut'>) =>
+  ['natural', 'bob', 'long', 'lob', 'fringe'].includes(f.cut) || wavyBob(f);
+const WAVY_FRONT =
+  'M60 98Q54 90 57 80Q51 70 56 60Q52 44 62 33Q70 18 90 15Q110 10 126 19Q140 28 142 46Q148 58 143 70Q148 82 141 92Q138 97 134 99Q137 90 134 84Q139 72 133 62Q134 50 125 43Q118 36 110 34Q100 45 86 47Q76 49 71 58Q66 66 69 76Q64 84 67 92Z';
+const WAVY_BACK =
+  'M57 58Q50 74 55 86Q49 98 57 106Q64 112 72 108Q86 114 100 110Q114 114 128 108Q136 112 143 106Q151 98 145 86Q150 74 143 58Q136 16 100 17Q64 16 57 58Z';
 export function BackHair({ face: f }: { face: Face }) {
   const d =
     f.cut === 'natural'
@@ -288,18 +299,20 @@ export function BackHair({ face: f }: { face: Face }) {
         ? 'M71 32Q63 27 69 20Q67 12 80 12Q86 4 94 9Q103 3 110 10Q120 7 124 16Q136 19 128 33Z'
         : f.cut === 'ponytail'
           ? 'M80 45Q51 42 50 77Q51 111 39 118L48 115L43 123Q73 118 70 81Z'
-          : f.cut === 'long' || f.cut === 'fringe'
-            ? 'M58 53C55 83 62 114 41 141L52 137L48 149L85 140H134L154 147L148 137L159 141C142 114 149 82 142 55Q132 13 100 17Q64 14 58 53Z'
-            : f.cut === 'bob' || f.cut === 'lob'
-              ? f.cut === 'bob'
-                ? 'M58 54C53 86 52 103 73 109L70 104Q81 111 90 107H120Q143 112 144 86L141 56Q135 15 96 18Q62 17 58 54Z'
-                : 'M58 55Q53 92 50 112Q58 122 73 121L69 117Q88 123 102 118Q139 129 149 111Q143 89 140 51Q137 17 99 19Q60 20 58 55Z'
-              : null;
+          : wavyBob(f)
+            ? WAVY_BACK
+            : f.cut === 'long' || f.cut === 'fringe'
+              ? 'M58 53C55 83 62 114 41 141L52 137L48 149L85 140H134L154 147L148 137L159 141C142 114 149 82 142 55Q132 13 100 17Q64 14 58 53Z'
+              : f.cut === 'bob' || f.cut === 'lob'
+                ? f.cut === 'bob'
+                  ? 'M58 54C53 86 52 103 73 109L70 104Q81 111 90 107H120Q143 112 144 86L141 56Q135 15 96 18Q62 17 58 54Z'
+                  : 'M58 55Q53 92 50 112Q58 122 73 121L69 117Q88 123 102 118Q139 129 149 111Q143 89 140 51Q137 17 99 19Q60 20 58 55Z'
+                : null;
   if (f.cut === 'locs' || f.cut === 'braids') return <LongHair face={f} />;
   if (!d) return null;
   return (
     <>
-      {layeredCuts.includes(f.cut) && <Hair face={f} outline />}
+      {layered(f) && <Hair face={f} outline />}
       <path d={d} fill={f.hair} stroke={rim} strokeWidth="3.6" />
       <path d={d} fill={f.hair} stroke={ink} strokeWidth="1.15" />
       {f.cut === 'natural' && (
@@ -308,7 +321,7 @@ export function BackHair({ face: f }: { face: Face }) {
           fill={hairGlint(f.hair)}
         />
       )}
-      {['bob', 'lob', 'long'].includes(f.cut) && <path d={d} fill={ink} opacity=".32" />}
+      {(['bob', 'lob', 'long'].includes(f.cut) || wavyBob(f)) && <path d={d} fill={ink} opacity=".32" />}
       {f.cut === 'ponytail' && (
         <path d="M61 53Q50 65 54 83L56 75Q58 98 47 113Q63 99 60 70L62 74Z" fill={hairGlint(f.hair)} />
       )}
@@ -353,11 +366,16 @@ function Hair({
   const styles = {
     bob,
     long: 'M52 123C63 94 41 48 72 24C81 16 97 13 105 17C135 10 148 41 144 79Q142 111 150 125Q139 120 136 106L136 113Q125 100 132 80Q137 55 107 35L111 41Q104 36 100 33Q95 42 77 50L81 45Q66 55 68 79Q74 93 65 111L65 103Q62 119 52 123Z',
-    fringe: 'M56 104Q49 12 100 13Q146 12 142 98L131 56L124 48L122 52L106 50L101 43L101 51L72 52Z',
+    // Soft, piecey bangs that rest above the brows, longer toward the temples:
+    // a flat bar to the glasses read as a wig (the owner, v28).
+    fringe:
+      'M56 104Q49 12 100 13Q146 12 142 98L133 66Q131 54 127 47Q121 41 115 41Q113 46 108 50Q107 43 99 40Q95 46 89 49Q88 43 82 42Q79 47 73 51Q72 47 71 46Q68 55 67 66Z',
     lob: 'M55 105Q60 96 55 72C49 39 62 16 87 17C108 9 139 21 142 55Q141 94 146 110Q131 102 131 78L129 83Q135 58 116 48L119 52Q104 47 90 34Q69 45 69 64Q66 74 70 81L66 78Q69 99 55 105Z',
     puff: parted,
+    // Close at the sides with a wisp before the ear and a fringe swept off a side
+    // part: the old helmet with a notch read as a man's cut (the owner, v28).
     pixie:
-      'M68 65Q50 25 79 20Q93 10 109 17Q130 10 139 26L132 24Q145 39 132 62L123 41L112 32Q98 48 78 51L82 44Q72 50 68 65Z',
+      'M69 70Q63 60 64 48Q62 30 74 22Q86 12 104 14Q124 13 134 26Q141 38 136 52Q135 60 131 68Q129 56 127 50Q122 40 114 36Q106 46 90 49Q82 51 76 56L78 50Q73 53 72 58Q71 63 69 70Z',
     bun: 'M69.05 63.94 Q55.36 32.32 81.1 25.55 Q79.8 16.19 90.55 14.58 Q99.67 8.45 108.8 15.23 Q120.53 15.23 120.85 25.87 Q139.1 34.26 129.98 63.94 Q126.07 38.45 96.74 34.26 Q95.11 39.74 82.08 43.61 L85.66 39.74 Q74.58 42.32 69.05 63.94Z',
     ponytail: parted,
     natural:
@@ -391,7 +409,7 @@ function Hair({
     textured:
       'M68 60L65 36Q63 22 76 18Q88 10 101 13Q116 10 125 17Q136 22 135 36L132 60L126 41Q124 38.2 123.2 35.2Q120.4 38.2 116 38.6Q115 35.8 112.6 34.2Q109.6 37.4 104.4 37.8Q103.4 35 100.6 33.6Q97.4 36.6 92.4 36.8Q91.6 34.4 89 33Q85.6 36.2 80.6 37L74 41Z',
   };
-  const d = styles[f.cut];
+  const d = wavyBob(f) ? WAVY_FRONT : styles[f.cut];
   if (!d) return null;
   // A burst fade's curls sit on a faded cap, so its stubble covers the cap.
   if (fill) return <path d={f.cut === 'burst' ? base : d} fill={fill} opacity={opacity} />;
@@ -444,6 +462,11 @@ function Hair({
           />
           <path d="M60 73Q65 89 60 100Q67 94 64 83Z" opacity=".6" />
         </g>
+      ) : wavyBob(f) ? (
+        <path
+          fill={hi}
+          d="M64 52Q62 34 80 24Q70 34 72 40Q66 44 64 52ZM90 22Q106 14 120 22Q108 20 100 26Q96 22 90 22ZM128 34Q140 44 138 58Q134 50 130 48Q132 40 128 34ZM58 74Q56 84 60 92Q60 84 62 80ZM140 74Q142 82 138 90Q138 84 136 80Z"
+        />
       ) : f.woman && f.cut !== 'waves' ? (
         <path
           fill={hi}
@@ -799,6 +822,7 @@ function cheekPlanes(
   turn: number,
   bottom: number,
   lift: number,
+  raise = 0,
 ) {
   const lean = -f.cheek - f.fullness * 0.45;
   // Eye landmarks are relative to the moving eye line. The angle and
@@ -809,7 +833,7 @@ function cheekPlanes(
   const temple = 100 + eye.distance + [1.25, 1.84, 2.76, 3.16, 2.43][f.shape];
   const under = 100 + eye.distance - eye.half;
   const jawX = 100 + corner - (f.woman ? 1.28 : 3.75) + lean * 0.7;
-  const shade = `M${temple - 1.9} 19L${temple} 53.75L${under - 1.1} 62.5L${under + 2.4} 69
+  const shade = `M${temple - 1.9} 19L${temple} ${53.75 - raise}L${under - 1.1} ${62.5 - raise}L${under + 2.4} ${69 - raise}
     Q${outer - 3.5} ${ridge + 2} ${lip} ${ridge - 0.48}
     Q${100 + cheek - (f.woman ? 3.2 : 6)} ${ridge + 6.4} ${jawX} ${turn - 1.2 - lift}
     L${99 + chinWidth} ${bottom - 5.1 - lift}L100 ${bottom - 2 - lift}V122H145V16Z`;
@@ -907,6 +931,10 @@ function maleHead(
 // Keep the long-head and long-chin controls from stacking extra length.
 // The full beard adds its own outline below the jaw.
 const CHIN_STEP = [-1.05, 0, 0.72];
+export const EYE_RAISE = 1.2;
+// The originals' nose tip sat about halfway from the eyes to the mouth: the
+// bridge keeps its top and the tip comes down 0.8 (the owner, v28).
+const NOSE_STRETCH = 1 + 0.8 / 23;
 export function jawBottom(f: Face, staff: boolean) {
   // On a long setting the visible chin used to run 18 units below the
   // lip before the cast shadow. Shorten the jaw itself and keep the lip fixed.
@@ -1115,7 +1143,11 @@ export function FaceArt({
   const eye = eyeGeometry(
     f.woman && f.eye === 4 ? { ...f, open: Math.max(0.99, f.open), liner: Math.min(1, f.liner) } : f,
   );
-  const planes = cheekPlanes(f, eye, profile, turn, bottom, lift);
+  // A player's eyes sit a little higher than the lift alone puts them: with
+  // the shorter chins the mouth crowded the eyes (the owner, v28). The shadow
+  // down the far side follows the socket up.
+  const raise = f.woman || staff ? 0 : EYE_RAISE;
+  const planes = cheekPlanes(f, eye, profile, turn, bottom, lift, raise);
   const mid = (bottom + turn) / 2 - 1;
   const edge =
     beard === 2
@@ -1208,14 +1240,14 @@ export function FaceArt({
         </mask>
       </defs>
       <g mask={fade ? 'url(#' + uid + 'faded)' : undefined}>
-        <g transform={hairFrame(f)}>{!layeredCuts.includes(f.cut) && <Hair face={f} outline />}</g>
+        <g transform={hairFrame(f)}>{!layered(f) && <Hair face={f} outline />}</g>
       </g>
       <path
         d={head}
         fill={mix(shadow, ink, f.woman ? 0.53 : beard === 3 || beard === 1 ? 0.53 : 0.65)}
         transform={`translate(100 ${f.woman ? 1.42 : beard === 3 ? 1.22 : beard === 1 ? 3.35 : 1.71}) scale(.948 1) translate(-100 0)`}
       />
-      {!['natural', 'bob', 'long', 'lob', 'fringe', 'locs', 'braids'].includes(f.cut) && (
+      {!framing(f) && f.cut !== 'locs' && f.cut !== 'braids' && (
         <path
           d={
             crown +
@@ -1236,7 +1268,7 @@ export function FaceArt({
           <path
             d="M71 65Q60 56 63 71Q64 85 72 84Z"
             fill={skin}
-            stroke={['natural', 'bob', 'long', 'lob', 'fringe'].includes(f.cut) ? ink : rim}
+            stroke={framing(f) ? ink : rim}
             strokeWidth={f.woman ? 1.45 : 3.2}
           />
           <path d="M71 65Q60 56 63 71Q64 85 72 84Z" fill={skin} stroke={ink} strokeWidth="1" />
@@ -1414,10 +1446,19 @@ export function FaceArt({
             ))}
           </g>
         )}
-        <Eyes face={f} mouth={mouth} uid={uid} eye={eye} />
-        <Nose face={f} />
+        <g transform={raise ? `translate(0 ${-raise})` : undefined}>
+          <Eyes face={f} mouth={mouth} uid={uid} eye={eye} />
+        </g>
+        <g transform={raise ? `translate(0 61) scale(1 ${NOSE_STRETCH}) translate(0 -61)` : undefined}>
+          <Nose face={f} />
+        </g>
         {padded && f.detail === 2 && (
-          <path data-gear="eye-black" d="M77 72L90 73L89 77L78 75ZM123 72L110 73L111 77L122 75Z" fill={ink} />
+          <path
+            data-gear="eye-black"
+            d="M77 72L90 73L89 77L78 75ZM123 72L110 73L111 77L122 75Z"
+            transform={`translate(0 ${-raise})`}
+            fill={ink}
+          />
         )}
         {padded && f.detail === 3 && (
           <path
@@ -1432,7 +1473,7 @@ export function FaceArt({
           <path d="M100 69.55L104.42 71.15L105.14 74.18L100 72.8Z" fill={ink} opacity=".32" />
         )}
         {f.detail === 4 && (
-          <g data-mark="scar">
+          <g data-mark="scar" transform={`translate(0 ${-raise})`}>
             <path d="M80.4 52.6L83.1 60.4" stroke={skin} strokeWidth="1.15" />
             <path d="M80.7 53.4L82.8 59.6" stroke={light} strokeWidth=".45" opacity=".8" />
           </g>

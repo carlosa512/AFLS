@@ -28,27 +28,43 @@ const varsity = [
   'M14 0Q1 0 1 14Q1 19 5 21Q0 24 0 31Q0 42 14 42Q28 42 28 31Q28 24 23 21Q27 19 27 14Q27 0 14 0ZM14 10C9 10 9 19 14 19C19 19 19 10 14 10ZM14 25C9 25 9 34 14 34C19 34 19 25 14 25Z',
   'M14 0Q0 0 0 13Q0 30 18 24V28Q18 33 14 33Q10 33 10 30H0Q0 42 14 42Q28 42 28 28V14Q28 0 14 0ZM14 8C9 8 9 18 14 18C19 18 19 8 14 8Z',
 ];
+// The front number sits on the chest between the arm seams, and the ring crops
+// its lower third as a photo would. Larger, it ran into the arm openings and read
+// as a cartoon (the owner, v28); whole inside the ring it read as a sticker.
+// Two-thirds of the digit shows the 8's lower bowl and the 9's open foot.
+export const NUMBER = { height: 1.5, top: 155, tallDrop: 2.5, span: 82 };
+export const NUMBER_WIDTH: Record<NumberFont, number> = {
+  wide: 1.28,
+  standard: 1.18,
+  squared: 1.18,
+  slab: 1.2,
+  tall: 1.06,
+};
 function NumberPatch({
   number,
   color,
   edge,
   small,
   font = 'wide',
+  top = NUMBER.top,
 }: {
   number: number;
   color: string;
   edge?: string;
   small?: boolean;
   font?: NumberFont;
+  top?: number;
 }) {
   const label = String(number);
   const block = small || font === 'standard' || font === 'squared';
   // Give a trailing 1 a broad flag in the empty space beside the first digit.
   const trailingOne = 'M0 8Q7 7 14 0H18V33H24V42H0V33H8V14H0Z';
-  const width = small ? 0.56 : font === 'tall' ? 1.33 : font === 'wide' ? 1.62 : 1.47;
+  const width = small ? 0.56 : NUMBER_WIDTH[font];
   return (
     <g
-      transform={'translate(100 ' + (small ? 151 : 160) + ') scale(' + width + ' ' + (small ? 0.63 : 1.87) + ')'}
+      transform={
+        'translate(100 ' + (small ? 151 : top) + ') scale(' + width + ' ' + (small ? 0.63 : NUMBER.height) + ')'
+      }
       fill={color}
       stroke={edge}
       strokeWidth={small ? 3.6 : 3.28}
@@ -112,6 +128,9 @@ export function uniformFit(tall: number, bulk: number) {
     // A light build's narrow shoulders left his head looking large (v24).
     head: 0.953 + build * 0.003 + Math.min(0, build) * 0.016 - tall * 0.013,
     offset: 1.42 - tall * 2.1,
+    // A tall man stands higher in the frame: his number sits a little lower on
+    // the chest so the ring shows the same share of it at every height.
+    numberTop: NUMBER.top + tall * NUMBER.tallDrop,
     // A heavy build's pads rose into the jaw and the head looked squeezed down into them.
     rise: -1.65 - build * 1.7 - tall * 1.75,
   };
@@ -374,7 +393,7 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
         <path d="M65 112.3Q70.6 122.4 87.6 130Q69.4 122.8 65 112.3Z" fill="#FFFFFF" opacity=".85" />
         <path d="M134.6 112.45Q129.7 121.65 112.1 130Q130.7 121.6 134.6 112.45Z" fill="#FFFFFF" opacity=".58" />
       </g>
-      <NumberPatch number={number} color={colour} edge={trim} font={font} />
+      <NumberPatch number={number} color={colour} edge={trim} font={font} top={fit.numberTop} />
       {captain > 0 && <CaptainPatch years={captain} jersey={jersey} colour={colour} trim={trim} />}
     </>
   );
@@ -484,7 +503,8 @@ export function Suit({
   const lapel = tint(jacket, 0.14);
   const gm = gmNeck !== undefined;
   const x = 100 - (gmNeck ?? 0);
-  const fold = `M70 110L${x - 1.5} 105.7`;
+  // The collar's points stand a little lower, clear of the jaw.
+  const fold = `M70 110L${x - 1.5} 108.6`;
   // Keep the inner edge behind the shirt so its cream rim stays hidden.
   const coat = gm
     ? 'M70 110L63 115Q54 121 27 129Q11 134 8 152L0 215H200L192 152Q189 134 173 129Q146 121 137 115L130 110L100 150Z'
@@ -532,7 +552,9 @@ export function Suit({
             stroke={ink}
             strokeWidth="1.3"
           />
-          {gm && <path d={`M71.6 110L${x - 1.85} 106.65Q${x + 0.1} 116 88.5 124Q81.5 119 71.6 110Z`} fill="#B7C7D6" />}
+          {gm && (
+            <path d={`M71.6 110L${x - 1.85} 109.55Q${x + 0.1} 117.6 88.5 124Q81.5 119 71.6 110Z`} fill="#B7C7D6" />
+          )}
           <path d={gm ? 'M71 116L86 141L79 136L92 180Z' : 'M71 116L89 146L78 139L92 180Z'} fill="#CBD4DC" />
           <path d="M66 115L22 133L41 130L31 136L63 125Z" fill={lapel} />
           <path d="M36 133L24 142L35 157L31 143L48 161L42 147L70 185Z" fill={shade(jacket, 0.65)} />
