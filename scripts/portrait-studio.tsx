@@ -132,14 +132,15 @@ function Studio() {
   }
   async function load(f: File) {
     try {
-      const b = JSON.parse(await f.text());
+      const b = { eye: 1, nose: 1, lips: 1, ...JSON.parse(await f.text()) };
       if (
         !Object.entries(references[0]).every(([k, v]) => typeof b[k] === typeof v) ||
         !Object.hasOwn(names, b.role) ||
         !Object.hasOwn(hairNames, b.cut) ||
         !Number.isInteger(b.tone) ||
         b.tone < 0 ||
-        b.tone > 5 ||
+        b.tone > 6 ||
+        ![b.eye, b.nose, b.lips].every((x) => Number.isInteger(x) && x >= 0 && x < 3) ||
         !Number.isInteger(b.hair) ||
         b.hair < 0 ||
         b.hair > 4 ||
@@ -234,8 +235,11 @@ function Studio() {
             </div>
           ) : tab === 1 ? (
             <div className="panel">
-              {numeric('Skin tone', 'tone', ['Fair', 'Light', 'Medium', 'Bronze', 'Deep', 'Dark'])}
+              {numeric('Skin tone', 'tone', ['Fair', 'Light', 'Medium', 'Bronze', 'Deep', 'Dark', 'Tan'])}
               {numeric('Eyes', 'iris', ['Brown', 'Amber', 'Blue', 'Hazel', 'Green'])}
+              {numeric('Eye shape', 'eye', ['Narrow', 'Almond', 'Open'])}
+              {numeric('Nose width', 'nose', widths)}
+              {numeric('Lip width', 'lips', widths)}
               {choose('Personality', characters, characters.indexOf(a.character), (i) =>
                 edit({ character: characters[i], mouth: 0 }),
               )}

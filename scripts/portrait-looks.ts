@@ -1,9 +1,10 @@
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { ORIGINS } from '../src/engine/data/origins';
 import type { Role, PortraitProps } from '../src/ui/portraits/Portrait';
-import { hairColors, tones, type Cut, features } from '../src/ui/portraits/face';
+import { hairColors, tones, type Cut, features, eyeSpacing } from '../src/ui/portraits/face';
 import type { Mouth } from '../src/ui/portraits/look';
 import { schoolColors } from '../src/ui/portraits/schools';
+import { pick } from '../src/ui/staffLook';
 import { kitFor, mix } from '../src/ui/color';
 
 export const names: Record<Role, string> = {
@@ -97,6 +98,9 @@ export interface Look {
   cut: Cut;
   beard: number;
   iris: number;
+  eye: number;
+  nose: number;
+  lips: number;
   shape: number;
   cheek: number;
   chin: number;
@@ -130,6 +134,9 @@ const base: Look = {
   cut: 'crop',
   beard: 0,
   iris: 0,
+  eye: 1,
+  nose: 1,
+  lips: 1,
   shape: 0,
   cheek: 1,
   chin: 0,
@@ -167,7 +174,8 @@ export const references: Look[] = [
   staff('R709314', 'MIA', { role: 'medic', age: 28, cut: 'bob', cheek: 2, chin: 2, mouth: 3 }),
   sample('S3', 'SF', {
     role: 'coach',
-    tone: 1,
+    tone: 6,
+    nose: 2,
     age: 62,
     cut: 'receding',
     iris: 2,
@@ -239,12 +247,31 @@ export const samples: Look[] = [
   sample('S6', 'SF', { role: 'gm', age: 52, specs: true, cut: 'waves', hair: 2, shape: 4 }),
   sample('S7', 'BUF', { number: 86, cut: 'curls', tone: 3, beard: 2 }),
 ];
-export function roll(a: Look): Look {
-  const id = 'R' + String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
-  const f = features(id, a.age, a.weight, a.woman);
+export function roll(
+  a: Look,
+  keepBuild = false,
+  id = 'R' + String(Math.floor(Math.random() * 1000000)).padStart(6, '0'),
+): Look {
+  const player = stages.includes(a.role);
+  const height = keepBuild
+    ? a.height
+    : (player ? 68 : a.woman ? 65 : 67) + pick(id, 'stature', 7) + pick(id, 'reach', player ? 8 : 6);
+  const build = player ? [184, 205, 224, 247, 270, 305, 325] : a.woman ? [166, 184, 203] : [181, 214, 251, 278];
+  const weight = keepBuild
+    ? a.weight
+    : Math.min(
+        360,
+        Math.max(160, build[pick(id, 'build', build.length)] + (height - 74) * 3 + pick(id, 'mass', 17) - 8),
+      );
+  const f = features(id, a.age, weight, a.woman);
   return {
     ...a,
     id,
+    height,
+    weight,
+    eye: f.eye,
+    nose: f.nose,
+    lips: f.lips,
     cut: f.cut,
     hair: f.hairIndex,
     tone: tones.findIndex((t) => t[0] === f.skin),
@@ -254,9 +281,9 @@ export function roll(a: Look): Look {
     cheek: f.cheek + 1,
     chin: f.chin + 1,
     jaw: f.jaw < 19 ? 0 : f.jaw < 22 ? 1 : 2,
-    spacing: [12.8, 14.5, 16].indexOf(f.spacing),
+    spacing: eyeSpacing.indexOf(f.spacing),
     brow: f.brow,
-    detail: f.detail < 4 ? f.detail : 0,
+    detail: f.detail < (a.role === 'pro' || a.role === 'college' ? 4 : 2) ? f.detail : 0,
     specs: f.glasses,
     mouth: 0,
   };
@@ -292,6 +319,9 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
           ? { sleeve: { length: 'full', color: gearColor, side: (['both', 'right', 'left'] as const)[a.side] } }
           : {},
     face: {
+      eye: a.eye,
+      nose: a.nose,
+      lips: a.lips,
       skin,
       shadow,
       light,
@@ -304,9 +334,9 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
       chin: a.chin - 1,
       cheek: a.cheek - 1,
       shape: a.shape,
-      width: [0.96, 1.03, 0.99, 1.095, 1.07][a.shape] + 0.024 * bulk,
+      width: [0.995, 1.03, 0.99, 1.095, 1.07][a.shape] + 0.024 * bulk,
       jaw: [17, 20, 22][a.jaw] + bulk * 1.4 - (a.woman ? 1 : 0),
-      spacing: [12.8, 14.5, 16][a.spacing],
+      spacing: eyeSpacing[a.spacing],
       brow: a.brow,
     },
   };

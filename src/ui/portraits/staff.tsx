@@ -1,92 +1,128 @@
 import { shade, tint, type TeamColors } from '../color';
 import { ink, rim } from './face';
-import { shoulders } from './kits';
-
 const mirror = 'translate(200 0) scale(-1 1)';
-export function StaffTop({ role, colors }: { role: 'coach' | 'scout' | 'medic'; colors: TeamColors }) {
-  const medic = role === 'medic',
-    coach = role === 'coach';
-  const color = medic ? '#62B4B3' : colors.primary;
-  const trim = medic ? '#295E6B' : colors.secondary;
-  const dark = shade(color, 0.58);
+export function StaffTop({ role, colors }: { role: 'scout' | 'medic'; colors: TeamColors }) {
+  return role === 'medic' ? <Scrubs /> : <Polo colors={colors} />;
+}
+
+const shoulder =
+  'M71.94 122.9 Q62.58 132.9 32.58 142.9 Q20.32 147.74 18.06 161.29 L9.68 207.42 L190.32 207.42 L181.94 161.29 Q179.68 147.74 167.42 142.9 Q137.42 132.9 128.06 122.9 L100 151.29Z';
+function Shirt({ color, trim }: { color: string; trim: string }) {
   return (
     <>
-      <path d={shoulders} fill={color} stroke={rim} strokeWidth="4" />
-      <path d={shoulders} fill={color} stroke={ink} strokeWidth="1.4" />
+      <path d={shoulder} stroke={rim} fill={color} strokeWidth="4.8" />
+      <path d={shoulder} stroke={ink} fill={color} strokeWidth="1.65" />
       {[0, 1].map((side) => (
         <g key={side} transform={side ? mirror : undefined}>
-          <path fill={dark} d="M23 137L42 151L54 181L37 159L40 169L29 150L19 145L26 163L15 152Z" />
-          <path fill={tint(color, 0.25)} d="M16 140L29 132L50 127L39 134L59 130L52 136L66 143L41 136L31 137L44 149Z" />
-          <path d="M32 129Q48 141 48 181" fill="none" stroke={dark} strokeWidth="1.7" />
-          <path d="M19 136Q37 130 63 119" fill="none" stroke={trim} strokeWidth="2" />
-          <path d="M75 108L100 133V142L63 119Z" fill={rim} stroke={ink} />
+          <path
+            fill={shade(color, 0.31)}
+            d="M21.94 160.32L29.68 152.26L43.23 165.81L34.84 153.87L46.13 165.81L46.13 173.87L52.26 166.45L58.06 182.9L50.65 175.81L54.19 191.29L30.97 177.42L35.16 164.84L24.19 161.29Z"
+          />
+          <path
+            fill={ink}
+            opacity=".28"
+            d="M29.35 152.58L38.71 163.55L43.55 179.03L38.06 168.39L39.03 174.52Z M57.42 155.48L68.06 133.87L82.9 140L95.81 167.74L84.84 158.06L87.1 163.87L75.48 151.94L69.03 154.52Z"
+          />
+          <path
+            fill={tint(color, 0.32)}
+            d="M21.29 156.45Q25.16 149.03 34.84 145.81L45.16 143.23L40.32 146.77L50.65 144.84L39.03 149.68L30.65 148.39Z M41.94 150.32L59.68 143.23L55.48 147.1L62.58 149.68L50.97 147.74L66.13 157.1L60 156.13L65.81 163.23L46.45 152.9L50.65 152.58Z"
+          />
+          <path d="M38.06 144.84Q50.65 154.19 50.97 188.06" stroke={ink} strokeWidth="1.1" fill="none" opacity=".68" />
+          <path d="M39.68 145.81Q46.77 150.65 50 163.87" stroke={tint(color, 0.46)} strokeWidth=".85" fill="none" />
+          <path d="M33.87 145.16Q50.65 139.68 66.13 130.65" stroke={trim} strokeWidth="2.3" fill="none" />
         </g>
       ))}
-      {medic ? (
-        <g stroke={ink} strokeWidth="1.45">
-          <path d="M70 108L100 136L130 108L137 115L100 155L63 115Z" fill={trim} />
-          <path d="M65 113L100 145L134 113" stroke={color} fill="none" strokeWidth="3" />
-          <path d="M69 113C39 145 50 163 62 167Q74 170 76 199M131 113Q157 138 135 153" fill="none" strokeWidth="5" />
-          <path
-            d="M69 113C39 145 50 163 62 167Q74 170 76 199M131 113Q157 138 135 153"
-            fill="none"
-            stroke="#556677"
-            strokeWidth="2.2"
-          />
-          <path d="M122 157H154V180H122Z" fill={shade(color, 0.14)} stroke={trim} strokeWidth=".7" />
-          <path d="M128 146H131V158H128ZM134 149H137V158H134Z" fill={rim} />
-          <circle cx="138" cy="159" r="8" fill="#D6E7EB" />
-          <circle cx="138" cy="159" r="5" stroke={trim} fill={color} />
-        </g>
-      ) : (
-        <>
-          {coach ? (
-            <path d="M99 132V205" stroke={ink} strokeWidth="4" />
-          ) : (
-            <>
-              <path d="M95 136H105V173H95Z" fill={shade(color, 0.22)} stroke={ink} />
-              <circle cx="100" cy="146" r="1.6" fill={rim} />
-              <circle cx="100" cy="162" r="1.6" fill={rim} />
-              <path d="M59 125L94 186H106L141 125" fill="none" stroke={ink} strokeWidth="6" />
-              <path d="M59 125L94 186H106L141 125" fill="none" stroke={trim} strokeWidth="4" />
-              <path d="M81 181H119V210H81Z" fill={color} stroke={ink} strokeWidth="2" />
-              <path d="M85 185H115V199H85Z" fill={rim} />
-            </>
-          )}
-          {[0, 1].map((i) => (
-            <g key={i} transform={i ? mirror : undefined}>
-              <path
-                d="M70 103L53 117L49 138L72 128L99 146L100 135Q78 117 70 103Z"
-                fill={dark}
-                stroke={ink}
-                strokeWidth="1.7"
-              />
-              <path d="M69 107L66 121L55 130L56 118Z" fill={tint(color, 0.28)} />
-              <path d="M53 133L73 123L98 141" fill="none" stroke={trim} strokeWidth="2" />
-            </g>
-          ))}
-          {coach && <path d="M97 141H103L102 149H98Z" fill={rim} stroke={ink} />}
-        </>
-      )}
+      <path d="M71.61 122.9L100 149.35L128.39 122.9L100 155.16Z" fill="#FFFAEC" />
     </>
   );
 }
-export function Headset() {
+
+function Polo({ colors }: { colors: TeamColors }) {
+  const { primary, secondary } = colors;
   return (
-    <g stroke="#0D1729" strokeWidth="1.6">
-      <path d="M59 70C49 -4 151 -4 141 70" fill="none" strokeWidth="6" />
-      <path d="M59 70C49 -4 151 -4 141 70" fill="none" stroke="#48576D" strokeWidth="3.3" />
-      {[0, 1].map((i) => (
-        <g key={i} transform={i ? mirror : undefined}>
-          <path d="M57 48H61V64H57Z" fill="#697890" />
-          <rect x="51" y="57" width="17" height="31" rx="8" fill="#223047" />
-          <rect x="60" y="58" width="8" height="28" rx="4" fill="#0A1425" />
-          <path d="M53 75L53 64L59 60L56 65Z" fill="#79879C" stroke="none" />
+    <>
+      <Shirt color={primary} trim={secondary} />
+      <path
+        d="M95.16 152.9L104.19 155.81L104.52 189.68L95.48 189.68Z"
+        fill={shade(primary, 0.23)}
+        stroke={ink}
+        strokeWidth="1"
+      />
+      <path d="M95.81 160.97L96.77 163.23L96.77 188.06" fill="none" stroke={secondary} />
+      {[168.5, 181].map((y) => (
+        <circle key={y} cx="100" cy={y} r="1.53" fill={rim} stroke={ink} strokeWidth=".82" />
+      ))}
+      {[0, 1].map((side) => (
+        <g key={side} transform={side ? mirror : undefined}>
+          <path d="M64.52 143.23 Q77.1 169.68 92.58 193.55" stroke={ink} strokeWidth="6.4" fill="none" />
+          <path d="M64.52 143.23 Q77.1 169.68 92.58 193.55" stroke={secondary} strokeWidth="4.4" fill="none" />
+          <path d="M64.52 143.23 Q77.1 169.68 92.58 193.55" stroke={rim} opacity=".68" strokeWidth=".52" fill="none" />
+          <path d="M85.16 185.81L90 183.23L95.48 192.9L89.03 192.9Z" fill="#B3C8D8" stroke={ink} strokeWidth=".84" />
+          <path
+            d="M70.97 118.71 L61.61 130.65 L57.42 152.58 L73.55 142.58 L98.06 160.97 L100 151.94 Q78.71 135.16 70.97 118.71Z"
+            stroke={ink}
+            strokeWidth="1.6"
+            fill={primary}
+          />
+          <path d="M70.65 122.26L63.87 131.94L60.97 146.45L73.87 137.74L69.68 130.97Z" fill={tint(primary, 0.34)} />
+          <path d="M73.23 136.13L93.87 151.94L86.77 147.74L77.74 143.87Z" fill={shade(primary, 0.33)} />
+          <path d="M59.03 149.35L73.55 140.97L93.87 155.81" fill="none" stroke={secondary} strokeWidth="1.9" />
+          <path
+            d="M60 146.13L72.9 138.71M75.16 139.03L94.19 153.55"
+            fill="none"
+            stroke={tint(secondary, 0.35)}
+            strokeWidth=".6"
+          />
         </g>
       ))}
-      <path d="M139 77Q142 94 115 98" fill="none" strokeWidth="3.8" />
-      <path d="M139 77Q142 94 115 98" fill="none" stroke="#65748D" strokeWidth="1.5" />
-      <rect x="108" y="94" width="15" height="8" rx="3" fill="#263449" transform="rotate(-16 116 98)" />
-    </g>
+      <path d="M81.29 192.9L118.71 192.9L118.71 215.16L81.29 215.16Z" fill="#EEECE4" stroke={ink} strokeWidth="1.6" />
+      <path d="M83.23 194.84L116.77 194.84L116.77 200.65L83.23 200.65Z" fill={primary} />
+    </>
+  );
+}
+function Scrubs() {
+  const hose =
+    'M67.43 127.08 C49.38 137.35 42.3 172.04 61.42 180.18 Q71.33 184.07 73.1 200.71 M132.57 127.08 C143.89 137.35 152.39 155.75 137.17 168.85';
+  return (
+    <>
+      <Shirt color="#68B6B5" trim="#B3D8D5" />
+      <path fill="#488E91" d="M63.89 132.39L100 176.99L136.81 131.68L100 163Z" />
+      <path
+        d="M68.85 123.54L100 149.73L130.8 123.54L136.46 130.27L100 171.68L63.54 130.27Z"
+        fill="#418F92"
+        stroke={ink}
+        strokeWidth="1.2"
+      />
+      <path d="M68.85 123.54L102.83 154.69L130.44 123.89L100 149.38Z" fill="#FFFAEE" stroke={ink} strokeWidth=".85" />
+      <path d="M93.27 164.25L131.5 126.02L136.46 130.62L100 171.33Z" fill="#235D68" stroke={ink} />
+      <path
+        fill="#A8C9CA"
+        d="M67.08 126.02L90.09 148.67L65.31 128.5Z M96.81 164.25L131.86 126.73L125.13 136.64L129.03 134.16Z"
+      />
+      <path
+        d="M118.76 166.37L147.43 166.37L147.43 191.5L118.76 191.5Z"
+        fill="#54A5A5"
+        stroke="#236978"
+        strokeWidth=".85"
+      />
+      <path d="M118.05 164.96L148.14 164.96L148.14 169.2L118.05 169.2Z" fill="#277379" />
+      <path
+        d="M124.07 155.4L126.55 155.4L126.55 164.6L124.07 164.6Z M129.38 158.23L131.86 158.23L131.86 164.6L129.38 164.6Z"
+        fill={rim}
+        stroke={ink}
+        strokeWidth=".8"
+      />
+      <path d={hose} fill="none" stroke={ink} strokeWidth="4.2" />
+      <path d={hose} fill="none" stroke="#294659" strokeWidth="2.5" />
+      <path
+        d="M62.48 133.45Q47.61 147.96 52.21 163.54 M135.04 132.39Q150.62 152.92 137.52 165.66"
+        fill="none"
+        stroke="#98ADBE"
+        strokeWidth=".65"
+      />
+      <path d="M53.98 170.27L59.29 167.43L60.35 169.91L55.4 172.74Z" fill="#BBC9D5" />
+      <ellipse cx="132.55" cy="172.5" rx="7.8" ry="8.2" fill="#D0E2E7" stroke={ink} strokeWidth="1.65" />
+      <ellipse cx="132.55" cy="172.5" rx="4.7" ry="4.95" fill="#E1EFF1" stroke="#267986" strokeWidth="1.44" />
+    </>
   );
 }

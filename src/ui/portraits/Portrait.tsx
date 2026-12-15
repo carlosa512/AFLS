@@ -5,7 +5,8 @@ import { pick } from '../staffLook';
 import { FaceArt, BackHair, features, ink, type Face } from './face';
 import { Combine, Jersey, Neck, Suit } from './kits';
 import { expressionFor, type Mouth, type Outfit } from './look';
-import { StaffTop, Headset } from './staff';
+import { StaffTop } from './staff';
+import { CoachJacket, Headset } from './sideline';
 
 export type Role = Outfit | 'coach' | 'scout' | 'medic' | 'gm';
 export interface PortraitProps {
@@ -54,15 +55,20 @@ export function Portrait({
   const uid = useId();
   const f = { ...features(identity, age, weight, woman), ...face };
   const expression = mouth ?? expressionFor(identity, character);
-  const scale = woman ? 0.92 : 1 + f.fullness * 0.075;
-  const dy = Math.max(-3, Math.min(5, (74 - height) * 0.65));
   const badge = colors.primary;
   const stripe = colors.secondary;
   const suit = role === 'gm' ? '#172842' : ['#19283D', '#353943', '#263651', '#393344'][pick(identity, 'tailor', 4)];
   const padded = role === 'pro' || role === 'college';
   const staff = ['coach', 'scout', 'medic', 'gm'].includes(role);
-  const headOffset = staff ? (woman ? 8 : 5.5) : 2.5;
-  const bodyOffset = staff ? 15 : padded ? 0 : 7;
+  // Keep the crop anchored to the collar. Stature affects head size and
+  // the distance above the pads, while mass lifts and broadens the pads.
+  const tall = Math.max(-1, Math.min(1, (height - 74) / 8));
+  const bulk = f.fullness;
+  const scale = staff ? (woman && role === 'gm' ? 0.94 : 1) + bulk * 0.034 : 1 + bulk * 0.078 - tall * 0.026;
+  const headScale = (staff && !woman ? 1.035 : 1) - tall * 0.039;
+  const headOffset = (staff ? (woman ? 8 : 5.5) : 2.5) - tall * 4.9;
+  const headFrame = 'translate(100 ' + (headOffset + 65) + ') scale(' + headScale + ') translate(-100 -65)';
+  const bodyOffset = (staff ? (role === 'gm' ? 15 : 0) : padded ? 0 : 7) - bulk * (padded ? 6 : 2) - tall * 1.25;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -83,12 +89,12 @@ export function Portrait({
       <g clipPath={'url(#' + uid + ')'}>
         <rect width="200" height="200" fill={badge} />
         <path d="M0 135L200 31V65L0 169Z" fill={stripe} />
-        <g transform={'translate(0 ' + dy + ')'}>
-          <g transform={'translate(0 ' + headOffset + ')'}>
+        <g data-layer="person">
+          <g transform={headFrame}>
             <BackHair face={f} />
           </g>
           <g transform={'translate(0 ' + bodyOffset + ')'}>
-            <Neck face={f} />
+            <Neck face={f} extended={staff && role !== 'gm'} tall={tall} />
             <g transform={'translate(100 0) scale(' + scale + ' 1) translate(-100 0)'}>
               {padded ? (
                 <Jersey
@@ -106,15 +112,23 @@ export function Portrait({
                 <Combine number={number} stripe={stripe} />
               ) : role === 'draft' || role === 'gm' ? (
                 <Suit colors={colors} jacket={suit} woman={woman} gm={role === 'gm'} />
+              ) : role === 'coach' ? (
+                <CoachJacket colors={colors} />
               ) : (
                 <StaffTop role={role} colors={colors} />
               )}
             </g>
           </g>
-          <g transform={'translate(0 ' + headOffset + ')'}>
-            <FaceArt face={f} mouth={expression} uid={uid} padded={padded && !woman} />
-            {role === 'coach' && headset && <Headset />}
+          <g transform={headFrame}>
+            <FaceArt staff={staff} face={f} mouth={expression} uid={uid} padded={padded && !woman} />
           </g>
+          {role === 'coach' && headset && (
+            <g transform={headFrame}>
+              <g transform="translate(0 -5.5)">
+                <Headset />
+              </g>
+            </g>
+          )}
         </g>
       </g>
       <circle cx="100" cy="100" r="98.4" stroke={ink} strokeWidth="3.2" fill="none" />
