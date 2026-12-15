@@ -282,7 +282,7 @@ function Studio() {
           ) : tab === 1 ? (
             <div className="panel">
               {numeric('Skin tone', 'tone', ['Fair', 'Light', 'Medium', 'Bronze', 'Deep', 'Dark', 'Tan'])}
-              {numeric('Eyes', 'iris', ['Brown', 'Amber', 'Blue', 'Hazel', 'Green'])}
+              {numeric('Eyes', 'iris', ['Brown', 'Amber', 'Blue', 'Hazel', 'Green', 'Dark brown'])}
               {numeric('Eye shape', 'eye', ['Narrow', 'Almond', 'Open'])}
               {numeric('Nose width', 'nose', widths)}
               {numeric('Lip width', 'lips', widths)}

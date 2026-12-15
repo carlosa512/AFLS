@@ -2,7 +2,7 @@ import { art, references, roll } from '../../../scripts/portrait-looks';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Portrait, type Role } from './Portrait';
-import { cuts, womensCuts, features, tones } from './face';
+import { cuts, womensCuts, features, tones, eyeGeometry, eyeSpacing, irises, rolledIris } from './face';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
 import { schoolColors } from './schools';
@@ -79,6 +79,24 @@ describe('Sunday Ink portraits', () => {
     expect(drawLook(35)).toContain('data-lines="light"');
     expect(drawLook(54)).not.toContain('data-lines="deep"');
     expect(drawLook(55)).toContain('data-lines="deep"');
+  });
+  it('keeps both lids over the iris, including wide spacing on shaved heads and women’s profiles', () => {
+    for (const woman of [false, true])
+      for (const cut of ['bob', 'shaved', 'braids', 'twists'] as const)
+        for (const spacing of eyeSpacing)
+          for (const eye of [0, 1, 2]) {
+            const { distance, half, radius, lift, lower } = eyeGeometry({ woman, cut, spacing, eye });
+            expect(lift).toBeLessThan(radius + 0.23);
+            expect(lower).toBeLessThan(radius - 0.23);
+            expect(distance + half).toBeLessThan(22);
+            expect(distance - half).toBeGreaterThan(6);
+          }
+  });
+  it('uses the brown palette for automatic medium to dark looks and preserves manual iris choices', () => {
+    for (const tone of [2, 3, 4, 5]) {
+      for (let i = 0; i < 10; i++) expect([irises[0], irises[5]]).toContain(rolledIris(tone, i));
+      expect(art({ ...references[0], tone, iris: 2 }, 'pro', 200).face?.iris).toBe(irises[2]);
+    }
   });
   it('keeps an open grin rare and lets personality influence expression', () => {
     const count = (label: string, mood: string) =>

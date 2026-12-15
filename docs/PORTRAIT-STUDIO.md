@@ -2,6 +2,31 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The V13 editor and the standalone build were previously stored under ignored work/. This checkout has no copy of those originals. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## Start here for the next art pass
+
+The user has paused the pass for a handoff to Claude. Treat this as a checkpoint with **open visual issues**. The automatic tests check code and geometry. The user has not approved the artwork. Continue with player portrait quality and check women’s eyes in the same pass. Leave expression work and draft apparel for later.
+
+The previous checkpoint was `ddbfcfe5`. This checkpoint changes the shared eye drawing, caps lateral eye spacing on shaved heads, and uses brown or dark brown eyes for automatic Medium, Bronze, Deep and Dark looks. The editor retains explicit eye colours, including in saved looks. No new hairstyle, beard or neck redesign landed after that earlier checkpoint.
+
+### Reproduce the review
+
+Open `portrait-studio.html`. Under **Details → Load look**, choose the files in [portrait-review](portrait-review/). These are editable reproductions generated using the visible IDs and the New England 87 starting settings. They use this checkpoint's eye changes. To reproduce the old generated colours, use the old generator at `ddbfcfe5`. The original uploaded images and conversation are not in the repo.
+
+| Case | What to inspect |
+| --- | --- |
+| [R259002](portrait-review/R259002.json) | Long braids. The front looks like a straight row of ribbed cylinders. Follow the scalp with distinct roots, curved partings, staggered locks and tapered ends. |
+| [R725537](portrait-review/R725537.json) | Chin strap on a tapered, long-chin face. The dark patch under the mouth reads as an extended goatee. Keep the strap thin and trace the actual jaw. |
+| [R714804](portrait-review/R714804.json) | Shaved head with wide eyes and beard. Check eye margins, cheek width, neck exposure and head size relative to pads. |
+| [R951018](portrait-review/R951018.json) | Additional generated case for the short twists problem. Avoid identical dangling rolls and repeating tire-tread patterns. This ID was selected for testing, not supplied by the user. |
+| R709314, R894404, R852162, R609748 | Use the numbered gallery for women. Check the gaze both large and small. Lashes must not make the pupils appear to converge or the eyes bulge. |
+
+### Art review still needed
+
+- The **original** Cleveland 81 (R068061) had better strand separation behind the ears. Preserve that and improve the centre part. The **original** Indianapolis 53 (R846544) had clustered high curls, a light nasal strip and fine stubble. Current gallery reconstructions are comparison cases, not source images.
+- Check gaze on both profiles. Keep the upper lid overlapping the iris, restrained whites, natural pupil alignment and enough temple space. Compare all three eye shapes at each spacing.
+- Check narrow and wide chins with each beard, including long chins. Inspect the under-jaw shadow separately from facial hair. Avoid a dark floating band, blunt neck cuts or a chin that touches the collar.
+- Generate a large varied batch in addition to the numbered cases. Review short and light players, tall and heavy players and opposite extremes. Keep the head proportionate to the body, shoulders distinct and arms hanging naturally. Check thumbnail and full sizes before claiming a visual fix.
+
 ## Direction from review
 
 - Keep the strong cartoon illustration. Use a dark navy circular edge, a broad diagonal stripe in the club's second color, a warm keyline around the outside of the person, tapered inks, angular cheek shadows, hair highlights, and small halftone fades. Avoid outlines separating the hair from the forehead. Match the cream studio, tabbed controls and role comparison.

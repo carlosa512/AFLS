@@ -67,7 +67,13 @@ export function cutsFor(tone: number, woman = false): readonly Cut[] {
   if (woman) return styles;
   return styles.filter((cut) => (tone >= 2 && tone <= 5) || !textured.has(cut));
 }
-export const eyeSpacing = [14, 15, 16.3];
+export const eyeSpacing = [13.25, 13.95, 14.7];
+export const irises = ['#72412D', '#995A33', '#577480', '#74603A', '#465C49', '#482B24'];
+// The automatic palette is weighted separately from the colour picker.
+export function rolledIris(tone: number, index: number) {
+  const pool = tone >= 2 && tone <= 5 ? [5, 0, 5, 0, 5, 0, 0, 5, 0, 5] : [0, 0, 1, 3, 0, 2, 3, 2, 0, 4];
+  return irises[pool[index % pool.length]];
+}
 export function features(id: string, age: number, weight: number, woman = false) {
   const roll = (key: string, n: number) => pick(id, key, 10007) % n;
   const tone = roll('skin', tones.length);
@@ -79,7 +85,7 @@ export function features(id: string, age: number, weight: number, woman = false)
   const color = hairColors[hairIndex];
   const hair = mix(color, '#A5A7AE', Math.min(0.9, Math.max(0, (age - 42 + roll('age', 10)) / 30)));
   const beard = woman ? 0 : [0, 0, 0, 1, 2, 3, 4, 5, 6, 6][roll('beard', 10)];
-  const iris = ['#995A33', '#72412D', '#678796', '#83804D', '#72412D'][roll('iris', 5)];
+  const iris = rolledIris(tone, roll('iris', 10));
   const fullness = Math.max(-0.6, Math.min(1, (weight - 235) / 115));
   return {
     skin,
@@ -300,9 +306,21 @@ function Mustache({ hair, aged }: { hair: string; aged: boolean }) {
   );
 }
 
-const aperture = 'M78.34 64.9 Q84.3 60.02 92.96 65.44 Q85.2 69.36 78.34 64.9Z';
+// Eyelids move independently of the pupil. The three apertures have the
+// same optical centre. Both lids overlap the iris even at the widest setting.
+export function eyeGeometry(f: Pick<Face, 'eye' | 'spacing' | 'cut' | 'woman'>) {
+  const distance = Math.min(f.cut === 'shaved' ? 14.05 : 14.7, Math.max(13.25, f.spacing));
+  const half = [6.36, 6.65, 6.78][f.eye];
+  const lift = [1.48, 1.84, 2.02][f.eye] + (f.woman ? 0.07 : 0);
+  const lower = [1.48, 1.72, 1.85][f.eye];
+  const radius = 2.59;
+  const top = `M${-half} -.1 C-4.3 ${-lift * 1.22} -1.8 ${-lift * 1.1} 0 ${-lift} Q3.3 ${-lift + 0.08} ${half} .57`;
+  const aperture = top + ` Q.26 ${2 * lower - 0.23} ${-half} -.1Z`;
+  return { distance, half, lift, lower, radius, top, aperture };
+}
 function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }) {
   const { hair, shadow, iris } = f;
+  const { distance, half, lift, lower, radius, top, aperture } = eyeGeometry(f);
   const furrow = mouth === 'focused' ? 1 : mouth === 'grin' ? -1 : 0;
   return (
     <>
@@ -314,7 +332,7 @@ function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }
       {[0, 1].map((side) => (
         <g
           key={side}
-          transform={(side ? 'translate(200 0) scale(-1 1) ' : '') + 'translate(' + (14.65 - f.spacing) + ' 0)'}
+          transform={(side ? 'translate(200 0) scale(-1 1) ' : '') + 'translate(' + (14.65 - distance) + ' 0)'}
         >
           <path
             d="M75.27 64.36 Q79.42 56.23 86.1 55.87 L94.77 56.23 L97.65 64.9 L93.32 67.97 L88.99 67.06 L82.67 62.37Z"
@@ -322,28 +340,28 @@ function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }
             opacity=".6"
           />
           <path d="M77.98 62.55 Q84.12 56.77 91.34 61.83 Q84.12 58.22 77.98 62.55Z" fill={shadow} />
-          <g
-            transform={
-              'translate(85.35 65) scale(' +
-              [0.92, 1, 1.04][f.eye] +
-              ' ' +
-              [0.85, 1, 1.11][f.eye] +
-              ') translate(-85.35 -65)'
-            }
-          >
-            <path d={aperture} fill="#FFFAEB" />
+          <g transform="translate(85.35 65)">
+            <path d={aperture} fill="#F7EDE0" />
             <g clipPath={'url(#' + uid + 'eye)'} data-iris="">
-              <circle cx="85.1" cy="64.55" r="2.88" fill={iris} stroke={ink} strokeWidth=".6" />
-              <circle cx="85.1" cy="64.46" r="1.57" fill={ink} />
-              <circle cx={side ? 85.82 : 84.38} cy="63.97" r=".71" fill="#FFF" />
+              <circle cx="0" cy="-.23" r={radius} fill={iris} stroke={ink} strokeWidth=".54" />
+              <path d="M-1.95 .3Q-.85 1.65 1.9 .45Q.3 2.85 -1.95 .3" fill={tint(iris, 0.41)} opacity=".73" />
+              <circle cx="0" cy="-.24" r="1.39" fill="#0B1427" />
+              <path d={top} fill="none" stroke={ink} opacity=".21" strokeWidth="1.44" />
+              <circle cx={side ? 0.61 : -0.61} cy="-.71" r=".48" fill="#FFFCF1" />
             </g>
+            <path d={top + `l.87 -.1 Q.3 ${-lift * 2 - 2.7} ${-half - 1.85} .22Z`} fill={ink} />
             <path
-              d="M76.17 65.12 Q83.28 58.18 93.45 65.17 L92.74 65.86 Q84.5 60.5 78.72 65.35Z M78.32 64.75 Q85.2 69 92.9 65.17 Q85.4 70.21 78.32 64.75Z"
+              d={`M${-half - 0.35} -.25 Q.4 ${lower * 2 - 0.56} ${half + 0.52} .36 Q.21 ${lower * 2 + 1.06} ${-half - 0.35} -.25Z`}
               fill={ink}
             />
-            {f.woman && <path d="M80.14 63.99 L74.19 62.73 L77.08 65.26 L79.06 65.44Z" fill={ink} />}
+            {f.woman && (
+              <path
+                d="M-3.7 -1.64 Q-6.7 -.67 -9.82 -2.6 Q-8.37 -.41 -6.44 .25 L-7.76 1.03 L-4.83 .31 L-5.64 -.43Z"
+                fill={ink}
+              />
+            )}
           </g>
-          <path d="M79.06 67.42 Q85.74 70.67 91.7 67.42 Q85.56 71.58 79.06 67.42Z" fill={shadow} />
+          <path d="M79.3 67.38 Q85 69.72 90.25 67.77 Q85.37 70.52 79.3 67.38Z" fill={shadow} />
           {f.age >= 35 && (
             <path
               fill={shadow}

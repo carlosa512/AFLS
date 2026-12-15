@@ -1,7 +1,7 @@
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { ORIGINS } from '../src/engine/data/origins';
 import type { Role, PortraitProps } from '../src/ui/portraits/Portrait';
-import { hairColors, tones, type Cut, features, eyeSpacing } from '../src/ui/portraits/face';
+import { irises, hairColors, tones, type Cut, features, eyeSpacing } from '../src/ui/portraits/face';
 import type { Mouth } from '../src/ui/portraits/look';
 import { schoolColors } from '../src/ui/portraits/schools';
 import { pick } from '../src/ui/staffLook';
@@ -25,7 +25,7 @@ export const schools = ORIGINS.filter((o) => o.kind === 'college')
   .sort();
 export const clubs = TEAM_SEEDS.map((t) => t.city + ' ' + t.name);
 export const shapes = ['Long', 'Oval', 'Tapered', 'Round', 'Square'];
-export const irises = ['#72412D', '#995A33', '#678796', '#83804D', '#465C49'];
+
 export const mouths = ['Auto', 'Calm', 'Focused', 'Wry', 'Smile', 'Grin'];
 export const hairNames: Record<Cut, string> = {
   crop: 'Cropped curls',
