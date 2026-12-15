@@ -97,6 +97,11 @@ export const SAVE_FEATURE_ALLOWANCES = {
   // those growth lines already hold. Rounded up to the next 10 KB, plus 10. Agreed by the owner (Dec 3: allow it as
   // measured, no trims).
   draftClassSeason: { firstSeason: 640, retainedSeasons: 0, games: 0, annualGrowth: 0, playersGrowth: 0 },
+  // Contract threads and agents (0.5.6): the league's agents (48, 4.7 KB), your team's threads kept two league years
+  // (5.3 KB after a season) and each active player's `agentId` (1,732 players, 21.9 KB). Measured on offseason-audit-3:
+  // first season 9,660 KB against main's 9,628. The retained seasons (17,496 KB at the sixth against 17,920) and the
+  // growth lines pass inside their budgets. Rounded up to the next 10 KB, plus 10. Agreed by the owner (Dec 15).
+  contractThreads: { firstSeason: 50, retainedSeasons: 0, games: 0, annualGrowth: 0, playersGrowth: 0 },
 };
 
 export const SAVE_SIZE_BUDGET = Object.fromEntries(
