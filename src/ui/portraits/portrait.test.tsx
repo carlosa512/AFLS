@@ -1,6 +1,7 @@
 import {
   art,
   collarCases,
+  eyeCases,
   contourCases,
   fitCases,
   references,
@@ -76,6 +77,13 @@ describe('Sunday Ink portraits', () => {
     expect(share(24, thin)).toBeLessThan(0.04);
     expect(share(62, thin)).toBeGreaterThan(0.45);
     expect(share(24, (c) => c === 'flat')).toBeLessThan(0.02);
+  });
+  it('keeps the five v25 player examples editable with their original settings', () => {
+    expect(eyeCases.map((a) => a.id)).toEqual(['R402443', 'R241839', 'R186587', 'R941422', 'R746353']);
+    for (const look of eyeCases) {
+      expect(look).toEqual(roll(references[0], false, look.id));
+      expect(art(look, 'pro', 360).face).toMatchObject({ eye: look.eye, shape: look.shape });
+    }
   });
   it('sews a captain patch onto the jersey only for captains', () => {
     const drawCaptain = (captain: number) =>

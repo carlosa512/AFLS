@@ -18,13 +18,13 @@ const digits = [
 ];
 const varsity = [
   'M14 0Q0 0 0 14V28Q0 42 14 42Q28 42 28 28V14Q28 0 14 0ZM14 10Q18 10 18 15V27Q18 32 14 32Q10 32 10 27V15Q10 10 14 10Z',
-  'M3 5L10 0H19V33H26V42H2V33H7V8H3Z',
+  'M2 5L9 0H19V33H26V42H2V33H6V9H2Z',
   'M0 15Q0 0 14 0Q28 0 28 15Q28 22 18 27L11 32H28V42H0V33Q0 29 9 23Q18 17 18 14Q18 9 14 9Q10 9 10 14V18H0Z',
   'M0 13Q0 0 14 0Q28 0 28 12Q28 19 23 21Q28 23 28 30Q28 42 14 42Q0 42 0 30H10Q10 34 14 34Q18 34 18 29Q18 25 10 25V17Q18 17 18 13Q18 9 14 9Q10 9 10 13Z',
   digits[4],
   'M1 0H28V9H10V16Q28 11 28 29Q28 42 14 42Q0 42 0 31H10Q10 34 14 34Q18 34 18 29Q18 22 10 24H1Z',
   'M28 16H18V12Q18 8 14 8Q10 8 10 12V21Q13 17 18 17Q28 17 28 29Q28 42 14 42Q0 42 0 28V14Q0 0 14 0Q28 0 28 12ZM14 24C9 24 9 34 14 34C19 34 19 24 14 24Z',
-  'M0 0H28V7L16 42H5L17 9H0Z',
+  'M0 0H28V8L16 42H5L17.4 9H0Z',
   'M14 0Q1 0 1 14Q1 19 5 21Q0 24 0 31Q0 42 14 42Q28 42 28 31Q28 24 23 21Q27 19 27 14Q27 0 14 0ZM14 10C9 10 9 19 14 19C19 19 19 10 14 10ZM14 25C9 25 9 34 14 34C19 34 19 25 14 25Z',
   'M14 0Q0 0 0 13Q0 30 18 24V28Q18 33 14 33Q10 33 10 30H0Q0 42 14 42Q28 42 28 28V14Q28 0 14 0ZM14 8C9 8 9 18 14 18C19 18 19 8 14 8Z',
 ];
@@ -45,13 +45,13 @@ function NumberPatch({
   const block = small || font === 'standard' || font === 'squared';
   // Give a trailing 1 a broad flag in the empty space beside the first digit.
   const trailingOne = 'M0 8Q7 7 14 0H18V33H24V42H0V33H8V14H0Z';
-  const width = small ? 0.56 : font === 'tall' ? 1.33 : font === 'wide' ? 1.595 : 1.46;
+  const width = small ? 0.56 : font === 'tall' ? 1.33 : font === 'wide' ? 1.62 : 1.47;
   return (
     <g
-      transform={'translate(100 ' + (small ? 151 : 158.5) + ') scale(' + width + ' ' + (small ? 0.63 : 1.78) + ')'}
+      transform={'translate(100 ' + (small ? 151 : 160) + ') scale(' + width + ' ' + (small ? 0.63 : 1.87) + ')'}
       fill={color}
       stroke={edge}
-      strokeWidth="3.6"
+      strokeWidth={small ? 3.6 : 3.28}
       paintOrder="stroke"
       strokeLinejoin="round"
       fillRule="evenodd"
@@ -64,7 +64,7 @@ function NumberPatch({
             'translate(' +
             ((i - (label.length - 1) / 2) * 32 -
               14 +
-              (!block && label.length === 2 && label[0] === '1' ? (i ? -7 : -1) : 0)) +
+              (!block && label.length === 2 && label[0] === '1' ? (i ? -5.5 : 0.5) : 0)) +
             ' 0)'
           }
         />
@@ -139,9 +139,9 @@ function PlayerNeck({ face: f, neck }: { face: Face; neck: number }) {
 
 // A single low contour over the collarbone and sleeve. Split at the
 // seam so only the outer section has to stretch with the pad width.
-const yoke = 'M72 111 Q61.5 107.1 46 107.1';
-const capTop = 'M46 107.1 L26 107.4C12.6 107.5 7.8 112.6 6.9 124.6L6.5 134.8';
-const capShape = capTop + 'L10.5 137.3Q24.5 134 46.8 143.75C50.3 132.25 52.1 116.6 46 107.1Z';
+const yoke = 'M72 111 Q61 106.7 46 106.7';
+const capTop = 'M46 106.7L26 107C13.2 107.2 8.1 112.3 7 124.3L6.6 134.8';
+const capShape = capTop + 'L10.5 137.5Q26 135 46.8 143.75C50.8 130.2 51.7 117.9 46 106.7Z';
 
 function ShoulderPad({ kit, sleeves, clip }: { kit: Kit; sleeves?: SleeveStyle; clip: string }) {
   const { jersey, ink: stripe, accent } = kit;
@@ -152,20 +152,22 @@ function ShoulderPad({ kit, sleeves, clip }: { kit: Kit; sleeves?: SleeveStyle; 
       <g clipPath={`url(#${clip})`}>
         <path d={capShape} fill={jersey} />
         <path
-          d="M16 112.8Q21 109.3 43 109.4L36.1 112.3L40 113L19.5 114.6Z"
-          fill={lightKit ? shade(jersey, 0.12) : tint(jersey, 0.34)}
+          d="M12.7 113.4Q19 108 43.9 108.5L37.8 111.2L41.6 112.1Q27 111.8 16 114.9Z"
+          fill={lightKit ? shade(jersey, 0.1) : tint(jersey, 0.34)}
         />
-        <path d="M6 123.8Q22 114.7 50.5 115.1L51 120.3Q24.2 119.6 6 129.5Z" fill={stripe} />
-        <path d="M6 132.1Q24 122.3 51 123L51 127.4Q24.7 127.1 7.8 136.6Z" fill={accent} />
-        {sleeves === 'three' && <path d="M6 120.8Q22 112 50 112.25" fill="none" stroke={stripe} strokeWidth="1.6" />}
-        <path d="M6 115Q12 117 17 125L15.4 124.4L19 129.4L16.6 129L31 136L5 139Z" fill={ink} opacity=".19" />
-        <path d="M8 135.8Q28 134.3 50 135.1L47.6 145Q26 135.6 10 138Z" fill={ink} opacity=".43" />
+        {/* The bands turn under the outside of the pad together. */}
+        <path d="M6 124.3C14 117.6 31 114.35 51 114.8V119.95Q20 119.2 6 130Z" fill={stripe} />
+        <path d="M6 132.3Q22.6 121.7 51 122.75V127Q25 126.2 8 136.7Z" fill={accent} />
+        {sleeves === 'three' && <path d="M6 121Q22 111.9 50 112.25" fill="none" stroke={stripe} strokeWidth="1.6" />}
+        <path d="M6 115Q15 117 20 126.5L18.3 126L29.8 134.3L9 138L6 136Z" fill={ink} opacity=".18" />
+        <path d="M8 136L31 134L50 134.8L47 145Q26 136.4 10 138Z" fill={shade(jersey, 0.56)} opacity=".77" />
+        <path d="M11.4 135.7Q20.5 133.8 29.9 135.7L25 136.4Z" fill={tint(jersey, 0.3)} />
         <path
-          d="M11 135.4Q27.5 132.8 46.4 141.2M47 110.6Q52 124 46.1 139.5"
+          d="M13 135.5Q28 134.1 46 141.5"
           fill="none"
-          stroke={lightKit ? shade(jersey, 0.36) : tint(jersey, 0.41)}
-          strokeWidth=".54"
-          strokeDasharray="1 1.72"
+          stroke={lightKit ? shade(jersey, 0.43) : tint(jersey, 0.46)}
+          strokeWidth=".55"
+          strokeDasharray="1 1.55"
         />
       </g>
       <path d={capShape} stroke={ink} strokeWidth="1.45" fill="none" />
@@ -189,6 +191,9 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
   const { jersey, ink: colour, accent, trim } = kit;
   const textile = (c: GearColor) => (c === 'white' ? '#F1F4F9' : c === 'black' ? '#172131' : colors[c]);
   const clip = useId();
+  const lightKit = contrast(jersey, '#FFFFFF') < 1.25;
+  const foldLight = lightKit ? shade(jersey, 0.1) : tint(jersey, 0.22);
+  const foldShade = shade(jersey, lightKit ? 0.22 : 0.46);
   const { armWidth, padWidth } = fit;
   // The badge crops the outside of a large arm. Carry a little of the
   // change in girth into the inner seam so it is still visible.
@@ -260,7 +265,7 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
                   <path d="M40 139L38.8 147.3L46 149.8L47 141Z" fill={ink} opacity=".23" />
                 </>
               )}
-              <path d="M8.5 133Q28 131 46 140L46 148.4Q24 138.2 8.5 141.2Z" fill={ink} opacity=".29" />
+              <path d="M8.5 133Q28 131 46 140L46 148.4L26 141.6Q15.6 140.8 8.5 142.3Z" fill={ink} opacity=".29" />
             </g>
             <path
               d={`M45.2 141C${46.4 + inset} 150 ${44.5 + inset} 171.6 ${41 + inset} 184L55 202L53 147Z`}
@@ -280,39 +285,69 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
           <g transform={slope}>
             <path d={yoke + 'L43 115L54 124L64 118Z'} fill={jersey} />
             <path d={yoke} strokeLinecap="round" stroke={ink} strokeWidth="1.55" fill="none" />
-            <path d="M46.4 108.1Q57 108.2 68.8 111.45L56.3 110.9L59.3 113.45L47.8 112.52Z" fill={tint(jersey, 0.29)} />
+            <path
+              d="M46 108Q57 107.9 69.4 111.6L56.5 110.7L60 113.6L48 112.2Z"
+              fill={lightKit ? foldLight : tint(jersey, 0.29)}
+            />
             <g transform={'translate(46 0) scale(' + padWidth + ' 1) translate(-46 0)'}>
+              <path
+                d={
+                  side && captain > 0
+                    ? 'M46 107.3Q52 114.7 52.4 126.3L54.4 122.6L50.6 139L46 149Z'
+                    : 'M46 107.3Q52 114.7 52.4 126.3L54.4 122.6L52.4 131L62.4 125L50.6 139L46 149Z'
+                }
+                fill={foldShade}
+              />
               <ShoulderPad kit={kit} sleeves={sleeves} clip={clip} />
+              {/* Topstitch on the yoke side of the seam, following the cap's curve. */}
+              <path
+                d="M48.5 108.4C53.7 119.6 51.9 131.7 48.85 142.2"
+                fill="none"
+                stroke={lightKit ? shade(jersey, 0.43) : tint(jersey, 0.47)}
+                strokeWidth=".55"
+                strokeDasharray=".96 1.46"
+              />
             </g>
           </g>
           <path
-            d="M48 142L55.3 121.4L53.7 129.2L62.2 125L52.1 139.1L48.1 148.3L54.3 143.9L49.6 158.1L55 152L50.8 166L54 163L51.6 172Q49.3 167 48 142Z"
-            fill={shade(jersey, 0.45)}
+            d="M47.9 144.1L55.8 136.3L50.3 149.8L54.3 146.7L49 161.4L54.5 155.8L50.2 167L55.3 163L52.6 175Q48.9 163.6 47.9 144.1Z"
+            fill={foldShade}
           />
+          {/* Leave an uninterrupted panel of cloth below the captain's insignia. */}
           <path
-            d="M49.7 139.4L63.5 127.7L60.3 133.5L73.1 139.2L59.8 136.9L62.7 140.3ZM48.1 144.6L58.3 139.9L55.4 144L63.1 141.8L48.3 152.3Z"
-            fill={tint(jersey, 0.23)}
+            d={
+              side && captain > 0
+                ? 'M48.7 147.6L54 144L53.3 147.6L59.3 146.7L49.3 153Z'
+                : 'M50.2 139.5L62.4 127.5L59.6 133.3L72.2 139.2L57.5 136.5L61 140.2ZM48.5 144.9L57.2 139.2L54.5 143.6L62.1 141.6L48.9 152.6Z'
+            }
+            fill={foldLight}
           />
-          <path d="M61 117Q67 138 99 146L94 151Q66 144 61 117Z" fill={shade(jersey, 0.24)} opacity=".55" />
         </g>
       ))}
       {base && <path data-gear="base" d="M70 110Q100 129 130 110L100 140Z" fill={base} stroke={ink} strokeWidth=".9" />}
-      <path d="M61 114Q61 136 93 149L100 146L107 149Q139 136 139 114L100 136Z" fill={shade(jersey, 0.45)} />
-      <path
-        d="M61 113L71 110Q82 120 100 129Q118 120 129 110L139 113Q137 132 100 145Q63 132 61 113Z"
-        fill={colour}
-        stroke={ink}
-        strokeWidth="1.05"
-      />
-      <path d="M62 113L69 111Q80 124 100 132Q120 124 131 111L138 113Q133 128 100 140Q67 128 62 113Z" fill={accent} />
-      <path d="M91 128L100 132Q121 124 131 111Q129 125 100 140Z" fill={ink} opacity=".24" />
-      <path
-        d="M66 113Q69 121 86 130M134 113Q131 121 114 130"
-        fill="none"
-        stroke="#FFFFFF"
-        opacity=".55"
-        strokeWidth=".7"
-      />
+      <g data-layer="collar">
+        <path d="M60.5 113Q61 140 93.8 149L100 146.8L106.2 149Q139 140 139.5 113L100 136Z" fill={foldShade} />
+        <path
+          d="M60.8 112.1L71 109.6Q82 119.7 100 128.1Q118 119.7 129 109.6L139.2 112.1Q137 131.6 100 144.1Q63 131.6 60.8 112.1Z"
+          fill={colour}
+          stroke={ink}
+          strokeWidth="1.35"
+        />
+        <path
+          d="M61.7 112.6L69.1 110.6Q80.8 124.2 100 131.6Q119.2 124.2 130.9 110.6L138.3 112.6Q133.8 127 100 139.4Q66.2 127 61.7 112.6Z"
+          fill={accent}
+        />
+        <path
+          d="M100 131.6Q119.2 124.2 130.9 110.6Q126.5 117.9 116.5 124.5L121.3 122L100 139.4L91.6 128.1Z"
+          fill={ink}
+          opacity=".22"
+        />
+        <path
+          d="M65.2 112.7Q69.4 121.1 87.9 130.3Q70.1 122.6 65.2 112.7ZM134.8 112.7Q130.6 121.1 112.1 130.3Q129.9 122.6 134.8 112.7Z"
+          fill="#FFFFFF"
+          opacity=".7"
+        />
+      </g>
       <NumberPatch number={number} color={colour} edge={trim} font={font} />
       {captain > 0 && <CaptainPatch years={captain} jersey={jersey} colour={colour} trim={trim} />}
     </>
@@ -327,10 +362,8 @@ const star = (r: number) =>
     return (i ? 'L' : 'M') + (k * Math.cos(a)).toFixed(2) + ' ' + (k * Math.sin(a)).toFixed(2);
   }).join('') + 'Z';
 
-// The captain's patch is sewn onto the chest: a small crest in the jersey's
-// own colours, turned with the chest and shaded with it, an embroidered C and
-// a star for each year as captain. A long-serving captain's C is gold; a gold
-// patch read as a sticker on the shirt.
+// The crest sits on the player's left shoulder between the collar and
+// the sleeve seam. Anchor it in yoke coordinates so all three move together.
 function CaptainPatch({
   years,
   jersey,
@@ -343,14 +376,17 @@ function CaptainPatch({
   trim: string;
 }) {
   const crest = 'M0 0H11V8.4Q11 12.6 5.5 13.6Q0 12.6 0 8.4Z';
-  const thread = years > 4 ? '#E3B54A' : colour;
+  const gold = contrast(jersey, '#E3B54A') < 2 ? '#A36B0F' : '#E3B54A';
+  const thread = years > 4 ? gold : colour;
+  const border = contrast(jersey, trim) < 1.6 ? colour : trim;
   return (
-    <g transform="translate(117.5 135.5) rotate(-7) skewY(-4)" data-gear="captain">
-      <path d={crest} fill={mix(jersey, colour, 0.12)} stroke={trim === jersey ? colour : trim} strokeWidth=".8" />
+    <g transform="translate(134.5 131) rotate(-5)" data-gear="captain">
+      <path d={crest} transform="translate(.35 .95)" fill={ink} opacity=".34" />
+      <path d={crest} fill={mix(jersey, colour, 0.08)} stroke={border} strokeWidth=".76" />
       <path
         d="M.9 .9H10.1V8.3Q10.1 11.8 5.5 12.7Q.9 11.8 .9 8.3Z"
         fill="none"
-        stroke={tint(jersey, 0.45)}
+        stroke={mix(jersey, colour, 0.5)}
         strokeWidth=".3"
         strokeDasharray=".6 .5"
         opacity=".8"
@@ -366,11 +402,11 @@ function CaptainPatch({
           key={i}
           d={star(0.85)}
           transform={'translate(' + (2.3 + i * 2.13) + ' 10)'}
-          fill={i < years ? '#E3B54A' : colour}
+          fill={i < years ? gold : colour}
           opacity={i < years ? 1 : 0.35}
         />
       ))}
-      <path d="M6.2 0H11V8.4Q11 12.3 6.2 13.5Z" fill={ink} opacity=".14" />
+      <path d="M10.6 .5V8.4Q10.6 12 5.5 13.1L2.8 12.3Q8.8 11.7 10.6 .5Z" fill={ink} opacity=".12" />
     </g>
   );
 }

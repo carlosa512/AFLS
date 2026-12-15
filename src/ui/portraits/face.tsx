@@ -551,35 +551,28 @@ function Mustache({ hair, aged, trim }: { hair: string; aged: boolean; trim: boo
   );
 }
 
-// Pull a path's points toward a level line, keeping its x.
-function flatten(path: string, level: number, k: number) {
-  return path.replace(
-    /(-?\d*\.?\d+) (-?\d*\.?\d+)/g,
-    (_, x, y) => `${x} ${+(level + (Number(y) - level) * k).toFixed(2)}`,
-  );
-}
 // Eyelids move independently of the pupil. All six openings share the
 // same optical centre. Both lids overlap the iris even at the widest setting.
 // Mirrored facial geometry, but one light source on the viewer's left.
 function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }) {
   const { hair, shadow, iris } = f;
-  const { distance, half, radius, irisY, fold, aperture, lid, lash } = eyeGeometry(f);
-  // A man's eye turns up only a little: an upturned eye read as a woman's.
-  const angle = f.woman ? eyeTilts[f.tilt] : [-3.2, -0.8, 0.6, 1.4, 2][f.tilt];
-  const browPath = [
-    'M75.54 59.58 Q81.45 50.82 93.47 55.12 L95.84 58.64 Q84.12 54.65 75.54 59.58Z',
-    'M75.63 58.76 Q80.32 53.53 84.84 53.89 L94.7 54.61 L96.14 57.76 L82.67 56.94Z',
-    'M75.14 59.82 Q81.25 50.63 93.58 54.98 L95.84 59.55 Q83.6 54.75 75.14 59.82Z',
-    'M74.91 60.6 Q79.69 52.74 85.52 53.77 L94.27 55.24 L95.81 58.83 L93.17 59.3 Q86.81 57.97 82.5 57.38Z',
-    'M74.96 58.55Q78.5 54.88 83.12 54.68 L94.71 54.81L95.68 57.84L82.53 57.14Z',
-    'M75.61 60.65 Q77.91 55.74 82.67 53.12 L94.36 54.12 L95.89 56.97 L83.11 55.68 Q80.53 56.11 75.61 60.65Z',
+  const { distance, half, radius, irisY, top, fold, aperture, lid, lash } = eyeGeometry(f);
+  const angle = f.woman ? eyeTilts[f.tilt] : [-2.8, -0.75, 0.7, 1.65, 2.7][f.tilt];
+  const brow = [
+    'M75.45 60Q81.2 50.5 93.38 55.22L95.91 58.92Q83.77 54.93 75.45 60Z',
+    'M75.58 59.58Q80.25 53.61 84.94 53.9L94.44 54.82L96.18 58.02L82.7 57.08Z',
+    'M75.12 60.15Q79.68 52.15 86.38 53.68L93.8 55.18L95.96 59.34Q83.2 55.22 75.12 60.15Z',
+    'M74.87 60.49Q79.21 52.62 85.55 53.83L94.1 55.05L95.81 59.02L93.52 59.7Q83.23 56.17 74.87 60.49Z',
+    'M74.96 58.55Q78.5 54.88 83.12 54.68L94.71 54.81L95.68 57.84L82.53 57.14Z',
+    'M75.56 60.48Q77.77 55.08 82.84 53.57L93.53 54.8L95.82 58.25Q87 56.53 83.18 56.84Q80.24 57.21 75.56 60.48Z',
   ][f.brow];
-  // A man's brow sits lower and flatter: a high, arched brow over a light
-  // eye read soft on the owner's v22 marks.
-  const brow = f.woman || ![0, 2, 5].includes(f.brow) ? browPath : flatten(browPath, 57.5, 0.8);
-  const browAngle = mouth === 'focused' ? 3 : mouth === 'grin' ? -1.2 : 0;
-  // A large open eye read as a cartoon, so the open shape never grows.
-  const eyeScale = f.eye === 2 ? Math.min(1, f.eyeSize ?? 1) : (f.eyeSize ?? 1);
+  const browAngle = mouth === 'focused' ? 4 : mouth === 'grin' ? -1.5 : 0;
+  const browY =
+    (f.woman ? 0.91 : 1.12) +
+    (1 - f.browHeight) * (f.woman ? 1.32 : 1.04) +
+    (f.eye === 4 ? 0.76 : f.eye === 2 ? -0.18 : 0);
+  const eyeScale = f.eye === 2 ? Math.min(1, f.eyeSize) : f.eyeSize;
+  const crease = mix(shadow, ink, 0.44);
   return (
     <>
       <defs>
@@ -592,28 +585,27 @@ function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }
           key={side}
           transform={(side ? 'translate(200 0) scale(-1 1) ' : '') + 'translate(' + (14.65 - distance) + ' 0)'}
         >
+          {/* A small plane under the brow turns down beside the bridge.
+              Keep the lower corner of the socket close to the tear duct. */}
           <path
-            d={`M75.6 64.36 Q79.42 ${56.23 - f.browHeight} 86.1 ${56.76 - f.browHeight} L94.77 ${57.4 - f.browHeight} L97.22 64.9 L93.32 67.47 L88.99 67.06 L82.67 62.37Z`}
+            d={`M75.55 64.5Q80 ${54.35 + browY} 86.7 ${55.45 + browY}L94.41 ${56.55 + browY}L97.04 64.4L93.6 67.17L89.1 65.98L82.22 62.5Z`}
             fill={shadow}
-            opacity={f.woman ? 0.6 : 0.7}
+            opacity={side ? 0.43 : f.eye === 4 ? 0.84 : 0.64}
           />
           <g transform={'translate(85.35 65) rotate(' + angle + ') scale(' + eyeScale + ')'}>
-            <path d={fold} fill={shadow} opacity={f.eye === 3 ? 0.95 : 0.76} />
-            <path d={aperture} fill="#FFF3DF" />
+            <path d={fold} fill={crease} opacity={f.eye === 3 ? 0.62 : 0.36} />
+            <path d={lash} fill={ink} />
+            <path d={aperture} fill="#FFF4E4" />
             <g clipPath={'url(#' + uid + 'eye)'} data-iris="">
               <g transform={`translate(0 ${irisY}) scale(${radius / 2.65})`}>
-                {/* The originals' iris: one flat colour in a fine dark rim, a pupil
-                    about half its width, light pooling low on the far side and
-                    one clean catchlight. A heavy rim and a scatter of glints
-                    read as a cartoon. */}
-                <circle r="2.65" fill={iris} stroke="#141D30" strokeWidth=".36" />
-                <path d="M.35 2.05Q1.85 1.55 2.2 .05Q2.48 1.7 1.15 2.3Q.7 2.42 .35 2.05" fill={tint(iris, 0.38)} />
-                <circle cy="-.16" r="1.4" fill="#0C1528" />
+                <circle r="2.65" fill={iris} stroke={ink} strokeWidth=".45" />
+                <path d="M-2.24 .42Q-.38 2.13 2.22 .13Q2 2.29 .01 2.38Q-1.75 2.18 -2.24 .42Z" fill={tint(iris, 0.24)} />
+                <circle cy="-.09" r="1.55" fill="#0C1528" />
               </g>
-              <circle cx={side ? 0.86 : -0.86} cy="-1.12" r=".56" fill="#FFFCF3" />
+              <path d={top} stroke={ink} strokeWidth="1.32" opacity=".31" fill="none" />
+              <circle cx={side ? 0.73 : -0.73} cy="-.89" r=".56" fill="#FFFCF3" />
             </g>
             <path d={lid} fill={ink} stroke={ink} strokeWidth=".16" strokeLinejoin="round" />
-            <path d={lash} fill={ink} opacity=".96" />
             {f.woman && (
               <path
                 d={`M${-half + 4} -2.88 C${-half + 1.41} -2.24 ${-half + 0.14} -.53 ${-half - 3.63} -2.61 Q${-half - 2.32} .42 ${-half + 0.36} .41 L${-half + 3.22} -1.65Z`}
@@ -624,11 +616,11 @@ function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }
           <path
             d={
               f.eye === 4 || f.eye === 0
-                ? 'M79.1 67.94 Q84.3 70.53 90.45 67.52 Q84.3 71.26 79.1 67.94'
-                : 'M79.61 68.14 Q85.48 70.04 90.25 67.86 Q85.42 70.65 79.61 68.14Z'
+                ? 'M78.62 67.43 Q84.65 70.67 90.61 67.9 Q84.79 71.59 78.62 67.43Z'
+                : 'M79.65 67.88 Q85.44 70.66 91.07 67.82 Q85.34 71.64 79.65 67.88Z'
             }
-            fill={shadow}
-            opacity={f.age < 35 ? 0.49 : 0.77}
+            fill={crease}
+            opacity={f.age < 35 ? 0.36 : 0.58}
           />
           {f.age >= 35 && (
             <path
@@ -637,15 +629,7 @@ function Eyes({ face: f, mouth, uid }: { face: Face; mouth: Mouth; uid: string }
             />
           )}
           <g
-            transform={
-              'translate(0 ' +
-              ((f.woman ? 0.91 : 1.62) +
-                (1 - f.browHeight) * (f.woman ? 1.32 : 1.05) +
-                (f.eye === 4 ? 0.58 : f.eye === 2 ? -0.25 : 0)) +
-              ') rotate(' +
-              (mouth === 'wry' && side ? -1.5 : browAngle) +
-              ' 85 57)'
-            }
+            transform={'translate(0 ' + browY + ') rotate(' + (mouth === 'wry' && side ? -1.5 : browAngle) + ' 85 57)'}
           >
             <path
               d={brow}
@@ -731,7 +715,7 @@ function Glasses({ face: f }: { face: Face }) {
 function Nose({ face: f }: { face: Face }) {
   return (
     <g
-      transform={`translate(100 66) scale(${[0.83, 0.96, 1.11][f.nose]} ${f.woman ? 0.89 : f.nose === 0 ? 0.94 : 0.98}) translate(-100 -66)`}
+      transform={`translate(100 66) scale(${[0.83, 0.96, 1.11][f.nose]} ${f.woman ? 0.89 : f.bridge === 2 ? 0.91 : f.nose === 0 ? 0.94 : 0.975}) translate(-100 -66)`}
     >
       {f.bridge === 0 ? (
         <>
@@ -749,12 +733,12 @@ function Nose({ face: f }: { face: Face }) {
         <>
           <path
             fill={f.shadow}
-            d="M102.25 60.49L103.77 69L107.84 79.21L105.12 82L99.98 85.59L92.87 81.7L92.14 79.46L96.05 75.34L94.3 78.86L97.37 78.58L99.83 80.23L105.23 79.17L101.03 68.33L101 61.89Z"
+            d="M102.25 60.49L103.88 69L107.84 79.21L105.12 82.2L100 84.93L92.87 81.7L92.14 79.46L96.05 75.34L94.3 78.86L97.37 78.58L99.83 80.23L105.23 79.17L101.4 68.33L101.18 61.89Z"
           />
           <path fill={f.light} d="M97.28 64.1L98.66 75.41H100L97.94 77.86L95.43 77.7L97.48 75.5Z" />
           <path
             fill={ink}
-            d="M93.04 77.4Q91.83 81.14 96.34 80.39L100 82.41L103.63 80.39Q108.34 81.14 106.94 77.4Q110.53 82.96 104.43 82.18L100 84.88L95.59 82.18Q89.68 82.96 93.04 77.4Z"
+            d="M92.9 77.16Q91.8 80.97 96.38 79.9L100 81.68L103.63 79.9Q108.19 80.97 107.1 77.16Q110.62 82.33 104.42 81.98Q100 85.24 95.58 81.98Q89.38 82.33 92.9 77.16Z"
           />
         </>
       ) : (
@@ -774,9 +758,20 @@ function Nose({ face: f }: { face: Face }) {
   );
 }
 
-// The shadow down the face's right side, which a beard takes on too.
-const SHADE =
-  'M114.98 20.13 L116.7 53.2 L106.68 62.37 L112.45 73.2 Q121.12 79.52 127.62 76.81 L123.1 90 L119.13 101.33 L114 107.3 Q108 111.15 100.36 111.44 L100.18 121.03 L144.04 118.69 L141.88 14.9Z';
+// The cheekbone catches light just below the socket. Carry its lower
+// edge into the shadow on the far cheek, then follow the angle of the jaw.
+function cheekPlanes(f: Face, corner: number, turn: number, bottom: number) {
+  const lean = -f.cheek - f.fullness * 0.45;
+  const ridge = 76.35 - lean * 1.48;
+  const edge = 127.1 - lean * 1.6;
+  const temple = [115.8, 116.6, 117.85, 118.3, 117][f.shape];
+  const shade = `M${temple - 1.9} 19L${temple} 53.6L106.86 62.21L111.4 ${ridge - 4.4}
+    Q119.9 ${ridge + 2.85} ${edge} ${ridge} L${edge - 2.5} ${ridge + 7.33}
+    L${100 + corner - 4.2} ${turn - 1} Q111.3 ${bottom - 2.4} 100 ${bottom - 1.8}V122H145V16Z`;
+  const light = `M71.72 ${ridge - 0.63} Q77.45 ${ridge - 3.93} ${85.42 - lean * 1.4} ${ridge - 3.08} L${80.9 - lean} ${ridge + 0.95}L74.25 ${ridge + 2.65}Z`;
+  return { shade, light, ridge, edge };
+}
+
 // Half widths at the cheekbone, jaw angle and chin. A lean cheek and
 // narrow chin can coincide, so keep the taper below the jaw angle.
 export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
@@ -795,9 +790,9 @@ export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
     // read as a light bulb), and a heavy man's jaw widens a little with his neck.
     corner: Math.min(
       26.5,
-      [23.1, 22.8, 23.55, 24.75, 24.45][shape] + (jaw - 20) * (tapered ? 0.32 : 0.68) + Math.max(0, fullness) * 0.55,
+      [23.95, 22.8, 23.55, 24.75, 25.52][shape] + (jaw - 20) * (tapered ? 0.32 : 0.68) + Math.max(0, fullness) * 0.55,
     ),
-    chinWidth: [12.4, 11.6, 12.55, 13.5, 12.55][shape] + (jaw - 20) * 0.43 + Math.max(0, fullness) * 0.7,
+    chinWidth: [12.13, 11.6, 12.55, 13.5, 13.52][shape] + (jaw - 20) * 0.43 + Math.max(0, fullness) * 0.7,
   };
 }
 
@@ -989,8 +984,9 @@ export function FaceArt({
   const squared = f.shape === 4;
   const turn = f.woman
     ? [97, 94, 93, 93, 97.35][f.shape]
-    : Math.min(bottom - 8, [96.6, 95, 95.1, 96.1, 98.35][f.shape] + (staff ? 1.35 : 0));
-  const slope = squared ? 0.65 : f.shape === 2 ? 0.56 : f.shape === 3 ? 0.63 : 0.61;
+    : Math.min(bottom - 8, [97.1, 94.75, 94.28, 95.25, 98.5][f.shape] + (staff ? 1.35 : 0));
+  const planes = cheekPlanes(f, corner, turn, bottom);
+  const slope = squared ? 0.54 : f.shape === 2 ? 0.5 : f.shape === 3 ? 0.68 : 0.59;
   const taper = slope * corner + (1 - slope) * chinWidth;
   // Ears sat about two units further out than the originals' on a player.
   const tuck = staff || f.woman ? 0 : 1.8;
@@ -1142,23 +1138,39 @@ export function FaceArt({
         <g transform={`translate(0 ${lift})`}>
           <path
             fill={light}
-            d="M68.59 71.21 L69.31 62.37 L78.34 51 L84.48 36.38 L79.24 39.08 L82.31 23.38 L61.91 25.37Z M71.66 75.91 Q76.35 72.48 84.66 73.38 L80.87 77.71 L74.01 79.34Z"
+            d="M68.59 79 L70.43 62.37 L78.34 51 L84.48 36.38 L79.24 39.08 L82.31 23.38 L61.91 25.37Z"
           />
-          <path fill={shadow} d={SHADE} />
-          {f.cheek === -1 && (
-            <path
-              fill={shadow}
-              opacity=".34"
-              d="M69 78L75 82L79 81L73 84L77.5 92L70 86Z M120 81Q123 81 128 76L124 87L123 83Z"
-            />
+          <path fill={shadow} d={planes.shade} />
+          <path d={planes.light} fill={light} />
+          <path
+            transform={`translate(0 ${planes.ridge - 76.35})`}
+            d="M71.94 75.91L78.52 74.1L74.19 77.53Z"
+            fill={tint(light, 0.32)}
+          />
+          {!f.woman && (
+            <>
+              <path
+                d={`M69.4 76L73.4 ${planes.ridge + 4.6}L${80 - f.cheek * 2} ${planes.ridge + 3.6}L74.28 ${planes.ridge + 7}L${104 - corner} ${turn + 0.5}L67 88Z`}
+                fill={shadow}
+                opacity={0.33 - f.cheek * 0.13}
+              />
+              <path
+                d={`M${planes.edge} ${planes.ridge}L119.8 ${planes.ridge + 7.1}L${planes.edge - 4.1} ${planes.ridge + 6.5}L${98 + corner} ${turn - 1}L134 91L133 66Z`}
+                fill={shadow}
+                opacity=".47"
+              />
+              <path
+                d="M96.7 59.6L98.43 63.3L97.64 62.92Z M104.36 60.69L103.78 62.96L105.83 60Z"
+                fill={shadow}
+                opacity=".8"
+              />
+            </>
           )}
-          {f.cheek === 1 && <path fill={light} opacity=".67" d="M72.4 76Q77.2 72 86.7 73.52L81 78L76 78.85Z" />}
-          <path d="M71.84 75.91 L78.52 74.1 L74.19 77.53Z" fill={tint(light, 0.36)} />
         </g>
         <path
           fill={shadow}
-          opacity=".51"
-          d={`M69 58L70 80Q75 ${bottom - 17} 91 ${bottom - 5}Q98 ${bottom - 3} 108 ${bottom - 4.4}Q118 ${bottom - 10} 124 91L125 124H65Z`}
+          opacity=".58"
+          d={`M69 58L70.5 80L${103 - corner} ${turn - 2.6}L${101 - chinWidth} ${bottom - 6}Q98 ${bottom - 1.8} ${99 + chinWidth} ${bottom - 5.5}L${98 + corner} ${turn - 3.6}L128 79L136 124H65Z`}
         />
         <path
           transform={`translate(0 ${lift + (f.woman || (beard === 4 && f.age > 45) ? 1.45 : 0)})`}
@@ -1215,7 +1227,7 @@ export function FaceArt({
             <path d={edge} stroke={'url(#' + uid + 'bristle)'} strokeWidth="1.45" fill="none" opacity=".6" />
             <path d={edge} fill={beardTone} />
             <g clipPath={'url(#' + uid + 'beard)'}>
-              <path d={SHADE} fill={shade(beardTone, 0.4)} opacity=".7" />
+              <path d={planes.shade} fill={shade(beardTone, 0.4)} opacity=".7" />
               {[0, 1].map((side) => (
                 <path
                   key={side}
@@ -1255,7 +1267,7 @@ export function FaceArt({
             />
             <path d={edge} fill={beardTone} />
             <g clipPath={'url(#' + uid + 'beard)'}>
-              <path d={SHADE} fill={shade(beardTone, 0.35)} opacity=".5" />
+              <path d={planes.shade} fill={shade(beardTone, 0.35)} opacity=".5" />
               {beard !== 2 && (
                 <g fill={maneLight} transform={`translate(0 ${lift})`}>
                   <path d={plumes} />
@@ -1360,7 +1372,7 @@ export function FaceArt({
                       ? 'M85.25 88.8Q90.45 93.33 96.21 94.14H103.79Q109.55 93.33 114.75 88.8Q100 92.72 85.25 88.8Z'
                       : f.woman
                         ? 'M86 90Q100 101.5 114 90L105 91H95Z'
-                        : 'M86 90L96 94.3H104L114 90L104 91H96Z'
+                        : 'M86 90Q94.3 94.3 98.1 94.3H101.9Q105.7 94.3 114 90L104 91H96Z'
                 }
                 fill={f.woman ? mix(shadow, '#AB263D', 0.4) : shadow}
               />
@@ -1370,7 +1382,7 @@ export function FaceArt({
                     ? 'M93.22 92.09Q100.07 92.78 106.65 91.37L103.13 92.93L97.3 93.21Z'
                     : mouth === 'smile'
                       ? 'M93.18 91.88Q100 92.65 106.82 91.88L102.9 93.22H97.1Z'
-                      : 'M92 91.9Q100 92.55 108 91.9L103 93.35H97Z'
+                      : 'M92 91.9Q100 92.55 108 91.9Q100.6 94.93 92 91.9Z'
                 }
                 fill={f.woman ? mix(skin, '#C33C47', 0.48) : light}
               />

@@ -2,6 +2,15 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v26 checkpoint for review
+
+Built on f9f91318, including Claude's v23 through v25. Open Portrait checks for the five New England players from the v25 screenshots. The inputs are frozen in docs/portrait-review. R746353 uses the height and weight from its v25 roll because the screenshot ends above those values.
+
+- Six eyelid contours now have separate upper and lower curves. The brow, catchlight and iris stay aligned through the sizing and spacing controls.
+- Cheekbone lighting follows cheek fullness. The long and square jaws have different corners. The high bridge casts a shorter shadow.
+- The captain's crest sits on the player's left shoulder, clear of the neckline and sleeve. Sleeve seams, number outlines and collar trim have been redrawn.
+- Art review is open. The next pass focuses on shadows meeting the shapes that cast them. Review 20 keeps v25 feedback separate.
+
 ## v25: from the owner's v24 Review 40 marks
 
 The v24 marks: 24 good, 16 bad, 12 passed. Bad for eyes 6, head shape 3, hair 2, beard 2 and other 2, plus one each for chin and expression.

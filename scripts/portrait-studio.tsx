@@ -23,6 +23,7 @@ import {
   fitCases,
   contourCases,
   collarCases,
+  eyeCases,
   samples,
   roll,
   art,
@@ -32,7 +33,7 @@ import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v25';
+const VERSION = 'v26';
 
 function save(data: string, name: string, type: string) {
   const link = document.createElement('a');
@@ -44,7 +45,7 @@ function save(data: string, name: string, type: string) {
 const lengths = ['Short', 'Medium', 'Long'],
   widths = ['Narrow', 'Medium', 'Wide'];
 const options = Array.from({ length: 100 }, (_, i) => String(i));
-const lookup = [...references, ...samples, ...reviewCases, ...fitCases, ...contourCases, ...collarCases];
+const lookup = [...references, ...samples, ...reviewCases, ...fitCases, ...contourCases, ...collarCases, ...eyeCases];
 const builds = [
   { height: 69, weight: 180 },
   { height: 73, weight: 220 },
@@ -532,6 +533,10 @@ function Studio() {
             </>
           )}
           <h2 id="review">Portrait checks &nbsp; / &nbsp; {VERSION}</h2>
+          <div className="grid" id="eye-cases" style={cols(eyeCases.length)}>
+            {eyeCases.map((b) => preset(b, 185, true))}
+          </div>
+          <h2>Chin and collar</h2>
           <div className="grid" id="collar-cases" style={cols(collarCases.length)}>
             {collarCases.map((b) => preset(b, 220, true))}
           </div>

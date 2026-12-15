@@ -19,6 +19,11 @@ import { schoolColors } from '../src/ui/portraits/schools';
 import { kitFor } from '../src/ui/color';
 import C1 from '../docs/portrait-review/C1.json';
 import C2 from '../docs/portrait-review/C2.json';
+import R402443 from '../docs/portrait-review/R402443.json';
+import R241839 from '../docs/portrait-review/R241839.json';
+import R186587 from '../docs/portrait-review/R186587.json';
+import R941422 from '../docs/portrait-review/R941422.json';
+import R746353 from '../docs/portrait-review/R746353.json';
 import R889656 from '../docs/portrait-review/R889656.json';
 import R873131 from '../docs/portrait-review/R873131.json';
 import R124461 from '../docs/portrait-review/R124461.json';
@@ -179,6 +184,9 @@ export const contourCases = [R146987, R060495, R367913] as Look[];
 
 // Recreated from the two close-ups. Neither crop included a generated ID.
 export const collarCases = [C1, C2] as Look[];
+
+// Freeze the five v25 player rolls for side-by-side facial and jersey review.
+export const eyeCases = [R402443, R241839, R186587, R941422, R746353] as Look[];
 
 const base: Look = {
   ...proportions,
