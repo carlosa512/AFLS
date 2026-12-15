@@ -26,7 +26,7 @@ import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v16';
+const VERSION = 'v17';
 
 function save(data: string, name: string, type: string) {
   const link = document.createElement('a');
@@ -76,6 +76,7 @@ function Studio() {
     if (!list.some((c) => c === next.cut)) next.cut = next.woman ? 'bob' : 'part';
     if (next.woman) next.beard = 0;
     if (!sliderStart.current || sliderStart.current === a) history.current = [...history.current.slice(-59), a];
+    setShowOriginal(false);
     set(next);
     notify('');
     if (top) window.scrollTo(0, 0);
@@ -198,7 +199,7 @@ function Studio() {
         ![b.eye, b.nose, b.lips].every((x) => Number.isInteger(x) && x >= 0 && x < 3) ||
         !Number.isInteger(b.hair) ||
         b.hair < 0 ||
-        b.hair > 4 ||
+        b.hair > 5 ||
         b.mouth < 0 ||
         b.mouth >= mouths.length ||
         !Number.isInteger(b.mouth) ||
@@ -349,7 +350,7 @@ function Studio() {
                     styles.indexOf(a.cut),
                     (i) => edit({ cut: styles[i] }),
                   )}
-                  {numeric('Hair colour', 'hair', ['Ink', 'Espresso', 'Brown', 'Copper', 'Blond'])}
+                  {numeric('Hair colour', 'hair', ['Ink', 'Espresso', 'Brown', 'Copper', 'Blond', 'Mahogany'])}
                   {numeric('Greying', 'grey', greyings)}
                   {!a.woman &&
                     numeric('Facial hair', 'beard', [
@@ -440,6 +441,7 @@ function Studio() {
                 <button
                   disabled={!history.current.length}
                   onClick={() => {
+                    setShowOriginal(false);
                     set(history.current.pop()!);
                     notify('');
                   }}
@@ -447,7 +449,12 @@ function Studio() {
                   Undo
                 </button>
                 <button onClick={() => edit(roll(a, keepBuild))}>New face</button>
-                <button className="solid" onClick={svg}>
+                <button
+                  className="solid"
+                  onClick={svg}
+                  disabled={showOriginal && !!original}
+                  title={showOriginal ? 'Show the editable portrait to export its SVG' : undefined}
+                >
                   Save SVG ↓
                 </button>
               </div>

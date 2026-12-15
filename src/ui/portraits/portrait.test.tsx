@@ -99,6 +99,24 @@ describe('Sunday Ink portraits', () => {
       expect(roll(look, true, 'R000042')).toMatchObject({ height: look.height, weight: look.weight });
     }
   });
+  it('offers round staff, square players and the warm curl palette on fresh rolls', () => {
+    const batch = (index: number) =>
+      Array.from({ length: 200 }, (_, i) => roll(references[index], false, 'R' + (801000 + i)));
+    const players = batch(0);
+    const scouts = batch(4);
+    expect(new Set(players.map((l) => l.shape))).toEqual(new Set([0, 1, 2, 3, 4]));
+    expect(new Set(scouts.map((l) => l.shape))).toEqual(new Set([0, 1, 2, 3]));
+    expect(scouts.some((l) => l.hair === 5)).toBe(true);
+    for (const l of [...players, ...scouts]) expect(art(l, l.role, 200).face?.hairIndex).toBe(l.hair);
+  });
+  it('uses individually drawn locks and keeps exported paint references local to each portrait', () => {
+    for (const cut of ['twists', 'locfade', 'locs', 'braids'] as const) {
+      const svg = renderToStaticMarkup(<Portrait {...art({ ...references[7], cut }, 'scout', 320)} />);
+      expect(svg).not.toContain('stroke-dasharray');
+      const ids = new Set(Array.from(svg.matchAll(/id="([^"]+)"/g), (m) => m[1]));
+      for (const [, id] of svg.matchAll(/url\(#([^)]+)\)/g)) expect(ids.has(id)).toBe(true);
+    }
+  });
   it('clips each iris and keeps a bare neckline free of undershirt strokes', () => {
     const drawLook = (age: number, base = 0) =>
       renderToStaticMarkup(<Portrait {...art({ ...references[7], age, base }, 'pro', 520)} />);
@@ -116,9 +134,11 @@ describe('Sunday Ink portraits', () => {
       for (const cut of ['bob', 'shaved', 'braids', 'twists'] as const)
         for (const spacing of eyeSpacing)
           for (const eye of [0, 1, 2]) {
-            const { distance, half, radius, lift, lower } = eyeGeometry({ woman, cut, spacing, eye });
-            expect(lift).toBeLessThan(radius + 0.23);
-            expect(lower).toBeLessThan(radius - 0.23);
+            const { distance, half, radius, lift, lower, irisY } = eyeGeometry({ woman, cut, spacing, eye });
+            expect(lift).toBeLessThan(radius - irisY);
+            expect(lower).toBeLessThan(radius + irisY);
+            expect(irisY).toBeGreaterThan(-lift);
+            expect(irisY).toBeLessThan(lower);
             expect(distance + half).toBeLessThan(22);
             expect(distance - half).toBeGreaterThan(6);
           }

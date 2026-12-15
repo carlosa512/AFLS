@@ -70,15 +70,15 @@ export function Portrait({
   const scale = staff
     ? (woman && role === 'gm' ? 0.94 : 1) + bulk * 0.034
     : 1 + bulk * (bulk > 0 ? 0.05 : 0.03) - tall * 0.008;
-  const headScale = (staff && !woman ? 1.035 : 1) - tall * 0.008;
+  const headScale = (staff ? (woman ? 1.012 : 1.035) : 1) - tall * 0.009;
   // Measured on the originals, a player's eyes sit near 67 of 200 and the chin near 115.
-  const headOffset = (staff ? (woman ? 8 : 5.5) : 2.5) - tall * 2.2;
+  const headOffset = (staff ? (woman ? 7.7 : 5.5) : 2.5) - tall * 2.8;
   const headFrame = 'translate(100 ' + (headOffset + 65) + ') scale(' + headScale + ') translate(-100 -65)';
-  const rise = (padded ? 0 : 7) - bulk * (padded ? 2.5 : 2) - tall * 1.25;
+  const rise = (padded ? 0 : 7) - bulk * (padded ? 3.1 : 2) - tall * 1.65;
   const chin = headOffset + 65 + headScale * (jawBottom(f, staff) + 3.3 - 65);
   const bodyOffset = staff
-    ? (role === 'gm' ? 15 : 0) - bulk * 2 - tall * 1.25
-    : Math.max(rise, chin - (padded ? 121 : 116));
+    ? (role === 'gm' ? 15 : -0.65) - bulk * 2 - tall * 1.25
+    : Math.max(rise, chin - (padded ? 118.6 : 116));
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

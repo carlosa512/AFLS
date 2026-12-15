@@ -28,11 +28,11 @@ function Shirt({ color, trim }: { color: string; trim: string }) {
             d="M21.29 156.45Q25.16 149.03 34.84 145.81L45.16 143.23L40.32 146.77L50.65 144.84L39.03 149.68L30.65 148.39Z M41.94 150.32L59.68 143.23L55.48 147.1L62.58 149.68L50.97 147.74L66.13 157.1L60 156.13L65.81 163.23L46.45 152.9L50.65 152.58Z"
           />
           <path d="M38.06 144.84Q50.65 154.19 50.97 188.06" stroke={ink} strokeWidth="1.1" fill="none" opacity=".68" />
-          <path d="M39.68 145.81Q46.77 150.65 50 163.87" stroke={tint(color, 0.46)} strokeWidth=".85" fill="none" />
+          <path d="M39.68 145.81Q46.77 150.65 50 163.87" stroke={tint(color, 0.82)} strokeWidth=".94" fill="none" />
           <path d="M33.87 145.16Q50.65 139.68 66.13 130.65" stroke={trim} strokeWidth="2.3" fill="none" />
         </g>
       ))}
-      <path d="M71.61 122.9L100 149.35L128.39 122.9L100 155.16Z" fill="#FFFAEC" />
+      <path d="M71.61 121.6L100 148.5L128.39 121.6L100 155.16Z" fill="#FFFAEC" />
     </>
   );
 }

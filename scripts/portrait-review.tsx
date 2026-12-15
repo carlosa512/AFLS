@@ -12,7 +12,7 @@ import { names, characters, references, roll, art, type Look } from './portrait-
 const SIZE = 40,
   PAGE = 20;
 // Each build starts a fresh set; an older build's marks stay under its own key.
-const KEY = 'afls-portrait-review-v16';
+const reviewKey = (version: string) => 'afls-portrait-review-' + version;
 export const modes = ['Players', 'Staff', 'Mixed'];
 export const tags = ['Colours', 'Head shape', 'Eyes', 'Hair', 'Chin / jaw', 'Beard', 'Body', 'Expression', 'Other'];
 type Verdict = 'good' | 'bad' | 'meh';
@@ -52,9 +52,9 @@ export function reviewLook(id: string, mode: number): Look {
   );
 }
 
-function load(): Saved {
+function load(key: string): Saved {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? '');
+    const saved = JSON.parse(localStorage.getItem(key) ?? '');
     if (Array.isArray(saved.ids) && saved.ids.length === SIZE && saved.marks) return saved;
   } catch {
     // Nothing saved yet, or storage is blocked: start a fresh set.
@@ -73,16 +73,17 @@ function download(data: string, name: string) {
 const Face = memo(({ look }: { look: Look }) => <Portrait {...art(look, look.role, 240)} />);
 
 export function Review({ version, onOpen }: { version: string; onOpen: (look: Look) => void }) {
-  const [state, setState] = useState<Saved>(load);
+  const key = reviewKey(version);
+  const [state, setState] = useState<Saved>(() => load(key));
   const [status, notify] = useState('');
   const { mode, ids, page, marks } = state;
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      localStorage.setItem(key, JSON.stringify(state));
     } catch {
       // Storage blocked: the marks live until the page closes; Save marks keeps them.
     }
-  }, [state]);
+  }, [key, state]);
   const update = (patch: Partial<Saved>) => setState((s) => ({ ...s, ...patch }));
   const looks = ids.map((id) => reviewLook(id, mode));
   const shown = looks.slice(page * PAGE, page * PAGE + PAGE);

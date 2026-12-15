@@ -38,8 +38,34 @@ export function LongHair({ face: f }: { face: Face }) {
   if (f.cut === 'locs')
     return (
       <>
+        {/* The original sample ends at the shoulder pads. Continue the
+            tails independently behind a lower shirt collar. */}
+        {[0, 1].map((side) => (
+          <g key={side} transform={side ? mirror : undefined}>
+            <path
+              d="M57 91Q57 102 53 115L54 114L51 127Q51 132 55 130L58 125L62 115L63 128Q66 134 69 124L72 93Z"
+              fill={f.hair}
+              stroke={rim}
+              strokeWidth="3.7"
+            />
+          </g>
+        ))}
         <path d={trace.backSil} fill={f.hair} stroke={rim} strokeWidth="3.6" />
         <path d={trace.backSil} fill={f.hair} stroke={ink} strokeWidth="1" />
+        {[0, 1].map((side) => (
+          <g key={side} transform={side ? mirror : undefined}>
+            <path
+              d="M57 93Q57 102 53 115L54 114L51 127Q51 132 55 130L58 125L62 111L63 128Q66 134 69 124L72 93"
+              fill={f.hair}
+              stroke={edge}
+              strokeWidth=".9"
+            />
+            <path
+              d="M58 101L58 113L56.5 111L54 126L54 118L53.6 119Z M67 99L65 114L66 111L65 126L68 115L67 116Z"
+              fill={tint(f.hair, 0.16)}
+            />
+          </g>
+        ))}
         <LocLayers hair={f.hair} facet={trace.backFacet} edge={trace.backEdge} sheen={trace.backSheen} />
       </>
     );
@@ -114,84 +140,102 @@ function coilSpots(cx: number, cy: number, rx: number, ry: number, floor: number
   return spots;
 }
 
-// Short locs on a faded head, packed into a dome: the back row stands up and
-// out from the crown, the front row falls forward over the hairline. Each is
-// a start, a bend and an end, a little uneven so the row never looks combed.
-const LOC_TOPS = (() => {
-  const tubes: number[][] = [];
-  const back = 11;
-  for (let i = 0; i < back; i++) {
-    const a = ((196 + (148 * i) / (back - 1)) * Math.PI) / 180;
-    const reach = 1 + Math.sin(i * 2.3) * 0.06;
-    const root = [100 + 21 * Math.cos(a), 33 + 12 * Math.sin(a)];
-    const tip = [100 + 33.5 * reach * Math.cos(a), 34 + 23.5 * reach * Math.sin(a)];
-    tubes.push([...root, (root[0] + tip[0]) / 2 + Math.cos(a) * 1.5, (root[1] + tip[1]) / 2 - 1.5, ...tip]);
-  }
-  // Draw from the sides in, so the crown's locs sit on top.
-  tubes.sort((p, q) => Math.abs(q[0] - 100) - Math.abs(p[0] - 100));
-  for (const x of [80, 89.5, 100, 110.5, 120]) {
-    const out = (x - 100) * 0.12;
-    tubes.push([x - out * 0.5, 25, x + out, 32, x + out * 1.6 + Math.sin(x) * 0.8, 40.5 + Math.cos(x * 1.7) * 1.2]);
-  }
-  return tubes.map((t) => t.map((n) => Math.round(n * 10) / 10));
-})();
+// Draw from the crown out. A clump has its own tapered contour and one
+// broken ribbon of light. The roots overlap and the ends fall at different
+// heights, so the silhouette still reads when the interior marks disappear.
+const twists = [
+  ['M85 18Q76 13 69 24L70 21Q60 28 62 40L61 43Q64 47 68 40L77 32Z', 'M78 20Q68 23 65 36L69 30L68 33L73 25Z'],
+  [
+    'M111 18Q121 9 130 22L129 19Q139 24 139 35L137 33Q140 45 134 44Q131 42 127 33L119 32Z',
+    'M121 17Q132 20 136 33L132 27L133 31L128 24Z',
+  ],
+  [
+    'M99 18Q106 7 117 12C129 16 129 29 134 35L133 34Q139 49 133 50Q128 50 126 40Q119 34 118 28Z',
+    'M110 13Q122 13 126 29L122 23L123 26L117 18Z M127 32L131 39L129 38L132 46Q128 43 127 32Z',
+  ],
+  [
+    'M97 14Q89 9 80 15Q77 14 71 26L72 25Q65 37 68 47C71 52 75 45 77 41L85 27Z',
+    'M90 14L83 16Q74 21 72 34L75 29L74 34L80 22L80 25Z',
+  ],
+  [
+    'M95 14Q105 6 113 16Q121 19 121 31L123 29L126 40Q125 46 121 44L116 39L116 41L109 29Z',
+    'M102 12Q115 12 118 29L113 21L114 25L109 17Z M117 31L122 36L122 40Z',
+  ],
+  [
+    'M99 12Q91 8 85 18L85 16Q79 20 79 29C78 34 73 38 75 43Q79 52 85 39L84 41Q88 39 91 29L100 24Z',
+    'M94 13Q86 15 82 27L86 23L84 29L89 24Z M81 29L81 34L78 42L78 36Z',
+  ],
+  [
+    'M96 13C108 8 112 17 114 25L115 23Q113 31 118 40L117 39Q121 49 115 50Q110 49 109 43L108 45Q107 35 103 31Q96 25 96 13Z',
+    'M100 14Q106 11 110 23L108 21L110 28Q104 24 100 14Z M109 30L114 38L111 37L115 46Q111 44 109 30Z',
+  ],
+  [
+    'M93 14Q98 8 102 14Q104 19 103 24L105 30L104 29Q108 40 102 42Q97 42 96 32L95 34L92 25Z',
+    'M98 13Q101 16 100 26L98 23L98 27Q95 23 98 13Z M100 27L103 35L101 34L101 39L99 33Z',
+  ],
+  [
+    'M96 14Q87 15 87 28L86 27Q87 35 82 43L84 42Q82 52 88 49Q94 46 94 35L95 37Q98 32 96 22Z',
+    'M94 17Q89 19 89 31L91 27L91 33L94 25Z M89 34L87 42L89 40L87 46Q91 44 89 34Z',
+  ],
+];
+const shortLocs = [
+  ['M78 33Q68 42 63 36L65 32L62 33Q62 27 72 23L79 24L74 27Z', 'M64 32Q67 25 76 25L70 27L72 28Z'],
+  ['M117 19Q131 15 135 25L132 25Q141 30 136 36L132 33L133 37Q123 35 117 27Z', 'M120 20L129 23L127 23L135 31L128 27Z'],
+  ['M99 20Q93 4 84 10L86 12Q75 10 72 22L77 21L74 26L90 23Z', 'M76 20Q80 11 90 14L84 15L86 16Z'],
+  [
+    'M91 18Q99 4 108 10L112 14Q122 7 126 20L118 19L120 25L99 24Z',
+    'M99 12L105 10L110 15L105 13L107 16Z M114 15L119 14L123 17Z',
+  ],
+  [
+    'M85 19Q72 15 67 27L73 25Q67 29 68 40Q72 44 76 37L77 39L82 29L89 27Z',
+    'M71 24Q76 18 84 21L78 23L79 22Z M71 37L73 29L77 27L74 34L74 31Z',
+  ],
+  ['M110 16Q125 15 128 29L127 28Q133 35 128 39Q123 40 120 32L117 33L110 23Z', 'M116 18Q127 22 126 32L123 26L123 29Z'],
+  [
+    'M103 17Q115 12 118 27L117 26Q120 31 116 39Q112 42 109 34L107 36L106 28L102 25Z',
+    'M107 17Q114 16 115 29L112 24L113 28Z',
+  ],
+  [
+    'M98 14Q91 9 83 22L85 21Q79 27 81 32L79 36Q78 43 85 40Q88 38 89 32L90 34L96 24Z',
+    'M94 15L86 22L87 24L83 29L85 28L83 35L88 27L89 29Z',
+  ],
+  ['M100 16Q108 15 108 26L110 25L107 36Q103 41 100 34L100 29L97 25Z', 'M102 18Q107 19 105 30L103 25L102 27Z'],
+  [
+    'M100 13Q91 16 92 28L90 26Q92 34 89 39Q91 45 95 41Q100 38 99 31L101 32L100 24L102 20Z',
+    'M99 16L95 23L97 22L94 32L96 31L94 38L98 30Z',
+  ],
+];
 
-// Short twists fall like a mop: the crown's stand up, the sides droop out over
-// the faded temples and the front row falls to the brow.
-const TWIST_TOPS = (() => {
-  const tubes: number[][] = [];
-  const back = 10;
-  for (let i = 0; i < back; i++) {
-    const a = ((194 + (152 * i) / (back - 1)) * Math.PI) / 180;
-    const root = [100 + 19 * Math.cos(a), 31 + 11 * Math.sin(a)];
-    const tip = [100 + 35 * Math.cos(a), 37 + 22 * Math.sin(a) + Math.abs(Math.cos(a)) * 6];
-    tubes.push([...root, root[0] + (tip[0] - root[0]) * 0.75, Math.min(root[1], tip[1]) - 3, ...tip]);
-  }
-  tubes.sort((p, q) => Math.abs(q[0] - 100) - Math.abs(p[0] - 100));
-  for (const x of [79, 88, 97, 106, 115, 122]) {
-    const out = (x - 100) * 0.16;
-    tubes.push([x - out, 24, x + out * 0.5, 29, x + out * 1.3 + Math.sin(x * 2.1) * 1.2, 44 + Math.cos(x * 1.3) * 1.6]);
-  }
-  return tubes.map((t) => t.map((n) => Math.round(n * 10) / 10));
-})();
+function Locks({ face: f, outline }: { face: Face; outline: boolean }) {
+  const pieces = f.cut === 'twists' ? twists : shortLocs;
+  if (outline)
+    return (
+      <g stroke={rim} strokeWidth="3.6" fill={f.hair}>
+        {pieces.map(([d], i) => (
+          <path key={i} d={d} />
+        ))}
+      </g>
+    );
+  const edge = shade(f.hair, 0.57);
+  const sheen = mix(f.hair, cool(f.hair) ? '#8199C4' : '#E2AF85', 0.33);
+  return (
+    <g>
+      {pieces.map(([d, light], i) => (
+        <g key={i}>
+          <path d={d} fill={i % 3 === 0 ? f.hair : mix(f.hair, sheen, 0.22)} stroke={edge} strokeWidth=".86" />
+          <path d={light} fill={sheen} opacity={i % 2 ? 0.69 : 0.85} />
+        </g>
+      ))}
+    </g>
+  );
+}
 
 // The tops of the modern faded cuts: coils, short locs, a burst of curls and
 // a textured crop. The sides are faded in FaceArt.
 export function FadeTop({ face: f, outline = false }: { face: Face; outline?: boolean }) {
   const hi = cool(f.hair) ? mix(f.hair, '#ACB8DF', 0.34) : mix(f.hair, '#E8B98C', 0.34);
   const dark = shade(f.hair, 0.5);
-  if (f.cut === 'locfade' || f.cut === 'twists') {
-    const tubes = (f.cut === 'twists' ? TWIST_TOPS : LOC_TOPS).map(
-      ([x1, y1, cx, cy, x2, y2]) => `M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}`,
-    );
-    if (outline)
-      return (
-        <g fill="none" strokeLinecap="round" stroke={rim} strokeWidth="10.6">
-          {tubes.map((d, i) => (
-            <path key={i} d={d} />
-          ))}
-        </g>
-      );
-    return (
-      <g fill="none" strokeLinecap="round">
-        {tubes.map((d, i) => (
-          <g key={i}>
-            <path d={d} stroke={ink} strokeWidth="7" />
-            <path d={d} stroke={tint(f.hair, 0.05)} strokeWidth="5.2" />
-            <path d={d} stroke={dark} strokeWidth="5.2" strokeDasharray=".6 2.1" strokeLinecap="butt" opacity=".7" />
-            <path
-              d={d}
-              stroke={hi}
-              strokeWidth="1"
-              strokeDasharray="1.3 1.4"
-              transform="translate(-1.3 0)"
-              opacity=".85"
-            />
-          </g>
-        ))}
-      </g>
-    );
-  }
+  if (f.cut === 'locfade' || f.cut === 'twists') return <Locks face={f} outline={outline} />;
   if (outline) return null;
   if (f.cut === 'textured')
     return (
@@ -238,37 +282,62 @@ const quad = (s: Pt, c: Pt, e: Pt, t: number): Pt => [
   (1 - t) ** 2 * s[0] + 2 * (1 - t) * t * c[0] + t * t * e[0],
   (1 - t) ** 2 * s[1] + 2 * (1 - t) * t * c[1] + t * t * e[1],
 ];
-const ROWS: [Pt, Pt, Pt][] = (() => {
-  const rows: [Pt, Pt, Pt][] = [];
-  const top = (x: number) => 41 - 24.5 * Math.sqrt(Math.max(0, 1 - ((x - 100) / 32) ** 2));
-  for (const x of [79.5, 86.5, 93.3, 100, 106.7, 113.5, 120.5]) {
-    const y = 35.2 + ((x - 100) / 24) ** 2 * 4;
-    const ex = 100 + (x - 100) * 0.6;
-    rows.push([
-      [x, y],
-      [100 + (x - 100) * 1.02, (y + top(ex)) / 2 - 2.5],
-      [ex, top(ex) + 0.6],
-    ]);
-  }
-  // At the temples the rows run up and back round the side of the skull.
-  for (const [x, y, ex, ey] of [[73, 45.5, 76, 23]]) {
-    rows.unshift(
-      [
-        [x, y],
-        [x - 2.6, (y + ey) / 2],
-        [ex, ey],
-      ],
-      [
-        [200 - x, y],
-        [202.6 - x, (y + ey) / 2],
-        [200 - ex, ey],
-      ],
-    );
-  }
-  return rows;
-})();
+// Fan out from the crown and let each row sweep round the forehead.
+// The tiny changes in pitch keep the roots from forming a straight fringe.
+const ROWS: [Pt, Pt, Pt][] = [
+  [
+    [70, 48],
+    [66, 36],
+    [75, 24],
+  ],
+  [
+    [75, 41],
+    [72, 29],
+    [82, 20],
+  ],
+  [
+    [81, 38],
+    [80, 28],
+    [88, 18.5],
+  ],
+  [
+    [88, 36],
+    [88, 26],
+    [93, 17],
+  ],
+  [
+    [96, 35],
+    [96, 25],
+    [97, 16.7],
+  ],
+  [
+    [104, 35],
+    [105, 23],
+    [102, 16.8],
+  ],
+  [
+    [112, 36],
+    [114, 26],
+    [107, 17.2],
+  ],
+  [
+    [119, 38],
+    [121, 28],
+    [112, 19],
+  ],
+  [
+    [125, 41],
+    [128, 30],
+    [118, 20.5],
+  ],
+  [
+    [130, 48],
+    [135, 37],
+    [125, 24],
+  ],
+];
 export function Cornrows({ face: f }: { face: Face }) {
-  const scalp = mix(f.shadow, f.hair, 0.42);
+  const scalp = mix(f.shadow, f.hair, 0.34);
   const body = tint(f.hair, 0.05);
   const edge = shade(f.hair, 0.55);
   const lit = cool(f.hair) ? mix(f.hair, '#ACB8DF', 0.34) : mix(f.hair, '#E8B98C', 0.3);
@@ -276,8 +345,9 @@ export function Cornrows({ face: f }: { face: Face }) {
     <g>
       <path d="M69 61L67 35Q69 18 98 16Q127 16 133 35L131 61L124 39L116 35H84L76 39Z" fill={scalp} />
       {ROWS.map(([s, c, e], r) => {
-        const n = 9;
-        const wide = (t: number) => 5.4 * (1 - 0.42 * t);
+        const n = 8;
+        const width = r === 0 || r === ROWS.length - 1 ? 4.2 : 5.65;
+        const wide = (t: number) => width * (0.45 + 0.56 * Math.sin(t * Math.PI) ** 0.38);
         const left: Pt[] = [];
         const right: Pt[] = [];
         const lobes: { at: Pt; angle: number; w: number; len: number; side: number }[] = [];
@@ -290,12 +360,13 @@ export function Cornrows({ face: f }: { face: Face }) {
           const nx = -Math.sin(angle);
           const ny = Math.cos(angle);
           const w = wide(t) / 2;
-          left.push([p[0] + nx * w, p[1] + ny * w]);
-          right.push([p[0] - nx * w, p[1] - ny * w]);
+          const shift = i === 0 ? 0 : i % 2 === 1 ? 0.24 : -0.24;
+          left.push([p[0] + nx * (w + shift), p[1] + ny * (w + shift)]);
+          right.push([p[0] - nx * (w - shift), p[1] - ny * (w - shift)]);
           if (i < n) {
             const m = quad(s, c, e, t + 0.5 / n);
             const len = Math.hypot(...([0, 1].map((k) => quad(s, c, e, t + 1 / n)[k] - p[k]) as Pt));
-            lobes.push({ at: m, angle: (angle * 180) / Math.PI, w: wide(t), len, side: i % 2 ? 1 : -1 });
+            lobes.push({ at: m, angle: (angle * 180) / Math.PI, w: wide(t + 0.5 / n), len, side: i % 2 ? 1 : -1 });
           }
         }
         const outline =
@@ -306,26 +377,16 @@ export function Cornrows({ face: f }: { face: Face }) {
             .reverse()
             .map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1))
             .join('L') +
-          'Z';
+          `Q${s[0]} ${s[1] + 2.75} ${left[0][0].toFixed(1)} ${left[0][1].toFixed(1)}Z`;
         return (
           <g key={r}>
             <path d={outline} fill={body} stroke={ink} strokeWidth=".8" strokeLinejoin="round" />
             {lobes.map(({ at, angle, w, len, side }, i) => (
               <g key={i} transform={`translate(${at[0].toFixed(2)} ${at[1].toFixed(2)}) rotate(${angle.toFixed(1)})`}>
-                <path
-                  d={`M${(-len * 0.55).toFixed(2)} ${(side * w * 0.05).toFixed(2)}Q0 ${(side * w * 0.62).toFixed(2)} ${(len * 0.6).toFixed(2)} ${(-side * w * 0.38).toFixed(2)}`}
-                  fill="none"
-                  stroke={edge}
-                  strokeWidth=".55"
-                />
-                <ellipse
-                  cx={(-len * 0.05).toFixed(2)}
-                  cy={(side * w * 0.2).toFixed(2)}
-                  rx={(len * 0.3).toFixed(2)}
-                  ry={(w * 0.12).toFixed(2)}
-                  fill={lit}
-                  opacity=".7"
-                />
+                <g transform={`scale(${len.toFixed(2)} ${(side * w).toFixed(2)})`}>
+                  <path d="M-.5 -.36Q-.85 .34 -.17 .49Q.28 .56 .68 -.28L.22 -.02Z" fill={edge} />
+                  <path d="M-.45 .39Q-.32 -.04 .56 -.4Q.12 .36 -.45 .39" fill={lit} opacity={side === 1 ? 0.38 : 0.8} />
+                </g>
               </g>
             ))}
           </g>

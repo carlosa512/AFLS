@@ -1,12 +1,18 @@
 # AFLS portrait studio
 
-This is a reconstruction from the Sunday Ink screenshots. The V13 editor and the standalone build were previously stored under ignored work/. This checkout has no copy of those originals. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
+This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
-## Start here for the next art pass
+## v17 portrait review
 
-The user has paused the pass for a handoff to Claude. Treat this as a checkpoint with **open visual issues**. The automatic tests check code and geometry. The user has not approved the artwork. Continue with player portrait quality and check women’s eyes in the same pass. Leave expression work and draft apparel for later.
+This pass builds on Claude’s v16 commit `419b4af7`. Use the numbered gallery to compare the shared renderer with the original screenshots. **Show original** displays the saved crop. **Show v17**, changing an option, or Undo returns to the editable drawing. Saving an SVG requires the editable drawing. The owner has not approved the art yet.
 
-The previous checkpoint was `ddbfcfe5`. This checkpoint changes the shared eye drawing, caps lateral eye spacing on shaved heads, and uses brown or dark brown eyes for automatic Medium, Bronze, Deep and Dark looks. The editor retains explicit eye colours, including in saved looks. No new hairstyle, beard or neck redesign landed after that earlier checkpoint.
+- Compare Buffalo 17 for the fade, beard planes and bare arms, Buffalo 25 for the cropped goatee, Miami 6 for the side part and Indianapolis 53 for the curls and stubble. The face controls apply to every identity. The preset heights and weights are visual estimates where the screenshot omitted the measurements.
+- Check both Buffalo scouts for the new Mahogany swatch, the eyelid overlap, and how the shorter and longer jaw meet the neck. The shared eye clips include the pupil and catchlight. A new roll can now give a woman a round head or a player a square head.
+- Check Cleveland 81 at different ages, heights and weights and as staff. The long locs retain the v15 traced crown. Their tails continue under the lower staff collars. Short twists and short locs use individual drawn outlines and light shapes. Cornrows and long braids have curved partings and tapered roots.
+- The number flag, arm shading and shoulder slope changed together with the jersey fit. Height makes a modest change to framing and neck exposure. Weight makes a stronger change to pad width, arm size and posture.
+- Review 40 uses the displayed version as part of its storage key. Older marks stay in their original version. Export marks before changing devices. For another review, check generated faces alongside the gallery at both thumbnail size and full size. Keep expression and draft wardrobe changes separate from the base art review.
+
+### Earlier work
 
 ### The originals are the target (v14)
 
@@ -48,7 +54,7 @@ The editor's header has **Review 40**: forty rolled faces (Players, Staff or Mix
 
 ### Reproduce the review
 
-Open `portrait-studio.html`. Under **Details → Load look**, choose the files in [portrait-review](portrait-review/). These are editable reproductions generated using the visible IDs and the New England 87 starting settings. They use this checkpoint's eye changes. To reproduce the old generated colours, use the old generator at `ddbfcfe5`. The original uploaded images and conversation are not in the repo.
+Open `portrait-studio.html`. Under **Details → Load look**, choose the files in [portrait-review](portrait-review/). These editable reproductions use the visible IDs and the New England 87 starting settings. Loading a file applies the current renderer to its saved parameters. To reproduce the old generated colours, use the old generator at `ddbfcfe5`. The eleven original targets are in the originals folder. The four JSON files preserve separate problem cases from the earlier generator.
 
 | Case | What to inspect |
 | --- | --- |
@@ -58,7 +64,7 @@ Open `portrait-studio.html`. Under **Details → Load look**, choose the files i
 | [R951018](portrait-review/R951018.json) | Additional generated case for the short twists problem. Avoid identical dangling rolls and repeating tire-tread patterns. This ID was selected for testing, not supplied by the user. |
 | R709314, R894404, R852162, R609748 | Use the numbered gallery for women. Check the gaze both large and small. Lashes must not make the pupils appear to converge or the eyes bulge. |
 
-### Art review still needed
+### Earlier review notes
 
 - The **original** Cleveland 81 (R068061) had better strand separation behind the ears. Preserve that and improve the centre part. The **original** Indianapolis 53 (R846544) had clustered high curls, a light nasal strip and fine stubble. Current gallery reconstructions are comparison cases, not source images.
 - Check gaze on both profiles. Keep the upper lid overlapping the iris, restrained whites, natural pupil alignment and enough temple space. Compare all three eye shapes at each spacing.
@@ -99,7 +105,7 @@ Open `portrait-studio.html`. Under **Details → Load look**, choose the files i
 | #1265 | Indianapolis 53, long braids and black sleeves |
 | #925 | Green and white 83, high flat top, white collar, dark undershirt |
 
-IDs identify the supplied examples. They are not a recovery of the old random generator. Original screenshots are in the conversation. This record captures visible details and the feedback available in this workspace.
+IDs identify the supplied examples. They are not a recovery of the old random generator. Originals and control screenshots are stored together under docs/portrait-review/originals.
 
 
 ## Handoff for another developer
@@ -111,5 +117,5 @@ Open `portrait-studio.html` directly in a browser. To regenerate just this page 
 - `scripts/portrait-studio.tsx` holds the controls. `scripts/portrait-looks.ts` holds the named looks. Use the numbered portraits or open the editor with `?look=R554561`. Details offers JSON save/load. Save SVG exports a drawing.
 - `src/ui/portraits` contains the renderer, wardrobe, generator and tests. These changes are isolated. The running AFLS avatar components have not been replaced. Personality and draft helpers are experiments. Prioritize the base illustration and generated variety first.
 - Generated players use the shorter straight and wavy cuts for the Fair, Light, and Tan swatches. Textured cuts, long braids and locs are in the other player pools. Preserve the female scout references with natural curls. Give women softer features. No player eye paint on staff.
-- Art review remains open. The initial reconstruction was rejected. Do not treat early screenshots of this reconstruction as the target. Compare the original screenshots in the chat at full resolution, especially the eyes, mouth, hair, arms under the pads, jersey fold shadows and oversized half-cropped numbers. The conversation and its images are not embedded in this repository.
+- Art review remains open. The initial reconstruction was rejected. Do not treat early screenshots of this reconstruction as the target. Compare the original screenshots in the chat at full resolution, especially the eyes, mouth, hair, arms under the pads, jersey fold shadows and oversized half-cropped numbers. The eleven image targets are saved under docs/portrait-review/originals.
 
