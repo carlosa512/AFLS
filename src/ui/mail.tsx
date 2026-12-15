@@ -45,7 +45,8 @@ import {
   medicName,
   medicResignForecast,
 } from '../engine/medical';
-import { askOffer, demand, makeOffer, rookieCost, ROSTER_MAX } from '../engine/offseason/negotiation';
+import { askOffer, demand, rookieCost, ROSTER_MAX } from '../engine/offseason/negotiation';
+import { sendOffer, startTalks } from '../engine/threads';
 import { tagBlocker, tagValue } from '../engine/offseason/ai';
 import { setLettingWalk } from '../engine/offseason';
 import { letGo } from '../engine/offseason/race';
@@ -3953,7 +3954,13 @@ function ContractControls({
         className={`btn btn-sm${call === 'Keep' ? ' btn-primary' : ''}`}
         disabled={!!signProblem}
         title={signProblem ?? undefined}
-        onClick={() => store.mutate((l) => void makeOffer(l, l.players[playerId], l.userTeamId, ask))}
+        onClick={() =>
+          store.mutate((l) => {
+            // Signed at his ask, in his thread: the agent's yes and the player's word are filed with it.
+            startTalks(l, playerId);
+            sendOffer(l, playerId, ask);
+          })
+        }
       >
         Sign at ask
       </button>
