@@ -264,7 +264,7 @@ the Column read:
   to ask where he stands (`formCase` in `playerTalks.ts`, cause `form`): once a season, your club only, with two
   answers (back him, or tell him to play his way out of it). It never sours into a dispute. Under one a season.
 
-Not yet: one thread a story with the head coach, the owner, players and agents.
+Not yet: one thread a story with the head coach and the owner (players and agents have theirs, "Contract threads").
 
 ### The playoffs and the final
 
@@ -403,6 +403,36 @@ an outlet is a reader with a rule for what it may see (`Outlet.sees`): the coach
 marked public (a starter benched, a request leaked, a coordinator relieved) is what an SNN story or a season arc
 could read later, as another outlet over the same store, without telling a beat twice. That is the seam the "full
 news and media outlets" item in `docs/MVP.md` builds on; no public outlet reads it yet.
+
+## Contract threads
+
+Contract talks with your own players are email threads (`threads.ts`, spec
+`docs/superpowers/specs/2026-12-15-contract-threads-and-agents-design.md`), all year: an agent raising an extension in
+camp or the season, a player's own ask, the re-sign window, the tag, the fifth-year option, a holdout over a deal,
+the draft's rookies and a player going around his agent. Free agency keeps its race. Every message is filed as it was
+sent and folded under its thread in the inbox (`threadMail.ts`), and the thread shows the chain with the answers that
+fit the moment under it (`ui/thread.tsx`).
+
+- **Agents** (`agents.ts`): named people with several clients each, a few big ones holding many of the best players,
+  and a few players who represent themselves. An agent's way of doing business (pushy, steady, friendly) sets his
+  words, his deadlines and whether he goes public; it is never named on a screen. He remembers what you did with his
+  other clients (`agentMemory.ts`: paid them well, squeezed them, tagged them, cut them soon after signing, went around
+  him) and it leans his price and patience in your talks only, and the one moment he'd bring up.
+- **Caps:** a thread holds at most eight messages and three of your offers; no more than three talks an agent started
+  are open at once (rookie formalities, tags and options don't count). An agent waits three steps for your answer,
+  and every talk ends with the league year.
+- **The player speaks** at the moments that matter to him (his own ask, an offer that stung, signing, a break), in
+  his voice (proud, loyal or plain, from his personality). When there is no room for his own message, his words ride
+  inside his agent's.
+- **Rookies:** a first-rounder's agent sends the signed scale deal with the rookie's note, asking nothing. A Day 2
+  pick's pushy or steady agent may ask for his second year guaranteed: a pushy agent's client won't practice in camp
+  while it waits.
+- **A pushy agent goes public** after an insulting offer or his date passing, once a thread: a public beat on the
+  player's deal story that SNN's edition can print.
+- **Going around his agent:** a loyal player in a good mood whose talks stuck may write you his own number, at most
+  once a league year. Take it and he signs; his agent remembers, and he may let the agent go.
+- **Words:** `threadVoice.ts`, every line chosen through `say` from facts the league can show, no sentence twice a
+  league year for one agent across his clients. `npm run threads` plays seasons of threads for reading.
 
 ## Words in a letter
 

@@ -1,10 +1,11 @@
 /**
  * A season and the offseason after it played as a GM who answers contract threads in turn (fair, lowball, stall,
- * ignore): every thread keeps to its caps, no agent starts a fourth talk, nobody says a sentence twice in a league year,
- * every talk has ended by the next new league year and every message is filed once. Slow (a full season of sims), so
- * it lives apart from the fast thread tests.
+ * ignore), tags his best expiring player, deals with pushy agents only and lets any stuck player who qualifies write
+ * him (`DIRECT.chance` 1): every thread keeps to its caps, no agent starts a fourth talk, nobody says a sentence twice
+ * in a league year, every talk has ended by the next new league year and every message is filed once, through tags,
+ * rookies and leaks. Slow (a full season of sims), so it lives apart from the fast thread tests.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { employed } from './employment';
 import { createLeague } from './generate';
 import { deliverMail } from './inbox';
@@ -13,7 +14,11 @@ import { playWeek } from './league';
 import { YEAR } from './morale';
 import { advanceOffseason, beginOffseason } from './offseason';
 import { threadMailId } from './threadMail';
-import { THREADS } from './threads';
+import { DIRECT, THREADS } from './threads';
+import { expiringPlayers, tagBlocker } from './offseason/ai';
+import { demand } from './offseason/negotiation';
+import { tagYours } from './yourMoves';
+import { teamPlayers } from './roster';
 import { agentOpen } from './threadStep';
 import { scriptedGm } from './threadsGm';
 import type { ContractThread, League } from './types';
@@ -50,6 +55,12 @@ function look(l: League, seen: Seen): void {
 /** Plays from week 1 through the next league year's kickoff, the GM answering threads after every step. */
 function play(seed: string, userTeamId: number): { l: League; seen: Seen } {
   const l = createLeague({ seed, userTeamId });
+  // Your players' agents all bargain hard, so deadlines pass and agents go public, and your players are loyal enough
+  // to write you themselves when their talks stick.
+  for (const p of teamPlayers(l, userTeamId)) {
+    if (p.agentId != null) l.agents![p.agentId].style = 'pushy';
+    p.personality.loyalty = Math.max(p.personality.loyalty, 0.8);
+  }
   const seen: Seen = { threads: new Map(), mostOpen: 0, carried: [], filing: [] };
   const start = l.season;
   deliverMail(l);
@@ -64,6 +75,13 @@ function play(seed: string, userTeamId: number): { l: League; seen: Seen } {
     if (!employed(l) && !pendingGmOffers(l)) break;
     deliverMail(l);
     look(l, seen);
+    // The re-sign window: tag the best of your expiring players the tag can hold.
+    if (l.phase === 'resign' && !(l.threads ?? []).some((t) => t.kind === 'tag')) {
+      const best = expiringPlayers(l, l.userTeamId)
+        .filter((p) => tagBlocker(l, p) === null)
+        .sort((a, b) => demand(l, b, l.userTeamId).market - demand(l, a, l.userTeamId).market)[0];
+      if (best) tagYours(l, best);
+    }
     scriptedGm(l, 'turns');
     deliverMail(l);
     look(l, seen);
@@ -74,10 +92,26 @@ function play(seed: string, userTeamId: number): { l: League; seen: Seen } {
 describe.each([{ seed: 'threads1', team: 3 }])('contract threads over a season: $seed', ({ seed, team }) => {
   let seen: Seen;
   let all: ContractThread[];
+  const was = DIRECT.chance;
   beforeAll(() => {
+    DIRECT.chance = 1;
     seen = play(seed, team).seen;
     all = [...seen.threads.values()];
   }, 600_000);
+  afterAll(() => {
+    DIRECT.chance = was;
+  });
+
+  it('meets a tag, the rookies and an agent going public', () => {
+    // Direct emails and holdouts are rare by design (a loyal player in a good mood whose talks stuck; a dispute over a
+    // deal): `threads.test.ts` holds them.
+    const kinds = new Set(all.map((t) => t.kind));
+    const moves = new Set(all.flatMap((t) => t.entries.map((e) => e.move)));
+    expect(kinds).toContain('tag');
+    expect(kinds).toContain('rookie');
+    expect(moves).toContain('welcome');
+    expect(moves).toContain('leak');
+  });
 
   it('opens threads, and some reach an answer', () => {
     expect(all.length).toBeGreaterThan(2);

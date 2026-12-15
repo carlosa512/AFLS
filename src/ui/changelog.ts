@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.6',
+    date: '2026-12-15',
+    title: 'Agents with long memories',
+    text: 'Contract talks are email threads now, with agents who remember how you treated their other clients. “Forget what my agent sent back,” a player may write. “Give me my number and I sign today.”',
+  },
+  {
     version: '0.5.5',
     date: '2026-12-06',
     title: 'Where are they now, filled in',

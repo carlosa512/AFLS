@@ -69,6 +69,21 @@ describe('contract threads', () => {
     expect(a.withYou?.at(-1)?.kind).toMatch(/paidUp|fair/);
   });
 
+  it("a thread's turns are beats on his deal story", () => {
+    const l = fresh();
+    const p = expiring(l);
+    startTalks(l, p.id);
+    sendOffer(l, p.id, askOffer(demand(l, p, l.userTeamId)));
+    const story = [...(l.stories?.open ?? []), ...(l.stories?.closed ?? [])].find(
+      (s) => s.kind === 'deal' && s.playerId === p.id,
+    )!;
+    // His story may hold last season's beats: the thread's are the last two.
+    expect(story.beats.slice(-2).map((b) => [b.kind, b.how])).toEqual([
+      ['started', 'resign'],
+      ['settled', 'signed'],
+    ]);
+  });
+
   it('never holds more than 8 entries or 3 offers', () => {
     const l = fresh();
     const p = expiring(l);

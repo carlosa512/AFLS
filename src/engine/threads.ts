@@ -11,6 +11,7 @@ import { answerDispute, endDispute, rookieHoldIn } from './disputes';
 import { guaranteeYearTwo } from './finance/contract';
 import { answerTalk, firmSize } from './playerTalks';
 import { Rng } from './rng';
+import { beat } from './stories';
 import { addJolt, moraleClock } from './morale';
 import {
   askOffer,
@@ -75,7 +76,17 @@ export function openThread(league: League, p: Player, kind: ThreadKind, by: Cont
     entries: [],
   };
   threads.push(t);
+  storyBeat(league, t, 'started', kind);
   return t;
+}
+
+/** A rookie's formality and an option's notice are no part of his deal's story. */
+const TOLD_IN_STORY = new Set<ThreadKind>(['extension', 'resign', 'tag', 'holdout', 'direct']);
+
+/** A thread's turn as a beat on his deal's story (`stories.ts`), so the head coach's letter reads it as before. */
+function storyBeat(league: League, t: ContractThread, kind: 'started' | 'settled' | 'ended', how: string): void {
+  if (!TOLD_IN_STORY.has(t.kind)) return;
+  beat(league, { kind: 'deal', teamId: league.userTeamId, playerId: t.playerId }, kind, threadNow(league), { how });
 }
 
 /** His open thread, if he has one. */
@@ -105,6 +116,8 @@ export function addEntry(league: League, t: ContractThread, e: Omit<ThreadEntry,
 export function endThread(league: League, t: ContractThread, how: ThreadEnd): void {
   if (t.end) return;
   t.end = { how, at: threadNow(league) };
+  if (how === 'signed') storyBeat(league, t, 'settled', how);
+  else if (how === 'shelved' || how === 'broken') storyBeat(league, t, 'ended', how);
 }
 
 /** Your talks with him: his open thread, or a new one you start (a re-signing in the window, else an extension). */
