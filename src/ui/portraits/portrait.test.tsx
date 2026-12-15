@@ -33,6 +33,8 @@ import {
   cutsFor,
   HEAD_LENGTH,
   keepsScar,
+  settledWidth,
+  sideWidth,
 } from './face';
 import { brows, eyeShapes } from './eyes';
 import { NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
@@ -393,11 +395,23 @@ describe('Sunday Ink portraits', () => {
         expect(Math.abs(lean.bone - 31)).toBeLessThan(woman ? 0.01 : 0.9);
         expect(natural.bone).toBeGreaterThan(lean.bone + 0.6);
         expect(full.bone).toBeGreaterThan(natural.bone + 0.6);
-        expect(full.cheek - lean.cheek).toBeGreaterThan(woman ? 3.5 : 3.8);
+        // A tapered man's full cheek stops 1.4 past his cheekbone (the owner, v30).
+        expect(full.cheek - lean.cheek).toBeGreaterThan(woman ? 3.5 : shape === 2 ? 3.2 : 3.8);
         expect(full.corner).toBeGreaterThanOrEqual(lean.corner);
         // A round or square woman stops short of a melon.
         if (woman && shape >= 3) expect(full.bone).toBeLessThan(32.5);
       }
+    }
+  });
+  it('keeps the widest men inside the originals, and a large eye on a man never wide open', () => {
+    // A wide skull, weight and full cheeks stacked read too wide (the owner, v30).
+    for (let i = 0; i < 600; i++) {
+      const f = features('W' + i, 24 + (i % 30), 190 + (i % 8) * 22, false);
+      const width = settledWidth(f);
+      expect(width).toBeLessThan(1.01);
+      expect(width * sideWidth(jawProfile(f))).toBeLessThan(32.8);
+      if (f.eyeSize > 1) expect(f.open).toBeLessThanOrEqual(1);
+      if (f.tilt >= 3) expect(f.liner).toBeLessThanOrEqual(1);
     }
   });
   it('keeps the three head widths distinct and proportionate to the pad span', () => {

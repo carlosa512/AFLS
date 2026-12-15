@@ -2,6 +2,21 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v31: narrower wide heads and firmer eyes
+
+The owner on five v30 editor rolls: two heads too wide (R433435, R447829), one far too large and boxy, "a skin sheet over a massive skull" (R719531), eyes too large and cartoonish (R934022), and eyes too tilted for the face (R194399). Overall, men's eyes still read a little soft.
+
+- **Wide heads.** A wide skull, a heavy build and full cheeks stacked past the widest original's face. A man's head now gives back most of its width past 0.985 at the crown, and past 32 units down the sides (`settledWidth` in `face.tsx`, which Portrait applies to every man). Weight widens the skull less, since the cheeks and jaw already widen with it. A full cheek stops 1.4 units past the cheekbone, so it no longer bulges under a tapered face. The four wide rolls lose 2.5 to 5% of their width; narrow and medium heads are unchanged.
+- **Large eyes.** A man's large eye no longer opens wide as well (R934022 was both).
+- **Tilt.** A man's steepest tilt is gentler (2.15° from 2.7°), and under a low angled or peaked brow his eye stays nearly level. The heaviest liner no longer lands on a tilted eye (R194399 had all three).
+- **Firmer eyes.** Beside the originals, men's eyes were too round and too light. A man's upper lid now sits a little lower over the iris, his lid line is a tenth heavier, and the crease and the iris's ring are darker. Women's eyes are unchanged.
+- **Review 20** starts with 20 new IDs:
+  - Players: home and away captains (R290691, R749697), a wide head at 333 lb (R872395), a tapered face with full cheeks (R376063), a steep tilt under an angled brow (R255909), almond eyes at 303 lb (R985024), the closer eyes (R027442) and a light build (R700332).
+  - Staff men: a coach and an older medic.
+  - Women: a GM in glasses (W114599), curtain bangs (W999058), older women and eight more staff.
+
+  The browser key is `afls-portrait-review-v31`.
+
 ## v30: longer heads, tapered jaws, closer eyes and two new women's cuts
 
 The owner on v29: eight editor rolls had boxy heads with flat, wide chins, the heads looked like they ran longer in the originals, and some faces could have slightly closer-set eyes for flavor. Eight Review 20 faces were marked bad, each with its own note.

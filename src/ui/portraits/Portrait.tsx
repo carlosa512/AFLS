@@ -2,7 +2,18 @@ import { useId } from 'react';
 import type { Gear, NumberFont, SleeveStyle } from '../../engine/types';
 import { kitFor, type Kit, type TeamColors } from '../color';
 import { pick } from '../staffLook';
-import { FaceArt, BackHair, features, hairFrame, jawBottom, ink, HEAD_LENGTH, keepsScar, type Face } from './face';
+import {
+  FaceArt,
+  BackHair,
+  features,
+  hairFrame,
+  jawBottom,
+  ink,
+  HEAD_LENGTH,
+  keepsScar,
+  settledWidth,
+  type Face,
+} from './face';
 import { Combine, Jersey, Neck, Suit, uniformFit } from './kits';
 import { expressionFor, type Mouth, type Outfit } from './look';
 import { StaffNeck, staffFit, StaffTop } from './staff';
@@ -61,7 +72,8 @@ export function Portrait({
   const uid = useId();
   const rolled = features(identity, age, weight, woman);
   if (rolled.detail === 4 && !keepsScar(identity, role)) rolled.detail = 0;
-  const f = { ...rolled, ...face };
+  const given = { ...rolled, ...face };
+  const f = { ...given, width: settledWidth(given) };
   const expression = mouth ?? expressionFor(identity, character);
   const badge = colors.primary;
   const stripe = colors.secondary;

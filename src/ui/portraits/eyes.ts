@@ -139,7 +139,11 @@ export function eyeGeometry(f: EyeLook) {
   const { half, radius, peak, trough, outer, inner, fold } = d;
   const irisY = -0.23;
   const open = f.open ?? 1;
-  const lift = round(Math.min(radius - irisY - 0.73, d.lift * open));
+  // A man's upper lid sits a little lower, over more of the iris: the
+  // originals' men look out of slimmer eyes, and ours read soft (the owner, v30).
+  // It stops where the glint would slip under the lid.
+  const raw = d.lift * open;
+  const lift = round(Math.min(radius - irisY - 0.73, f.woman || raw <= 1.46 ? raw : Math.max(1.46, raw * 0.93)));
   const lower = round(d.lower * (1 + (open - 1) * 0.4));
   const distance = Math.min(
     f.cut === 'shaved' ? 14.72 : 15.05,
@@ -158,7 +162,9 @@ export function eyeGeometry(f: EyeLook) {
   // Ink the outer third firmly and end in a hairline at the tear duct.
   // The separate lash flick on a woman's profile replaces the outer tip.
   const liner = f.liner ?? 1;
-  const w = d.weight * liner * (f.woman ? 0.87 : 1);
+  // A man's lid line is a little heavier: beside the originals his eyes read
+  // soft (the owner, v30).
+  const w = d.weight * liner * (f.woman ? 0.87 : 1.1);
   const tip = round(-half - (f.woman ? 0.72 : d.tail));
   const lid = `${top} L${round(half + 0.53)} ${round(inner - 0.04)}
     C${e} ${round(rise(inner, ey) - w * 0.48)} ${c} ${round(-lift - w * 0.91)} ${peak} ${round(-lift - w)}

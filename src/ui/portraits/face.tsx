@@ -165,8 +165,10 @@ export function faceWidth(shape: number, breadth: number, fullness: number, woma
     );
   // A heavy man's whole head fills out, crown to jaw: widening only the jaw
   // squeezed his features into the middle of a square face (the owner, v23).
+  // Weight widens the cheekbone, cheek and jaw in `jawProfile` too, so the
+  // head as a whole takes only part of it (stacked, it read too wide, v30).
   const base = [0.97, 0.972, 0.98, 0.986, 0.977][shape];
-  return base + (breadth - 1) * 0.026 + fullness * 0.006 + Math.max(0, fullness) * 0.034;
+  return base + (breadth - 1) * 0.026 + fullness * 0.006 + Math.max(0, fullness) * 0.02;
 }
 
 export const leanJaw = (fullness: number) => fullness * 0.7;
@@ -240,6 +242,8 @@ export function features(id: string, age: number, weight: number, woman = false)
   const fullness = Math.max(-0.6, Math.min(1, (weight - 235) / 115));
   const shape = roll('outline', 6) === 0 ? (woman ? 3 : 4) : woman ? roll('soft', 3) : roll('shape', 4);
   const breadth = roll('breadth', 3);
+  const eyeSize = [0.96, 1, 1, 1.04][roll('eye-size', 4)];
+  const tilt = [1, 2, 2, 3, 0, 2, 4, 3, 1, 2][roll('tilt', 10)];
   return {
     skin,
     shadow,
@@ -251,13 +255,15 @@ export function features(id: string, age: number, weight: number, woman = false)
     // six drawings alone left faces looking alike (the owner, v23).
     // The ends of each range stacked into tiny or saucer eyes on the owner's v24
     // marks, and the lightest liner read generic.
-    eyeSize: [0.96, 1, 1, 1.04][roll('eye-size', 4)],
-    open: [0.88, 0.94, 1, 1, 1.06][roll('eye-open', 5)],
-    liner: [0.92, 1, 1, 1.16][roll('liner', 4)],
+    eyeSize,
+    // A man's large eye opened wide read cartoonish, a waifu's (the owner, v30).
+    open: Math.min(!woman && eyeSize > 1 ? 1 : 2, [0.88, 0.94, 1, 1, 1.06][roll('eye-open', 5)]),
+    // The heaviest liner on a tilted eye drew a cat's eye on a man (v30).
+    liner: Math.min(!woman && tilt >= 3 ? 1 : 2, [0.92, 1, 1, 1.16][roll('liner', 4)]),
     bridge: roll('bridge', 3),
     volume: roll('volume', 3),
     browHeight: roll('brow-height', 3),
-    tilt: [1, 2, 2, 3, 0, 2, 4, 3, 1, 2][roll('tilt', 10)],
+    tilt,
     nose: roll('nose', 3),
     lips: roll('lips', 3),
     cut,
@@ -653,7 +659,11 @@ function Eyes({
 }) {
   const { hair, shadow, iris } = f;
   const { distance, half, radius, irisY, top, fold, aperture, lid, lash, lower } = eye;
-  const angle = f.woman ? eyeTilts[f.tilt] : [-2.8, -0.75, 0.7, 1.65, 2.7][f.tilt];
+  // A man's steepest tilt under a low angled or peaked brow read uncanny (the
+  // owner, v30): the brow already slants, so the eye stays nearer level.
+  const angle = f.woman
+    ? eyeTilts[f.tilt]
+    : Math.min([-2.8, -0.75, 0.7, 1.65, 2.15][f.tilt], (f.brow === 2 || f.brow === 5) && f.browHeight === 0 ? 1.2 : 9);
   const brow = [
     'M75.45 60Q81.2 50.5 93.38 55.22L95.91 58.92Q83.77 54.93 75.45 60Z',
     'M75.58 59.58Q80.25 53.61 84.94 53.9L94.44 54.82L96.18 58.02L82.7 57.08Z',
@@ -696,12 +706,14 @@ function Eyes({
             opacity={side ? 0.42 : f.eye === 4 ? 0.88 : 0.74}
           />
           <g transform={'translate(85.35 65) rotate(' + angle + ') scale(' + eyeScale + ')'}>
-            <path d={fold} fill={crease} opacity={f.eye === 3 ? 0.62 : 0.36} />
+            {/* The originals' crease and iris ring are firmer than ours were:
+                men's eyes read soft beside them (the owner, v30). */}
+            <path d={fold} fill={crease} opacity={(f.eye === 3 ? 0.62 : 0.36) + (f.woman ? 0 : 0.12)} />
             <path d={lash} fill={ink} />
             <path d={aperture} fill="#FFF4E4" />
             <g clipPath={'url(#' + uid + 'eye)'} data-iris="">
               <g transform={`translate(0 ${irisY}) scale(${radius / 2.65})`}>
-                <circle r="2.65" fill={iris} stroke={ink} strokeWidth=".45" />
+                <circle r="2.65" fill={iris} stroke={ink} strokeWidth={f.woman ? 0.45 : 0.62} />
                 <path d="M-2.24 .42Q-.38 2.13 2.22 .13Q2 2.29 .01 2.38Q-1.75 2.18 -2.24 .42Z" fill={tint(iris, 0.24)} />
                 <circle cy="-.09" r="1.55" fill="#0C1528" />
               </g>
@@ -941,15 +953,20 @@ export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
   return {
     bone,
     // Weight fills the cheeks before the jaw, so the widest point stays at the
-    // cheekbone and a heavy face rounds out rather than squaring off.
-    cheek:
+    // cheekbone and a heavy face rounds out rather than squaring off. Full
+    // cheeks, weight and a tapered face stacked into a bulge under the
+    // cheekbone, a skin sheet over a big skull (the owner, v30): it stops
+    // 1.4 past the cheekbone.
+    cheek: Math.min(
+      bone + 1.4,
       bone +
-      0.05 +
-      cheek * 0.65 +
-      fullness * 0.6 +
-      Math.max(0, fullness) * 0.8 +
-      (tapered ? 1.55 : 0) +
-      (round ? 0.9 : 0),
+        0.05 +
+        cheek * 0.65 +
+        fullness * 0.6 +
+        Math.max(0, fullness) * 0.8 +
+        (tapered ? 1.55 : 0) +
+        (round ? 0.9 : 0),
+    ),
     // A round man's jaw is full and wide (a narrow one under round cheeks
     // read as a light bulb), and a heavy man's jaw widens a little with his neck.
     // A fuller cheek carries the jaw's corner out with it.
@@ -978,6 +995,28 @@ export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
       heavy * 0.7 +
       bodyJaw * 0.43,
   };
+}
+
+// The widest half width down the side of a face: the curve from the
+// cheekbone through the cheek to the jaw's corner peaks where it turns in.
+export function sideWidth(p: { bone: number; cheek: number; corner: number }) {
+  const out = p.cheek - p.bone;
+  const back = p.corner - p.cheek;
+  const t = out > 0 && back < 0 ? out / (out - back) : 0;
+  return Math.max(p.bone, (1 - t) ** 2 * p.bone + 2 * t * (1 - t) * p.cheek + t * t * p.corner);
+}
+
+// A wide skull, weight and full cheeks stacked past the widest original's
+// face (R015816 is about 33.6) read too wide, and the head too large (the
+// owner, v30). Past CROWN a man's skull gives back most of its width, and
+// past WIDEST his face down the sides does.
+const CROWN = 0.985;
+const WIDEST = 32;
+export function settledWidth(f: Face) {
+  if (f.woman) return f.width;
+  const crown = taperPast(CROWN, 0.6, f.width);
+  const w = crown * sideWidth(jawProfile(f));
+  return w <= WIDEST ? crown : (crown * taperPast(WIDEST, 0.75, w)) / w;
 }
 
 // Past `from`, keep only part of the width.
