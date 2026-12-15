@@ -4,6 +4,8 @@ import { createLeague } from './generate';
 import { simToEndOfSeason } from './league';
 import { beginOffseason } from './offseason';
 import { expiringPlayers, tagBlocker } from './offseason/ai';
+import { isExpired } from './finance/contract';
+import { answerThread, owesYou, threadAnswers } from './threadAnswers';
 import { askOffer, demand, negotiationFor, wantsMarket } from './offseason/negotiation';
 import { activeRoster, setTeam } from './roster';
 import { moraleContext, YEAR } from './morale';
@@ -181,5 +183,43 @@ describe('contract threads', () => {
       expect(t.end?.how).toBe('closed');
       expect(p.contract!.fifthYearOption).toBe(exercise ? 'exercised' : 'declined');
     }
+  });
+
+  it('a holdout over his deal is answered from his thread: talks, a promise, holding firm or shopping him', () => {
+    const holdout = () => {
+      const l = fresh();
+      const p = activeRoster(l, l.userTeamId).find(
+        (x) => x.agentId != null && x.contract?.kind === 'veteran' && !isExpired(x.contract, l.season),
+      )!;
+      const at = l.season * YEAR + 1;
+      l.moraleAt = at;
+      p.morale = { level: -5, jolts: [], dispute: { kind: 'holdOut', cause: 'deal', since: at, club: l.userTeamId } };
+      threadStep(l, moraleContext(l), at, 1, false);
+      const t = threadOf(l, p.id)!;
+      return { l, p, t };
+    };
+    const a = holdout();
+    expect(a.t.kind).toBe('holdout');
+    expect(threadAnswers(a.l, a.t)).toEqual(['offer', 'promise', 'firm', 'shop']);
+    expect(answerThread(a.l, a.t.id, 'firm')).toBe(true);
+    expect(a.p.morale!.dispute!.answered?.choice).toBe('firm');
+    expect(a.t.entries.at(-1)!.from).toBe('agent');
+    // Answered: the dispute takes no second answer, but talks stay open.
+    expect(threadAnswers(a.l, a.t)).toEqual(['offer']);
+    expect(owesYou(a.l, a.t)).toBe(false);
+
+    const b = holdout();
+    expect(answerThread(b.l, b.t.id, 'shop')).toBe(true);
+    expect(b.p.morale!.dispute!.answered?.choice).toBe('shop');
+    expect(b.l.market!.status[b.p.id]).toBe('listed');
+
+    const c = holdout();
+    expect(answerThread(c.l, c.t.id, 'promise')).toBe(true);
+    expect(c.p.morale!.dispute).toBeUndefined();
+    expect(c.t.end).toBeDefined();
+
+    const d = holdout();
+    sendOffer(d.l, d.p.id, short(d.l, d.p));
+    expect(d.p.morale!.dispute?.answered?.choice ?? d.p.morale!.disputeEnd?.how).toMatch(/negotiate|signed/);
   });
 });

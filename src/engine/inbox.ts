@@ -1,5 +1,5 @@
 import { offMarketMail } from './offMarketMail';
-import { threadAnswers, yourTurn } from './threadAnswers';
+import { owesYou } from './threadAnswers';
 import { threadMail } from './threadMail';
 import { raceWarningOpen } from './offseason/race';
 import { raceMail as freeAgencyRaceMail } from './raceMail';
@@ -1071,8 +1071,7 @@ export function needsYou(league: League, m: InboxMessage): boolean {
     case 'thread': {
       // The newest message of a thread that waits on your answer.
       const t = league.threads?.find((x) => x.id === s.threadId);
-      // A tag's talks stay open for a long deal, but nothing is owed: it never asks you.
-      if (!t || t.kind === 'tag' || !yourTurn(t) || !threadAnswers(league, t).length) return false;
+      if (!t || !owesYou(league, t)) return false;
       let last = t.entries.length - 1;
       while (last >= 0 && t.entries[last].from === 'you') last--;
       return s.entry === last;

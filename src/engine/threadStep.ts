@@ -17,7 +17,7 @@ import { answerTalk } from './playerTalks';
 import { apartFromRelationshipCaches } from './relationships';
 import { Rng } from './rng';
 import { apartFromLiveProduction } from './scouting';
-import { addEntry, endThread, openThread, TAG_TALKS_UNTIL, threadOf, THREADS } from './threads';
+import { addEntry, closeHoldout, endThread, openThread, TAG_TALKS_UNTIL, threadOf, THREADS } from './threads';
 import type { AgentStyle, ContractThread, League, Player } from './types';
 
 /** Tests and the AI-only check turn the step off. */
@@ -144,6 +144,16 @@ function step(league: League, _ctx: MoraleContext, clock: number, week: number, 
       endThread(league, t, 'closed');
       continue;
     }
+    // A holdout's thread runs on the dispute's clock: open while it lasts, closed by his agent as it ends.
+    if (t.kind === 'holdout') {
+      const d = p.morale?.dispute;
+      if (!d || d.kind === 'trade' || d.since > t.opened) {
+        const e = p.morale?.disputeEnd;
+        if (e && e.since <= t.opened && e.kind !== 'trade') closeHoldout(league, t, e.how);
+        else endThread(league, t, 'closed');
+      }
+      continue;
+    }
     // 3. A deadline reached.
     if (t.deadline !== undefined && clock >= t.deadline) {
       addEntry(league, t, {
@@ -188,6 +198,19 @@ function step(league: League, _ctx: MoraleContext, clock: number, week: number, 
   }
   if (!working) return;
   const yours = teamPlayers(league, user);
+
+  // A holdout over his deal: his agent tells it in his thread (the open one, now about the holdout, or a new one).
+  for (const p of yours) {
+    const d = p.morale?.dispute;
+    if (!d || d.kind === 'trade' || d.club !== user) continue;
+    const told = (league.threads ?? []).some((t) => t.playerId === p.id && t.kind === 'holdout' && t.opened >= d.since);
+    if (told) continue;
+    const t = threadOf(league, p.id) ?? openThread(league, p, 'holdout', 'agent');
+    t.kind = 'holdout';
+    delete t.deadline;
+    const facts = threadFacts(league, t, { dispute: { kind: d.kind } });
+    addEntry(league, t, { from: 'agent', move: 'holdout', text: agentLine(league, t, 'holdout', facts) });
+  }
 
   // 5. His own deal ask opens his thread, in his words: once an ask (it may still stand a step after its talk ended).
   for (const p of yours) {

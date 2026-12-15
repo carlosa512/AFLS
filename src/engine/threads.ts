@@ -6,12 +6,14 @@
  * disagree. Your team's only; nothing in an AI decision reads a thread.
  */
 import { noteAgent } from './agentMemory';
+import { answerDispute } from './disputes';
 import { answerTalk } from './playerTalks';
 import { moraleClock } from './morale';
 import { askOffer, demand, makeOffer, negotiationFor, offerProblem, talkValue } from './offseason/negotiation';
 import { agentLine, playerLine, ridesAlong, threadFacts, yourOfferText } from './threadVoice';
 import type {
   ContractThread,
+  DisputeHow,
   League,
   Offer,
   OfferReason,
@@ -133,6 +135,15 @@ export function noteOption(league: League, p: Player, exercised: boolean): void 
   endThread(league, t, 'closed');
 }
 
+/** His agent closes a holdout's thread: how it ended, in his words. */
+export function closeHoldout(league: League, t: ContractThread, how: DisputeHow): void {
+  const p = league.players[t.playerId];
+  const kind = p?.morale?.disputeEnd?.kind;
+  const facts = threadFacts(league, t, { dispute: { kind: kind === 'holdIn' ? 'holdIn' : 'holdOut', how } });
+  addEntry(league, t, { from: 'agent', move: 'closed', text: agentLine(league, t, 'closed', facts) });
+  endThread(league, t, how === 'signed' ? 'signed' : 'closed');
+}
+
 export interface SendResult {
   ok: boolean;
   reason: OfferReason;
@@ -167,6 +178,8 @@ export function sendOffer(league: League, playerId: number, offer: Offer): SendR
   if (r.reason === 'market' || r.reason === 'problem' || r.reason === 'brokenAlready')
     return refused(r.message, r.reason);
 
+  // An offer in a holdout's thread is the dispute's "negotiate" answer.
+  if (t.kind === 'holdout' && p.morale?.dispute && !p.morale.dispute.answered) answerDispute(league, p.id, 'negotiate');
   addEntry(league, t, { from: 'you', move: 'offer', offer, text: yourOfferText(offer) });
   t.offers++;
   settleAsk(league, t, 'reassure');

@@ -6,6 +6,7 @@ import { createLeague } from './generate';
 import { deliverMail, mailSubject, needsYou } from './inbox';
 import { moraleContext } from './morale';
 import { talkStep } from './playerTalks';
+import { threadStep } from './threadStep';
 import { activeRoster, setTeam } from './roster';
 import type { League, Player } from './types';
 
@@ -40,31 +41,35 @@ const startId = (l: League, p: Player) => `dispute:${l.season}:${at(l, 1)}:${p.i
 const endId = (l: League, p: Player) => `dispute-end:${l.season}:${at(l, 1)}:${p.id}`;
 
 describe('dispute letters (G4)', () => {
-  it('files one letter when a dispute starts and one when it ends, from the head coach, never twice', () => {
+  it("a holdout over his deal is told in his contract thread, never in a head coach's letter", () => {
     const { l, p } = yourHoldout();
     deliverMail(l);
+    expect(letters(l, startId(l, p))).toHaveLength(0);
+    threadStep(l, moraleContext(l), at(l, 1), 1, false);
     deliverMail(l);
-    expect(letters(l, startId(l, p))).toHaveLength(1);
-    const start = letters(l, startId(l, p))[0];
-    expect(start.from).toMatch(/Head coach|Coaching staff/);
-    expect(start.body).toContain(p.lastName);
-    expect(mailSubject(start)).toMatchObject({ kind: 'dispute', since: at(l, 1), playerId: p.id });
+    deliverMail(l);
+    const t = l.threads!.find((x) => x.playerId === p.id && x.kind === 'holdout')!;
+    expect(t.entries[0]).toMatchObject({ move: 'holdout' });
+    expect(t.entries[0].text.length).toBeGreaterThan(10);
+    const filed = letters(l, `${t.id}:`);
+    expect(filed).toHaveLength(1);
+    expect(mailSubject(filed[0])).toMatchObject({ kind: 'thread' });
+    expect(needsYou(l, filed[0])).toBe(true);
+    // It ends: the agent closes the thread, and no head coach's letter follows.
     endDispute(l, p, 'gaveIn', at(l, 9));
+    l.moraleAt = at(l, 9);
+    threadStep(l, moraleContext(l), at(l, 9), 9, false);
     deliverMail(l);
-    deliverMail(l);
-    expect(letters(l, endId(l, p))).toHaveLength(1);
-    expect(letters(l, endId(l, p))[0].body).toContain(p.lastName);
-    expect(needsYou(l, letters(l, endId(l, p))[0])).toBe(false);
+    expect(t.end).toBeDefined();
+    expect(t.entries.at(-1)).toMatchObject({ from: 'agent', move: 'closed' });
+    expect(letters(l, endId(l, p))).toHaveLength(0);
+    expect(needsYou(l, filed[0])).toBe(false);
   });
 
-  it('needs you while it waits on your answer, and says what you told him once you have', () => {
+  it('records one answer a dispute, whatever screen it came from', () => {
     const { l, p } = yourHoldout();
-    deliverMail(l);
-    const start = letters(l, startId(l, p))[0];
-    expect(needsYou(l, start)).toBe(true);
     expect(disputeCard(l, { since: at(l, 1), playerId: p.id }).state).toBe('open');
     expect(answerDispute(l, p.id, 'firm')).toBe(true);
-    expect(needsYou(l, start)).toBe(false);
     const card = disputeCard(l, { since: at(l, 1), playerId: p.id });
     expect(card.state).toBe('answered');
     expect(card.said).toMatch(/firm/i);

@@ -14,6 +14,7 @@ import { personalityOf, trueCharacter } from './personality';
 import type {
   AgentMomentKind,
   AgentStyle,
+  DisputeHow,
   ContractThread,
   League,
   Offer,
@@ -54,6 +55,8 @@ export interface ThreadFacts {
   ignored?: boolean;
   /** A fifth-year option picked up (the option line), rather than declined. */
   exercised?: boolean;
+  /** A holdout over his deal: its kind, your answer to it, how it ended. */
+  dispute?: { kind: 'holdIn' | 'holdOut'; reply?: 'firm' | 'shop'; how?: DisputeHow };
 }
 
 /** The agent's banks: the moves every style writes, the counters by why the offer fell short. */
@@ -72,6 +75,8 @@ export const COMMON_MOVES = [
   'noAnswer',
   'tag',
   'option',
+  'holdout',
+  'closing',
 ] as const;
 export type AgentBank = (typeof COMMON_MOVES)[number];
 
@@ -105,6 +110,18 @@ const notResign = (text: (f: ThreadFacts) => string): L => ({ when: (f) => !spri
 const picked = (text: (f: ThreadFacts) => string): L => ({ when: (f) => !!f.exercised, text });
 const passed = (text: (f: ThreadFacts) => string): L => ({ when: (f) => !f.exercised, text });
 /** Camp has come in a tag's talks: he plays the year on it. */
+const out = (kind: 'holdIn' | 'holdOut') => (f: ThreadFacts) => f.dispute?.kind === kind && !f.dispute.reply;
+const holdsOut = (text: (f: ThreadFacts) => string): L => ({ when: out('holdOut'), text });
+const holdsIn = (text: (f: ThreadFacts) => string): L => ({ when: out('holdIn'), text });
+const heard = (reply: 'firm' | 'shop', text: (f: ThreadFacts) => string): L => ({
+  when: (f) => f.dispute?.reply === reply,
+  text,
+});
+const ended = (hows: DisputeHow[], text: (f: ThreadFacts) => string): L => ({
+  when: (f) => !!f.dispute?.how && hows.includes(f.dispute.how),
+  reads: 1,
+  text,
+});
 const onTag = (text: (f: ThreadFacts) => string): L => ({ when: (f) => f.kind === 'tag', reads: 1, text });
 
 // ---- the agents -----------------------------------------------------------------------------------------------------
@@ -204,6 +221,27 @@ const PUSHY: Record<AgentBank, L[]> = {
     passed(() => `No option. Fine. Other teams will pay what you would not.`),
     passed((f) => `${f.first} heard about the option. He plays this year for his next contract.`),
   ],
+  holdout: [
+    holdsOut(
+      (f) => `${f.first} will not report until he has a new deal. He has earned it, and he knows what he is worth.`,
+    ),
+    holdsOut((f) => `${f.first} is staying home. When the deal is right, he will be on the field.`),
+    holdsOut((f) => `Until there is a new contract, ${f.first} is not coming in. The number has not changed.`),
+    holdsIn((f) => `${f.first} will report, but he will not practice until he has a new deal.`),
+    holdsIn((f) => `${f.first} is there, but he is not putting on pads without a new contract.`),
+    holdsIn(() => `He will be at every meeting. He will not practice until we have a deal.`),
+    heard('firm', () => `Then he stays where he is. That is your choice.`),
+    heard('firm', () => `Holding firm costs you more than it costs him.`),
+    heard('shop', (f) => `If you want to trade him, go ahead. ${f.first} will be happy with a team that pays him.`),
+    heard('shop', () => `Shop him, then. Other teams will pay what you will not.`),
+  ],
+  closing: [
+    ended(['signed'], (f) => `${f.first} is ready to go. It took longer than it should have.`),
+    ended(['promise'], (f) => `We will take your word for it. ${f.first} is reporting, and we expect that deal.`),
+    ended(['gaveIn'], (f) => `${f.first} is coming back without a new deal. This is not over.`),
+    ended(['week1'], (f) => `${f.first} will play this season. His price after it will be higher.`),
+    any(() => `That ends it for now.`),
+  ],
 };
 
 const STEADY: Record<AgentBank, L[]> = {
@@ -298,6 +336,25 @@ const STEADY: Record<AgentBank, L[]> = {
     passed((f) => `We saw that you declined the option. ${f.first} will play out his deal and we will go from there.`),
     passed(() => `The option is declined. We understand, and we are still open to talking.`),
     passed(() => `No option this year. We can still talk before his deal runs out.`),
+  ],
+  holdout: [
+    holdsOut((f) => `${f.first} is not going to report until we have a new deal. We would rather work it out quickly.`),
+    holdsOut((f) => `We have told ${f.first} to stay away until the deal is done. It is business, nothing personal.`),
+    holdsOut((f) => `${f.first} will not report for now. We are ready to talk whenever you are.`),
+    holdsIn((f) => `${f.first} will report, but he will not practice until his deal is sorted out.`),
+    holdsIn((f) => `${f.first} is with the team, but he is sitting out practice until we have a new deal.`),
+    holdsIn(() => `He will be there every day. He will not practice until we agree on a deal.`),
+    heard('firm', () => `Understood. He will stay out until something changes.`),
+    heard('firm', () => `We hear you. Our position has not changed either.`),
+    heard('shop', () => `If a trade is where this goes, we will work with you on it.`),
+    heard('shop', () => `Understood. We will listen if another team calls.`),
+  ],
+  closing: [
+    ended(['signed'], (f) => `${f.first} is back to work. Thank you for getting it done.`),
+    ended(['promise'], (f) => `We will hold you to it. ${f.first} is reporting.`),
+    ended(['gaveIn'], (f) => `${f.first} has decided to come back without a new deal. We will talk again.`),
+    ended(['week1'], (f) => `${f.first} will play this season. We can pick up the deal after it.`),
+    any(() => `We can close this for now.`),
   ],
 };
 
@@ -395,6 +452,27 @@ const FRIENDLY: Record<AgentBank, L[]> = {
     passed((f) => `We were sorry to see the option declined. ${f.first} will keep working.`),
     passed(() => `The option was declined, but we are still here if you want to talk.`),
   ],
+  holdout: [
+    holdsOut((f) => `This is hard for ${f.first}. He wants to be there, but he needs a new deal first.`),
+    holdsOut((f) => `${f.first} is staying away for now. He hopes we can fix this soon.`),
+    holdsOut((f) => `I wish we were not here. ${f.first} will not report until we have a deal.`),
+    holdsIn((f) => `${f.first} will be there with his teammates. He just will not practice until we have a deal.`),
+    holdsIn(
+      (f) => `${f.first} wants to be with the team, so he is reporting. He will sit out practice until this is fixed.`,
+    ),
+    holdsIn(() => `He is reporting because he cares about the team. He will not practice until we have a new deal.`),
+    heard('firm', () => `I am sorry to hear that. He will stay out a while longer.`),
+    heard('firm', () => `That is disappointing. We still hope to find a way.`),
+    heard('shop', () => `That hurts to hear. If it comes to a trade, we will help.`),
+    heard('shop', () => `I understand. We would still rather stay.`),
+  ],
+  closing: [
+    ended(['signed'], (f) => `${f.first} is so happy this is done. Thank you.`),
+    ended(['promise'], (f) => `Thank you. ${f.first} trusts you, and he is reporting.`),
+    ended(['gaveIn'], (f) => `${f.first} missed his teammates too much. He is coming back.`),
+    ended(['week1'], (f) => `${f.first} is going to play. We would still love to talk after the season.`),
+    any(() => `I am glad this part is over.`),
+  ],
 };
 
 /** A player with no agent writes every message himself. */
@@ -479,6 +557,25 @@ const SELF: Record<AgentBank, L[]> = {
     passed(() => `No option. I understand, but I will remember it.`),
     passed(() => `You declined the option. I will show you that was a mistake.`),
   ],
+  holdout: [
+    holdsOut(() => `I am not reporting until I have a new deal. I have earned it.`),
+    holdsOut(() => `I am staying home until the contract is right.`),
+    holdsOut(() => `I will be back when we have a deal. Not before.`),
+    holdsIn(() => `I will report, but I am not practicing until I have a new deal.`),
+    holdsIn(() => `I will be at every meeting. I will not practice without a new contract.`),
+    holdsIn(() => `I am showing up. I will not practice until my deal is done.`),
+    heard('firm', () => `Then I stay out. That is on you.`),
+    heard('firm', () => `I heard you. I am not changing my mind either.`),
+    heard('shop', () => `Trade me if you want. I will play for a team that pays me.`),
+    heard('shop', () => `Go ahead and shop me. I know what I am worth.`),
+  ],
+  closing: [
+    ended(['signed'], () => `Good. I am ready to play.`),
+    ended(['promise'], () => `I am taking your word. I am reporting.`),
+    ended(['gaveIn'], () => `I am coming back without a deal. I have not forgotten.`),
+    ended(['week1'], () => `I will play this year. We talk after it.`),
+    any(() => `That is it for now.`),
+  ],
 };
 
 /** What any agent says when his own lines are spent: plain, and still his client's case. */
@@ -507,6 +604,13 @@ const PLAIN_AGENT: Record<AgentBank, L[]> = {
     passed(() => `We saw the option was declined.`),
     any(() => `We will go from there.`),
   ],
+  holdout: [
+    holdsOut(() => `He will not report until he has a new deal.`),
+    holdsIn(() => `He will report, but he will not practice until he has a new deal.`),
+    heard('firm', () => `Understood.`),
+    heard('shop', () => `We will see who calls.`),
+  ],
+  closing: [any(() => `That ends it for now.`)],
 };
 
 const PLAIN_SELF: Record<AgentBank, L[]> = {
@@ -531,6 +635,13 @@ const PLAIN_SELF: Record<AgentBank, L[]> = {
     passed(() => `I saw the option news.`),
     any(() => `We go from there.`),
   ],
+  holdout: [
+    holdsOut(() => `I will not report without a new deal.`),
+    holdsIn(() => `I will report, but I will not practice without a new deal.`),
+    heard('firm', () => `Fine.`),
+    heard('shop', () => `Go ahead.`),
+  ],
+  closing: [any(() => `That is it for now.`)],
 };
 
 const AGENT_BANKS: Record<AgentStyle | 'self', Record<AgentBank, L[]>> = {
@@ -777,6 +888,7 @@ const bankFor = (move: ThreadMove, f: ThreadFacts): AgentBank | undefined => {
     const r = f.reason;
     return r === 'close' || r === 'apart' || r === 'short' || r === 'years' ? r : 'apart';
   }
+  if (move === 'closed') return 'closing';
   return (COMMON_MOVES as readonly string[]).includes(move) ? (move as AgentBank) : undefined;
 };
 
@@ -825,4 +937,7 @@ export const YOUR_WORDS = {
   firm: `We are not ready to talk about a new deal yet.`,
   tag: `We are placing the franchise tag on him.`,
   letWalk: `We are going to let him go to the market.`,
+  shop: `We are going to listen to offers for him.`,
+  holdoutFirm: `We are not going to give a new deal to a player who is not here.`,
+  holdoutPromise: `Come back, and we will get a new deal done. You have my word.`,
 } as const;

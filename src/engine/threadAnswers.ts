@@ -9,11 +9,19 @@ import { setLettingWalk } from './offseason';
 import { expiringPlayers, tagBlocker } from './offseason/ai';
 import { answerTalk, canPromise, firmJolt } from './playerTalks';
 import { playerLine, threadFacts, YOUR_WORDS, agentLine } from './threadVoice';
-import { addEntry, endThread, settleAsk, THREADS, threadNow } from './threads';
+import { addEntry, closeHoldout, endThread, settleAsk, THREADS, threadNow } from './threads';
+import { answerDispute, disputeCard } from './disputes';
+import { setTradeStatus } from './trade/offers';
 import type { ContractThread, League, ThreadMove } from './types';
 import { tagYours } from './yourMoves';
 
-export type ThreadAnswer = 'offer' | 'later' | 'notNow' | 'promise' | 'reassure' | 'firm' | 'tag' | 'letWalk';
+export type ThreadAnswer = 'offer' | 'later' | 'notNow' | 'promise' | 'reassure' | 'firm' | 'tag' | 'letWalk' | 'shop';
+
+/** His holdout over a deal, while it is still yours to answer. */
+const holdoutOf = (league: League, t: ContractThread) => {
+  const d = league.players[t.playerId]?.morale?.dispute;
+  return t.kind === 'holdout' && d && d.kind !== 'trade' && d.club === league.userTeamId ? d : undefined;
+};
 
 /** Whether the thread waits on you: open, and its last message isn't yours (a thread you started waits from the start). */
 export function yourTurn(t: ContractThread): boolean {
@@ -31,6 +39,16 @@ export function threadAnswers(league: League, t: ContractThread): ThreadAnswer[]
   const n = league.negotiations[p.id];
   const broken = n?.teamId === user && n.status === 'broken' && n.brokenPhase === league.phase;
   if (t.offers < THREADS.maxOffers && !broken) out.push('offer');
+  // A holdout: talks (an offer), or the dispute's own answers, once. Talks stay open after you've answered.
+  if (t.kind === 'holdout') {
+    const d = holdoutOf(league, t);
+    if (!d) return [];
+    if (d.answered) return out;
+    const card = disputeCard(league, { since: d.since, playerId: p.id });
+    if (card.promise && card.trust) out.push('promise');
+    out.push('firm', 'shop');
+    return out;
+  }
   if (league.phase === 'preseason' || league.phase === 'regular') out.push('later', 'notNow');
   const ask = p.morale?.talk?.ask;
   if (t.by === 'player' && ask?.cause === 'deal') {
@@ -44,10 +62,39 @@ export function threadAnswers(league: League, t: ContractThread): ThreadAnswer[]
   return out;
 }
 
+/**
+ * Whether the thread asks something of you now: your turn with answers to give, except a tag's talks (nothing is owed)
+ * and a holdout you've already answered (talks stay open, but the dispute has its answer).
+ */
+export function owesYou(league: League, t: ContractThread): boolean {
+  if (t.kind === 'tag' || !yourTurn(t)) return false;
+  if (t.kind === 'holdout') return !holdoutOf(league, t)?.answered && threadAnswers(league, t).length > 0;
+  return threadAnswers(league, t).length > 0;
+}
+
+/** A holdout's answers go through the dispute's own rule (`answerDispute`), told in the thread. */
+function answerHoldout(league: League, t: ContractThread, a: 'promise' | 'firm' | 'shop'): boolean {
+  const d = holdoutOf(league, t)!;
+  const kind = d.kind as 'holdIn' | 'holdOut';
+  if (!answerDispute(league, t.playerId, a)) return false;
+  const words = a === 'promise' ? YOUR_WORDS.holdoutPromise : a === 'firm' ? YOUR_WORDS.holdoutFirm : YOUR_WORDS.shop;
+  addEntry(league, t, { from: 'you', move: a === 'shop' ? 'firm' : a, text: words });
+  if (a === 'promise') {
+    closeHoldout(league, t, 'promise');
+    return true;
+  }
+  if (a === 'shop') setTradeStatus(league, t.playerId, 'listed');
+  const facts = threadFacts(league, t, { dispute: { kind, reply: a } });
+  addEntry(league, t, { from: 'agent', move: 'holdout', text: agentLine(league, t, 'holdout', facts) });
+  return true;
+}
+
 /** Your answer: false, with nothing changed, when it isn't one the moment offers. */
 export function answerThread(league: League, threadId: string, a: Exclude<ThreadAnswer, 'offer'>): boolean {
   const t = league.threads?.find((x) => x.id === threadId);
   if (!t || !threadAnswers(league, t).includes(a)) return false;
+  if (t.kind === 'holdout')
+    return a === 'promise' || a === 'firm' || a === 'shop' ? answerHoldout(league, t, a) : false;
   const p = league.players[t.playerId];
   const self = t.agentId == null;
   addEntry(league, t, { from: 'you', move: a as ThreadMove, text: YOUR_WORDS[a] });
@@ -88,5 +135,7 @@ export function answerThread(league: League, threadId: string, a: Exclude<Thread
       setLettingWalk(league, p.id, true);
       endThread(league, t, 'declined');
       return true;
+    case 'shop':
+      return false;
   }
 }

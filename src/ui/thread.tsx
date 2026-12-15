@@ -26,7 +26,10 @@ const ANSWER_LABEL: Record<ThreadAnswer, string> = {
   firm: 'Not right now',
   tag: 'Tag',
   letWalk: 'Let walk',
+  shop: 'Shop him',
 };
+/** A holdout's answers keep the words its letter used. */
+const HOLDOUT_LABEL: Partial<Record<ThreadAnswer, string>> = { promise: 'Promise a deal', firm: 'Hold firm' };
 
 /** When a message was sent, on the calendar's words. */
 function whenLabel(at: number): string {
@@ -137,7 +140,7 @@ export function ThreadView({ league, playerId, threadId }: { league: League; pla
               aria-pressed={a === 'offer' ? !!offer : undefined}
               onClick={() => answer(a)}
             >
-              {ANSWER_LABEL[a]}
+              {(t?.kind === 'holdout' && HOLDOUT_LABEL[a]) || ANSWER_LABEL[a]}
             </button>
           ))}
         </div>

@@ -107,6 +107,23 @@ describe('thread voice', () => {
     expect(new Set(texts.slice(0, shapes.size)).size).toBe(shapes.size);
   });
 
+  /** The facts a move's lines read beyond the talk's own: a holdout's kind and your reply, how it ended, an option. */
+  const variants = (move: string): Partial<ThreadFacts>[] =>
+    move === 'holdout'
+      ? [
+          { dispute: { kind: 'holdOut' } },
+          { dispute: { kind: 'holdIn' } },
+          { dispute: { kind: 'holdOut', reply: 'firm' } },
+          { dispute: { kind: 'holdIn', reply: 'shop' } },
+        ]
+      : move === 'closing'
+        ? (['signed', 'promise', 'gaveIn', 'week1', 'newYear'] as const).map((how) => ({
+            dispute: { kind: 'holdOut' as const, how },
+          }))
+        : move === 'option'
+          ? [{ exercised: true }, { exercised: false }]
+          : [{}];
+
   it('names no style, standing or screen, and keeps the house rules', () => {
     const reasons: OfferReason[] = ['close', 'apart', 'short', 'years'];
     const moves = [...COMMON_MOVES.filter((m) => !reasons.includes(m as OfferReason)), 'counter'] as ThreadMove[];
@@ -116,14 +133,23 @@ describe('thread voice', () => {
         if (style !== 'self') l.agents![p.agentId!].style = style;
         for (const reason of reasons)
           for (const deadlineWeek of [1, 6])
-            for (const move of moves) {
-              const f: ThreadFacts = { ...threadFacts(l, t), reason, deadlineWeek, offer: threadFacts(l, t).ask };
-              for (const text of [agentLine(l, t, move, f), ...PLAYER_MOVES.map((m) => playerLine(l, t, m, f))]) {
-                expect(text, `${style} ${move}`).not.toMatch(/pushy|steady|friendly|standing|memory|screen|\bself\b/i);
-                expect(letterBreaks(text, { quotes: true }), text).toEqual([]);
-                expect(text.trim().length).toBeGreaterThan(0);
+            for (const move of moves)
+              for (const more of variants(move)) {
+                const f: ThreadFacts = {
+                  ...threadFacts(l, t),
+                  reason,
+                  deadlineWeek,
+                  offer: threadFacts(l, t).ask,
+                  ...more,
+                };
+                for (const text of [agentLine(l, t, move, f), ...PLAYER_MOVES.map((m) => playerLine(l, t, m, f))]) {
+                  expect(text, `${style} ${move}`).not.toMatch(
+                    /pushy|steady|friendly|standing|memory|screen|\bself\b/i,
+                  );
+                  expect(letterBreaks(text, { quotes: true }), text).toEqual([]);
+                  expect(text.trim().length, `${style} ${move} ${JSON.stringify(more)}`).toBeGreaterThan(0);
+                }
               }
-            }
       }
   });
 
