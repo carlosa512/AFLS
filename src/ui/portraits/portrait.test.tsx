@@ -2,7 +2,7 @@ import { art, references, roll } from '../../../scripts/portrait-looks';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Portrait, type Role } from './Portrait';
-import { cuts, womensCuts, features, tones, eyeGeometry, eyeSpacing, irises, rolledIris } from './face';
+import { cuts, womensCuts, features, tones, eyeGeometry, eyeSpacing, irises, rolledIris, greyStage } from './face';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
 import { schoolColors } from './schools';
@@ -97,6 +97,17 @@ describe('Sunday Ink portraits', () => {
       for (let i = 0; i < 10; i++) expect([irises[0], irises[5]]).toContain(rolledIris(tone, i));
       expect(art({ ...references[0], tone, iris: 2 }, 'pro', 200).face?.iris).toBe(irises[2]);
     }
+  });
+  it('greys hair late and by chance: none before 50, salt and pepper first, some never', () => {
+    const ids = Array.from({ length: 400 }, (_, i) => 'grey' + i);
+    const share = (age: number, test: (stage: number) => boolean) =>
+      ids.filter((id) => test(greyStage(id, age))).length / ids.length;
+    expect(share(49, (s) => s > 0)).toBe(0);
+    expect(share(55, (s) => s === 1)).toBeGreaterThan(0.2);
+    expect(share(55, (s) => s >= 2)).toBe(0);
+    expect(share(64, (s) => s >= 2)).toBeGreaterThan(0.2);
+    expect(share(80, (s) => s === 0)).toBeGreaterThan(0.05);
+    for (const id of ids) expect(greyStage(id, 70)).toBeGreaterThanOrEqual(greyStage(id, 60));
   });
   it('keeps an open grin rare and lets personality influence expression', () => {
     const count = (label: string, mood: string) =>

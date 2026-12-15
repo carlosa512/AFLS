@@ -1,11 +1,11 @@
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { ORIGINS } from '../src/engine/data/origins';
 import type { Role, PortraitProps } from '../src/ui/portraits/Portrait';
-import { irises, hairColors, tones, type Cut, features, eyeSpacing } from '../src/ui/portraits/face';
+import { irises, hairColors, tones, type Cut, features, eyeSpacing, greyed, greyStage } from '../src/ui/portraits/face';
 import type { Mouth } from '../src/ui/portraits/look';
 import { schoolColors } from '../src/ui/portraits/schools';
 import { pick } from '../src/ui/staffLook';
-import { kitFor, mix } from '../src/ui/color';
+import { kitFor } from '../src/ui/color';
 
 export const names: Record<Role, string> = {
   pro: 'Player',
@@ -95,10 +95,15 @@ export interface Look {
   school: string;
   tone: number;
   hair: number;
+  // 0 rolls greying from the age (greyStage); 1 to 4 pick none, salt and
+  // pepper, grey or white.
+  grey: number;
   cut: Cut;
   beard: number;
   iris: number;
   eye: number;
+  // Index into eyeTilts: Down, Level, Slight up, Up, Cat.
+  tilt: number;
   nose: number;
   lips: number;
   shape: number;
@@ -131,10 +136,12 @@ const base: Look = {
   school: 'Michigan',
   tone: 3,
   hair: 0,
+  grey: 0,
   cut: 'crop',
   beard: 0,
   iris: 0,
   eye: 1,
+  tilt: 2,
   nose: 1,
   lips: 1,
   shape: 0,
@@ -177,6 +184,7 @@ export const references: Look[] = [
     tone: 6,
     nose: 2,
     age: 62,
+    grey: 3,
     cut: 'receding',
     iris: 2,
     beard: 4,
@@ -270,6 +278,7 @@ export function roll(
     height,
     weight,
     eye: f.eye,
+    tilt: f.tilt,
     nose: f.nose,
     lips: f.lips,
     cut: f.cut,
@@ -295,7 +304,7 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
   const gearColor = (['white', 'black', 'primary', 'secondary'] as const)[a.color];
   const [skin, shadow, light] = tones[a.tone];
   const bulk = Math.max(-0.6, Math.min(1, (a.weight - 235) / 115));
-  const hair = mix(hairColors[a.hair], '#A5A7AE', Math.min(0.97, Math.max(0, (a.age - 39) / 30)));
+  const hair = greyed(hairColors[a.hair], a.grey ? a.grey - 1 : greyStage(a.id, a.age));
   return {
     role,
     size,
@@ -320,6 +329,7 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
           : {},
     face: {
       eye: a.eye,
+      tilt: a.tilt,
       nose: a.nose,
       lips: a.lips,
       skin,
@@ -334,7 +344,7 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
       chin: a.chin - 1,
       cheek: a.cheek - 1,
       shape: a.shape,
-      width: [0.995, 1.03, 0.99, 1.095, 1.07][a.shape] + 0.024 * bulk,
+      width: [0.995, 1.03, 0.99, 1.06, 1.05][a.shape] + 0.014 * bulk,
       jaw: [17, 20, 22][a.jaw] + bulk * 1.4 - (a.woman ? 1 : 0),
       spacing: eyeSpacing[a.spacing],
       brow: a.brow,

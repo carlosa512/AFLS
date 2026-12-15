@@ -2,7 +2,7 @@ import { memo, useState, useRef, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { Portrait, type Role } from '../src/ui/portraits/Portrait';
-import { cutsFor } from '../src/ui/portraits/face';
+import { cutsFor, greyings } from '../src/ui/portraits/face';
 import {
   names,
   characters,
@@ -21,9 +21,10 @@ import {
   type Look,
 } from './portrait-looks';
 import { originals } from './portrait-originals';
+import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v14';
+const VERSION = 'v15';
 
 function save(data: string, name: string, type: string) {
   const link = document.createElement('a');
@@ -53,6 +54,7 @@ function Studio() {
   const [tab, setTab] = useState(0);
   const [status, notify] = useState('');
   const [showOriginal, setShowOriginal] = useState(false);
+  const [view, setView] = useState(new URLSearchParams(location.search).get('view') === 'review' ? 1 : 0);
   const history = useRef<Look[]>([]);
   const file = useRef<HTMLInputElement>(null);
   const roles = a.woman ? staffs : allRoles;
@@ -179,7 +181,7 @@ function Studio() {
   }
   async function load(f: File) {
     try {
-      const b = { eye: 1, nose: 1, lips: 1, ...JSON.parse(await f.text()) };
+      const b = { eye: 1, tilt: 2, nose: 1, lips: 1, grey: 0, ...JSON.parse(await f.text()) };
       if (
         !Object.entries(references[0]).every(([k, v]) => typeof b[k] === typeof v) ||
         !Object.hasOwn(names, b.role) ||
@@ -221,242 +223,264 @@ function Studio() {
     <>
       <header>
         <h1>Sunday Ink</h1>
+        <div className="views">
+          {['Editor', 'Review 40'].map((t, i) => (
+            <button key={t} className={i === view ? 'on' : ''} onClick={() => setView(i)}>
+              {t}
+            </button>
+          ))}
+        </div>
         <span className="note">AFLS &nbsp; / &nbsp; Portrait studio &nbsp; / &nbsp; {VERSION}</span>
       </header>
-      <div className="hero">
-        <div className="preview">
-          {original && showOriginal ? (
-            <img className="original" src={original} alt={'Original render of ' + a.id} />
-          ) : (
-            <Portrait {...art(a, a.role, 768)} />
-          )}
-          <div className="identity">
-            {a.id}
-            {isEdited ? ' · edited' : ''}
-            <button onClick={copy}>Copy look</button>
-            {original && (
-              <button aria-pressed={showOriginal} onClick={() => setShowOriginal(!showOriginal)}>
-                {showOriginal ? 'Show ' + VERSION : 'Show original'}
-              </button>
-            )}
-          </div>
-          <div className="presets">{samples.map((b) => preset(b, 46))}</div>
-          <div className="meta">
-            {shapes[a.shape]} · {lengths[a.chin]} length · {widths[a.jaw]} chin
-          </div>
-          <div className="bodylink">
-            <a href="#build" onClick={() => setTab(3)}>
-              {heightLabel(a.height)} · {a.weight} lb
-            </a>
-          </div>
-          <a href="#review">Review numbered portraits ↓</a>
-          <div className="status" role="status">
-            {status}
-          </div>
-        </div>
-        <div>
-          <div className="controls">
-            {stages.includes(a.role) && a.role !== 'pro'
-              ? school
-              : choose(
-                  'Club',
-                  clubs,
-                  TEAM_SEEDS.findIndex((t) => t.abbrev === a.club),
-                  (i) => edit({ club: TEAM_SEEDS[i].abbrev }),
+      {view === 1 ? (
+        <Review
+          version={VERSION}
+          onOpen={(look) => {
+            edit(look, true);
+            setTab(0);
+            setView(0);
+          }}
+        />
+      ) : (
+        <>
+          <div className="hero">
+            <div className="preview">
+              {original && showOriginal ? (
+                <img className="original" src={original} alt={'Original render of ' + a.id} />
+              ) : (
+                <Portrait {...art(a, a.role, 768)} />
+              )}
+              <div className="identity">
+                {a.id}
+                {isEdited ? ' · edited' : ''}
+                <button onClick={copy}>Copy look</button>
+                {original && (
+                  <button aria-pressed={showOriginal} onClick={() => setShowOriginal(!showOriginal)}>
+                    {showOriginal ? 'Show ' + VERSION : 'Show original'}
+                  </button>
                 )}
-            {choose(
-              'Role',
-              rolesMenu.map((r) => names[r]),
-              rolesMenu.indexOf(a.role),
-              (i) => edit({ role: rolesMenu[i] }),
-            )}
-            {choose(
-              'Profile',
-              ['Man', 'Woman'],
-              Number(a.woman),
-              (i) => edit({ woman: !!i, cut: i ? 'bob' : 'part', brow: 0 }),
-              !staffs.includes(a.role),
-            )}
-          </div>
-          <nav>
-            {['Shape', 'Face', 'Hair', 'Details'].map((t, i) => (
-              <button key={t} className={i === tab ? 'on' : ''} onClick={() => setTab(i)}>
-                {t}
-              </button>
-            ))}
-          </nav>
-          {tab === 0 ? (
-            <div className="panel">
-              {numeric('Head shape', 'shape', shapes)}
-              {numeric('Cheeks', 'cheek', ['Lean', 'Natural', 'Full'])}
-              {numeric('Chin length', 'chin', lengths)}
-              {numeric('Chin width', 'jaw', widths)}
-              {numeric('Eye spacing', 'spacing', ['Close', 'Medium', 'Wide'])}
-              {numeric('Brows', 'brow', ['Arched', 'Level', 'Angled', 'Heavy'])}
+              </div>
+              <div className="presets">{samples.map((b) => preset(b, 46))}</div>
+              <div className="meta">
+                {shapes[a.shape]} · {lengths[a.chin]} length · {widths[a.jaw]} chin
+              </div>
+              <div className="bodylink">
+                <a href="#build" onClick={() => setTab(3)}>
+                  {heightLabel(a.height)} · {a.weight} lb
+                </a>
+              </div>
+              <a href="#review">Review numbered portraits ↓</a>
+              <div className="status" role="status">
+                {status}
+              </div>
             </div>
-          ) : tab === 1 ? (
-            <div className="panel">
-              {numeric('Skin tone', 'tone', ['Fair', 'Light', 'Medium', 'Bronze', 'Deep', 'Dark', 'Tan'])}
-              {numeric('Eyes', 'iris', ['Brown', 'Amber', 'Blue', 'Hazel', 'Green', 'Dark brown'])}
-              {numeric('Eye shape', 'eye', ['Narrow', 'Almond', 'Open'])}
-              {numeric('Nose width', 'nose', widths)}
-              {numeric('Lip width', 'lips', widths)}
-              {choose('Personality', characters, characters.indexOf(a.character), (i) =>
-                edit({ character: characters[i], mouth: 0 }),
+            <div>
+              <div className="controls">
+                {stages.includes(a.role) && a.role !== 'pro'
+                  ? school
+                  : choose(
+                      'Club',
+                      clubs,
+                      TEAM_SEEDS.findIndex((t) => t.abbrev === a.club),
+                      (i) => edit({ club: TEAM_SEEDS[i].abbrev }),
+                    )}
+                {choose(
+                  'Role',
+                  rolesMenu.map((r) => names[r]),
+                  rolesMenu.indexOf(a.role),
+                  (i) => edit({ role: rolesMenu[i] }),
+                )}
+                {choose(
+                  'Profile',
+                  ['Man', 'Woman'],
+                  Number(a.woman),
+                  (i) => edit({ woman: !!i, cut: i ? 'bob' : 'part', brow: 0 }),
+                  !staffs.includes(a.role),
+                )}
+              </div>
+              <nav>
+                {['Shape', 'Face', 'Hair', 'Details'].map((t, i) => (
+                  <button key={t} className={i === tab ? 'on' : ''} onClick={() => setTab(i)}>
+                    {t}
+                  </button>
+                ))}
+              </nav>
+              {tab === 0 ? (
+                <div className="panel">
+                  {numeric('Head shape', 'shape', shapes)}
+                  {numeric('Cheeks', 'cheek', ['Lean', 'Natural', 'Full'])}
+                  {numeric('Chin length', 'chin', lengths)}
+                  {numeric('Chin width', 'jaw', widths)}
+                  {numeric('Eye spacing', 'spacing', ['Close', 'Medium', 'Wide'])}
+                  {numeric('Brows', 'brow', ['Arched', 'Level', 'Angled', 'Heavy'])}
+                </div>
+              ) : tab === 1 ? (
+                <div className="panel">
+                  {numeric('Skin tone', 'tone', ['Fair', 'Light', 'Medium', 'Bronze', 'Deep', 'Dark', 'Tan'])}
+                  {numeric('Eyes', 'iris', ['Brown', 'Amber', 'Blue', 'Hazel', 'Green', 'Dark brown'])}
+                  {numeric('Eye shape', 'eye', ['Narrow', 'Almond', 'Open'])}
+                  {numeric('Eye tilt', 'tilt', ['Down', 'Level', 'Slight up', 'Up', 'Cat'])}
+                  {numeric('Nose width', 'nose', widths)}
+                  {numeric('Lip width', 'lips', widths)}
+                  {choose('Personality', characters, characters.indexOf(a.character), (i) =>
+                    edit({ character: characters[i], mouth: 0 }),
+                  )}
+                  {numeric('Expression', 'mouth', mouths)}
+                  {numeric(
+                    'Details',
+                    'detail',
+                    kit ? ['None', 'Freckles', 'Eye black', 'Nose strip'] : ['None', 'Freckles'],
+                  )}
+                  {numeric('Glasses', 'specs', ['None', 'Frames'])}
+                </div>
+              ) : tab === 2 ? (
+                <div className="panel">
+                  {choose(
+                    'Hair style',
+                    styles.map((c) => hairNames[c]),
+                    styles.indexOf(a.cut),
+                    (i) => edit({ cut: styles[i] }),
+                  )}
+                  {numeric('Hair colour', 'hair', ['Ink', 'Espresso', 'Brown', 'Copper', 'Blond'])}
+                  {numeric('Greying', 'grey', greyings)}
+                  {!a.woman &&
+                    numeric('Facial hair', 'beard', [
+                      'Clean',
+                      'Full beard',
+                      'Goatee',
+                      'Chin strap',
+                      'Mustache',
+                      'Chin beard',
+                      'Stubble',
+                    ])}
+                </div>
+              ) : (
+                <>
+                  {range('WEIGHT', 'weight', 160, 360, ' lb')}
+                  {range('HEIGHT', 'height', 65, 82, ' in', heightLabel(a.height))}
+                  <label className="lock">
+                    <input type="checkbox" checked={keepBuild} onChange={(e) => setKeepBuild(e.target.checked)} /> Keep
+                    height and weight for new faces
+                  </label>
+                  {a.role === 'pro' && <div className="staff">{school}</div>}
+                  {a.role === 'coach' && (
+                    <div className="staff">
+                      {choose('Headset', ['Off', 'On'], Number(a.headset), (i) => edit({ headset: !!i }))}
+                    </div>
+                  )}
+                  <div className="file">
+                    <button onClick={exportLook}>Save look</button>
+                    <button onClick={() => file.current?.click()}>Load look</button>
+                    <button onClick={() => edit(references[0])}>Reset</button>
+                  </div>
+                </>
               )}
-              {numeric('Expression', 'mouth', mouths)}
-              {numeric(
-                'Details',
-                'detail',
-                kit ? ['None', 'Freckles', 'Eye black', 'Nose strip'] : ['None', 'Freckles'],
-              )}
-              {numeric('Glasses', 'specs', ['None', 'Frames'])}
-            </div>
-          ) : tab === 2 ? (
-            <div className="panel">
-              {choose(
-                'Hair style',
-                styles.map((c) => hairNames[c]),
-                styles.indexOf(a.cut),
-                (i) => edit({ cut: styles[i] }),
-              )}
-              {numeric('Hair colour', 'hair', ['Ink', 'Espresso', 'Brown', 'Copper', 'Blond'])}
-              {!a.woman &&
-                numeric('Facial hair', 'beard', [
-                  'Clean',
-                  'Full beard',
-                  'Goatee',
-                  'Chin strap',
-                  'Mustache',
-                  'Chin beard',
-                  'Stubble',
-                ])}
-            </div>
-          ) : (
-            <>
-              {range('WEIGHT', 'weight', 160, 360, ' lb')}
-              {range('HEIGHT', 'height', 65, 82, ' in', heightLabel(a.height))}
-              <label className="lock">
-                <input type="checkbox" checked={keepBuild} onChange={(e) => setKeepBuild(e.target.checked)} /> Keep
-                height and weight for new faces
-              </label>
-              {a.role === 'pro' && <div className="staff">{school}</div>}
-              {a.role === 'coach' && (
+              <input
+                ref={file}
+                type="file"
+                hidden
+                accept=".json"
+                onChange={(e) => {
+                  if (e.target.files?.[0]) void load(e.target.files[0]);
+                  e.target.value = '';
+                }}
+              />
+              {kit ? (
+                <div className="gear">
+                  {numeric('Jersey #', 'number', options)}
+                  {choose(
+                    'Uniform',
+                    ['Home', 'Away'],
+                    a.role === 'college' ? 0 : Number(a.away),
+                    (i) => edit({ away: !!i }),
+                    a.role === 'college',
+                  )}
+                  {numeric('Base layer', 'base', ['None', 'White', 'Black', 'Club'])}
+                  {numeric('Captain', 'captain', ['None', '1 star', '2 stars', '3 stars', '4 stars', 'Gold'])}
+                  <div style={{ gridColumn: 'span 2' }}>
+                    {numeric('Sleeves', 'sleeve', ['Bare arms', 'Undershirt', 'Compression'])}
+                  </div>
+                  {numeric('Arm', 'side', ['Both', 'Right', 'Left'], a.sleeve !== 2)}
+                  {numeric('Colour', 'color', ['White', 'Black', 'Club', 'Accent'], a.sleeve === 0)}
+                </div>
+              ) : a.role === 'combine' ? (
                 <div className="staff">
-                  {choose('Headset', ['Off', 'On'], Number(a.headset), (i) => edit({ headset: !!i }))}
+                  {numeric('Combine #', 'number', options)}
+                  <span className="note">Compression shirt</span>
+                </div>
+              ) : a.role === 'coach' ? null : (
+                <div className="staff">
+                  <label>
+                    <span>Outfit</span>
+                    <div className="garment">
+                      {a.role === 'medic' ? 'Scrubs' : a.role === 'scout' ? 'Club polo' : 'Tailored suit'}
+                    </div>
+                  </label>
+                  <span className="note">
+                    {a.role === 'medic'
+                      ? 'Stethoscope'
+                      : a.role === 'scout'
+                        ? 'Team credential'
+                        : a.role === 'gm'
+                          ? 'Lapel pin'
+                          : 'Club tie'}
+                  </span>
                 </div>
               )}
-              <div className="file">
-                <button onClick={exportLook}>Save look</button>
-                <button onClick={() => file.current?.click()}>Load look</button>
-                <button onClick={() => edit(references[0])}>Reset</button>
+              {range('AGE', 'age', 18, 84, '', 'Auto · Light at 35 / Deep at 55')}
+              <div className="actions">
+                <button
+                  disabled={!history.current.length}
+                  onClick={() => {
+                    set(history.current.pop()!);
+                    notify('');
+                  }}
+                >
+                  Undo
+                </button>
+                <button onClick={() => edit(roll(a, keepBuild))}>New face</button>
+                <button className="solid" onClick={svg}>
+                  Save SVG ↓
+                </button>
               </div>
+            </div>
+          </div>
+          <h2>Same person &nbsp; / &nbsp; Eligible roles</h2>
+          <section id="roles">{roleGrid(roles)}</section>
+          <section id="build">
+            <h2>Weight &nbsp; / &nbsp; {heightLabel(a.height)}</h2>
+            {compare('weight', [175, 225, 285, 350])}
+            <h2>Height &nbsp; / &nbsp; {a.weight} lb</h2>
+            {compare('height', [66, 71, 76, 81])}
+          </section>
+          <section id="aging">
+            <h2>Age &nbsp; / &nbsp; {names[a.role]}</h2>
+            {compare('age', [25, 35, 55, 70])}
+          </section>
+          <section>
+            <h2>Generated faces &nbsp; / &nbsp; {names[a.role]}</h2>
+            <div className="grid" id="generated">
+              {batch.map((id) => preset(roll(a, keepBuild, id), 170, true))}
+            </div>
+            <button className="batch" onClick={() => nextBatch(makeBatch())}>
+              Generate 10 more
+            </button>
+          </section>
+          {!a.woman && (
+            <>
+              <h2>Draft class &nbsp; / &nbsp; {a.school}</h2>
+              {roleGrid(stages)}
             </>
           )}
-          <input
-            ref={file}
-            type="file"
-            hidden
-            accept=".json"
-            onChange={(e) => {
-              if (e.target.files?.[0]) void load(e.target.files[0]);
-              e.target.value = '';
-            }}
-          />
-          {kit ? (
-            <div className="gear">
-              {numeric('Jersey #', 'number', options)}
-              {choose(
-                'Uniform',
-                ['Home', 'Away'],
-                a.role === 'college' ? 0 : Number(a.away),
-                (i) => edit({ away: !!i }),
-                a.role === 'college',
-              )}
-              {numeric('Base layer', 'base', ['None', 'White', 'Black', 'Club'])}
-              {numeric('Captain', 'captain', ['None', '1 star', '2 stars', '3 stars', '4 stars', 'Gold'])}
-              <div style={{ gridColumn: 'span 2' }}>
-                {numeric('Sleeves', 'sleeve', ['Bare arms', 'Undershirt', 'Compression'])}
-              </div>
-              {numeric('Arm', 'side', ['Both', 'Right', 'Left'], a.sleeve !== 2)}
-              {numeric('Colour', 'color', ['White', 'Black', 'Club', 'Accent'], a.sleeve === 0)}
-            </div>
-          ) : a.role === 'combine' ? (
-            <div className="staff">
-              {numeric('Combine #', 'number', options)}
-              <span className="note">Compression shirt</span>
-            </div>
-          ) : a.role === 'coach' ? null : (
-            <div className="staff">
-              <label>
-                <span>Outfit</span>
-                <div className="garment">
-                  {a.role === 'medic' ? 'Scrubs' : a.role === 'scout' ? 'Club polo' : 'Tailored suit'}
-                </div>
-              </label>
-              <span className="note">
-                {a.role === 'medic'
-                  ? 'Stethoscope'
-                  : a.role === 'scout'
-                    ? 'Team credential'
-                    : a.role === 'gm'
-                      ? 'Lapel pin'
-                      : 'Club tie'}
-              </span>
-            </div>
-          )}
-          {range('AGE', 'age', 18, 84, '', 'Auto · Light at 35 / Deep at 55')}
-          <div className="actions">
-            <button
-              disabled={!history.current.length}
-              onClick={() => {
-                set(history.current.pop()!);
-                notify('');
-              }}
-            >
-              Undo
-            </button>
-            <button onClick={() => edit(roll(a, keepBuild))}>New face</button>
-            <button className="solid" onClick={svg}>
-              Save SVG ↓
-            </button>
+          <h2 id="review">Numbered portraits</h2>
+          <div className="grid" id="references">
+            {references.map((b) => preset(b, 170))}
           </div>
-        </div>
-      </div>
-      <h2>Same person &nbsp; / &nbsp; Eligible roles</h2>
-      <section id="roles">{roleGrid(roles)}</section>
-      <section id="build">
-        <h2>Weight &nbsp; / &nbsp; {heightLabel(a.height)}</h2>
-        {compare('weight', [175, 225, 285, 350])}
-        <h2>Height &nbsp; / &nbsp; {a.weight} lb</h2>
-        {compare('height', [66, 71, 76, 81])}
-      </section>
-      <section id="aging">
-        <h2>Age &nbsp; / &nbsp; {names[a.role]}</h2>
-        {compare('age', [25, 35, 55, 70])}
-      </section>
-      <section>
-        <h2>Generated faces &nbsp; / &nbsp; {names[a.role]}</h2>
-        <div className="grid" id="generated">
-          {batch.map((id) => preset(roll(a, keepBuild, id), 170, true))}
-        </div>
-        <button className="batch" onClick={() => nextBatch(makeBatch())}>
-          Generate 10 more
-        </button>
-      </section>
-      {!a.woman && (
-        <>
-          <h2>Draft class &nbsp; / &nbsp; {a.school}</h2>
-          {roleGrid(stages)}
+          <footer className="note">
+            Sunday Ink reconstruction {VERSION} · Save editable looks in Details. Save SVG exports the portrait artwork.
+          </footer>
         </>
       )}
-      <h2 id="review">Numbered portraits</h2>
-      <div className="grid" id="references">
-        {references.map((b) => preset(b, 170))}
-      </div>
-      <footer className="note">
-        Sunday Ink reconstruction {VERSION} · Save editable looks in Details. Save SVG exports the portrait artwork.
-      </footer>
     </>
   );
 }

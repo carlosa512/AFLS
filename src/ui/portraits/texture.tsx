@@ -1,39 +1,26 @@
 import { mix, shade, tint } from '../color';
 import type { Face } from './face';
+import * as trace from './locsTrace';
 const mirror = 'translate(200 0) scale(-1 1)';
 const rim = '#FFF2D9';
+const ink = '#121E33';
 
-export const locksTop =
-  'M69.76 61.92 L67.63 53.78 Q61.58 58.38 64.07 41.75 Q64.78 15.2 87.55 15.55 Q92.17 15.2 96.44 16.62 Q101.07 13.78 103.2 16.26 Q107.83 15.2 111.74 17.32 Q134.15 18.74 133.44 48.12 Q134.15 54.49 130.95 53.43 L130.24 61.57 L124.9 45.64 Q99.64 35.73 74.74 46Z';
+export const locksTop = trace.frontSil;
 
-// Distinct overlapping locks, starting at a loose part and falling toward the temples.
-export function Locs({ hair }: { hair: string }) {
-  const edge = shade(hair, 0.58);
-  const facet = mix(hair, '#94A7CE', 0.15);
-  const sheen = mix(hair, '#C9D4F1', 0.25);
+// The locs are traced from the original render: lit facets on each strand, dark
+// seams between them and a sheen where the light catches. They take the hair's
+// colour, so a brown or greying head of locs reads the same way.
+function LocLayers({ hair, facet, edge, sheen }: { hair: string; facet: string; edge: string; sheen: string }) {
   return (
-    <g stroke={edge} strokeWidth=".77" fill={facet}>
-      <path d="M96.09 16.97 Q81.5 13.08 73.32 24.4 L74.03 23.69 Q66.91 27.23 65.49 38.21 L66.2 36.79 C64.78 41.04 61.58 54.85 66.91 54.85 Q68.34 54.85 69.05 50.95 L71.89 43.87 L70.47 45.29 Q73.67 42.81 76.52 35.73 L82.92 28.3 L87.55 22.99Z" />
-      <path d="M94.66 17.32 C89.33 16.97 80.08 22.28 77.23 29.36 L77.59 27.94 Q74.39 29.36 71.89 37.85 Q68.34 42.46 68.34 48.12 Q66.56 54.85 72.61 50.95 L72.96 49.54 Q75.81 49.18 79.01 43.16 L79.37 40.33 L83.28 33.61 L83.99 35.02 Q87.55 26.17 94.66 17.32Z" />
-      <path d="M98.93 17.32 Q94.66 15.91 91.11 19.8 L91.11 19.09 Q87.19 22.63 85.06 27.94 L83.28 27.94 L81.86 32.9 Q76.88 37.15 75.81 42.1 Q74.74 47.06 80.43 43.87 L84.35 40.69 Q86.13 40.69 89.68 35.73 L90.04 36.79 L92.53 29.71 L93.24 30.77 L95.38 23.34Z" />
-      <path d="M101.78 16.97 C111.74 15.2 119.92 19.8 122.41 23.69 L121.7 22.28 Q128.11 26.17 130.24 34.67 L129.53 33.61 Q133.44 40.33 132.73 49.54 Q132.02 55.91 129.53 51.66 L126.33 44.58 L120.28 37.85 L117.43 32.19 L109.25 24.4Z" />
-      <path d="M101.78 16.97 Q106.05 13.78 114.59 21.92 L114.23 20.51 L117.79 27.23 Q120.99 29 122.41 34.31 L122.77 32.9 Q125.61 37.85 126.68 42.1 Q132.73 48.12 127.75 47.41 L123.84 44.58 Q117.79 42.1 114.59 36.08 L114.94 37.85 L111.03 33.61 L109.61 29.71Z" />
-      <path d="M99.64 18.74 Q101.42 14.85 105.34 18.38 L109.25 24.4 L109.61 22.63 L112.1 29.36 Q116.37 34.67 117.08 37.85 Q119.57 43.16 115.3 41.39 L110.67 38.56 L110.32 39.62 Q104.98 36.79 103.2 32.19 L102.49 33.25 Q99.29 28.65 99.64 18.74Z" />
-      <path d="M102.13 18.03 C106.4 18.03 103.56 25.46 106.4 28.3 L106.4 26.53 L109.61 34.31 Q113.16 36.08 114.59 38.21 Q116.37 42.81 109.25 39.62 L104.98 36.79 L104.98 38.21 L101.42 32.9 Q98.22 30.77 99.64 25.11Z" />
-      <path d="M99.29 18.03 Q96.44 15.91 93.24 20.86 L93.95 20.51 Q89.33 24.05 88.97 31.13 L87.9 30.07 L85.77 35.73 L81.86 39.27 Q80.08 42.46 87.19 40.33 L90.39 37.5 L90.39 38.92 Q93.6 36.08 94.31 30.77 L96.44 28.65 L96.09 24.76Z" />
-      <path
-        fill={edge}
-        stroke="none"
-        d="M71.18 35.02 L76.52 29.71 L72.96 35.73 L70.12 42.81 L71.18 38.21 L68.69 40.33Z M78.65 28.3 L82.57 24.76 L80.79 27.94 L77.23 31.48Z M79.72 38.92 L86.48 29.36 L83.99 35.38Z M90.04 33.25 L92.88 23.69 L91.82 29.36 L94.66 25.82Z M100.36 22.99 L102.49 30.42 L101.42 29.36 L103.91 35.02 L100.36 31.48Z M108.18 21.57 L112.45 27.59 L111.74 30.77 L114.94 35.02 L110.32 31.13 L110.67 28.3Z M114.23 24.76 L123.48 36.79 L120.99 35.38 L123.84 42.1 L118.86 35.38 L119.57 35.73Z M126.33 31.13 L130.24 36.08 L129.53 37.15 L131.66 44.23Z"
-      />
-      <path
-        stroke="none"
-        fill={sheen}
-        opacity=".68"
-        d="M66.2 41.04 Q67.27 29.36 76.88 24.76 L72.25 29 L74.03 28.3 L70.12 31.84 L71.18 31.84Z M72.25 40.69 L76.88 30.42 L75.45 35.02 L77.23 32.9Z M77.23 41.75 L83.63 34.31 L81.14 38.56 L81.86 38.21Z M80.08 24.05 Q85.06 19.09 91.82 18.38 L86.84 20.51 L88.26 20.51Z M84.35 37.15 L87.9 32.54 L86.84 35.38 L87.9 35.02Z M91.46 27.23 L95.38 19.8 L94.31 23.34 L95.38 22.28Z M100.36 24.76 Q99.64 19.45 102.49 19.09 L101.42 21.92 L102.13 21.57Z M107.12 25.46 L103.91 18.03 L107.12 20.51 L106.05 20.15Z M112.45 22.99 L117.79 28.65 L115.65 27.23 L117.08 31.13Z M118.86 23.69 L123.84 27.23 L128.46 34.31 L124.19 29.71 L124.9 31.84Z M106.76 33.96 L112.1 38.56 L108.89 37.5Z"
-      />
+    <g transform="scale(.5)">
+      <path d={facet} fill={mix(hair, '#94A7CE', 0.15)} />
+      <path d={edge} fill={shade(hair, 0.58)} />
+      <path d={sheen} fill={mix(hair, '#C9D4F1', 0.3)} opacity=".9" />
     </g>
   );
+}
+export function Locs({ hair }: { hair: string }) {
+  return <LocLayers hair={hair} facet={trace.frontFacet} edge={trace.frontEdge} sheen={trace.frontSheen} />;
 }
 
 // The back strands pass behind the ears and continue beneath the jersey.
@@ -42,55 +29,45 @@ const braids = [
   'M69 42Q59 44 57 60L58 58Q54 67 57 81L56 79Q56 92 52 121L60 125Q65 100 64 94L65 97L65 80L64 82Q64 62 72 54Z',
   'M66 38Q58 45 55 60L56 59Q52 65 53 84L52 83Q53 94 48 114L54 123L58 99L59 101L59 85L60 86Q57 75 61 66L60 67Q61 54 69 45Z',
 ];
-const locTails = [
-  'M68.07 47.77 Q76.4 45.64 76.75 75.73 L76.05 73.25 Q76.75 83.87 72.93 94.49 L73.62 92.37 Q72.24 101.92 71.89 111.13 L68.42 116.08 L68.07 100.51 L68.77 101.57 Q66.68 95.91 68.07 82.81Z',
-  'M65.99 43.16 Q60.44 50.6 62.52 70.42 L61.83 68.3 L63.56 89.54 L62.87 88.12 L64.95 104.05 L64.25 106.17 L65.99 114.31 L70.15 115.38 Q71.2 109.71 69.46 105.82 L70.15 106.53 L68.07 90.24 L68.42 92.37 L67.38 82.81 L68.07 83.87 Q64.25 61.92 69.11 52.72Z',
-  'M66.68 41.39 Q58.7 50.95 58.7 71.13 L59.05 70.07 Q57.66 75.73 58.36 83.52 L58.01 82.46 C58.36 93.78 56.97 98.74 55.93 105.11 L56.62 104.05 L54.88 112.54 L60.44 112.54 L62.17 102.28 L61.83 102.99 Q63.91 92.01 63.21 85.64 L63.91 87.06 L63.21 74.67 L62.87 76.08 L64.6 59.45 L63.91 61.22 L67.73 51.66Z',
-];
-const lockHighlights =
-  'M60.44 67.59L60.44 60.86L62.17 56.62L61.48 64.76L62.87 62.63L61.13 71.13L60.78 69.36L59.4 75.38Z M59.74 73.96L60.44 80.33L62.17 72.19L61.83 80.69L62.52 78.21L60.78 87.77L60.44 84.23L59.05 91.66L59.74 79.98Z M58.36 95.2L60.44 89.54L60.09 94.49L61.13 93.08L58.01 104.4L58.7 99.8L56.97 102.99Z M63.91 88.12L65.99 97.32L66.34 92.37L67.73 101.57L66.68 99.45L67.38 110.42L65.64 102.63L65.3 105.46Z M71.2 84.93L72.24 93.43L72.93 89.18L70.5 102.28L71.2 95.55L70.15 98.03Z';
-const lockShadows =
-  'M61.83 61.22L63.21 55.91L62.87 62.99L64.25 59.09L61.48 69.36Z M59.4 77.85L61.48 73.25L60.09 81.04Z M61.48 78.56L62.52 86L61.83 89.89L61.13 87.77L62.17 94.85L60.09 103.69L60.78 98.74L59.74 99.8Z M64.95 86.35L67.03 90.6L66.34 87.77L68.77 98.74L66.34 93.43L66.68 95.2Z M67.73 104.4L68.77 102.28L69.81 109Z';
 export function LongHair({ face: f }: { face: Face }) {
-  const tails = f.cut === 'braids' ? braids : locTails;
   const edge = shade(f.hair, 0.58),
     facet = tint(f.hair, 0.068);
+  if (f.cut === 'locs')
+    return (
+      <>
+        <path d={trace.backSil} fill={f.hair} stroke={rim} strokeWidth="3.6" />
+        <path d={trace.backSil} fill={f.hair} stroke={ink} strokeWidth="1" />
+        <LocLayers hair={f.hair} facet={trace.backFacet} edge={trace.backEdge} sheen={trace.backSheen} />
+      </>
+    );
   return (
     <>
       {[0, 1].map((side) => (
         <g key={side} transform={side ? mirror : undefined}>
-          {tails.map((path, i) => (
+          {braids.map((path, i) => (
             <path key={i} d={path} fill={f.hair} stroke={rim} strokeWidth="3.6" />
           ))}
-          {tails.map((path, i) => (
+          {braids.map((path, i) => (
             <path key={i} d={path} fill={i === 1 ? f.hair : facet} stroke={edge} strokeWidth="1.05" />
           ))}
-          {f.cut === 'locs' ? (
-            <>
-              <path d={lockHighlights} fill={tint(f.hair, 0.15)} />
-              <path d={lockShadows} fill={edge} />
-            </>
-          ) : (
-            <path
-              d="M54 86L57 76L54 81L55 69L56 71L58 59L60 55L58 64L59 63L57 72L58 79L57 77L56 89L56 84L53 98ZM52 104L55 95L51 115L51 109L49 112ZM59 93L62 84L61 102L60 98L58 113L58 105L56 110ZM66 91L68 85L66 106L65 103L63 115Z"
-              fill={tint(f.hair, 0.2)}
-              opacity=".7"
-            />
-          )}
-          {f.cut === 'braids' &&
-            [0, 1, 2].map((n) => (
-              <g key={n} transform={'translate(' + n * 5.9 + ' 0)'}>
-                {Array.from({ length: 16 }, (_, i) => (
-                  <path
-                    key={i}
-                    d="M-2 0L.5 2.3L2 1L0 4Z"
-                    transform={'translate(' + (56 - Math.max(0, i - 8) ** 2 * 0.106) + ' ' + (59 + i * 3.6) + ')'}
-                    fill={i % 2 ? edge : tint(f.hair, 0.2)}
-                    opacity=".8"
-                  />
-                ))}
-              </g>
-            ))}
+          <path
+            d="M54 86L57 76L54 81L55 69L56 71L58 59L60 55L58 64L59 63L57 72L58 79L57 77L56 89L56 84L53 98ZM52 104L55 95L51 115L51 109L49 112ZM59 93L62 84L61 102L60 98L58 113L58 105L56 110ZM66 91L68 85L66 106L65 103L63 115Z"
+            fill={tint(f.hair, 0.2)}
+            opacity=".7"
+          />
+          {[0, 1, 2].map((n) => (
+            <g key={n} transform={'translate(' + n * 5.9 + ' 0)'}>
+              {Array.from({ length: 16 }, (_, i) => (
+                <path
+                  key={i}
+                  d="M-2 0L.5 2.3L2 1L0 4Z"
+                  transform={'translate(' + (56 - Math.max(0, i - 8) ** 2 * 0.106) + ' ' + (59 + i * 3.6) + ')'}
+                  fill={i % 2 ? edge : tint(f.hair, 0.2)}
+                  opacity=".8"
+                />
+              ))}
+            </g>
+          ))}
         </g>
       ))}
     </>

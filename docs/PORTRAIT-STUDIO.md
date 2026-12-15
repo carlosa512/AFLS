@@ -12,7 +12,25 @@ The previous checkpoint was `ddbfcfe5`. This checkpoint changes the shared eye d
 
 The owner's original renders are now in the repo: [originals](portrait-review/originals/) holds each one cropped to the circle, and [originals/screens](portrait-review/originals/screens/) the full screenshots (controls and the same-person role row). The editor's header shows its version (`VERSION` in `scripts/portrait-studio.tsx`; bump it with every build handed over). For a look with an original, **Show original** beside Copy look swaps the big preview for the original at the same size and position, so a version is judged against the target directly. The owner, at v14: the originals still look better, and the reconstruction is getting closer.
 
-Gaps seen at v14, original against current, biggest first: eyes (the originals' are larger almonds with a bold upper lid, visible whites and a full iris; v14's read small and squinted), club colours (the originals' are muted, v14's fully saturated: Miami teal 62,140,150 against 0,142,151, Cleveland orange 235,77,38 against 255,60,0), locs (rope strands with a parting falling past the ears, not a cap with a straight fringe), and the jersey number and pads (bigger, cropped lower, pads reaching the ring).
+Gaps seen at v14, original against current, biggest first: eyes (the originals' are larger almonds with a bold upper lid, visible whites and a full iris; v14's read small and squinted), locs (rope strands with a parting falling past the ears, not a cap with a straight fringe), and the jersey number and pads (bigger, cropped lower, pads reaching the ring).
+
+Correction: the club colours match. The "muted" originals were a colour-profile artefact (the screenshots carry a Display P3 profile); converted to sRGB they match the game's colours. The originals in the repo are saved in sRGB.
+
+### v15: measured against the originals
+
+Every change below was measured on the originals (eye line, chin, outline half-widths by height) and checked by overlaying each version on them. Hair tops, eyes and chins now sit within about a unit of the originals.
+
+- **Framing.** A player's eyes sit near 67 of 200 and the chin near 115, as in the originals. The head is one size for every build: weight widens the face a little (`0.014` a step of fullness) and the body more, so a heavy player is not a giant head on a small body nor a Hulk.
+- **Head and jaw.** Fitted to the originals' outlines: widest at the cheekbones (y 85), a smooth taper and a rounded chin about half the jaw's width. The tall parted and wavy cuts are pressed toward the hairline (`HAIR_FLAT`). A staff jaw is three units longer than a player's (it was five; S3 now measures 127.5 against its original's 128).
+- **Eyes.** A larger almond (about 13.5 by 5) with a heavy upper lid and a flick, a full lower line, a big iris with a limbal ring, and a seeded tilt (`eyeTilts`, Eye tilt in the editor) so faces differ.
+- **Beards.** Every beard reaches the jaw however long the chin; the goatee stays on the chin. Before, a fixed goatee floated above a long jaw and read as a second chin.
+- **Locs.** Traced from the original Cleveland 81 (R068061) into layers (`locsTrace.ts`): silhouette, lit facets, dark seams and sheen, each from the hair colour, so they recolour and grey. Strands that lie over the head are drawn in front of it, the tails behind, with hair behind the head so no inner edge shows, and rounded tips.
+- **Greying.** None before 50, then by chance: salt and pepper first, grey and white later, and about one in seven never greys (`greyStage`). The editor's Greying control overrides it.
+- **Arms and neck.** Faceted shading on the arms as in the originals; the neck widens less with weight.
+
+### Review 40
+
+The editor's header has **Review 40**: forty rolled faces (Players, Staff or Mixed), twenty a page. Mark each **Good** or **Bad** (with what is off: colours, head shape, eyes, hair, chin, beard, body, expression, or a note), or swap it for a **New face** (an unmarked face is logged as a pass). Marks stay in the browser; **Save marks** downloads them as JSON with every look in full, so a set can be loaded back by id and the rolls tuned toward the Good ones. A face opens in the editor when tapped. Open it directly with `portrait-studio.html?view=review`.
 
 ### Reproduce the review
 

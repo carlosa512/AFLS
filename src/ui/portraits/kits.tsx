@@ -71,7 +71,7 @@ export function Neck({ face: f, extended = false, tall = 0 }: { face: Face; exte
   return (
     <g
       transform={
-        'translate(100 0) scale(' + ((f.woman ? 0.8 : 1) + 0.13 * f.fullness - tall * 0.038) + ' 1) translate(-100 0)'
+        'translate(100 0) scale(' + ((f.woman ? 0.8 : 1) + 0.09 * f.fullness - tall * 0.038) + ' 1) translate(-100 0)'
       }
     >
       <path d={d} stroke={rim} strokeWidth="4" fill={f.skin} />
@@ -133,9 +133,10 @@ export function Jersey({ face: f, colors, kit, number, gear, font, sleeves, capt
                 stroke={ink}
                 strokeWidth="1.35"
               />
-              {/* The inner deltoid turns away from the light under the sleeve. */}
+              {/* The inner half of the arm turns away from the light: a faceted
+                  shadow with a jagged edge, as the originals paint it. */}
               <path
-                d="M41 141Q41 149 37 154L41 152C43 160 38 173 34 177L36 176L32 190L41 191Q48 177 46 158L47 144Z"
+                d="M47 141L31 143Q34 147 28 153L34 152Q28 160 30 167L26 175L32 172L28 190L41 191Q48 177 46 158L47 144Z"
                 fill={covered ? shade(fill, 0.31) : f.shadow}
               />
               <path
