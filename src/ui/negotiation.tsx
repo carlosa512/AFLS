@@ -29,6 +29,7 @@ import { Ovr } from './scouting';
 import { liveLock } from './live';
 import { RacePanel } from './race';
 import { store } from './store';
+import { ThreadDialog } from './thread';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -95,13 +96,9 @@ export function NegotiationDialog({
   const broken = existing?.teamId === teamId && existing.status === 'broken' && existing.brokenPhase === league.phase;
   const own = player.teamId === teamId;
   const cancel = cancelLine(league, player, offer.apy);
-  const min = minSalary(player.experience, league.caps[league.season]);
 
   const set = (patch: Partial<Offer>) => {
-    const next = { ...offer, ...patch };
-    next.bonusPct = Math.min(next.bonusPct, next.gtdPct);
-    next.voidYears = Math.min(next.voidYears, Math.max(0, 5 - next.years));
-    setOffer(next);
+    setOffer(clampOffer({ ...offer, ...patch }));
     setResult(null);
   };
   const preview = prospectiveContract(league, player, teamId, offer);
@@ -114,8 +111,6 @@ export function NegotiationDialog({
           space: capSpace(league, teamId) - offerCharge(league, player, teamId, offer),
         })
       : null);
-  const hitNow = capHit(preview, league.season);
-  const space = capSpace(league, teamId) + (own && player.contract ? capHit(player.contract, league.season) : 0);
 
   const send = () => {
     // Summarize before signing: afterwards the player's new deal would read as the "prior" one.
@@ -242,6 +237,45 @@ export function NegotiationDialog({
         <p className={`callout ${result.standing ? 'callout-good' : 'callout-bad'}`}>{result.message}</p>
       )}
 
+      <OfferPanel league={league} player={player} offer={offer} onChange={(o) => set(o)} />
+      {problem && <p className="callout callout-bad">{problem}</p>}
+    </Dialog>
+  );
+}
+
+/** An offer's terms bounded to what a contract can be: the bonus inside the guarantees, void years inside five. */
+export function clampOffer(o: Offer): Offer {
+  const next = { ...o };
+  next.bonusPct = Math.min(next.bonusPct, next.gtdPct);
+  next.voidYears = Math.min(next.voidYears, Math.max(0, 5 - next.years));
+  return next;
+}
+
+/**
+ * The offer's terms and what they do to your cap: the years, the money, the guarantees, the bonus and void years, the
+ * totals and the cap hit by season. Shared by the free-agency table and a contract thread.
+ */
+export function OfferPanel({
+  league,
+  player,
+  offer,
+  onChange,
+}: {
+  league: League;
+  player: Player;
+  offer: Offer;
+  onChange: (o: Offer) => void;
+}) {
+  const teamId = league.userTeamId;
+  const d = demand(league, player, teamId);
+  const own = player.teamId === teamId;
+  const min = minSalary(player.experience, league.caps[league.season]);
+  const set = (patch: Partial<Offer>) => onChange(clampOffer({ ...offer, ...patch }));
+  const preview = prospectiveContract(league, player, teamId, offer);
+  const hitNow = capHit(preview, league.season);
+  const space = capSpace(league, teamId) + (own && player.contract ? capHit(player.contract, league.season) : 0);
+  return (
+    <>
       <div className="field-row">
         <span>Years</span>
         <div className="seg" role="group" aria-label="Contract years">
@@ -326,8 +360,7 @@ export function NegotiationDialog({
           </span>
         ))}
       </div>
-      {problem && <p className="callout callout-bad">{problem}</p>}
-    </Dialog>
+    </>
   );
 }
 
@@ -350,7 +383,7 @@ export function TalkContractButton({ league, player }: { league: League; player:
       >
         Negotiate
       </button>
-      {open && <NegotiationDialog league={league} player={player} onClose={() => setOpen(false)} />}
+      {open && <ThreadDialog league={league} playerId={player.id} onClose={() => setOpen(false)} />}
     </>
   );
 }

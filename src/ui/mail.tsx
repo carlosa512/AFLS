@@ -51,7 +51,7 @@ import { tagBlocker, tagValue } from '../engine/offseason/ai';
 import { setLettingWalk } from '../engine/offseason';
 import { letGo } from '../engine/offseason/race';
 import { raceView } from '../engine/offseason/raceView';
-import { NegotiationDialog } from './negotiation';
+import { TalksDialog } from './thread';
 import { RacePanel, RacePlace } from './race';
 import { contractDecision, liveCall, signAtAskProblem } from '../engine/contractMail';
 import { coachSchemeLabel } from '../engine/schemes';
@@ -2897,7 +2897,7 @@ function FaRaceCards({
           Let him go
         </button>
       </div>
-      {talking && <NegotiationDialog league={league} player={p} onClose={() => setTalking(false)} />}
+      {talking && <TalksDialog league={league} player={p} onClose={() => setTalking(false)} />}
     </Card>
   );
 }

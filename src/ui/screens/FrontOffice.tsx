@@ -34,7 +34,7 @@ import {
 } from '../components';
 import { attentionText, coachAttention } from '../coaching';
 import { money, PHASE_LABELS } from '../format';
-import { NegotiationDialog } from '../negotiation';
+import { TalksDialog } from '../thread';
 import { RaceChips, RacePlace } from '../race';
 import { Ovr, seenOvr, viewOf } from '../scouting';
 import { CoachesScreen } from './Coaches';
@@ -763,7 +763,7 @@ export function FrontOffice({
         {active === 'gms' && <GeneralManagers league={league} />}
       </TabBoundary>
       {talking !== null && league.players[talking] && (
-        <NegotiationDialog league={league} player={league.players[talking]} onClose={() => setTalking(null)} />
+        <TalksDialog league={league} player={league.players[talking]} onClose={() => setTalking(null)} />
       )}
     </>
   );
