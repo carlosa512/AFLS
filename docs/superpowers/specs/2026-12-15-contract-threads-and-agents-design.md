@@ -374,5 +374,8 @@ I want to finish my career here. I also know what I'm worth.
 - Exact weights, shares and draw rates marked tune; the word banks themselves.
 - Whether an incoming entry's words are stored once and read by both the thread and its inbox message.
 - The thread view's layout within `docs/UI.md`.
-- Build order. A suggested split: (1) agents, memory, threads for extensions and the re-sign window, the screen and
-  the preview; (2) rookies, tags, options, holdouts, leaks and the player going direct.
+## Build order (agreed)
+
+One pull request, built in two stages: (1) agents, memory, threads for extensions and the re-sign window, the screen
+and the preview; (2) rookies, tags, options, holdouts, leaks and the player going direct. The checks run once, on the
+whole.
