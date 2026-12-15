@@ -2,7 +2,7 @@ import { useId } from 'react';
 import type { Gear, NumberFont, SleeveStyle } from '../../engine/types';
 import { kitFor, type Kit, type TeamColors } from '../color';
 import { pick } from '../staffLook';
-import { FaceArt, BackHair, features, hairFrame, jawBottom, ink, type Face } from './face';
+import { FaceArt, BackHair, features, hairFrame, jawBottom, ink, HEAD_LENGTH, keepsScar, type Face } from './face';
 import { Combine, Jersey, Neck, Suit, uniformFit } from './kits';
 import { expressionFor, type Mouth, type Outfit } from './look';
 import { StaffNeck, staffFit, StaffTop } from './staff';
@@ -59,7 +59,9 @@ export function Portrait({
   headset = true,
 }: PortraitProps) {
   const uid = useId();
-  const f = { ...features(identity, age, weight, woman), ...face };
+  const rolled = features(identity, age, weight, woman);
+  if (rolled.detail === 4 && !keepsScar(identity, role)) rolled.detail = 0;
+  const f = { ...rolled, ...face };
   const expression = mouth ?? expressionFor(identity, character);
   const badge = colors.primary;
   const stripe = colors.secondary;
@@ -77,8 +79,15 @@ export function Portrait({
   // A man on the staff read large-headed over a collar (the owner, v24).
   const headScale = padded ? fit.head : (staff ? (woman ? 1.012 : 1.022) : 1) - tall * 0.009;
   const headOffset = staff ? (woman ? 7.7 : 5.5) - tall * 1.35 : padded ? fit.offset : 2.5 - tall * 2.8;
-  const headFrame = 'translate(100 ' + (headOffset + 65) + ') scale(' + headScale + ') translate(-100 -65)';
-  const chin = headOffset + 65 + headScale * (jawBottom(f, staff) - 65);
+  const headFrame =
+    'translate(100 ' +
+    (headOffset + 65) +
+    ') scale(' +
+    headScale +
+    ' ' +
+    headScale * HEAD_LENGTH +
+    ') translate(-100 -65)';
+  const chin = headOffset + 65 + headScale * HEAD_LENGTH * (jawBottom(f, staff) - 65);
   const rise = padded ? fit.rise : 7 - bulk * 2 - tall * 1.65;
   // Leave room for the shadow under the jaw above the collar.
   const collar = staff ? staffFit(role, f, tall, chin) : undefined;

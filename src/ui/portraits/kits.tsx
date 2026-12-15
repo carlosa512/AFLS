@@ -125,8 +125,9 @@ export function uniformFit(tall: number, bulk: number) {
     padWidth: 1 + build * 0.063,
     slope: build * 0.035 + Math.min(0, build) * 0.024,
     shoulders: 0.979 + build * 0.048,
-    // A light build's narrow shoulders left his head looking large (v24).
-    head: 0.953 + build * 0.003 + Math.min(0, build) * 0.016 - tall * 0.013,
+    // A light build's narrow shoulders left his head looking large (v24), the
+    // more so once heads ran longer (the owner, v29).
+    head: 0.948 + build * 0.003 + Math.min(0, build) * 0.04 - tall * 0.013,
     offset: 1.42 - tall * 2.1,
     // A tall man stands higher in the frame: his number sits a little lower on
     // the chest so the ring shows the same share of it at every height.

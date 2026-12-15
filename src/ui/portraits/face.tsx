@@ -55,6 +55,8 @@ export const womensCuts = [
   'locs',
   'lob',
   'fringe',
+  'curtain',
+  'twa',
 ] as const;
 export type Cut = (typeof womensCuts)[number] | (typeof cuts)[number];
 const textured: ReadonlySet<Cut> = new Set([
@@ -68,6 +70,7 @@ const textured: ReadonlySet<Cut> = new Set([
   'fro',
   'natural',
   'puff',
+  'twa',
   'sponge',
   'locfade',
   'burst',
@@ -96,9 +99,12 @@ export const FADES: Partial<Record<Cut, number>> = {
   burst: 40,
   textured: 50,
 };
+// The newest women's cuts come from a roll of their own in `features`, so no
+// face rolled before them changes its cut.
+const LATER: readonly Cut[] = ['curtain', 'twa'];
 export function cutsFor(tone: number, woman = false): readonly Cut[] {
   const styles: readonly Cut[] = woman ? womensCuts : cuts;
-  if (woman) return styles;
+  if (woman) return styles.filter((cut) => !LATER.includes(cut));
   return styles.filter((cut) =>
     tone === 4 || tone === 5 ? !straight.has(cut) : (tone >= 2 && tone <= 3) || !textured.has(cut),
   );
@@ -143,6 +149,11 @@ export function portraitPick(id: string, key: string, count: number) {
   return ((h ^ (h >>> 16)) >>> 0) % count;
 }
 
+// A brow scar is a player's mark: on the staff one face in three keeps it
+// (the owner, v29).
+export const keepsScar = (id: string, role: string) =>
+  role === 'pro' || role === 'college' || portraitPick(id, 'staff-scar', 3) === 0;
+
 // Roundness comes from the cheek and jaw silhouette. Reserve space for
 // the width selector even when a broad head and heavy build coincide.
 export function faceWidth(shape: number, breadth: number, fullness: number, woman: boolean) {
@@ -160,6 +171,9 @@ export function faceWidth(shape: number, breadth: number, fullness: number, woma
 
 export const leanJaw = (fullness: number) => fullness * 0.7;
 
+// The closer pair (index 3) comes only from the close roll, so every other
+// face keeps its spacing.
+const closeSet = (spacing: number, closer: number) => (spacing === 0 && closer === 0 ? 3 : spacing);
 export function features(id: string, age: number, weight: number, woman = false) {
   const roll = (key: string, n: number) => portraitPick(id, key, n);
   const tone = roll('skin', tones.length);
@@ -194,12 +208,19 @@ export function features(id: string, age: number, weight: number, woman = false)
         ? chosen
         : rest[roll('cut-again', rest.length)];
   let cut = candidate;
-  // Braids, locs and a puff on a woman with light skin are rare: they came up
-  // as often as on darker skin and read wrong (the owner, v24).
+  // One woman in six wears one of the newer cuts (the owner asked for more, v29).
+  if (woman && roll('later-cut', 6) === 0) cut = LATER[roll('later-which', LATER.length)];
+  // Long straight hair on an older woman read as a wig (the owner, v29): past
+  // fifty most wear it shorter, curtain bangs included.
+  if (woman && (cut === 'long' || cut === 'curtain') && age >= 50 && roll('long-later', 3) > 0)
+    cut = (['lob', 'bob', 'pixie', 'waves'] as const)[roll('shorter', 4)];
+  // Braids, locs, a puff and a short natural on a woman with light skin are
+  // rare: they came up as often as on darker skin and read wrong (the owner, v24).
   const fair = tone <= 1 || tone === 6;
-  const keepTexture = woman && fair && (plaited.has(cut) || cut === 'puff') ? 8 : 42;
-  if ((plaited.has(cut) || (woman && fair && cut === 'puff')) && roll('texture', 100) >= keepTexture) {
-    const alternatives = rest.filter((c) => !plaited.has(c) && !(woman && fair && c === 'puff'));
+  const coily = (c: Cut) => woman && fair && (c === 'puff' || c === 'twa');
+  const keepTexture = woman && fair && (plaited.has(cut) || coily(cut)) ? 8 : 42;
+  if ((plaited.has(cut) || coily(cut)) && roll('texture', 100) >= keepTexture) {
+    const alternatives = rest.filter((c) => !plaited.has(c) && !coily(c));
     cut = alternatives[roll('loose-cut', alternatives.length)];
   }
   const hairIndex = plaited.has(cut)
@@ -261,7 +282,8 @@ export function features(id: string, age: number, weight: number, woman = false)
     // A lean build narrows the jaw only a little: narrowed with the full
     // weight, a light player's jaw sat under a broad skull like a light bulb.
     jaw: (woman ? 17 + roll('chin', 4) : 18 + roll('chin', 6)) + leanJaw(fullness),
-    spacing: eyeSpacing[roll('eyes', 3)],
+    // A third of the close-set pairs sit a little closer still.
+    spacing: eyeSpacing[closeSet(roll('eyes', 3), roll('closer', 3))],
     brow: woman ? [0, 1, 4, 5][roll('brows', 4)] : roll('brows', 6),
   };
 }
@@ -279,18 +301,27 @@ const hairGlint = (hair: string) =>
 const curls =
   'M54.76 93.59 Q41.98 92.18 49.58 78.37 Q41.29 70.58 49.58 60.32 Q43.71 49.35 53.72 41.56 Q52.69 29.17 63.74 27.4 Q65.81 16.78 78.24 18.9 Q84.11 10.76 96.2 14.3 Q111.74 9.35 122.79 19.26 Q133.84 18.55 135.23 29.17 Q145.93 30.58 144.55 42.62 Q156.29 46.16 149.73 58.9 Q159.75 67.75 150.77 78.37 Q158.02 87.93 147.31 94.3 Q146.28 103.86 137.64 102.44 L129.01 101.73 L69.26 101.73 Q55.45 105.98 54.76 93.59Z';
 // Ink the cream rim behind both sections so it only follows the silhouette.
-const layeredCuts: Cut[] = ['bob', 'long', 'lob', 'fringe', 'puff', 'ponytail'];
+const layeredCuts: Cut[] = ['bob', 'long', 'lob', 'fringe', 'puff', 'ponytail', 'curtain'];
 // On a woman, waves are a short wavy bob off a side part: the men's close
 // crop read as an older man (the owner, v28). Same roll, so no face reshuffles.
 const wavyBob = (f: Pick<Face, 'woman' | 'cut'>) => f.woman && f.cut === 'waves';
 const layered = (f: Pick<Face, 'woman' | 'cut'>) => layeredCuts.includes(f.cut) || wavyBob(f);
 // Cuts whose hair hangs over the ears and down the sides of the face.
 const framing = (f: Pick<Face, 'woman' | 'cut'>) =>
-  ['natural', 'bob', 'long', 'lob', 'fringe'].includes(f.cut) || wavyBob(f);
+  ['natural', 'bob', 'long', 'lob', 'fringe', 'curtain'].includes(f.cut) || wavyBob(f);
 const WAVY_FRONT =
   'M60 98Q54 90 57 80Q51 70 56 60Q52 44 62 33Q70 18 90 15Q110 10 126 19Q140 28 142 46Q148 58 143 70Q148 82 141 92Q138 97 134 99Q137 90 134 84Q139 72 133 62Q134 50 125 43Q118 36 110 34Q100 45 86 47Q76 49 71 58Q66 66 69 76Q64 84 67 92Z';
 const WAVY_BACK =
   'M57 58Q50 74 55 86Q49 98 57 106Q64 112 72 108Q86 114 100 110Q114 114 128 108Q136 112 143 106Q151 98 145 86Q150 74 143 58Q136 16 100 17Q64 16 57 58Z';
+// Shoulder length with curtain bangs off a centre part: the bangs arc away
+// from the part and lie along the cheeks (the owner asked for more cuts, v29).
+const CURTAIN_FRONT =
+  'M55 113Q59 93 55 74C50 40 68 15 100 15C132 15 150 40 145 74Q141 93 145 113Q137 110 133 101Q130 88 132 72Q130 64 123 60Q122 47 102 40L100 43L98 40Q78 47 77 60Q70 64 68 72Q70 88 67 101Q63 110 55 113Z';
+const CURTAIN_BACK =
+  'M57 54C53 86 55 106 46 120L56 117L53 124L72 119Q100 126 128 119L147 124L144 117L154 120C145 106 147 86 143 54Q136 15 100 17Q64 15 57 54Z';
+// A short natural: close coils round the skull, the hairline coiled too (a
+// smooth one read as a cap).
+const TWA = `M68 64L65 46${scallop(100, 44, 36, 27, 175, 365, 12, 2.1)}L135 46L132 64${scallop(100, 63, 32, 23, 360, 180, 10, -0.75)}Z`;
 export function BackHair({ face: f }: { face: Face }) {
   const d =
     f.cut === 'natural'
@@ -301,13 +332,15 @@ export function BackHair({ face: f }: { face: Face }) {
           ? 'M80 45Q51 42 50 77Q51 111 39 118L48 115L43 123Q73 118 70 81Z'
           : wavyBob(f)
             ? WAVY_BACK
-            : f.cut === 'long' || f.cut === 'fringe'
-              ? 'M58 53C55 83 62 114 41 141L52 137L48 149L85 140H134L154 147L148 137L159 141C142 114 149 82 142 55Q132 13 100 17Q64 14 58 53Z'
-              : f.cut === 'bob' || f.cut === 'lob'
-                ? f.cut === 'bob'
-                  ? 'M58 54C53 86 52 103 73 109L70 104Q81 111 90 107H120Q143 112 144 86L141 56Q135 15 96 18Q62 17 58 54Z'
-                  : 'M58 55Q53 92 50 112Q58 122 73 121L69 117Q88 123 102 118Q139 129 149 111Q143 89 140 51Q137 17 99 19Q60 20 58 55Z'
-                : null;
+            : f.cut === 'curtain'
+              ? CURTAIN_BACK
+              : f.cut === 'long' || f.cut === 'fringe'
+                ? 'M58 53C55 83 62 114 41 141L52 137L48 149L85 140H134L154 147L148 137L159 141C142 114 149 82 142 55Q132 13 100 17Q64 14 58 53Z'
+                : f.cut === 'bob' || f.cut === 'lob'
+                  ? f.cut === 'bob'
+                    ? 'M58 54C53 86 52 103 73 109L70 104Q81 111 90 107H120Q143 112 144 86L141 56Q135 15 96 18Q62 17 58 54Z'
+                    : 'M58 55Q53 92 50 112Q58 122 73 121L69 117Q88 123 102 118Q139 129 149 111Q143 89 140 51Q137 17 99 19Q60 20 58 55Z'
+                  : null;
   if (f.cut === 'locs' || f.cut === 'braids') return <LongHair face={f} />;
   if (!d) return null;
   return (
@@ -321,7 +354,7 @@ export function BackHair({ face: f }: { face: Face }) {
           fill={hairGlint(f.hair)}
         />
       )}
-      {(['bob', 'lob', 'long'].includes(f.cut) || wavyBob(f)) && <path d={d} fill={ink} opacity=".32" />}
+      {(['bob', 'lob', 'long', 'curtain'].includes(f.cut) || wavyBob(f)) && <path d={d} fill={ink} opacity=".32" />}
       {f.cut === 'ponytail' && (
         <path d="M61 53Q50 65 54 83L56 75Q58 98 47 113Q63 99 60 70L62 74Z" fill={hairGlint(f.hair)} />
       )}
@@ -331,12 +364,14 @@ export function BackHair({ face: f }: { face: Face }) {
           fill={hairGlint(f.hair)}
         />
       )}
-      {(f.cut === 'long' || f.cut === 'lob' || f.cut === 'fringe') && (
+      {(f.cut === 'long' || f.cut === 'lob' || f.cut === 'fringe' || f.cut === 'curtain') && (
         <path
           d={
             f.cut === 'lob'
               ? 'M60 70Q57 101 63 114L63 105L68 115Z M133 86Q136 106 130 116L140 108Z'
-              : 'M61 77Q59 108 47 138L56 128L54 135L65 114Z M136 91Q137 107 150 139L141 130Z'
+              : f.cut === 'curtain'
+                ? 'M59 80Q58 102 50 118L57 113L56 119L64 104Z M141 80Q142 102 150 118L143 113L144 119L136 104Z'
+                : 'M61 77Q59 108 47 138L56 128L54 135L65 114Z M136 91Q137 107 150 139L141 130Z'
           }
           fill={hairGlint(f.hair)}
           opacity=".6"
@@ -370,6 +405,8 @@ function Hair({
     // a flat bar to the glasses read as a wig (the owner, v28).
     fringe:
       'M56 104Q49 12 100 13Q146 12 142 98L133 66Q131 54 127 47Q121 41 115 41Q113 46 108 50Q107 43 99 40Q95 46 89 49Q88 43 82 42Q79 47 73 51Q72 47 71 46Q68 55 67 66Z',
+    curtain: CURTAIN_FRONT,
+    twa: TWA,
     lob: 'M55 105Q60 96 55 72C49 39 62 16 87 17C108 9 139 21 142 55Q141 94 146 110Q131 102 131 78L129 83Q135 58 116 48L119 52Q104 47 90 34Q69 45 69 64Q66 74 70 81L66 78Q69 99 55 105Z',
     puff: parted,
     // Close at the sides with a wisp before the ear and a fringe swept off a side
@@ -462,6 +499,17 @@ function Hair({
           />
           <path d="M60 73Q65 89 60 100Q67 94 64 83Z" opacity=".6" />
         </g>
+      ) : f.cut === 'curtain' ? (
+        <g fill={hi}>
+          <path d="M72 58Q72 40 95 30Q81 38 78 48L86 40Q77 48 72 58ZM128 58Q128 40 105 30Q119 38 122 48L114 40Q123 48 128 58Z" />
+          <path d="M100 43L99.4 24Q100 22 100.6 24Z" fill={ink} opacity=".5" />
+          <path d="M58 78Q56 96 60 106Q62 94 61 80ZM142 78Q144 96 140 106Q138 94 139 80Z" opacity=".6" />
+        </g>
+      ) : f.cut === 'twa' ? (
+        <path
+          fill={hi}
+          d="M70 36Q71 29 79 30Q74 31 70 36M80 25Q86 18 93 23Q86 22 80 25M95 21Q101 15 107 21Q101 19 95 21M109 24Q116 19 121 26Q115 23 109 24M122 31Q129 30 130 37Q127 32 122 31M76 41Q82 35 88 37Q82 37 76 41"
+        />
       ) : wavyBob(f) ? (
         <path
           fill={hi}
@@ -767,10 +815,12 @@ function Glasses({ face: f, distance }: { face: Face; distance: number }) {
   );
 }
 
+// The widest nose on a woman's narrower face read heavy (the owner, v29).
+const NOSE_WIDTH = { man: [0.83, 0.96, 1.11], woman: [0.82, 0.94, 1.03] };
 function Nose({ face: f }: { face: Face }) {
   return (
     <g
-      transform={`translate(100 66) scale(${[0.83, 0.96, 1.11][f.nose]} ${f.woman ? 0.89 : f.bridge === 2 ? 0.91 : f.nose === 0 ? 0.94 : 0.975}) translate(-100 -66)`}
+      transform={`translate(100 66) scale(${NOSE_WIDTH[f.woman ? 'woman' : 'man'][f.nose]} ${f.woman ? 0.89 : f.bridge === 2 ? 0.91 : f.nose === 0 ? 0.94 : 0.975}) translate(-100 -66)`}
     >
       {f.bridge === 0 ? (
         <>
@@ -866,11 +916,17 @@ export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
     // A round or square woman's full cheek stops short: all of it read as a
     // melon (the owner, v24).
     const bone = 31 + BONE.woman[step] * (shape >= 3 ? 0.6 : 1);
+    // A full cheek over a narrow jaw dropped to a point (the owner, v29): the
+    // jaw's corner stays within 10.5 of the cheekbone, as on the faces marked
+    // good, and the chin keeps some width.
     return {
       bone,
       cheek: 29 + cheek * 1.3 + fullness * 1.2 + (bone - 31) * 1.15,
-      corner: jaw + narrow * 0.75 + [1.85, 2.8, 1.6, 3.65, 4.05][shape] + Math.max(0, cheek) * 0.42,
-      chinWidth: 10.81 + (jaw - 19) * 0.29 + (shape === 3 ? 0.45 : 0),
+      corner: Math.max(
+        bone - 10.5,
+        jaw + narrow * 0.75 + [1.85, 2.8, 1.6, 3.65, 4.05][shape] + Math.max(0, cheek) * 0.42,
+      ),
+      chinWidth: Math.max(10.25, 10.81 + (jaw - 19) * 0.29 + (shape === 3 ? 0.45 : 0)),
     };
   }
   const tapered = shape === 2;
@@ -878,6 +934,10 @@ export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
   // A long head reads long by being a little narrower, not by a longer chin
   // (long chins drew the owner's complaints from v15 on).
   const bone = 31 + BONE.man[step] + Math.max(0, fullness) * 0.5 + [-0.5, 0, 0, 0.6, 0.2][shape];
+  const heavy = Math.max(0, fullness);
+  // The part of the rolled jaw that is weight, not bone.
+  const bodyJaw = leanJaw(heavy);
+  const reach = tapered ? 0.32 : 0.68;
   return {
     bone,
     // Weight fills the cheeks before the jaw, so the widest point stays at the
@@ -885,7 +945,7 @@ export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
     cheek:
       bone +
       0.05 +
-      cheek * 0.95 +
+      cheek * 0.65 +
       fullness * 0.6 +
       Math.max(0, fullness) * 0.8 +
       (tapered ? 1.55 : 0) +
@@ -893,17 +953,35 @@ export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
     // A round man's jaw is full and wide (a narrow one under round cheeks
     // read as a light bulb), and a heavy man's jaw widens a little with his neck.
     // A fuller cheek carries the jaw's corner out with it.
+    // The widest jaws and chins give back part of their width past the
+    // originals' (R465553's): a square or round face on a wide chin read as a
+    // box with its corners cut (the owner's screenshots, v29). Weight widens
+    // them after that, so a heavy man keeps his full jaw.
     corner: Math.min(
       27.5,
-      [23.95, 22.8, 23.55, 25.1, 24.64][shape] +
-        (jaw - 20) * (tapered ? 0.32 : 0.68) +
-        Math.max(0, fullness) * 0.55 +
-        [-0.2, 0.75, 1.5][step] * (tapered ? 0.4 : 1),
+      taperPast(
+        23.5,
+        0.35,
+        [23.95, 22.8, 23.55, 25.1, 24.64][shape] +
+          (jaw - bodyJaw - 20) * reach +
+          [-0.2, 0.75, 1.5][step] * (tapered ? 0.4 : 1),
+      ) +
+        heavy * 0.55 +
+        bodyJaw * reach,
     ),
     chinWidth:
-      [12.13, 11.6, 12.55, 13.25, 13.1][shape] + (jaw - 20) * 0.43 + Math.max(0, fullness) * 0.7 + [0, 0.35, 0.7][step],
+      taperPast(
+        12,
+        0.4,
+        [12.13, 11.6, 12.55, 13.25, 13.1][shape] + (jaw - bodyJaw - 20) * 0.43 + [0, 0.35, 0.7][step],
+      ) +
+      heavy * 0.7 +
+      bodyJaw * 0.43,
   };
 }
+
+// Past `from`, keep only part of the width.
+const taperPast = (from: number, give: number, width: number) => width - give * Math.max(0, width - from);
 
 function maleHead(
   crown: string,
@@ -932,6 +1010,12 @@ function maleHead(
 // The full beard adds its own outline below the jaw.
 const CHIN_STEP = [-1.05, 0, 0.72];
 export const EYE_RAISE = 1.2;
+// The originals' heads ran longer for their width: eye line to chin about a
+// tenth longer, the crown a little higher. Portrait stretches the head from the
+// eye line, and FaceArt keeps the eyes, brows, glasses and lips their own
+// shape inside it, so only the skull, jaw and hair grow (the owner, v29).
+export const HEAD_LENGTH = 1.07;
+const UNSTRETCH = `translate(0 65) scale(1 ${+(1 / HEAD_LENGTH).toFixed(5)}) translate(0 -65)`;
 // The originals' nose tip sat about halfway from the eyes to the mouth: the
 // bridge keeps its top and the tip comes down 0.8 (the owner, v28).
 const NOSE_STRETCH = 1 + 0.8 / 23;
@@ -1106,7 +1190,7 @@ export function FaceArt({
   const squared = f.shape === 4;
   const turn = f.woman
     ? [94.5, 94, 93.5, 94.5, 96.1][f.shape]
-    : Math.min(bottom - 8, [97.1, 95.6, 94.28, 95.65, 97.35][f.shape] + (staff ? 1.35 : 0));
+    : Math.min(bottom - 8, [96.3, 95.6, 94.28, 95.65, 96.45][f.shape] + (staff ? 1.35 : 0));
   const slope = squared ? 0.48 : f.shape === 2 ? 0.5 : f.shape === 3 ? 0.58 : 0.55;
   const taper = slope * corner + (1 - slope) * chinWidth;
   // Ears sat about two units further out than the originals' on a player.
@@ -1446,7 +1530,7 @@ export function FaceArt({
             ))}
           </g>
         )}
-        <g transform={raise ? `translate(0 ${-raise})` : undefined}>
+        <g transform={(raise ? `translate(0 ${-raise}) ` : '') + UNSTRETCH}>
           <Eyes face={f} mouth={mouth} uid={uid} eye={eye} />
         </g>
         <g transform={raise ? `translate(0 61) scale(1 ${NOSE_STRETCH}) translate(0 -61)` : undefined}>
@@ -1473,16 +1557,20 @@ export function FaceArt({
           <path d="M100 69.55L104.42 71.15L105.14 74.18L100 72.8Z" fill={ink} opacity=".32" />
         )}
         {f.detail === 4 && (
-          <g data-mark="scar" transform={`translate(0 ${-raise})`}>
+          <g data-mark="scar" transform={`translate(0 ${-raise}) ` + UNSTRETCH}>
             <path d="M80.4 52.6L83.1 60.4" stroke={skin} strokeWidth="1.15" />
             <path d="M80.7 53.4L82.8 59.6" stroke={light} strokeWidth=".45" opacity=".8" />
           </g>
         )}
         {f.detail === 5 && <circle data-mark="mole" cx="111.6" cy="81.4" r=".75" fill={mix(shadow, ink, 0.45)} />}
-        {staff && f.glasses > 0 && <Glasses face={f} distance={eye.distance} />}
+        {staff && f.glasses > 0 && (
+          <g transform={UNSTRETCH}>
+            <Glasses face={f} distance={eye.distance} />
+          </g>
+        )}
         <g
           data-mouth={mouth}
-          transform={`translate(100 ${mouthY}) scale(${mouthWidth} ${mouthHeight}) translate(-100 -90)`}
+          transform={`translate(100 ${mouthY}) scale(${mouthWidth} ${+(mouthHeight / HEAD_LENGTH).toFixed(4)}) translate(-100 -90)`}
         >
           <path
             d={lips[mouth]}

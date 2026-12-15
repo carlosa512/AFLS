@@ -13,6 +13,7 @@ import {
   greyed,
   greyStage,
   leanJaw,
+  keepsScar,
 } from '../src/ui/portraits/face';
 import type { Mouth } from '../src/ui/portraits/look';
 import { schoolColors } from '../src/ui/portraits/schools';
@@ -93,6 +94,8 @@ export const hairNames: Record<Cut, string> = {
   puff: 'High puff',
   lob: 'Long bob',
   fringe: 'Fringe',
+  curtain: 'Curtain bangs',
+  twa: 'Short natural',
 };
 export const characters = [
   'Unscouted',
@@ -394,7 +397,12 @@ export function roll(
     spacing: eyeSpacing.indexOf(f.spacing),
     brow: f.brow,
     // Eye black and nose strips are for players in uniform, glasses for staff.
-    detail: f.detail <= 5 && (a.role === 'pro' || a.role === 'college' || f.detail < 2 || f.detail > 3) ? f.detail : 0,
+    detail:
+      f.detail <= 5 &&
+      (a.role === 'pro' || a.role === 'college' || f.detail < 2 || f.detail > 3) &&
+      (f.detail !== 4 || keepsScar(a.id, a.role))
+        ? f.detail
+        : 0,
     specs: staffs.includes(a.role) || a.role === 'coach' ? f.glasses : 0,
     frame: f.frame,
     mouth: 0,

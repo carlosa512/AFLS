@@ -31,6 +31,8 @@ import {
   greys,
   hairColors,
   cutsFor,
+  HEAD_LENGTH,
+  keepsScar,
 } from './face';
 import { brows, eyeShapes } from './eyes';
 import { NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
@@ -84,7 +86,9 @@ describe('Sunday Ink portraits', () => {
   it('keeps the five v25 player examples editable with their original settings', () => {
     expect(eyeCases.map((a) => a.id)).toEqual(['R402443', 'R241839', 'R186587', 'R941422', 'R746353']);
     for (const look of eyeCases) {
-      expect(look).toEqual(roll(references[0], false, look.id));
+      // The closer pair (v30) comes only out of a close one, as on R402443.
+      const rolled = roll(references[0], false, look.id);
+      expect(look).toEqual({ ...rolled, spacing: rolled.spacing === 3 ? 0 : rolled.spacing });
       expect(art(look, 'pro', 360).face).toMatchObject({ eye: look.eye, shape: look.shape });
     }
   });
@@ -243,13 +247,16 @@ describe('Sunday Ink portraits', () => {
             expect(distance - half).toBeGreaterThanOrEqual(half);
           }
   });
-  it('keeps the three spacings distinct without moving a pupil inside its socket', () => {
+  it('keeps the spacings distinct without moving a pupil inside its socket', () => {
     for (const woman of [false, true])
       for (const eye of eyeShapes.keys()) {
         const sockets = eyeSpacing.map((spacing) => eyeGeometry({ eye, spacing, woman, cut: woman ? 'bob' : 'burst' }));
         expect(sockets[0].distance).toBeGreaterThanOrEqual(14);
         expect(sockets[0].distance).toBeLessThan(sockets[1].distance);
         expect(sockets[1].distance).toBeLessThan(sockets[2].distance);
+        // The rare closer pair sits inside the close one, still a socket apart.
+        expect(sockets[3].distance).toBeLessThanOrEqual(sockets[0].distance);
+        expect(sockets[3].distance).toBeGreaterThanOrEqual(2 * sockets[3].half + 0.3);
         expect(new Set(sockets.map((x) => x.aperture)).size).toBe(1);
         expect(new Set(sockets.map((x) => x.irisY)).size).toBe(1);
       }
@@ -469,7 +476,7 @@ describe('Sunday Ink portraits', () => {
         const face = features('R123456', 27, weight, false);
         const fit = uniformFit(tall, face.fullness);
         // Where Portrait puts the body under this chin, then the camera.
-        const chin = fit.offset + 65 + fit.head * (jawBottom(face, false) - 65);
+        const chin = fit.offset + 65 + fit.head * HEAD_LENGTH * (jawBottom(face, false) - 65);
         const body = Math.max(fit.rise, chin + fit.head * 3.3 - 115);
         const scale = statureScale(tall);
         const top = 200 - scale * (200 - body - fit.numberTop);
@@ -549,6 +556,31 @@ describe('Sunday Ink portraits', () => {
     expect(share(64, (s) => s >= 2)).toBeGreaterThan(0.2);
     expect(share(80, (s) => s === 0)).toBeGreaterThan(0.05);
     for (const id of ids) expect(greyStage(id, 70)).toBeGreaterThanOrEqual(greyStage(id, 60));
+  });
+  it('rolls the newer women’s cuts, shorter hair past fifty and the brow scar mostly on players (the owner, v29)', () => {
+    const young = Array.from({ length: 3000 }, (_, i) => features('W' + (700000 + i), 30, 170, true));
+    for (const cut of ['curtain', 'twa'] as const) {
+      const share = young.filter((f) => f.cut === cut).length / young.length;
+      expect(share).toBeGreaterThan(0.04);
+      expect(share).toBeLessThan(0.12);
+    }
+    const older = Array.from({ length: 3000 }, (_, i) => features('W' + (700000 + i), 58, 170, true));
+    const long = (faces: typeof young) => faces.filter((f) => f.cut === 'long' || f.cut === 'curtain').length;
+    expect(long(older)).toBeLessThan(long(young) * 0.5);
+    const scarred = Array.from({ length: 6000 }, (_, i) => 'R' + (800000 + i)).filter(
+      (id) => features(id, 40, 230).detail === 4,
+    );
+    const kept = scarred.filter((id) => keepsScar(id, 'medic')).length / scarred.length;
+    expect(scarred.every((id) => keepsScar(id, 'pro'))).toBe(true);
+    expect(kept).toBeGreaterThan(0.25);
+    expect(kept).toBeLessThan(0.42);
+  });
+  it('keeps a woman’s jaw within reach of her cheekbone and a real chin under it', () => {
+    for (let i = 0; i < 500; i++) {
+      const p = jawProfile(features('W' + (720000 + i), 45, 160, true));
+      expect(p.bone - p.corner).toBeLessThanOrEqual(10.5 + 1e-9);
+      expect(p.chinWidth).toBeGreaterThanOrEqual(10.25);
+    }
   });
   it('greys in clean steps rather than blending a colour toward grey', () => {
     for (const color of hairColors) {

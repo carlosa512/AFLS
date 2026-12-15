@@ -2,6 +2,28 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v30: longer heads, tapered jaws, closer eyes and two new women's cuts
+
+The owner on v29: eight editor rolls had boxy heads with flat, wide chins, the heads looked like they ran longer in the originals, and some faces could have slightly closer-set eyes for flavor. Eight Review 20 faces were marked bad, each with its own note.
+
+- **Longer heads.** Measured against the originals, eye to chin was about a tenth too short and the crown sat low. Portrait now stretches the head 7% from the eye line (`HEAD_LENGTH` in `face.tsx`). The eyes, brows, glasses, lips and the brow scar keep their own shape inside it (`UNSTRETCH`), so only the skull, jaw and hair grow. The crown and chin now land within a unit or two of the originals'.
+- **No box.** A man's widest jaws and chins give back part of their width past R465553's (`taperPast` in `jawProfile`). The lower cheek bulges less, and long and square jaws turn in a little earlier. Weight widens the jaw after that taper, so a 290 lb player keeps his full jaw.
+- **Closer eyes.** A fourth spacing, Closer, about a unit tighter than Close. One close-set pair in three gets it, about one face in nine, and every other face keeps its spacing. It is last in `eyeSpacing`, so saved looks keep theirs, and the editor lists it first.
+- **The v29 marks:**
+  - R122567: the head read large on a light build. A player's head is a little smaller, more so on a light build (`uniformFit`).
+  - W940402 and W705106: a full cheek over a narrow jaw dropped to a point. A woman's jaw corner now stays within 10.5 units of her cheekbone, as on every woman marked good, and her chin keeps some width.
+  - R126098: the Relaxed eye is a little smaller and flatter below. Overall eye size still matches the originals, so no other eye changed.
+  - W618207: the widest nose is narrower on a woman.
+  - R092704: the brow scar is a player's mark. Two staff faces in three lose it (`keepsScar`).
+  - W129121, "ET with a wig": past 50, two women in three with long straight hair or curtain bangs wear it shorter: a long bob, a bob, a pixie or a wavy bob.
+- **Two new women's cuts.** Curtain bangs is shoulder length, with bangs parted in the middle that swoop down toward the brows. Short natural is close coils with a coiled hairline. They come from a roll of their own, one woman in six, so no other face changes its cut. Short natural is rare on light skin, like the puff.
+- **Review 20** starts with 20 new IDs:
+  - Players: home and away captains (R613848, R746076), the closer eyes (R507809), heavy and light builds, a square jaw at 325 lb (R292599), a round face and the Relaxed eyes.
+  - Staff men: a coach and an older GM.
+  - Women: curtain bangs (W466872), short natural (W922830), a GM in glasses (W142808), older women and the closer eyes.
+
+  The browser key is `afls-portrait-review-v30`.
+
 ## v29: numbers cropped again, game uniforms, the v28 handoff finished
 
 The owner on v28's numbers: still going for realism, they were made too large, and the circle should cut through them. This finishes the pass v28's chat started and couldn't commit.

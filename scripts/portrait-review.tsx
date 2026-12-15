@@ -17,30 +17,32 @@ export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women'];
 // The default set: ten men (mostly players) and ten women on staff, every
 // other face. A woman's id starts with W, so a new face in her slot is a woman.
 const SPLIT = 3;
-// Everyone starts on the same v29 portraits: home and away captains, a Buffalo
-// classic, a Jacksonville color rush, a Chicago blackout, numbers with 6, 8 and
-// 9, and a woman in every cut. New 20 still rolls fresh IDs.
+// Everyone starts on the same v30 portraits: home and away captains, the
+// longer heads on heavy, light, square and round builds, the closer eye pair,
+// the smaller Relaxed eyes, a coach and an older scout, and women in the two
+// new cuts (curtain bangs, short natural), older women and glasses. New 20
+// still rolls fresh IDs.
 export const reviewIds = [
-  'R816829',
-  'W045837',
-  'R122567',
-  'W618207',
-  'R766814',
-  'W940402',
-  'R759388',
-  'W773654',
-  'R608238',
-  'W056928',
-  'R657399',
-  'W226645',
-  'R126098',
-  'W129121',
-  'R534723',
-  'W246502',
-  'R092704',
-  'W705106',
-  'R987766',
-  'W844443',
+  'R613848',
+  'W466872',
+  'R746076',
+  'W922830',
+  'R507809',
+  'W142808',
+  'R530284',
+  'W346195',
+  'R710936',
+  'W807109',
+  'R292599',
+  'W294849',
+  'R655919',
+  'W608559',
+  'R271945',
+  'W876996',
+  'R592460',
+  'W147450',
+  'R456290',
+  'W988085',
 ];
 export const tags = ['Colours', 'Head shape', 'Eyes', 'Hair', 'Chin / jaw', 'Beard', 'Body', 'Expression', 'Other'];
 type Verdict = 'good' | 'bad' | 'meh';

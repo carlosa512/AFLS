@@ -2,7 +2,7 @@ import { memo, useState, useRef, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { Portrait, type Role } from '../src/ui/portraits/Portrait';
-import { eyeShapes, eyeTilts, brows } from '../src/ui/portraits/eyes';
+import { eyeShapes, eyeTilts, brows, eyeSpacing } from '../src/ui/portraits/eyes';
 import { cuts, womensCuts, type Cut, greyings, frameStyles } from '../src/ui/portraits/face';
 
 const details = ['None', 'Freckles', 'Eye black', 'Nose strip', 'Brow scar', 'Mole'];
@@ -35,7 +35,7 @@ import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v29';
+const VERSION = 'v30';
 const SETS = ['rush', 'blackout', 'classic'] as const;
 
 function save(data: string, name: string, type: string) {
@@ -110,22 +110,29 @@ function Studio() {
     notify('');
     if (top) window.scrollTo(0, 0);
   }
-  function choose(title: string, items: readonly string[], idx: number, change: (i: number) => void, off = false) {
+  function choose(
+    title: string,
+    items: readonly string[],
+    idx: number,
+    change: (i: number) => void,
+    off = false,
+    order = items.map((_, i) => i),
+  ) {
     return (
       <label>
         <span>{title}</span>
         <select disabled={off} value={idx} onChange={(e) => change(Number(e.target.value))}>
-          {items.map((x, i) => (
+          {order.map((i) => (
             <option value={i} key={i}>
-              {x}
+              {items[i]}
             </option>
           ))}
         </select>
       </label>
     );
   }
-  function numeric(title: string, key: keyof Look, items: string[], off = false) {
-    return choose(title, items, Number(a[key]), (v) => edit({ [key]: v }), off);
+  function numeric(title: string, key: keyof Look, items: string[], off = false, order?: number[]) {
+    return choose(title, items, Number(a[key]), (v) => edit({ [key]: v }), off, order);
   }
   function range(title: string, key: 'age' | 'weight' | 'height', min: number, max: number, unit: string, note = '') {
     return (
@@ -233,9 +240,11 @@ function Studio() {
         eyeTilts[b.tilt] === undefined ||
         !Number.isInteger(b.shape) ||
         !shapes[b.shape] ||
-        ![b.breadth, b.browHeight, b.bridge, b.volume, b.nose, b.lips, b.cheek, b.chin, b.jaw, b.spacing].every(
+        ![b.breadth, b.browHeight, b.bridge, b.volume, b.nose, b.lips, b.cheek, b.chin, b.jaw].every(
           (x) => Number.isInteger(x) && x >= 0 && x < 3,
         ) ||
+        !Number.isInteger(b.spacing) ||
+        eyeSpacing[b.spacing] === undefined ||
         !Number.isInteger(b.hair) ||
         b.hair < 0 ||
         b.hair > 5 ||
@@ -358,7 +367,7 @@ function Studio() {
                   {numeric('Cheeks', 'cheek', ['Lean', 'Natural', 'Full'])}
                   {numeric('Chin length', 'chin', lengths)}
                   {numeric('Chin width', 'jaw', widths)}
-                  {numeric('Eye spacing', 'spacing', ['Close', 'Medium', 'Wide'])}
+                  {numeric('Eye spacing', 'spacing', ['Close', 'Medium', 'Wide', 'Closer'], false, [3, 0, 1, 2])}
                   {numeric('Brows', 'brow', brows)}
                   {numeric('Brow height', 'browHeight', ['Low', 'Medium', 'High'])}
                 </div>

@@ -97,10 +97,12 @@ const drawings = [
   },
   {
     name: 'Relaxed',
-    half: 6.34,
-    radius: 2.81,
+    // A little smaller and flatter below: rounder, it read anime on a man (the
+    // owner, v29).
+    half: 6.22,
+    radius: 2.74,
     lift: 1.54,
-    lower: 1.91,
+    lower: 1.78,
     outer: 0.96,
     inner: 0.46,
     peak: 0.51,
@@ -116,7 +118,9 @@ const drawings = [
 ];
 
 export const eyeShapes = drawings.map((d) => d.name);
-export const eyeSpacing = [14.02, 14.42, 14.85];
+// Close, medium, wide, then closer: a rarer, slightly close-set pair for
+// flavor, kept last so saved looks keep their spacing (the owner, v29).
+export const eyeSpacing = [14.02, 14.42, 14.85, 13.35];
 export const eyeTilts = [-3.5, 0, 2.5, 5, 7.5];
 export const brows = ['Arched', 'Level', 'Angled', 'Heavy', 'Straight', 'Peaked'];
 
