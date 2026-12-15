@@ -1,0 +1,189 @@
+/**
+ * Contract threads with the calendar (spec `docs/superpowers/specs/2026-12-15-contract-threads-and-agents-design.md`,
+ * §3–4): what an agent starts himself, and threads that age. Runs in the morale step after the talks and disputes,
+ * for your team only. Its one draw a player a step is on its own stream (`${seed}:thread:${season}:${clock}:${id}`),
+ * and it writes nothing but `League.threads`, so nothing the sim plays from moves.
+ */
+import { agentLine, playerLine, threadFacts } from './threadVoice';
+import { employed } from './employment';
+import { capFor } from './finance/cap';
+import { isExpired, yearsLeft } from './finance/contract';
+import { dealTier } from './finance/market';
+import { REGULAR, YEAR, type MoraleContext } from './morale';
+import { expiringPlayers, resignCall } from './offseason/ai';
+import { demand, extensionBlocker, wantsMarket } from './offseason/negotiation';
+import { teamPlayers } from './roster';
+import { Rng } from './rng';
+import { addEntry, endThread, openThread, threadOf, THREADS } from './threads';
+import type { AgentStyle, ContractThread, League, Player } from './types';
+
+/** Tests and the AI-only check turn the step off. */
+export const THREAD_STEP = { on: true };
+
+/**
+ * How likely an agent is to raise an extension himself: once at camp, and each step of the season (a steady agent
+ * only from week 4 to week 10; a friendly one waits for you). A player who represents himself raises it when he feels
+ * it.
+ */
+export const RAISE: Record<AgentStyle | 'self', { camp: number; season: number }> = {
+  pushy: { camp: 0.6, season: 0.1 },
+  steady: { camp: 0, season: 0.12 },
+  friendly: { camp: 0, season: 0.03 },
+  self: { camp: 0.2, season: 0.05 },
+};
+
+/** A deadline set in season runs this many steps. One set at camp falls on the opener. */
+export const DEADLINE = { inSeason: 4 };
+
+/** A self-represented player this impatient sets a deadline too. */
+const SELF_DEADLINE = 0.4;
+
+/**
+ * His deal's tier on his ask, as the contracts letter reads it (`askTier`), and whether his deal is still undecided in
+ * the window (`contractDecision`): read here, since importing the letter's module would close a loop through the
+ * offseason calendar back into the morale step.
+ */
+const tierOf = (league: League, p: Player) =>
+  dealTier(demand(league, p, league.userTeamId).askApy / capFor(league, league.season));
+function undecided(league: League, p: Player): boolean {
+  if (p.contract && !isExpired(p.contract, league.season)) return false;
+  const walk = league.teams[league.userTeamId].lettingWalk;
+  if (walk?.season === league.season && walk.ids.includes(p.id)) return false;
+  if (wantsMarket(league, p)) return false;
+  const n = league.negotiations[p.id];
+  return !(n?.teamId === league.userTeamId && n.status === 'broken' && n.brokenPhase === league.phase);
+}
+
+const seasonOf = (t: ContractThread) => Number(t.id.split(':')[1]);
+
+/** Threads an agent started that are still open (yours and the rookie formalities don't count). */
+export const agentOpen = (league: League): number =>
+  (league.threads ?? []).filter((t) => !t.end && t.by === 'agent' && t.kind !== 'rookie').length;
+
+const styleOf = (league: League, p: Player): AgentStyle | 'self' =>
+  p.agentId == null ? 'self' : (league.agents?.[p.agentId]?.style ?? 'steady');
+
+const talkedThisYear = (league: League, p: Player) =>
+  (league.threads ?? []).some((t) => t.playerId === p.id && t.id.startsWith(`ct:${league.season}:`));
+
+/** His agent opens the talk: the ask, and a deadline when he is the kind who sets one. */
+function agentOpens(league: League, p: Player, kind: ContractThread['kind'], clock: number): ContractThread {
+  const t = openThread(league, p, kind, 'agent');
+  const style = styleOf(league, p);
+  const sets = style === 'pushy' || (style === 'self' && p.personality.patience < SELF_DEADLINE);
+  if (sets && kind === 'extension')
+    t.deadline = league.phase === 'preseason' ? league.season * YEAR + REGULAR + 1 : clock + DEADLINE.inSeason;
+  const facts = threadFacts(league, t, {
+    deadlineWeek: t.deadline === undefined ? undefined : t.deadline - league.season * YEAR - REGULAR,
+  });
+  let text = agentLine(league, t, 'open', facts);
+  if (t.deadline !== undefined) text = `${text} ${agentLine(league, t, 'deadline', facts)}`;
+  addEntry(league, t, { from: 'agent', move: 'open', offer: facts.ask, text });
+  return t;
+}
+
+/** Whether his agent may raise an extension now: a key or role player in the last year of his deal, or a rookie after three seasons, whom the staff would keep. */
+function extendable(league: League, p: Player): boolean {
+  const c = p.contract;
+  if (!c || p.retired || p.squad || p.waiver) return false;
+  if (extensionBlocker(league, p) !== null) return false;
+  const last = yearsLeft(c, league.season) <= 1;
+  const rookie = c.kind === 'rookie' && p.experience >= 3;
+  if (!last && !rookie) return false;
+  if (c.kind === 'tag') return false;
+  if (tierOf(league, p) === 'depth') return false;
+  return resignCall(league, league.userTeamId, p).call !== 'walk';
+}
+
+export function threadStep(league: League, _ctx: MoraleContext, clock: number, week: number, newYear: boolean): void {
+  if (!THREAD_STEP.on) return;
+  const user = league.userTeamId;
+  // 1. The new league year: every talk still open ends, and old ones go.
+  if (newYear && league.threads) {
+    for (const t of league.threads) endThread(league, t, 'closed');
+    league.threads = league.threads.filter((t) => seasonOf(t) > league.season - THREADS.keepYears);
+  }
+  const working = employed(league);
+  for (const t of league.threads ?? []) {
+    if (t.end) continue;
+    const p = league.players[t.playerId];
+    // 2. He isn't yours any more, or you aren't here: the talk ends with nothing more said.
+    if (!working || !p || p.retired || p.teamId !== user) {
+      endThread(league, t, 'closed');
+      continue;
+    }
+    // 3. A deadline reached.
+    if (t.deadline !== undefined && clock >= t.deadline) {
+      addEntry(league, t, {
+        from: 'agent',
+        move: 'deadlinePassed',
+        text: agentLine(league, t, 'deadlinePassed', threadFacts(league, t)),
+      });
+      endThread(league, t, 'shelved');
+      continue;
+    }
+    // 4. Left unanswered. His own ask runs on the talk clock (`waitFor`): ignored there, he says so and it closes.
+    if (t.by === 'player' && !t.entries.some((e) => e.from === 'you')) {
+      const talk = p.morale?.talk;
+      if (talk?.ask?.cause !== 'deal' && talk?.answered?.reply === 'ignored' && talk.answered.at >= t.opened) {
+        const f = threadFacts(league, t, { ignored: true });
+        addEntry(league, t, { from: 'player', move: 'declined', text: playerLine(league, t, 'declined', f) });
+        endThread(league, t, 'closed');
+      }
+      continue;
+    }
+    const last = t.entries.at(-1);
+    if (last && last.from !== 'you' && clock - last.at >= THREADS.unanswered) {
+      addEntry(league, t, {
+        from: 'agent',
+        move: 'noAnswer',
+        text: agentLine(league, t, 'noAnswer', threadFacts(league, t)),
+      });
+      endThread(league, t, 'shelved');
+    }
+  }
+  if (!working) return;
+  const yours = teamPlayers(league, user);
+
+  // 5. His own deal ask opens his thread, in his words.
+  for (const p of yours) {
+    if (p.morale?.talk?.ask?.cause !== 'deal' || threadOf(league, p.id)) continue;
+    const t = openThread(league, p, 'extension', 'player');
+    addEntry(league, t, { from: 'player', move: 'ask', text: playerLine(league, t, 'ask', threadFacts(league, t)) });
+  }
+
+  // 6. Camp and the season: an agent raises an extension himself.
+  if (league.phase === 'preseason' || league.phase === 'regular') {
+    const camp = league.phase === 'preseason';
+    const steadyWeeks = week >= 4 && week <= 10;
+    for (const p of [...yours].sort((a, b) => a.id - b.id)) {
+      if (agentOpen(league) >= THREADS.maxAgentOpen) break;
+      if (threadOf(league, p.id) || talkedThisYear(league, p) || !extendable(league, p)) continue;
+      const style = styleOf(league, p);
+      const rate = camp ? RAISE[style].camp : style === 'steady' && !steadyWeeks ? 0 : RAISE[style].season;
+      if (rate <= 0) continue;
+      if (!new Rng(`${league.seed}:thread:${league.season}:${clock}:${p.id}`).chance(rate)) continue;
+      agentOpens(league, p, 'extension', clock);
+    }
+  }
+
+  // 7. The re-sign window: the agents of your key players whose deals ended write first, best market first.
+  if (league.phase === 'resign') {
+    const writing = expiringPlayers(league, user)
+      .filter(
+        (p) =>
+          styleOf(league, p) !== 'friendly' &&
+          !threadOf(league, p.id) &&
+          !talkedThisYear(league, p) &&
+          undecided(league, p) &&
+          tierOf(league, p) === 'key' &&
+          resignCall(league, user, p).call !== 'walk',
+      )
+      .map((p) => ({ p, market: demand(league, p, user).market }))
+      .sort((a, b) => b.market - a.market || a.p.id - b.p.id);
+    for (const { p } of writing) {
+      if (agentOpen(league) >= THREADS.maxAgentOpen) break;
+      agentOpens(league, p, 'resign', clock);
+    }
+  }
+}
