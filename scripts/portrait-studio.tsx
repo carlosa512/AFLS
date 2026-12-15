@@ -2,11 +2,13 @@ import { memo, useState, useRef, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { Portrait, type Role } from '../src/ui/portraits/Portrait';
+import { eyeShapes, eyeTilts, brows } from '../src/ui/portraits/eyes';
 import { cuts, womensCuts, type Cut, greyings, frameStyles } from '../src/ui/portraits/face';
 
 const details = ['None', 'Freckles', 'Eye black', 'Nose strip', 'Brow scar', 'Mole'];
 import {
   names,
+  proportions,
   characters,
   clubs,
   schools,
@@ -27,7 +29,7 @@ import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v18';
+const VERSION = 'v19';
 
 function save(data: string, name: string, type: string) {
   const link = document.createElement('a');
@@ -188,7 +190,7 @@ function Studio() {
   }
   async function load(f: File) {
     try {
-      const b = { eye: 1, tilt: 2, nose: 1, lips: 1, grey: 0, frame: 0, ...JSON.parse(await f.text()) };
+      const b = { ...proportions, eye: 1, tilt: 2, nose: 1, lips: 1, grey: 0, frame: 0, ...JSON.parse(await f.text()) };
       if (typeof b.specs === 'boolean') b.specs = Number(b.specs);
       if (
         !Object.entries(references[0]).every(([k, v]) => typeof b[k] === typeof v) ||
@@ -197,7 +199,17 @@ function Studio() {
         !Number.isInteger(b.tone) ||
         b.tone < 0 ||
         b.tone > 6 ||
-        ![b.eye, b.nose, b.lips].every((x) => Number.isInteger(x) && x >= 0 && x < 3) ||
+        !Number.isInteger(b.eye) ||
+        !eyeShapes[b.eye] ||
+        !Number.isInteger(b.brow) ||
+        !brows[b.brow] ||
+        !Number.isInteger(b.tilt) ||
+        eyeTilts[b.tilt] === undefined ||
+        !Number.isInteger(b.shape) ||
+        !shapes[b.shape] ||
+        ![b.breadth, b.browHeight, b.bridge, b.volume, b.nose, b.lips, b.cheek, b.chin, b.jaw, b.spacing].every(
+          (x) => Number.isInteger(x) && x >= 0 && x < 3,
+        ) ||
         !Number.isInteger(b.hair) ||
         b.hair < 0 ||
         b.hair > 5 ||
@@ -316,20 +328,24 @@ function Studio() {
               {tab === 0 ? (
                 <div className="panel">
                   {numeric('Head shape', 'shape', shapes)}
+                  {numeric('Head width', 'breadth', widths)}
                   {numeric('Cheeks', 'cheek', ['Lean', 'Natural', 'Full'])}
                   {numeric('Chin length', 'chin', lengths)}
                   {numeric('Chin width', 'jaw', widths)}
                   {numeric('Eye spacing', 'spacing', ['Close', 'Medium', 'Wide'])}
-                  {numeric('Brows', 'brow', ['Arched', 'Level', 'Angled', 'Heavy'])}
+                  {numeric('Brows', 'brow', brows)}
+                  {numeric('Brow height', 'browHeight', ['Low', 'Medium', 'High'])}
                 </div>
               ) : tab === 1 ? (
                 <div className="panel">
                   {numeric('Skin tone', 'tone', ['Fair', 'Light', 'Medium', 'Bronze', 'Deep', 'Dark', 'Tan'])}
                   {numeric('Eyes', 'iris', ['Brown', 'Amber', 'Blue', 'Hazel', 'Green', 'Dark brown'])}
-                  {numeric('Eye shape', 'eye', ['Narrow', 'Almond', 'Open'])}
+                  {numeric('Eye shape', 'eye', eyeShapes)}
                   {numeric('Eye tilt', 'tilt', ['Down', 'Level', 'Slight up', 'Up', 'Cat'])}
                   {numeric('Nose width', 'nose', widths)}
+                  {numeric('Nose bridge', 'bridge', ['Low', 'Straight', 'High'])}
                   {numeric('Lip width', 'lips', widths)}
+                  {numeric('Lip fullness', 'volume', ['Thin', 'Medium', 'Full'])}
                   {choose('Personality', characters, characters.indexOf(a.character), (i) =>
                     edit({ character: characters[i], mouth: 0 }),
                   )}

@@ -2,6 +2,15 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v19 handoff
+
+The v18 feedback was about eye quality and how alike generated players looked. Use `43409340` as the previous build. The eleven original screenshots are still the art references. The five saved cases below still use their original settings, with middle values for the four new controls.
+
+- **Eyes.** `src/ui/portraits/eyes.ts` defines six openings, lid edges and creases. The first three choices keep their existing indices. Hooded, Deep set and Relaxed have separate contours. Check the clear space around the iris, the highlight on the viewer's left in each eye and the lower lid at thumbnail and editor sizes. Buffalo 17, Cleveland 81 and S3 now use Narrow in their gallery presets. The saved cases have no per-ID drawing rules.
+- **Faces.** Shape adds Head width and Brow height. Face adds Nose bridge and Lip fullness. These are independent of chin width, brow shape, nose width and lip width. Try changing one at a time. The jaw, cheeks, brow shapes, pad width and shoulder slope have a wider range. Height and weight both contribute to shoulder fit.
+- **Generation.** The portrait generator mixes the hash before choosing trait indices. This reduces long runs of similar features on consecutive IDs. For a reproducible check, roll Buffalo 17 at age 29 with build unlocked for R639700 through R639723. Then give each player a fade, Ink hair, Medium skin, brown eyes, no beard or marks and a calm expression. Check the differences that remain. The v19 generator can assign different features to a bare ID. Load the saved JSON to preserve previous selections. Review 40 retains separate marks for each version.
+- **Review files.** The separate v19 download includes an offline comparison. Originals shows each version's preset beside the reference. Saved looks compares both renderers with matching inputs. Players and Faces only switch between generated sets. Open a player, save the look, then use **Details → Load look** in the editor. The art review remains open.
+
 ## v18 handoff
 
 Open **Review numbered portraits → Portrait checks** or append `?look=R889656` to the studio URL. These five editable looks reconstruct the reported examples using the v17 generator and the settings visible in the screenshots. For a direct comparison, load the same JSON through **Details → Load look** in v17 (`095f94cf`) and v18. Review 40 keeps marks separate for each version. The art is still open for review.

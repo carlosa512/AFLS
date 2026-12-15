@@ -1,10 +1,20 @@
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { ORIGINS } from '../src/engine/data/origins';
 import type { Role, PortraitProps } from '../src/ui/portraits/Portrait';
-import { irises, hairColors, tones, type Cut, features, eyeSpacing, greyed, greyStage } from '../src/ui/portraits/face';
+import {
+  irises,
+  hairColors,
+  tones,
+  type Cut,
+  faceWidth,
+  features,
+  portraitPick,
+  eyeSpacing,
+  greyed,
+  greyStage,
+} from '../src/ui/portraits/face';
 import type { Mouth } from '../src/ui/portraits/look';
 import { schoolColors } from '../src/ui/portraits/schools';
-import { pick } from '../src/ui/staffLook';
 import { kitFor } from '../src/ui/color';
 import R889656 from '../docs/portrait-review/R889656.json';
 import R873131 from '../docs/portrait-review/R873131.json';
@@ -111,6 +121,10 @@ export interface Look {
   beard: number;
   iris: number;
   eye: number;
+  breadth: number;
+  browHeight: number;
+  bridge: number;
+  volume: number;
   // Index into eyeTilts: Down, Level, Slight up, Up, Cat.
   tilt: number;
   nose: number;
@@ -137,9 +151,14 @@ export interface Look {
   headset: boolean;
 }
 // The v17 inputs stay fixed when New face probabilities change.
-export const reviewCases = [R889656, R873131, R124461, R202660, R110942] as Look[];
+export const proportions = { breadth: 1, browHeight: 1, bridge: 1, volume: 1 };
+export const reviewCases = [R889656, R873131, R124461, R202660, R110942].map((a) => ({
+  ...proportions,
+  ...a,
+})) as Look[];
 
 const base: Look = {
+  ...proportions,
   id: 'R465553',
   club: 'NE',
   role: 'pro',
@@ -201,6 +220,7 @@ export const references: Look[] = [
     age: 62,
     grey: 3,
     cut: 'receding',
+    eye: 0,
     iris: 2,
     beard: 4,
     brow: 1,
@@ -230,6 +250,7 @@ export const references: Look[] = [
     number: 81,
     age: 26,
     cut: 'locs',
+    eye: 0,
     mouth: 2,
     beard: 2,
     jaw: 2,
@@ -263,7 +284,7 @@ export const references: Look[] = [
     detail: 1,
     sleeve: 2,
   }),
-  sample('R554561', 'BUF', { number: 17, height: 81, weight: 273, cut: 'fade', tone: 2, beard: 1, jaw: 2 }),
+  sample('R554561', 'BUF', { number: 17, height: 81, weight: 273, cut: 'fade', tone: 2, eye: 0, beard: 1, jaw: 2 }),
   sample('#1265', 'IND', { number: 53, cut: 'braids', tone: 4, chin: 0, sleeve: 2, color: 1 }),
   sample('#925', 'NYK', { number: 83, cut: 'flat', hair: 1, jaw: 2, sleeve: 1, color: 1 }),
 ];
@@ -294,13 +315,16 @@ export function roll(
   const player = stages.includes(a.role);
   const height = keepBuild
     ? a.height
-    : (player ? 68 : a.woman ? 65 : 67) + pick(id, 'stature', 7) + pick(id, 'reach', player ? 8 : 6);
+    : (player ? 68 : a.woman ? 65 : 67) + portraitPick(id, 'stature', 7) + portraitPick(id, 'reach', player ? 8 : 6);
   const build = player ? [184, 205, 224, 247, 270, 305, 325] : a.woman ? [166, 184, 203] : [181, 214, 251, 278];
   const weight = keepBuild
     ? a.weight
     : Math.min(
         360,
-        Math.max(160, build[pick(id, 'build', build.length)] + (height - 74) * 3 + pick(id, 'mass', 17) - 8),
+        Math.max(
+          160,
+          build[portraitPick(id, 'build', build.length)] + (height - 74) * 3 + portraitPick(id, 'mass', 17) - 8,
+        ),
       );
   const f = features(id, a.age, weight, a.woman);
   return {
@@ -309,6 +333,10 @@ export function roll(
     height,
     weight,
     eye: f.eye,
+    breadth: f.breadth,
+    browHeight: f.browHeight,
+    bridge: f.bridge,
+    volume: f.volume,
     tilt: f.tilt,
     nose: f.nose,
     lips: f.lips,
@@ -362,6 +390,10 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
           : {},
     face: {
       eye: a.eye,
+      breadth: a.breadth,
+      browHeight: a.browHeight,
+      bridge: a.bridge,
+      volume: a.volume,
       tilt: a.tilt,
       nose: a.nose,
       lips: a.lips,
@@ -379,7 +411,7 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
       chin: a.chin - 1,
       cheek: a.cheek - 1,
       shape: a.shape,
-      width: [0.995, 1.03, 0.99, 1.045, 1.05][a.shape] + 0.014 * bulk,
+      width: faceWidth(a.shape, a.breadth, bulk, a.woman),
       jaw: [17, 20, 22][a.jaw] + bulk * 1.4 - (a.woman ? 1 : 0),
       spacing: eyeSpacing[a.spacing],
       brow: a.brow,

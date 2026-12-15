@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Portrait, type Role } from './Portrait';
 import { cuts, womensCuts, features, tones, eyeGeometry, eyeSpacing, irises, rolledIris, greyStage } from './face';
+import { brows, eyeShapes } from './eyes';
 import { staffFit } from './staff';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
@@ -134,7 +135,7 @@ describe('Sunday Ink portraits', () => {
     for (const woman of [false, true])
       for (const cut of ['bob', 'shaved', 'braids', 'twists'] as const)
         for (const spacing of eyeSpacing)
-          for (const eye of [0, 1, 2]) {
+          for (const eye of eyeShapes.keys()) {
             const { distance, half, radius, lift, lower, irisY } = eyeGeometry({ woman, cut, spacing, eye });
             expect(lift).toBeLessThan(radius - irisY);
             expect(lower).toBeLessThan(radius + irisY);
@@ -146,7 +147,7 @@ describe('Sunday Ink portraits', () => {
   });
   it('keeps the three spacings distinct without moving a pupil inside its socket', () => {
     for (const woman of [false, true])
-      for (const eye of [0, 1, 2]) {
+      for (const eye of eyeShapes.keys()) {
         const sockets = eyeSpacing.map((spacing) => eyeGeometry({ eye, spacing, woman, cut: woman ? 'bob' : 'burst' }));
         expect(sockets[0].distance).toBeGreaterThanOrEqual(14);
         expect(sockets[0].distance).toBeLessThan(sockets[1].distance);
@@ -154,6 +155,49 @@ describe('Sunday Ink portraits', () => {
         expect(new Set(sockets.map((x) => x.aperture)).size).toBe(1);
         expect(new Set(sockets.map((x) => x.irisY)).size).toBe(1);
       }
+  });
+  it('draws a different lid, opening and crease for each shape, with the glint inside the eye', () => {
+    const eyes = eyeShapes.map((_, eye) => eyeGeometry({ eye, spacing: eyeSpacing[1], woman: false, cut: 'buzz' }));
+    for (const key of ['aperture', 'lid', 'lash', 'fold'] as const)
+      expect(new Set(eyes.map((e) => e[key])).size).toBe(6);
+    for (const e of eyes) expect(e.lift).toBeGreaterThan(0.92 + 0.52);
+  });
+  it('keeps facial proportions, gaze and brow selection when a generated look changes roles', () => {
+    const looks = Array.from({ length: 240 }, (_, i) => roll(references[10], false, 'R' + (639700 + i)));
+    for (const key of ['breadth', 'browHeight', 'bridge', 'volume'] as const)
+      expect(new Set(looks.map((a) => a[key]))).toEqual(new Set([0, 1, 2]));
+    expect(new Set(looks.map((a) => a.eye)).size).toBe(eyeShapes.length);
+    expect(new Set(looks.map((a) => a.brow)).size).toBe(brows.length);
+    for (const look of looks) {
+      const { eye, brow, breadth, browHeight, bridge, volume } = look;
+      const player = art(look, 'pro', 320);
+      expect(player.face).toMatchObject({ eye, brow, breadth, browHeight, bridge, volume });
+      expect(art(look, 'medic', 56).face).toEqual(player.face);
+      expect(player.face?.width).toEqual(features(look.id, look.age, look.weight).width);
+    }
+  });
+  it('avoids runs of the same features on consecutively numbered players', () => {
+    const roster = Array.from({ length: 3000 }, (_, i) => features('R' + (630000 + i), 29, 235));
+    // Neighbours should match about as often as two independent draws
+    // from the same weighted pool (sum of squared frequencies).
+    for (const key of ['brow', 'cut', 'beard', 'eye', 'tilt', 'skin', 'nose', 'lips'] as const) {
+      const counts = new Map<string | number, number>();
+      let repeats = 0;
+      roster.forEach((f, i) => {
+        const value = f[key];
+        counts.set(value, (counts.get(value) ?? 0) + 1);
+        if (i && value === roster[i - 1][key]) repeats++;
+      });
+      const expected = Array.from(counts.values()).reduce((acc, n) => acc + (n / roster.length) ** 2, 0);
+      expect(Math.abs(repeats / (roster.length - 1) - expected), key).toBeLessThan(0.04);
+    }
+  });
+  it('distinguishes different builds even with matching face, hair, kit and weight', () => {
+    const pose = (height: number) =>
+      renderToStaticMarkup(<Portrait {...art({ ...references[10], height, weight: 218 }, 'pro', 200)} />);
+    const arm = (height: number) => pose(height).match(/data-arm="right" transform="([^"]+)"/)?.[1];
+    expect(arm(68)).toBeDefined();
+    expect(arm(68)).not.toEqual(arm(81));
   });
   it('keeps the reported beard inputs editable and follows the jaw on both chin straps', () => {
     expect(reviewCases.map((f) => [f.id, f.beard])).toEqual([

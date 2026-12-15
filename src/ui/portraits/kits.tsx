@@ -96,6 +96,7 @@ export function Neck({ face: f, tall = 0 }: { face: Face; tall?: number }) {
 
 interface JerseyProps {
   face: Face;
+  build: number;
   colors: TeamColors;
   kit: Kit;
   number: number;
@@ -105,15 +106,15 @@ interface JerseyProps {
   captain?: number;
   base?: string;
 }
-export function Jersey({ face: f, colors, kit, number, gear, font, sleeves, captain = 0, base }: JerseyProps) {
+export function Jersey({ face: f, build, colors, kit, number, gear, font, sleeves, captain = 0, base }: JerseyProps) {
   const { jersey, ink: colour, accent, trim } = kit;
   const textile = (c: GearColor) => (c === 'white' ? '#F1F4F9' : c === 'black' ? '#172131' : colors[c]);
   // A lighter build has a narrower pad and a little more shoulder slope.
   // Shear the pad and the arm around their common attachment point. This
   // leaves the collar fixed, and the upper arm still hangs vertically.
-  const drop = Math.max(-0.65, Math.min(1, -1.5 * f.fullness));
-  const slope = 'translate(72 0) matrix(1 ' + -0.108 * drop + ' 0 1 0 0) translate(-72 0)';
-  const armWidth = 1 - 0.18 * drop;
+  const drop = Math.max(-0.69, Math.min(1, -1.55 * build));
+  const slope = 'translate(72 0) matrix(1 ' + -0.13 * drop + ' 0 1 0 0) translate(-72 0)';
+  const armWidth = 1 - 0.21 * drop;
   const padWidth = 1 - 0.125 * drop;
   const cap = 'M48 108 Q40 108 26 109 Q10 109 9 125L8 140L11 142C21 139 35 141 46 147Q55 123 48 108Z';
   return (

@@ -67,14 +67,18 @@ export function Portrait({
   // climbs the neck reads as a cartoon strongman.
   const tall = Math.max(-1, Math.min(1, (height - 74) / (height < 74 ? 9 : 8)));
   const bulk = f.fullness;
+  // At a given weight the shorter player carries more of it across the shoulders.
+  const build = Math.max(-0.7, Math.min(1, bulk - tall * 0.21));
   const scale = staff
     ? (woman && role === 'gm' ? 0.94 : 1) + bulk * 0.034
-    : 1 + bulk * (bulk > 0 ? 0.05 : 0.03) - tall * 0.008;
-  const headScale = (staff ? (woman ? 1.012 : 1.035) : 1) - tall * 0.009;
+    : padded
+      ? 1 + build * (build > 0 ? 0.069 : 0.085)
+      : 1 + bulk * (bulk > 0 ? 0.05 : 0.03) - tall * 0.008;
+  const headScale = (staff ? (woman ? 1.012 : 1.035) : 1) - tall * (padded ? 0.017 : 0.009);
   // Measured on the originals, a player's eyes sit near 67 of 200 and the chin near 115.
-  const headOffset = staff ? (woman ? 7.7 : 5.5) - tall * 1.35 : 2.5 - tall * 2.8;
+  const headOffset = staff ? (woman ? 7.7 : 5.5) - tall * 1.35 : 2.5 - tall * (padded ? 3.55 : 2.8);
   const headFrame = 'translate(100 ' + (headOffset + 65) + ') scale(' + headScale + ') translate(-100 -65)';
-  const rise = (padded ? 0 : 7) - bulk * (padded ? 3.1 : 2) - tall * 1.65;
+  const rise = (padded ? -build * 4.3 : 7 - bulk * 2) - tall * 1.65;
   const chin = headOffset + 65 + headScale * (jawBottom(f, staff) - 65);
   const bodyOffset = staff
     ? staffFit(role, f, tall, chin).offset
@@ -114,6 +118,7 @@ export function Portrait({
               {padded ? (
                 <Jersey
                   face={f}
+                  build={build}
                   colors={colors}
                   kit={kit ?? kitFor(colors)}
                   number={number}
