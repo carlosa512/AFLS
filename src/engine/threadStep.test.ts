@@ -7,6 +7,8 @@ import { activeRoster, setTeam, teamPlayers } from './roster';
 import { storylineCandidates } from './snnWeek';
 import { agentOpen, RAISE, THREAD_STEP, threadStep } from './threadStep';
 import { openThread, threadOf, THREADS } from './threads';
+import { owesYou } from './threadAnswers';
+import { answerTalk } from './playerTalks';
 import type { AgentStyle, League, Player, ThreadMove } from './types';
 
 let base = '';
@@ -48,6 +50,19 @@ describe('the thread step', () => {
     expect(t.entries[0]).toMatchObject({ from: 'player', move: 'ask' });
     step(l);
     expect(l.threads!.filter((x) => x.playerId === p.id)).toHaveLength(1);
+  });
+
+  it('his ask answered some other way (a meeting, a dispute) closes his thread: nothing waits on you', () => {
+    const l = fresh();
+    const p = activeRoster(l, l.userTeamId)[0];
+    p.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'deal', at: moraleClock(l) } } };
+    step(l);
+    const t = threadOf(l, p.id)!;
+    expect(owesYou(l, t)).toBe(true);
+    answerTalk(l, p.id, 'reassure');
+    step(l);
+    expect(t.end?.how).toBe('closed');
+    expect(owesYou(l, t)).toBe(false);
   });
 
   it('an ask after you put his talks off this season is answered as you did, with no new thread', () => {

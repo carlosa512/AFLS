@@ -58,6 +58,8 @@ export function threadAnswers(league: League, t: ContractThread): ThreadAnswer[]
   const p = league.players[t.playerId];
   const user = league.userTeamId;
   if (!p || p.retired || p.teamId !== user || !yourTurn(t)) return [];
+  // Your word and his reply must both fit (`THREADS.maxEntries`): a full thread waits for his agent to put it aside.
+  if (THREADS.maxEntries - t.entries.length < 2) return [];
   // A rookie's guarantee ask: yes or no, nothing else.
   if (t.kind === 'rookie') return ['guarantee', 'noGuarantee'];
   // He wrote you himself: his number (disabled while the rules refuse it), or his agent.

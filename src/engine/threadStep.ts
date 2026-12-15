@@ -168,6 +168,12 @@ export function threadStep(league: League, ctx: MoraleContext, clock: number, we
   );
 }
 
+/**
+ * When his agent told the holdout in this thread: a thread taken over for a holdout keeps the day it opened, so the
+ * dispute is read against his holdout line.
+ */
+const toldAt = (t: ContractThread): number => t.entries.find((e) => e.move === 'holdout')?.at ?? t.opened;
+
 function step(league: League, _ctx: MoraleContext, clock: number, week: number, newYear: boolean): void {
   const user = league.userTeamId;
   // 1. The new league year: every talk still open ends, and old ones go.
@@ -187,9 +193,9 @@ function step(league: League, _ctx: MoraleContext, clock: number, week: number, 
     // A holdout's thread runs on the dispute's clock: open while it lasts, closed by his agent as it ends.
     if (t.kind === 'holdout') {
       const d = p.morale?.dispute;
-      if (!d || d.kind === 'trade' || d.since > t.opened) {
+      if (!d || d.kind === 'trade' || d.since > toldAt(t)) {
         const e = p.morale?.disputeEnd;
-        if (e && e.since <= t.opened && e.kind !== 'trade') closeHoldout(league, t, e.how);
+        if (e && e.since <= toldAt(t) && e.kind !== 'trade') closeHoldout(league, t, e.how);
         else endThread(league, t, 'closed');
       }
       continue;
@@ -204,19 +210,22 @@ function step(league: League, _ctx: MoraleContext, clock: number, week: number, 
       endThread(league, t, 'shelved');
       continue;
     }
-    // 4. Left unanswered. His own ask runs on the talk clock (`waitFor`): ignored there, he says so and it closes.
-    if (t.by === 'player' && !t.entries.some((e) => e.from === 'you')) {
-      const talk = p.morale?.talk;
-      if (talk?.ask?.cause !== 'deal' && talk?.answered?.reply === 'ignored' && talk.answered.at >= t.opened) {
-        const f = threadFacts(league, t, { ignored: true });
-        addEntry(league, t, { from: 'player', move: 'declined', text: playerLine(league, t, 'declined', f) });
-        endThread(league, t, 'closed');
-      }
-      continue;
-    }
-    // He wrote you himself and heard nothing back: as good as staying with his agent.
+    // 4. Left unanswered. He wrote you himself and heard nothing back: as good as staying with his agent.
     if (t.kind === 'direct') {
       if (clock - t.opened >= THREADS.unanswered) passedOver(league, t, false);
+      continue;
+    }
+    // His own ask runs on the talk clock (`waitFor`): ignored there, he says so and it closes. Answered some other
+    // way (a meeting, a dispute), it closes with nothing said, since nothing waits on you.
+    if (t.by === 'player' && !t.entries.some((e) => e.from === 'you')) {
+      const talk = p.morale?.talk;
+      if (talk?.ask?.cause !== 'deal') {
+        if (talk?.answered?.reply === 'ignored' && talk.answered.at >= t.opened) {
+          const f = threadFacts(league, t, { ignored: true });
+          addEntry(league, t, { from: 'player', move: 'declined', text: playerLine(league, t, 'declined', f) });
+        }
+        endThread(league, t, 'closed');
+      }
       continue;
     }
     // A rookie's guarantee ask still unanswered when camp is over counts as a no.
@@ -279,10 +288,13 @@ function step(league: League, _ctx: MoraleContext, clock: number, week: number, 
     const told = (league.threads ?? []).some(
       (t) =>
         t.playerId === p.id &&
-        (t.kind === 'holdout' ? t.opened >= d.since : t.kind === 'rookie' && t.opened === d.since),
+        (t.kind === 'holdout' ? toldAt(t) >= d.since : t.kind === 'rookie' && t.opened === d.since),
     );
     if (told) continue;
-    const t = threadOf(league, p.id) ?? openThread(league, p, 'holdout', 'agent');
+    // The open thread carries it while it has room for his line, your answer and his reply; else a new one does.
+    const open = threadOf(league, p.id);
+    if (open && THREADS.maxEntries - open.entries.length < 3) endThread(league, open, 'closed');
+    const t = (open && !open.end ? open : undefined) ?? openThread(league, p, 'holdout', 'agent');
     t.kind = 'holdout';
     delete t.deadline;
     const facts = threadFacts(league, t, { dispute: { kind: d.kind } });

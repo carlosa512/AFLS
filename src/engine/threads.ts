@@ -116,6 +116,9 @@ export function addEntry(league: League, t: ContractThread, e: Omit<ThreadEntry,
 export function endThread(league: League, t: ContractThread, how: ThreadEnd): void {
   if (t.end) return;
   t.end = { how, at: threadNow(league) };
+  // Signed: his other talks have nothing left to settle (a direct email taken after would sign him twice).
+  if (how === 'signed')
+    for (const o of league.threads ?? []) if (o.playerId === t.playerId && !o.end) endThread(league, o, 'closed');
   if (how === 'signed') storyBeat(league, t, 'settled', how);
   else if (how === 'shelved' || how === 'broken') storyBeat(league, t, 'ended', how);
 }

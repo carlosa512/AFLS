@@ -481,4 +481,93 @@ describe('the player goes around his agent', () => {
     nextStep(l);
     expect(l.threads!.filter((t) => t.kind === 'direct')).toHaveLength(0);
   });
+
+  it('a direct email left unanswered closes as staying with his agent', () => {
+    const l = fresh();
+    DIRECT.chance = 1;
+    const [p] = twoExpiring(l);
+    stuck(l, p);
+    nextStep(l);
+    const d = directOf(l, p)!;
+    for (let i = 0; i < THREADS.unanswered; i++) nextStep(l);
+    expect(d.end).toBeDefined();
+    expect(owesYou(l, d)).toBe(false);
+    expect(p.morale?.jolts?.some((j) => j.kind === 'passedOver')).toBe(true);
+  });
+
+  it('signing him through his agent closes his direct email, so he never signs twice', () => {
+    const l = fresh();
+    DIRECT.chance = 1;
+    const [p] = twoExpiring(l);
+    const t = stuck(l, p);
+    nextStep(l);
+    const d = directOf(l, p)!;
+    expect(sendOffer(l, p.id, askOffer(demand(l, p, l.userTeamId))).ok).toBe(true);
+    expect(t.end?.how).toBe('signed');
+    const apy = p.contract!.apy;
+    expect(d.end).toBeDefined();
+    expect(owesYou(l, d)).toBe(false);
+    expect(answerThread(l, d.id, 'takeHis')).toBe(false);
+    expect(p.contract!.apy).toBe(apy);
+  });
+});
+
+describe('a thread at its limits', () => {
+  /** Your player on a veteran deal with years left, his agent's thread open with `n` messages, the last his agent's. */
+  const withThread = (l: League, n: number) => {
+    const p = activeRoster(l, l.userTeamId).find(
+      (x) => x.agentId != null && x.contract?.kind === 'veteran' && !isExpired(x.contract, l.season),
+    )!;
+    l.moraleAt = l.season * YEAR + 1;
+    const t = openThread(l, p, 'extension', 'agent');
+    for (let i = 0; i < n; i++) t.entries.push({ from: 'agent', move: 'open', text: `Line ${i}.`, at: l.moraleAt });
+    negotiationFor(l, p, l.userTeamId).patience = 10;
+    return { p, t };
+  };
+  const holdOut = (l: League, p: Player, at: number) => {
+    p.morale = { level: -5, jolts: [], dispute: { kind: 'holdOut', cause: 'deal', since: at, club: l.userTeamId } };
+  };
+  const stepAt = (l: League, at: number) => {
+    l.moraleAt = at;
+    threadStep(l, moraleContext(l), at, 1, false);
+  };
+
+  it('your offer and his answer always fit: no offer once there is no room for both', () => {
+    const l = fresh();
+    const { p, t } = withThread(l, THREADS.maxEntries - 2);
+    expect(threadAnswers(l, t)).toContain('offer');
+    expect(sendOffer(l, p.id, short(l, p)).ok).toBe(true);
+    expect(t.entries).toHaveLength(THREADS.maxEntries);
+    expect(t.entries.at(-2)!.from).toBe('you');
+    expect(t.entries.at(-1)!.from).toBe('agent');
+    expect(threadAnswers(l, t)).not.toContain('offer');
+    const { t: u } = withThread(fresh(), THREADS.maxEntries - 1);
+    expect(threadAnswers(fresh(), u)).toEqual([]);
+  });
+
+  it('a holdout told in an older thread stays told: one thread, one holdout line, open while it lasts', () => {
+    const l = fresh();
+    const { p } = withThread(l, 1);
+    const at = l.season * YEAR + 2;
+    holdOut(l, p, at);
+    for (const s of [at, at + 1, at + 2]) stepAt(l, s);
+    const mine = l.threads!.filter((x) => x.playerId === p.id);
+    expect(mine.flatMap((x) => x.entries).filter((e) => e.move === 'holdout')).toHaveLength(1);
+    const open = mine.filter((x) => !x.end);
+    expect(open).toHaveLength(1);
+    expect(open[0].kind).toBe('holdout');
+  });
+
+  it('a holdout over a full thread is told in a new one, with its answers', () => {
+    const l = fresh();
+    const { p, t } = withThread(l, THREADS.maxEntries - 1);
+    const at = l.season * YEAR + 2;
+    holdOut(l, p, at);
+    stepAt(l, at);
+    const h = threadOf(l, p.id)!;
+    expect(h).not.toBe(t);
+    expect(t.end).toBeDefined();
+    expect(h.entries.map((e) => e.move)).toEqual(['holdout']);
+    expect(threadAnswers(l, h)).toContain('firm');
+  });
 });
