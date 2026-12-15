@@ -4,9 +4,10 @@ import { playWeek } from './league';
 import { moraleClock, moraleContext } from './morale';
 import { resignCall } from './offseason/ai';
 import { activeRoster, setTeam, teamPlayers } from './roster';
+import { storylineCandidates } from './snnWeek';
 import { agentOpen, RAISE, THREAD_STEP, threadStep } from './threadStep';
 import { openThread, threadOf, THREADS } from './threads';
-import type { AgentStyle, League, Player } from './types';
+import type { AgentStyle, League, Player, ThreadMove } from './types';
 
 let base = '';
 beforeAll(() => {
@@ -98,6 +99,58 @@ describe('the thread step', () => {
     }
   });
 
+  /** Your player with an agent of this style, in a thread whose last agent message was this move, at week 5. */
+  const sour = (style: AgentStyle, move: ThreadMove) => {
+    const l = fresh();
+    l.week = 5;
+    const p = activeRoster(l, l.userTeamId).find((x) => x.agentId != null)!;
+    l.agents![p.agentId!].style = style;
+    l.moraleAt = moraleClock(l);
+    const t = openThread(l, p, 'extension', 'agent');
+    t.entries.push({ at: l.moraleAt, from: 'agent', move: 'open', text: 'We want a deal.' });
+    if (move === 'deadline') t.deadline = l.moraleAt + 1;
+    else {
+      t.entries.push({ at: l.moraleAt, from: 'you', move: 'offer', text: 'An offer.' });
+      t.entries.push({ at: l.moraleAt, from: 'agent', move, text: 'That is an insult.' });
+    }
+    return { l, p, t };
+  };
+  const leakBeats = (l: League, p: Player) =>
+    [...(l.stories?.open ?? []), ...(l.stories?.closed ?? [])]
+      .filter((s) => s.playerId === p.id)
+      .flatMap((s) => s.beats)
+      .filter((b) => b.kind === 'leaked');
+
+  it('a pushy agent goes public once after a passed deadline, and SNN can carry it', () => {
+    const { l, p, t } = sour('pushy', 'deadline');
+    l.week = 6;
+    step(l);
+    expect(t.end?.how).toBe('shelved');
+    expect(t.entries.filter((e) => e.move === 'leak')).toHaveLength(1);
+    expect(leakBeats(l, p)).toEqual([expect.objectContaining({ how: 'agent', pub: true })]);
+    const told = storylineCandidates(l, l.week, new Set());
+    expect(told.some((c) => c.storyline?.beat === 'leaked' && c.storyline.how === 'agent')).toBe(true);
+    l.week = 7;
+    step(l);
+    expect(t.entries.filter((e) => e.move === 'leak')).toHaveLength(1);
+    expect(leakBeats(l, p)).toHaveLength(1);
+  });
+
+  it('a pushy agent goes public after an insult; a steady one never does', () => {
+    const a = sour('pushy', 'insult');
+    a.l.week = 6;
+    step(a.l);
+    expect(a.t.entries.filter((e) => e.move === 'leak')).toHaveLength(1);
+    expect(leakBeats(a.l, a.p)).toHaveLength(1);
+    for (const move of ['insult', 'deadline'] as const) {
+      const b = sour('steady', move);
+      b.l.week = 6;
+      step(b.l);
+      expect(b.t.entries.filter((e) => e.move === 'leak')).toHaveLength(0);
+      expect(leakBeats(b.l, b.p)).toHaveLength(0);
+    }
+  });
+
   it('a pushy agent’s deadline shelves the thread', () => {
     const l = fresh();
     l.phase = 'preseason';
@@ -115,7 +168,8 @@ describe('the thread step', () => {
     l.moraleAt = moraleClock(l, true);
     threadStep(l, moraleContext(l), l.moraleAt, 1, false);
     expect(t.end?.how).toBe('shelved');
-    expect(t.entries.at(-1)!.move).toBe('deadlinePassed');
+    // He goes public after it (a pushy agent).
+    expect(t.entries.slice(-2).map((e) => e.move)).toEqual(['deadlinePassed', 'leak']);
   });
 
   it('an unanswered agent thread shelves after three steps; an ignored ask closes with his words', () => {

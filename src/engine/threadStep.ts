@@ -16,6 +16,7 @@ import { teamPlayers } from './roster';
 import { answerTalk } from './playerTalks';
 import { apartFromRelationshipCaches } from './relationships';
 import { Rng } from './rng';
+import { beat } from './stories';
 import { apartFromLiveProduction } from './scouting';
 import {
   addEntry,
@@ -220,6 +221,22 @@ function step(league: League, _ctx: MoraleContext, clock: number, week: number, 
   }
   if (!working) return;
   const yours = teamPlayers(league, user);
+
+  // A pushy agent goes public, once a thread: after your insulting offer, or his date passing, since the last step. It
+  // is your team's news (his deal's story, public), which SNN's edition can print.
+  for (const t of league.threads ?? []) {
+    if (!t.id.startsWith(`ct:${league.season}:`) || t.agentId == null) continue;
+    if (league.agents?.[t.agentId]?.style !== 'pushy' || t.entries.some((e) => e.move === 'leak')) continue;
+    const p = league.players[t.playerId];
+    if (!p || p.retired || p.teamId !== user) continue;
+    const why = t.entries
+      .filter((e) => e.from === 'agent' && (e.move === 'insult' || e.move === 'deadlinePassed') && e.at >= clock - 1)
+      .at(-1);
+    if (!why) continue;
+    const facts = threadFacts(league, t, { after: why.move === 'insult' ? 'insult' : 'deadline' });
+    addEntry(league, t, { from: 'agent', move: 'leak', text: agentLine(league, t, 'leak', facts) });
+    beat(league, { kind: 'deal', teamId: user, playerId: p.id }, 'leaked', clock, { how: 'agent', pub: true });
+  }
 
   // A holdout over his deal: his agent tells it in his thread (the open one, now about the holdout, or a new one).
   for (const p of yours) {

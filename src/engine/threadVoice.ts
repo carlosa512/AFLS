@@ -61,6 +61,8 @@ export interface ThreadFacts {
   granted?: boolean;
   /** Turned down, he holds in through camp. */
   held?: boolean;
+  /** What sent a pushy agent to the reporters: your insulting offer or his date passing. */
+  after?: 'insult' | 'deadline';
 }
 
 /** The agent's banks: the moves every style writes, the counters by why the offer fell short. */
@@ -763,6 +765,33 @@ const PLAIN_SELF: Record<AgentBank, L[]> = {
   ],
 };
 
+/** A pushy agent telling you he has gone public (the only style that does), and the plain words when his are spent. */
+const LEAK: L[] = [
+  {
+    when: (f) => f.after === 'insult',
+    reads: 1,
+    text: (f) => `People are going to hear what you offered ${f.first}. I made sure they heard it from me.`,
+  },
+  {
+    when: (f) => f.after === 'insult',
+    reads: 1,
+    text: (f) =>
+      `I told a few reporters what you put on the table for ${f.first}. They found it as hard to believe as I did.`,
+  },
+  {
+    when: (f) => f.after === 'deadline',
+    reads: 1,
+    text: () => `Your date came and went, so I told the reporters where things stand. Expect to read about it.`,
+  },
+  {
+    when: (f) => f.after === 'deadline',
+    reads: 1,
+    text: (f) => `The deadline passed, and people were asking about ${f.first}. I told them the truth.`,
+  },
+  any((f) => `You should know that I have spoken to reporters about ${f.first}'s contract.`),
+];
+const PLAIN_LEAK: L[] = [any(() => `I have spoken to reporters about his contract.`)];
+
 const AGENT_BANKS: Record<AgentStyle | 'self', Record<AgentBank, L[]>> = {
   pushy: PUSHY,
   steady: STEADY,
@@ -1028,6 +1057,8 @@ const bankFor = (move: ThreadMove, f: ThreadFacts): AgentBank | undefined => {
 
 /** The agent's words at this turn, or the player's own when he represents himself. */
 export function agentLine(league: League, t: ContractThread, move: ThreadMove, f: ThreadFacts): string {
+  if (move === 'leak')
+    return pickFrom(LEAK, PLAIN_LEAK, f, `${t.id}:${t.entries.length}:leak`, saidShapes(league, t, 'agent'));
   const bank = bankFor(move, f);
   if (!bank) return '';
   const said = saidShapes(league, t, 'agent');
