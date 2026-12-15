@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Portrait, type Role } from './Portrait';
-import { cuts, womensCuts } from './face';
+import { cuts, womensCuts, features, tones } from './face';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
 import { schoolColors } from './schools';
@@ -44,6 +44,18 @@ describe('Sunday Ink portraits', () => {
       expect(new Set(art).size).toBe(styles.length);
       for (const svg of art) expect(svg).not.toMatch(/NaN|undefined/);
     }
+  });
+  it('uses the player hairstyle pools and preserves a cut through weight changes', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 1000; i++) {
+      const face = features('player-' + i, 26, 180);
+      if (tones.slice(0, 2).some((t) => t[0] === face.skin)) {
+        expect(['waves', 'part', 'fade', 'buzz', 'quiff', 'shaved', 'taper']).toContain(face.cut);
+      }
+      seen.add(face.cut);
+      expect(features('player-' + i, 26, 350).cut).toBe(face.cut);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(14);
   });
   it('keeps an open grin rare and lets personality influence expression', () => {
     const count = (label: string, mood: string) =>

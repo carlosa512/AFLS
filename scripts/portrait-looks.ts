@@ -1,0 +1,313 @@
+import { TEAM_SEEDS } from '../src/engine/data/teams';
+import { ORIGINS } from '../src/engine/data/origins';
+import type { Role, PortraitProps } from '../src/ui/portraits/Portrait';
+import { hairColors, tones, type Cut, features } from '../src/ui/portraits/face';
+import type { Mouth } from '../src/ui/portraits/look';
+import { schoolColors } from '../src/ui/portraits/schools';
+import { kitFor, mix } from '../src/ui/color';
+
+export const names: Record<Role, string> = {
+  pro: 'Player',
+  coach: 'Coach',
+  scout: 'Scout',
+  medic: 'Medic',
+  gm: 'GM',
+  college: 'College',
+  combine: 'Combine',
+  draft: 'Draft day',
+};
+export const staffs: Role[] = ['scout', 'medic', 'gm'];
+export const allRoles: Role[] = ['pro', 'coach', ...staffs];
+export const stages: Role[] = ['college', 'combine', 'draft', 'pro'];
+export const schools = ORIGINS.filter((o) => o.kind === 'college')
+  .map((o) => o.name)
+  .sort();
+export const clubs = TEAM_SEEDS.map((t) => t.city + ' ' + t.name);
+export const shapes = ['Long', 'Oval', 'Tapered', 'Round', 'Square'];
+export const irises = ['#72412D', '#995A33', '#678796', '#83804D', '#465C49'];
+export const mouths = ['Auto', 'Calm', 'Focused', 'Wry', 'Smile', 'Grin'];
+export const hairNames: Record<Cut, string> = {
+  crop: 'Cropped curls',
+  waves: 'Short waves',
+  part: 'Side part',
+  fade: 'Close fade',
+  curls: 'High curls',
+  locs: 'Long locs',
+  flat: 'High top',
+  buzz: 'Buzz cut',
+  braids: 'Long braids',
+  twists: 'Short twists',
+  quiff: 'Quiff',
+  shaved: 'Shaved',
+  receding: 'Receding',
+  cornrows: 'Cornrows',
+  fro: 'Afro',
+  taper: 'Taper',
+  bob: 'Side-swept bob',
+  bun: 'Bun',
+  natural: 'Natural curls',
+  ponytail: 'Ponytail',
+  long: 'Long layers',
+  pixie: 'Pixie',
+  puff: 'High puff',
+  lob: 'Long bob',
+  fringe: 'Fringe',
+};
+export const characters = [
+  'Unscouted',
+  'Born Leader',
+  'Hothead',
+  'Quiet Pro',
+  'Driven',
+  'Clutch',
+  'Fiery Competitor',
+  'Coaster',
+  'Diva',
+  'Easygoing',
+  'Even-Keeled',
+  'Jittery',
+  'Dirty Player',
+  'Volatile',
+  'Mercenary',
+  'Consummate Pro',
+  'Locker-Room Lawyer',
+  'Disciplinarian',
+  'True Believer',
+  'Player’s Coach',
+  'Hired Gun',
+  'Steady Hand',
+  'Ring Chaser',
+  'Climber',
+  'Chameleon',
+  'Company Man',
+  'Loyal Lieutenant',
+  'Lifer',
+];
+export interface Look {
+  id: string;
+  club: string;
+  role: Role;
+  woman: boolean;
+  age: number;
+  weight: number;
+  height: number;
+  school: string;
+  tone: number;
+  hair: number;
+  cut: Cut;
+  beard: number;
+  iris: number;
+  shape: number;
+  cheek: number;
+  chin: number;
+  jaw: number;
+  spacing: number;
+  brow: number;
+  detail: number;
+  specs: boolean;
+  number: number;
+  away: boolean;
+  base: number;
+  captain: number;
+  sleeve: number;
+  side: number;
+  color: number;
+  character: string;
+  mouth: number;
+  headset: boolean;
+}
+const base: Look = {
+  id: 'R465553',
+  club: 'NE',
+  role: 'pro',
+  woman: false,
+  age: 29,
+  weight: 235,
+  height: 74,
+  school: 'Michigan',
+  tone: 3,
+  hair: 0,
+  cut: 'crop',
+  beard: 0,
+  iris: 0,
+  shape: 0,
+  cheek: 1,
+  chin: 0,
+  jaw: 1,
+  spacing: 0,
+  brow: 3,
+  detail: 0,
+  specs: false,
+  number: 87,
+  away: false,
+  base: 1,
+  captain: 0,
+  sleeve: 1,
+  side: 0,
+  color: 0,
+  character: 'Unscouted',
+  mouth: 1,
+  headset: true,
+};
+const sample = (id: string, club: string, changes: Partial<Look>): Look => ({
+  ...base,
+  id,
+  club,
+  base: 0,
+  sleeve: 0,
+  spacing: 1,
+  chin: 1,
+  brow: 0,
+  ...changes,
+});
+const staff = (id: string, club: string, changes: Partial<Look>) =>
+  sample(id, club, { woman: true, role: 'scout', tone: 2, shape: 1, hair: 2, age: 41, weight: 190, ...changes });
+export const references: Look[] = [
+  base,
+  staff('R709314', 'MIA', { role: 'medic', age: 28, cut: 'bob', cheek: 2, chin: 2, mouth: 3 }),
+  sample('S3', 'SF', {
+    role: 'coach',
+    tone: 1,
+    age: 62,
+    cut: 'receding',
+    iris: 2,
+    beard: 4,
+    brow: 1,
+    spacing: 0,
+    cheek: 0,
+    mouth: 2,
+  }),
+  staff('R894404', 'DEN', { cut: 'bun', tone: 1, shape: 2, cheek: 2, brow: 1 }),
+  staff('R852162', 'BUF', { cut: 'natural', age: 34, shape: 3, hair: 1, chin: 0, spacing: 2 }),
+  staff('R609748', 'BUF', { cut: 'natural', tone: 1, hair: 1, spacing: 2 }),
+  sample('R802396', 'MIA', {
+    number: 6,
+    age: 25,
+    cut: 'part',
+    hair: 2,
+    tone: 0,
+    iris: 3,
+    cheek: 0,
+    sleeve: 2,
+    side: 1,
+    color: 2,
+    mouth: 2,
+  }),
+  sample('R068061', 'CLE', {
+    number: 81,
+    age: 26,
+    cut: 'locs',
+    beard: 2,
+    jaw: 2,
+    brow: 3,
+    cheek: 0,
+    sleeve: 2,
+    side: 1,
+  }),
+  sample('R846544', 'IND', { number: 53, age: 31, cut: 'curls', beard: 6, brow: 2, detail: 3, cheek: 0 }),
+  sample('R015816', 'BUF', {
+    number: 25,
+    shape: 3,
+    cheek: 2,
+    cut: 'waves',
+    tone: 0,
+    hair: 2,
+    beard: 2,
+    detail: 1,
+    sleeve: 2,
+  }),
+  sample('R554561', 'BUF', { number: 17, cut: 'fade', tone: 2, beard: 1, jaw: 2 }),
+  sample('#1265', 'IND', { number: 53, cut: 'braids', tone: 4, chin: 0, sleeve: 2, color: 1 }),
+  sample('#925', 'NYK', { number: 83, cut: 'flat', hair: 1, jaw: 2, sleeve: 1, color: 1 }),
+];
+export const samples: Look[] = [
+  sample('S1', 'BUF', { number: 17, cut: 'crop', beard: 2, tone: 3 }),
+  sample('S2', 'MIA', {
+    number: 84,
+    cut: 'quiff',
+    tone: 0,
+    hair: 3,
+    beard: 1,
+    iris: 2,
+    shape: 4,
+    mouth: 4,
+    weight: 292,
+  }),
+  references[2],
+  staff('S4', 'BUF', { cut: 'bob', tone: 1, hair: 0, specs: true, mouth: 4 }),
+  staff('S5', 'MIA', { role: 'medic', cut: 'ponytail', tone: 4, mouth: 5 }),
+  sample('S6', 'SF', { role: 'gm', age: 52, specs: true, cut: 'waves', hair: 2, shape: 4 }),
+  sample('S7', 'BUF', { number: 86, cut: 'curls', tone: 3, beard: 2 }),
+];
+export function roll(a: Look): Look {
+  const id = 'R' + String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
+  const f = features(id, a.age, a.weight, a.woman);
+  return {
+    ...a,
+    id,
+    cut: f.cut,
+    hair: f.hairIndex,
+    tone: tones.findIndex((t) => t[0] === f.skin),
+    beard: f.beard,
+    iris: irises.indexOf(f.iris),
+    shape: f.shape,
+    cheek: f.cheek + 1,
+    chin: f.chin + 1,
+    jaw: f.jaw < 19 ? 0 : f.jaw < 22 ? 1 : 2,
+    spacing: [12.8, 14.5, 16].indexOf(f.spacing),
+    brow: f.brow,
+    detail: f.detail < 4 ? f.detail : 0,
+    specs: f.glasses,
+    mouth: 0,
+  };
+}
+export function art(a: Look, role: Role, size: number): PortraitProps {
+  const [primary, secondary] = (TEAM_SEEDS.find((t) => t.abbrev === a.club) ?? TEAM_SEEDS[0]).colors;
+  const colors = (role !== 'pro' && stages.includes(role) && schoolColors(a.school)) || { primary, secondary };
+  const kit = kitFor(colors, role === 'pro' && a.away);
+  const gearColor = (['white', 'black', 'primary', 'secondary'] as const)[a.color];
+  const [skin, shadow, light] = tones[a.tone];
+  const bulk = Math.max(-0.6, Math.min(1, (a.weight - 235) / 115));
+  const hair = mix(hairColors[a.hair], '#A5A7AE', Math.min(0.97, Math.max(0, (a.age - 39) / 30)));
+  return {
+    role,
+    size,
+    colors,
+    kit,
+    identity: a.id,
+    woman: a.woman,
+    age: a.age,
+    weight: a.weight,
+    height: a.height,
+    character: a.character,
+    mouth: a.mouth ? (mouths[a.mouth].toLowerCase() as Mouth) : undefined,
+    number: a.number,
+    headset: a.headset,
+    captain: a.captain,
+    base: [undefined, '#F8FAFC', '#101827', primary][a.base],
+    gear:
+      a.sleeve === 1
+        ? { undershirt: gearColor }
+        : a.sleeve === 2
+          ? { sleeve: { length: 'full', color: gearColor, side: (['both', 'right', 'left'] as const)[a.side] } }
+          : {},
+    face: {
+      skin,
+      shadow,
+      light,
+      hair,
+      cut: a.cut,
+      iris: irises[a.iris],
+      beard: a.woman ? 0 : a.beard,
+      glasses: a.specs,
+      detail: a.detail,
+      chin: a.chin - 1,
+      cheek: a.cheek - 1,
+      shape: a.shape,
+      width: [0.96, 1.03, 0.99, 1.095, 1.07][a.shape] + 0.024 * bulk,
+      jaw: [17, 20, 22][a.jaw] + bulk * 1.4 - (a.woman ? 1 : 0),
+      spacing: [12.8, 14.5, 16][a.spacing],
+      brow: a.brow,
+    },
+  };
+}

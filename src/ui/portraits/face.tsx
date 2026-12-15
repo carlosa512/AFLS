@@ -48,14 +48,32 @@ export const womensCuts = [
   'fringe',
 ] as const;
 export type Cut = (typeof womensCuts)[number] | (typeof cuts)[number];
+const textured: ReadonlySet<Cut> = new Set([
+  'crop',
+  'curls',
+  'flat',
+  'locs',
+  'braids',
+  'cornrows',
+  'twists',
+  'fro',
+  'natural',
+  'puff',
+]);
+export function cutsFor(tone: number, woman = false): readonly Cut[] {
+  const styles: readonly Cut[] = woman ? womensCuts : cuts;
+  if (woman) return styles;
+  return styles.filter((cut) => tone >= 2 || !textured.has(cut));
+}
 export function features(id: string, age: number, weight: number, woman = false) {
   const roll = (key: string, n: number) => pick(id, key, 10007) % n;
   const tone = roll('skin', tones.length);
   const [skin, shadow, light] = tones[tone];
-  const options = woman ? womensCuts : cuts;
+  const options = cutsFor(tone, woman);
   const chosen: Cut = options[roll('cut', options.length)];
   const cut = chosen === 'receding' && age < 35 ? 'fade' : chosen;
-  const color = hairColors[roll('hair', cut === 'locs' || roll('shade', 10) < 6 ? 2 : 5)];
+  const hairIndex = roll('hair', textured.has(cut) || tone >= 3 ? 2 : 5);
+  const color = hairColors[hairIndex];
   const hair = mix(color, '#A5A7AE', Math.min(0.9, Math.max(0, (age - 42 + roll('age', 10)) / 30)));
   const beard = woman ? 0 : [0, 0, 0, 1, 2, 3, 4, 5, 6, 6][roll('beard', 10)];
   const iris = ['#995A33', '#72412D', '#678796', '#83804D', '#72412D'][roll('iris', 5)];
@@ -65,6 +83,7 @@ export function features(id: string, age: number, weight: number, woman = false)
     shadow,
     light,
     hair,
+    hairIndex,
     cut,
     beard,
     iris,
@@ -79,7 +98,7 @@ export function features(id: string, age: number, weight: number, woman = false)
     width: 0.945 + roll('jaw', 11) / 100 + 0.022 * fullness,
     jaw: (woman ? 17 + roll('chin', 4) : 18 + roll('chin', 6)) + fullness * 1.4,
     spacing: [12.8, 14.5, 16][roll('eyes', 3)],
-    brow: roll('brows', 4),
+    brow: roll('brows', woman ? 2 : 4),
   };
 }
 export type Face = ReturnType<typeof features>;

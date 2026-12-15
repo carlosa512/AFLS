@@ -1,0 +1,375 @@
+import { useState, useRef, type CSSProperties } from 'react';
+import { createRoot } from 'react-dom/client';
+import { TEAM_SEEDS } from '../src/engine/data/teams';
+import { Portrait, type Role } from '../src/ui/portraits/Portrait';
+import { cutsFor } from '../src/ui/portraits/face';
+import {
+  names,
+  characters,
+  clubs,
+  schools,
+  shapes,
+  mouths,
+  hairNames,
+  staffs,
+  allRoles,
+  stages,
+  references,
+  samples,
+  roll,
+  art,
+  type Look,
+} from './portrait-looks';
+
+function save(data: string, name: string, type: string) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([data], { type }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+}
+const lengths = ['Short', 'Medium', 'Long'],
+  widths = ['Narrow', 'Medium', 'Wide'];
+const options = Array.from({ length: 100 }, (_, i) => String(i));
+const lookup = [...references, ...samples];
+const initial = lookup.find((a) => a.id === new URLSearchParams(location.search).get('look')) ?? references[0];
+const cols = (n: number) => ({ '--cols': String(n) }) as CSSProperties;
+
+function Studio() {
+  const [a, set] = useState<Look>(initial);
+  const [tab, setTab] = useState(0);
+  const [status, notify] = useState('');
+  const history = useRef<Look[]>([]);
+  const file = useRef<HTMLInputElement>(null);
+  const roles = a.woman ? staffs : allRoles;
+  const rolesMenu = a.woman ? staffs : [...allRoles, ...stages.slice(0, 3)];
+  const kit = a.role === 'pro' || a.role === 'college';
+  const styles = cutsFor(a.tone, a.woman);
+  const edited = lookup.find((row) => row.id === a.id);
+  function edit(patch: Partial<Look>, top = false) {
+    const next = { ...a, ...patch };
+    const list = cutsFor(next.tone, next.woman);
+    if (!list.some((c) => c === next.cut)) next.cut = next.woman ? 'bob' : 'part';
+    if (next.woman) next.beard = 0;
+    history.current = [...history.current.slice(-59), a];
+    set(next);
+    notify('');
+    if (top) window.scrollTo(0, 0);
+  }
+  function choose(title: string, items: readonly string[], idx: number, change: (i: number) => void, off = false) {
+    return (
+      <label>
+        <span>{title}</span>
+        <select disabled={off} value={idx} onChange={(e) => change(Number(e.target.value))}>
+          {items.map((x, i) => (
+            <option value={i} key={i}>
+              {x}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+  function numeric(title: string, key: keyof Look, items: string[], off = false) {
+    return choose(title, items, Number(a[key]), (v) => edit({ [key]: key === 'specs' ? !!v : v }), off);
+  }
+  function range(title: string, key: 'age' | 'weight' | 'height', min: number, max: number, unit: string, note = '') {
+    return (
+      <div className="range">
+        <div>
+          <label htmlFor={key}>
+            {title}{' '}
+            <b>
+              {a[key]}
+              {unit}
+            </b>
+          </label>
+          <span className="note">{note}</span>
+        </div>
+        <input
+          id={key}
+          type="range"
+          min={min}
+          max={max}
+          value={a[key]}
+          onChange={(e) => edit({ [key]: Number(e.target.value) })}
+        />
+      </div>
+    );
+  }
+  function roleGrid(list: Role[]) {
+    return (
+      <div className="grid" style={cols(list.length)}>
+        {list.map((r) => (
+          <button key={r} className={a.role === r ? 'current' : ''} onClick={() => edit({ role: r }, true)}>
+            <Portrait {...art(a, r, 165)} />
+            {names[r]}
+          </button>
+        ))}
+      </div>
+    );
+  }
+  function preset(b: Look, size: number) {
+    return (
+      <button
+        key={b.id}
+        className={b.id === a.id ? 'current' : ''}
+        onClick={() => {
+          edit(b, true);
+          setTab(0);
+        }}
+      >
+        <Portrait {...art(b, b.role, size)} />
+        {b.id}
+      </button>
+    );
+  }
+  function json() {
+    return JSON.stringify(a, null, 2);
+  }
+  function exportLook() {
+    save(json(), a.id + '.json', 'application/json');
+  }
+  async function load(f: File) {
+    try {
+      const b = JSON.parse(await f.text());
+      if (
+        !Object.entries(references[0]).every(([k, v]) => typeof b[k] === typeof v) ||
+        !Object.hasOwn(names, b.role) ||
+        !Object.hasOwn(hairNames, b.cut) ||
+        !Number.isInteger(b.tone) ||
+        b.tone < 0 ||
+        b.tone > 5 ||
+        !Number.isInteger(b.hair) ||
+        b.hair < 0 ||
+        b.hair > 4 ||
+        b.mouth < 0 ||
+        b.mouth >= mouths.length ||
+        !Number.isInteger(b.mouth) ||
+        !TEAM_SEEDS.some((t) => t.abbrev === b.club) ||
+        !schools.includes(b.school)
+      )
+        throw Error();
+      edit(b, true);
+    } catch {
+      notify('Choose a JSON look saved by this studio.');
+    }
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(json());
+      notify('Look copied.');
+    } catch {
+      exportLook();
+      notify('Clipboard blocked. Saved the editable look as JSON.');
+    }
+  }
+  function svg() {
+    const el = document.querySelector('.preview>svg')!;
+    save(new XMLSerializer().serializeToString(el), a.id + '-' + a.role + '.svg', 'image/svg+xml');
+  }
+  const school = choose('University', schools, schools.indexOf(a.school), (i) => edit({ school: schools[i] }));
+  return (
+    <>
+      <header>
+        <h1>Sunday Ink</h1>
+        <span className="note">AFLS &nbsp; / &nbsp; Portrait studio</span>
+      </header>
+      <div className="hero">
+        <div className="preview">
+          <Portrait {...art(a, a.role, 768)} />
+          <div className="identity">
+            {a.id}
+            {edited && JSON.stringify(edited) !== JSON.stringify(a) ? ' · edited' : ''}
+            <button onClick={copy}>Copy look</button>
+          </div>
+          <div className="presets">{samples.map((b) => preset(b, 46))}</div>
+          <div className="meta">
+            {shapes[a.shape]} · {lengths[a.chin]} length · {widths[a.jaw]} chin
+          </div>
+          <a href="#review">Review numbered portraits ↓</a>
+          <div className="status" role="status">
+            {status}
+          </div>
+        </div>
+        <div>
+          <div className="controls">
+            {stages.includes(a.role) && a.role !== 'pro'
+              ? school
+              : choose(
+                  'Club',
+                  clubs,
+                  TEAM_SEEDS.findIndex((t) => t.abbrev === a.club),
+                  (i) => edit({ club: TEAM_SEEDS[i].abbrev }),
+                )}
+            {choose(
+              'Role',
+              rolesMenu.map((r) => names[r]),
+              rolesMenu.indexOf(a.role),
+              (i) => edit({ role: rolesMenu[i] }),
+            )}
+            {choose(
+              'Profile',
+              ['Man', 'Woman'],
+              Number(a.woman),
+              (i) => edit({ woman: !!i, cut: i ? 'bob' : 'part', brow: 0 }),
+              !staffs.includes(a.role),
+            )}
+          </div>
+          <nav>
+            {['Shape', 'Face', 'Hair', 'Details'].map((t, i) => (
+              <button key={t} className={i === tab ? 'on' : ''} onClick={() => setTab(i)}>
+                {t}
+              </button>
+            ))}
+          </nav>
+          {tab === 0 ? (
+            <div className="panel">
+              {numeric('Head shape', 'shape', shapes)}
+              {numeric('Cheeks', 'cheek', ['Lean', 'Natural', 'Full'])}
+              {numeric('Chin length', 'chin', lengths)}
+              {numeric('Chin width', 'jaw', widths)}
+              {numeric('Eye spacing', 'spacing', ['Close', 'Medium', 'Wide'])}
+              {numeric('Brows', 'brow', ['Arched', 'Level', 'Angled', 'Heavy'])}
+            </div>
+          ) : tab === 1 ? (
+            <div className="panel">
+              {numeric('Skin tone', 'tone', ['Fair', 'Light', 'Medium', 'Bronze', 'Deep', 'Dark'])}
+              {numeric('Eyes', 'iris', ['Brown', 'Amber', 'Blue', 'Hazel', 'Green'])}
+              {choose('Personality', characters, characters.indexOf(a.character), (i) =>
+                edit({ character: characters[i], mouth: 0 }),
+              )}
+              {numeric('Expression', 'mouth', mouths)}
+              {numeric(
+                'Details',
+                'detail',
+                kit ? ['None', 'Freckles', 'Eye black', 'Nose strip'] : ['None', 'Freckles'],
+              )}
+              {numeric('Glasses', 'specs', ['None', 'Frames'])}
+            </div>
+          ) : tab === 2 ? (
+            <div className="panel">
+              {choose(
+                'Hair style',
+                styles.map((c) => hairNames[c]),
+                styles.indexOf(a.cut),
+                (i) => edit({ cut: styles[i] }),
+              )}
+              {numeric('Hair colour', 'hair', ['Ink', 'Espresso', 'Brown', 'Copper', 'Blond'])}
+              {!a.woman &&
+                numeric('Facial hair', 'beard', [
+                  'Clean',
+                  'Full beard',
+                  'Goatee',
+                  'Chin strap',
+                  'Mustache',
+                  'Chin beard',
+                  'Stubble',
+                ])}
+            </div>
+          ) : (
+            <>
+              {range('WEIGHT', 'weight', 160, 360, ' lb')}
+              {range('HEIGHT', 'height', 65, 82, ' in')}
+              {a.role === 'pro' && <div className="staff">{school}</div>}
+              {a.role === 'coach' && (
+                <div className="staff">
+                  {choose('Headset', ['Off', 'On'], Number(a.headset), (i) => edit({ headset: !!i }))}
+                </div>
+              )}
+              <div className="file">
+                <button onClick={exportLook}>Save look</button>
+                <button onClick={() => file.current?.click()}>Load look</button>
+                <button onClick={() => edit(references[0])}>Reset</button>
+              </div>
+            </>
+          )}
+          <input
+            ref={file}
+            type="file"
+            hidden
+            accept=".json"
+            onChange={(e) => {
+              if (e.target.files?.[0]) void load(e.target.files[0]);
+              e.target.value = '';
+            }}
+          />
+          {kit ? (
+            <div className="gear">
+              {numeric('Jersey #', 'number', options)}
+              {choose(
+                'Uniform',
+                ['Home', 'Away'],
+                a.role === 'college' ? 0 : Number(a.away),
+                (i) => edit({ away: !!i }),
+                a.role === 'college',
+              )}
+              {numeric('Base layer', 'base', ['None', 'White', 'Black', 'Club'])}
+              {numeric('Captain', 'captain', ['None', '1 star', '2 stars', '3 stars', '4 stars', 'Gold'])}
+              <div style={{ gridColumn: 'span 2' }}>
+                {numeric('Sleeves', 'sleeve', ['Bare arms', 'Undershirt', 'Compression'])}
+              </div>
+              {numeric('Arm', 'side', ['Both', 'Right', 'Left'], a.sleeve !== 2)}
+              {numeric('Colour', 'color', ['White', 'Black', 'Club', 'Accent'], a.sleeve === 0)}
+            </div>
+          ) : a.role === 'combine' ? (
+            <div className="staff">
+              {numeric('Combine #', 'number', options)}
+              <span className="note">Compression shirt</span>
+            </div>
+          ) : a.role === 'coach' ? null : (
+            <div className="staff">
+              <label>
+                <span>Outfit</span>
+                <div className="garment">
+                  {a.role === 'medic' ? 'Scrubs' : a.role === 'scout' ? 'Club polo' : 'Tailored suit'}
+                </div>
+              </label>
+              <span className="note">
+                {a.role === 'medic'
+                  ? 'Stethoscope'
+                  : a.role === 'scout'
+                    ? 'Team credential'
+                    : a.role === 'gm'
+                      ? 'Lapel pin'
+                      : 'Club tie'}
+              </span>
+            </div>
+          )}
+          {range('AGE', 'age', 18, 84, '', 'Auto · Light at 35 / Deep at 55')}
+          <div className="actions">
+            <button
+              disabled={!history.current.length}
+              onClick={() => {
+                set(history.current.pop()!);
+                notify('');
+              }}
+            >
+              Undo
+            </button>
+            <button onClick={() => edit(roll(a))}>New face</button>
+            <button className="solid" onClick={svg}>
+              Save SVG ↓
+            </button>
+          </div>
+        </div>
+      </div>
+      <h2>Same person &nbsp; / &nbsp; Eligible roles</h2>
+      {roleGrid(roles)}
+      {!a.woman && (
+        <>
+          <h2>Draft class &nbsp; / &nbsp; {a.school}</h2>
+          {roleGrid(stages)}
+        </>
+      )}
+      <h2 id="review">Numbered portraits</h2>
+      <div className="grid" id="references">
+        {references.map((b) => preset(b, 170))}
+      </div>
+      <footer className="note">
+        Sunday Ink reconstruction · Save editable looks in Details. Save SVG exports the portrait artwork.
+      </footer>
+    </>
+  );
+}
+createRoot(document.getElementById('studio')!).render(<Studio />);

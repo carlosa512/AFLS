@@ -1,0 +1,21 @@
+// Bundle only the portrait editor. No game entry point, site, or network dependency.
+import { build } from 'esbuild';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+process.chdir(fileURLToPath(new URL('../', import.meta.url)));
+const { outputFiles } = await build({
+  entryPoints: ['scripts/portrait-studio.tsx'],
+  bundle: true,
+  jsx: 'automatic',
+  minify: true,
+  write: false,
+  define: { 'process.env.NODE_ENV': '"production"' },
+});
+const css = readFileSync('scripts/portrait-studio.css', 'utf8');
+const code = outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const file = process.argv[2] ?? 'portrait-studio.html';
+writeFileSync(
+  file,
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sunday Ink · AFLS portrait studio</title><style>${css}</style><body><main id="studio"></main><script>${code}</script></body></html>`,
+);
+console.log('Wrote ' + file);

@@ -31,3 +31,15 @@ This is a reconstruction from the Sunday Ink screenshots. The V13 editor and the
 
 IDs identify the supplied examples. They are not a recovery of the old random generator. Original screenshots are in the conversation. This record captures visible details and the feedback available in this workspace.
 
+
+## Handoff for another developer
+
+The backup branch is `backup/portrait-studio` on `carlosa512/AFLS`. Fetch and check out that branch before starting work. Keep changes confined to this branch. Do not merge or open a PR until asked.
+
+Open `portrait-studio.html` directly in a browser. To regenerate just this page from the repository root, run `npm ci` if dependencies are absent, then `node scripts/portrait-studio.mjs`. No game build needed. Run `npx vitest run src/ui/portraits` and `npm run typecheck`. Commit source and the rebuilt standalone HTML together. Push the branch and compare the local commit with `git ls-remote origin refs/heads/backup/portrait-studio`. Give the user a separate downloadable copy, too.
+
+- `scripts/portrait-studio.tsx` holds the controls. `scripts/portrait-looks.ts` holds the named looks. Use the numbered portraits or open the editor with `?look=R554561`. Details offers JSON save/load. Save SVG exports a drawing.
+- `src/ui/portraits` contains the renderer, wardrobe, generator and tests. These changes are isolated. The running AFLS avatar components have not been replaced. Personality and draft helpers are experiments. Prioritize the base illustration and generated variety first.
+- Generated players use the shorter straight and wavy cuts for the two lightest swatches. Textured cuts, long braids and locs are in the other player pools. Preserve the female scout references with natural curls. Give women softer features. No player eye paint on staff.
+- Art review remains open. The initial reconstruction was rejected. Do not treat early screenshots of this reconstruction as the target. Compare the original screenshots in the chat at full resolution, especially the eyes, mouth, hair, arms under the pads, jersey fold shadows and oversized half-cropped numbers. The conversation and its images are not embedded in this repository.
+
