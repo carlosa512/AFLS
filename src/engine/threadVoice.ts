@@ -1,0 +1,720 @@
+/**
+ * The words of a contract thread (spec `docs/superpowers/specs/2026-12-15-contract-threads-and-agents-design.md`, §6):
+ * what an agent writes at each turn of a talk, in his own way of doing business, and what the player says himself at
+ * the moments that matter to him. Every line is chosen through `say` from facts the league can show (his line this
+ * season, the ask, your offer, a date the agent set, a client of his you dealt with), so the same thread always reads
+ * the same. An agent never writes a sentence twice in a league year, whichever client it was about: a line already
+ * used for one client, with another name in it, counts as said (`shapeOf`), and when his own lines are spent he falls
+ * back on the plain ones every agent uses. Mail-side only: nothing here draws, and nothing in the sim reads it. No line
+ * names a style, a standing or a score.
+ */
+import { agentBand, agentStanding, lastMoment } from './agentMemory';
+import { askOffer, demand } from './offseason/negotiation';
+import { personalityOf, trueCharacter } from './personality';
+import type {
+  AgentMomentKind,
+  AgentStyle,
+  ContractThread,
+  League,
+  Offer,
+  OfferReason,
+  Phase,
+  Player,
+  Position,
+  StatKey,
+  ThreadKind,
+  ThreadMove,
+} from './types';
+import { say, sentencesOf, type Line } from './voice';
+
+export type ThreadVoice = 'proud' | 'loyal' | 'plain';
+
+/** Everything a line may read. */
+export interface ThreadFacts {
+  first: string;
+  last: string;
+  pos: Position;
+  /** Your team's nickname. */
+  team: string;
+  week: number;
+  phase: Phase;
+  kind: ThreadKind;
+  style: AgentStyle | 'self';
+  voice: ThreadVoice;
+  /** His headline number from the season his deal is judged on (`headlineStat`). */
+  stat?: { n: number; what: string };
+  ask: Offer;
+  offer?: Offer;
+  reason?: OfferReason;
+  /** The week a deadline falls on (1: before the opener). */
+  deadlineWeek?: number;
+  /** The one dealing with you the agent brings up, with the client it was about. */
+  memory?: { kind: AgentMomentKind; other: string };
+  /** His own ask went unanswered (the declined line), rather than a no. */
+  ignored?: boolean;
+}
+
+/** The agent's banks: the moves every style writes, the counters by why the offer fell short. */
+export const COMMON_MOVES = [
+  'open',
+  'close',
+  'apart',
+  'short',
+  'years',
+  'insult',
+  'deal',
+  'broken',
+  'shelved',
+  'deadline',
+  'deadlinePassed',
+  'noAnswer',
+] as const;
+export type AgentBank = (typeof COMMON_MOVES)[number];
+
+/** The player's own banks. */
+export const PLAYER_MOVES = ['ask', 'tense', 'signed', 'broken', 'shelved', 'declined'] as const;
+export type PlayerBank = (typeof PLAYER_MOVES)[number];
+
+type L = Line<ThreadFacts>;
+
+// ---- facts in words -------------------------------------------------------------------------------------------------
+
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+const yearsW = (o: Offer) => (o.years === 1 ? 'one year' : `${NUMBER_WORDS[o.years] ?? o.years} years`);
+const perYear = (o: Offer) => `$${(o.apy / 1000).toFixed(1)}M a year`;
+const pct = (o: Offer) => `${Math.round(o.gtdPct * 100)}%`;
+const statW = (f: ThreadFacts) => (f.stat ? `${f.stat.n} ${f.stat.what}` : '');
+const inSeason = (f: ThreadFacts) => f.phase === 'regular' || f.phase === 'playoffs' || f.phase === 'complete';
+const seasonW = (f: ThreadFacts) => (inSeason(f) ? 'this season' : 'last season');
+const spring = (f: ThreadFacts) => f.phase === 'resign';
+/** When a deadline falls, after "by" or "before". */
+const when = (f: ThreadFacts) => (!f.deadlineWeek || f.deadlineWeek <= 1 ? 'the opener' : `week ${f.deadlineWeek}`);
+
+const any = (text: (f: ThreadFacts) => string): L => ({ text });
+const stat = (text: (f: ThreadFacts) => string): L => ({ when: (f) => !!f.stat, reads: 1, text });
+const resign = (text: (f: ThreadFacts) => string): L => ({ when: spring, reads: 1, text });
+const notResign = (text: (f: ThreadFacts) => string): L => ({ when: (f) => !spring(f), text });
+
+// ---- the agents -----------------------------------------------------------------------------------------------------
+
+const PUSHY: Record<AgentBank, L[]> = {
+  open: [
+    stat(
+      (f) =>
+        `${f.first} put up ${statW(f)} ${seasonW(f)}. That is a ${perYear(f.ask)} player, and we want ${yearsW(f.ask)}.`,
+    ),
+    any((f) => `${f.first} is worth ${perYear(f.ask)} over ${yearsW(f.ask)}. Other teams will say so if you will not.`),
+    any((f) => `${f.first} wants to stay, and staying has a price. It is ${perYear(f.ask)} for ${yearsW(f.ask)}.`),
+    notResign(
+      (f) =>
+        `We are ready to talk about ${f.first}'s next deal. The number is ${perYear(f.ask)}, and it only goes up from here.`,
+    ),
+    resign(
+      (f) =>
+        `${f.first}'s deal is up and the market opens soon. Pay him ${perYear(f.ask)} or watch someone else do it.`,
+    ),
+  ],
+  close: [
+    any((f) => `We are close, but close is not a deal. Move up to ${perYear(f.ask)} and ${f.first} signs.`),
+    any(() => `You are almost there. Find a little more money or a little more guaranteed, and do it soon.`),
+    any((f) => `${f.first} likes where this is going. He does not like it enough yet, so add to it.`),
+  ],
+  apart: [
+    any((f) => `We are still apart. ${f.first} is a ${perYear(f.ask)} player, and this offer is not that.`),
+    any(() => `That is not where we need to be. Come back with real money and more of it guaranteed.`),
+    any(() => `You are still short, and other teams will not be. Look at the money again.`),
+  ],
+  short: [
+    any((f) => `That is far from ${perYear(f.ask)}, and his price only goes up from here.`),
+    any((f) => `We are a long way apart. Other teams will start ${f.first} higher than that.`),
+    any((f) => `I am not taking that to ${f.first}. It is well short of his market.`),
+  ],
+  years: [
+    any((f) => `The money works. Make it ${yearsW(f.ask)} and we are done.`),
+    any((f) => `You got the money right and the length wrong. ${f.first} wants ${yearsW(f.ask)}.`),
+    any((f) => `Fix the length to ${yearsW(f.ask)} and he signs today.`),
+  ],
+  insult: [
+    any((f) => `That offer is an insult to ${f.first}. Do not send another one like it.`),
+    any(() => `I am not taking that to my client. Come back with something serious.`),
+    any((f) => `If that is what you think ${f.first} is worth, other teams will be glad to hear it.`),
+  ],
+  deal: [
+    any((f) => `We have a deal. ${f.first} signs today.`),
+    any(() => `Done. You will not regret paying him.`),
+    any(() => `That gets it done. Good business for both of us.`),
+  ],
+  broken: [
+    any((f) => `We are done talking for now. ${f.first} will remember how this went.`),
+    any(() => `I am ending talks. You had your chances.`),
+    any(() => `That is it for now. When the market opens, other teams will make this easy.`),
+  ],
+  shelved: [
+    any(() => `Fine. We will talk after the season, and his price will be higher.`),
+    any(() => `Then we wait. Do not expect this number again.`),
+    any(() => `We will pick it up after the season. The market will set the price then.`),
+  ],
+  deadline: [
+    any(
+      (f) =>
+        `${f.first} will not negotiate once the games start counting. Get it done before ${when(f)}, or we talk in the spring.`,
+    ),
+    any((f) => `There is a clock on this. After ${when(f)}, the price goes up and we stop talking until the spring.`),
+    any((f) => `You have until ${when(f)}. After that, ${f.first} plays it out.`),
+  ],
+  deadlinePassed: [
+    any(() => `The deadline has passed. We will talk after the season, and it will cost more.`),
+    any((f) => `You let the date go by. ${f.first} is playing it out.`),
+    any(() => `Time is up. We will see you in the spring.`),
+  ],
+  noAnswer: [
+    any(() => `I have not heard back, so I will take that as your answer. We will talk after the season.`),
+    any((f) => `No reply. ${f.first} noticed, and so did I.`),
+    any(() => `You had a chance to answer. We will wait for the market now.`),
+  ],
+};
+
+const STEADY: Record<AgentBank, L[]> = {
+  open: [
+    any(
+      (f) =>
+        `I would like to start on ${f.first}'s next contract. We see him at ${perYear(f.ask)} with ${pct(f.ask)} guaranteed.`,
+    ),
+    stat(
+      (f) =>
+        `${f.first} has ${statW(f)} ${seasonW(f)}, and his next deal should reflect it. Our number is ${perYear(f.ask)} for ${yearsW(f.ask)}.`,
+    ),
+    any(
+      (f) =>
+        `We think the time is right to talk about ${f.first}'s future. He is asking ${perYear(f.ask)} over ${yearsW(f.ask)}.`,
+    ),
+    any(
+      (f) => `${f.first} would like a new deal with the ${f.team}. Our ask is ${perYear(f.ask)} over ${yearsW(f.ask)}.`,
+    ),
+    resign(
+      (f) =>
+        `${f.first}'s contract has run out, and he would like to stay with the ${f.team}. We are asking ${perYear(f.ask)} for ${yearsW(f.ask)}.`,
+    ),
+  ],
+  close: [
+    any(() => `We are close. A little more money or a little more guaranteed should get this done.`),
+    any((f) => `This is near what ${f.first} needs. Move the guarantees up a little and I think we have a deal.`),
+    any(() => `We are not far apart now. One more step on the money should do it.`),
+  ],
+  apart: [
+    any((f) => `We are still apart on the money and the guarantees. Our number is ${perYear(f.ask)}.`),
+    any((f) => `There is still a gap. ${f.first} needs more guaranteed money to say yes.`),
+    any(() => `This moves us forward, but not far enough. The money and the guarantees both need work.`),
+  ],
+  short: [
+    any((f) => `That is well short of what we are looking for. Our ask is still ${perYear(f.ask)}.`),
+    any(() => `We are a long way apart. The money needs to move a lot before we can talk.`),
+    any((f) => `I cannot take that to ${f.first}. It is too far from his market.`),
+  ],
+  years: [
+    any((f) => `The money works for us. ${f.first} would like ${yearsW(f.ask)}.`),
+    any((f) => `We are fine on the money. The length is the issue, and he wants ${yearsW(f.ask)}.`),
+    any((f) => `Change it to ${yearsW(f.ask)} and I think we have a deal.`),
+  ],
+  insult: [
+    any((f) => `That offer is well below his market. I cannot take it to ${f.first}.`),
+    any(() => `I have to be honest. That number is not a starting point we can work from.`),
+    any(() => `We are not going to get anywhere from there. Please look at his market again.`),
+  ],
+  deal: [
+    any(() => `We have a deal. Thank you for working through it with us.`),
+    any((f) => `That works. ${f.first} is happy to sign.`),
+    any(() => `Agreed. I will send the paperwork over today.`),
+  ],
+  broken: [
+    any(() => `I think we need to stop here for now. We are too far apart to keep going.`),
+    any(() => `We are ending talks for now. Nothing personal, but the gap is too wide.`),
+    any(() => `Let's step back for a while. We are not getting any closer.`),
+  ],
+  shelved: [
+    any(() => `Understood. We will pick this up after the season.`),
+    any(() => `That is fair. Let's talk again when the season is over.`),
+    any(() => `We can wait. I will be in touch after the season.`),
+  ],
+  deadline: [
+    any((f) => `We would like this settled before ${when(f)} so ${f.first} can focus on football.`),
+    any((f) => `I would rather not let this run past ${when(f)}.`),
+    any((f) => `Let's aim to finish before ${when(f)}.`),
+  ],
+  deadlinePassed: [
+    any(() => `We did not get there in time. We will pick it up after the season.`),
+    any(() => `The date has passed, so we will wait until the season is over.`),
+    any(() => `We ran out of time. Let's talk again after the season.`),
+  ],
+  noAnswer: [
+    any(() => `I have not heard back, so we will pick this up after the season.`),
+    any(() => `It sounds like now is not the time. We can talk after the season.`),
+    any(() => `No reply yet, so I will put this aside until the season ends.`),
+  ],
+};
+
+const FRIENDLY: Record<AgentBank, L[]> = {
+  open: [
+    any(
+      (f) =>
+        `${f.first} loves it with the ${f.team}, and so do I. If you want to keep him, we are thinking ${perYear(f.ask)} over ${yearsW(f.ask)}.`,
+    ),
+    stat(
+      (f) =>
+        `What a year for ${f.first}, with ${statW(f)} ${seasonW(f)}. We would love to keep him with the ${f.team} at ${perYear(f.ask)}.`,
+    ),
+    any(
+      (f) =>
+        `No rush on our side. When you are ready to talk about ${f.first}'s future, we are at ${perYear(f.ask)} over ${yearsW(f.ask)}.`,
+    ),
+    any(
+      (f) =>
+        `I think we can make something good happen for ${f.first}. We are hoping for ${perYear(f.ask)} for ${yearsW(f.ask)}.`,
+    ),
+    resign(
+      (f) =>
+        `${f.first} wants to be back with the ${f.team} next year. We are hoping for ${perYear(f.ask)}, and I think we can find it together.`,
+    ),
+  ],
+  close: [
+    any((f) => `We are so close! A little more and I think ${f.first} signs today.`),
+    any((f) => `I can almost sell this to ${f.first}. Help me with a little more guaranteed money.`),
+    any(() => `This is a good offer, and we are nearly there. Just a little more.`),
+  ],
+  apart: [
+    any(() => `We are getting there, but we are still apart. Can you take another look at the money?`),
+    any((f) => `${f.first} wants to make this work, and so do I. We just need more on the money and the guarantees.`),
+    any(() => `I appreciate the offer. We still have a gap to close on the money.`),
+  ],
+  short: [
+    any((f) => `I wish I could say yes, but that is a long way from what ${f.first} needs.`),
+    any((f) => `That is well short, I am afraid. Can you get closer to ${perYear(f.ask)}?`),
+    any(() => `We are far apart for now. I know we can do better together.`),
+  ],
+  years: [
+    any((f) => `Great news on the money! ${f.first} would just like ${yearsW(f.ask)}.`),
+    any((f) => `We love the money. Can we make it ${yearsW(f.ask)}?`),
+    any((f) => `The money is right. The length is all that is left, and he hopes for ${yearsW(f.ask)}.`),
+  ],
+  insult: [
+    any((f) => `I have to be honest, that one stung a little. ${f.first} deserves better.`),
+    any((f) => `I know you value ${f.first} more than that. Let's try again.`),
+    any(() => `That is quite low, and I would rather not show it to him. Can we start over?`),
+  ],
+  deal: [
+    any((f) => `Wonderful, we have a deal! ${f.first} is thrilled.`),
+    any(() => `That is a yes from us! Thank you for taking care of him.`),
+    any((f) => `We have a deal, and I could not be happier for ${f.first}.`),
+  ],
+  broken: [
+    any(() => `I hate to say it, but we need to stop here for now.`),
+    any(() => `I am sorry it did not work out this time. Let's take a break.`),
+    any(() => `I really wanted this to happen. We need to step away for now.`),
+  ],
+  shelved: [
+    any(() => `No problem at all. We will talk after the season.`),
+    any(() => `Of course. Enjoy the season, and we will catch up after it.`),
+    any((f) => `That is fine. ${f.first} is focused on football anyway.`),
+  ],
+  deadline: [
+    any((f) => `It would be great to have this done before ${when(f)}.`),
+    any((f) => `${f.first} would love to sign before ${when(f)}, if we can.`),
+    any((f) => `No pressure, but ${when(f)} would be a good time to finish.`),
+  ],
+  deadlinePassed: [
+    any(() => `We ran out of time, but no hard feelings. We will talk after the season.`),
+    any(() => `The date came and went. We can try again after the season.`),
+    any(() => `Too bad we could not finish in time. Let's catch up after the season.`),
+  ],
+  noAnswer: [
+    any(() => `I know you are busy. We can talk after the season.`),
+    any(() => `I did not hear back, but no worries. Let's catch up after the season.`),
+    any(() => `No reply, so I will check in again after the season.`),
+  ],
+};
+
+/** A player with no agent writes every message himself. */
+const SELF: Record<AgentBank, L[]> = {
+  open: [
+    any((f) => `I want to talk about my next contract. I am asking ${perYear(f.ask)} over ${yearsW(f.ask)}.`),
+    stat((f) => `I have ${statW(f)} ${seasonW(f)}. I think that earns ${perYear(f.ask)} over ${yearsW(f.ask)}.`),
+    any((f) => `There is no agent, so it is just you and me. I want ${perYear(f.ask)} with ${pct(f.ask)} guaranteed.`),
+    any((f) => `I would like to stay with the ${f.team}. My number is ${perYear(f.ask)} for ${yearsW(f.ask)}.`),
+    resign(
+      (f) =>
+        `My deal is up, and I would rather stay than go. Pay me ${perYear(f.ask)} over ${yearsW(f.ask)} and I sign.`,
+    ),
+  ],
+  close: [
+    any(() => `That is close. Add a little more guaranteed and I sign.`),
+    any(() => `We are nearly there. Give me a bit more and it is done.`),
+    any(() => `I like where this is going. Just a little more.`),
+  ],
+  apart: [
+    any(() => `We are still apart. I need more money and more of it guaranteed.`),
+    any(() => `Not there yet. Look at the guarantees again.`),
+    any(() => `I want to make this work, but that is still short.`),
+  ],
+  short: [
+    any(() => `That is well short of what I am worth.`),
+    any((f) => `That is a long way from ${perYear(f.ask)}.`),
+    any(() => `I cannot sign for that. We are too far apart.`),
+  ],
+  years: [
+    any((f) => `The money works. I want ${yearsW(f.ask)}.`),
+    any((f) => `Make it ${yearsW(f.ask)} and I sign.`),
+    any(() => `I am good on the money. The years are what I need changed.`),
+  ],
+  insult: [
+    any(() => `That offer is an insult. I expected better.`),
+    any(() => `Do not send me that again.`),
+    any(() => `I know what I am worth, and that is not it.`),
+  ],
+  deal: [
+    any(() => `Deal. Send it over and I sign.`),
+    any(() => `That works for me. Let's do it.`),
+    any(() => `Done. I am glad we did this between us.`),
+  ],
+  broken: [
+    any(() => `I am done talking for now.`),
+    any(() => `We are too far apart. I am stepping away.`),
+    any(() => `This is not working. Let's stop here.`),
+  ],
+  shelved: [
+    any(() => `Fine. We talk after the season.`),
+    any(() => `I can wait. My price will not go down.`),
+    any(() => `After the season, then.`),
+  ],
+  deadline: [
+    any((f) => `I want this done before ${when(f)}. After that I play the year out.`),
+    any((f) => `My deadline is ${when(f)}.`),
+    any((f) => `If we do not have a deal by ${when(f)}, we talk after the season.`),
+  ],
+  deadlinePassed: [
+    any(() => `The deadline passed. We talk after the season.`),
+    any(() => `Time is up. I am playing this year out.`),
+    any(() => `No deal by the date, so we wait.`),
+  ],
+  noAnswer: [
+    any(() => `You never answered. We talk after the season.`),
+    any(() => `I am still waiting on an answer, so we will leave it for now.`),
+    any(() => `No reply. I will play it out.`),
+  ],
+};
+
+/** What any agent says when his own lines are spent: plain, and still his client's case. */
+const PLAIN_AGENT: Record<AgentBank, L[]> = {
+  open: [
+    any(
+      (f) =>
+        `We would like to talk about a new contract for ${f.first}. The ask is ${perYear(f.ask)} over ${yearsW(f.ask)}.`,
+    ),
+    any((f) => `I am writing about ${f.first}'s contract. He is looking for ${perYear(f.ask)}.`),
+  ],
+  close: [any(() => `We are close to a deal.`), any(() => `A little more should get this done.`)],
+  apart: [any(() => `We are still apart.`), any(() => `The offer needs more work.`)],
+  short: [any(() => `That offer is well short.`), any(() => `We are far apart on that one.`)],
+  years: [any((f) => `He wants ${yearsW(f.ask)}.`), any(() => `The length is the problem.`)],
+  insult: [any(() => `That offer is too low to take to him.`), any(() => `We cannot work from that number.`)],
+  deal: [any(() => `We have a deal.`), any(() => `He will sign.`)],
+  broken: [any(() => `We are ending talks for now.`), any(() => `Talks are off for now.`)],
+  shelved: [any(() => `We will talk after the season.`), any(() => `This can wait for now.`)],
+  deadline: [any((f) => `We need an answer before ${when(f)}.`), any((f) => `Please answer before ${when(f)}.`)],
+  deadlinePassed: [any(() => `The date has passed.`), any(() => `We will wait until after the season.`)],
+  noAnswer: [any(() => `We did not hear back.`), any(() => `We will leave it for now.`)],
+};
+
+const PLAIN_SELF: Record<AgentBank, L[]> = {
+  open: [
+    any((f) => `I want a new contract. I am asking ${perYear(f.ask)}.`),
+    any(() => `Let's talk about my contract.`),
+  ],
+  close: [any(() => `We are close.`), any(() => `A little more gets it done.`)],
+  apart: [any(() => `We are still apart.`), any(() => `That needs more work.`)],
+  short: [any(() => `That is too short.`), any(() => `We are far apart.`)],
+  years: [any((f) => `I want ${yearsW(f.ask)}.`), any(() => `The length is wrong.`)],
+  insult: [any(() => `That is too low.`), any(() => `I cannot work from that.`)],
+  deal: [any(() => `I will sign.`), any(() => `We have a deal.`)],
+  broken: [any(() => `I am stepping away.`), any(() => `Talks are off.`)],
+  shelved: [any(() => `It can wait.`), any(() => `Later, then.`)],
+  deadline: [any((f) => `Answer me before ${when(f)}.`), any((f) => `I need this by ${when(f)}.`)],
+  deadlinePassed: [any(() => `The date passed.`), any(() => `We wait now.`)],
+  noAnswer: [any(() => `I did not hear back.`), any(() => `We leave it for now.`)],
+};
+
+const AGENT_BANKS: Record<AgentStyle | 'self', Record<AgentBank, L[]>> = {
+  pushy: PUSHY,
+  steady: STEADY,
+  friendly: FRIENDLY,
+  self: SELF,
+};
+
+/** The one dealing with you an agent brings up at an open, about the client it concerned. */
+const MEMORY: Record<AgentMomentKind, (other: string) => string> = {
+  paidUp: (o) => `You treated ${o} well on his last deal, and I remember that.`,
+  fair: (o) => `The deal we did for ${o} was fair to both sides.`,
+  promiseKept: (o) => `You kept your word to ${o}, and that counts with me.`,
+  squeezed: (o) => `You got ${o} for less than he was worth, and I have not forgotten it.`,
+  lowball: (o) => `I remember the first offer you sent for ${o}.`,
+  brokeOff: (o) => `Talks for ${o} broke down with you, and I remember how.`,
+  tagged: (o) => `You put the tag on ${o} instead of paying him.`,
+  cutSoon: (o) => `You cut ${o} not long after he signed with you.`,
+  tradedSoon: (o) => `You traded ${o} not long after he signed with you.`,
+  promiseBroken: (o) => `You promised ${o} a new deal and never gave him one.`,
+  wentAround: (o) => `The last time we did business, ${o} went around me to get it done.`,
+};
+
+// ---- the players ----------------------------------------------------------------------------------------------------
+
+const PROUD: Record<PlayerBank, L[]> = {
+  ask: [
+    any(() => `I have earned a new deal, and I think you know it. Let's not make this a long conversation.`),
+    stat((f) => `I have ${statW(f)} ${seasonW(f)}, and I want a deal that pays for it.`),
+    any(() => `I am not asking for a favor. I am asking for what the market already says.`),
+    any((f) => `I want to be paid like what I am to the ${f.team}. Let's talk.`),
+  ],
+  tense: [
+    any(() => `I saw the offer. I expected more from you.`),
+    any(() => `That number told me what you think of me.`),
+    any(() => `I read it twice to make sure it was real.`),
+  ],
+  signed: [
+    any(() => `Good. Now let's go win something.`),
+    any(() => `About time. I am ready to go to work.`),
+    any(() => `Done. Now I can focus on football.`),
+  ],
+  broken: [
+    any(() => `I guess I know what I am worth to you now.`),
+    any(() => `Fine. Someone else will pay me.`),
+    any(() => `I am done talking for now.`),
+  ],
+  shelved: [
+    any(() => `So we wait. My price will not go down while we do.`),
+    any(() => `Fine, after the season. I will make it expensive.`),
+    any(() => `I can wait. I hope you are ready to pay when we talk again.`),
+  ],
+  declined: [
+    { when: (f) => !!f.ignored, text: () => `I asked, and nobody answered. I will remember that.` },
+    { when: (f) => !!f.ignored, text: () => `I guess my question was not important to you.` },
+    { when: (f) => !!f.ignored, text: () => `No answer is an answer.` },
+    { when: (f) => !f.ignored, text: () => `I heard you. I will play this year out and see what the market says.` },
+    { when: (f) => !f.ignored, text: () => `Fine. Next spring I get to choose too.` },
+    { when: (f) => !f.ignored, text: () => `Then I will let my play do the talking.` },
+  ],
+};
+
+const LOYAL: Record<PlayerBank, L[]> = {
+  ask: [
+    any((f) => `I want to be with the ${f.team} for a long time. Can we talk about a new deal?`),
+    any(() => `This is home for me. I would love to get a new deal done so I never have to think about leaving.`),
+    any(() => `I am not going anywhere if I can help it. Let's work out a new contract.`),
+  ],
+  tense: [
+    any(() => `I want to stay, but that offer hurt.`),
+    any(() => `I thought we were closer than that.`),
+    any(() => `I have given this team everything, and that offer did not feel like it.`),
+  ],
+  signed: [
+    any((f) => `Thank you for believing in me. I am proud to stay with the ${f.team}.`),
+    any(() => `This means a lot to me and my family. I will not let you down.`),
+    any(() => `I am home for good. Thank you.`),
+  ],
+  broken: [
+    any(() => `I hoped this would end differently. I still wish it had.`),
+    any(() => `I wanted to stay. I am sorry it came to this.`),
+    any(() => `That one hurts. I really thought we would get there.`),
+  ],
+  shelved: [
+    any(() => `I understand. I will keep playing, and we can talk after the season.`),
+    any(() => `That is fine with me. I am not going anywhere.`),
+    any(() => `We will get there. I trust that.`),
+  ],
+  declined: [
+    { when: (f) => !!f.ignored, text: () => `I never heard back. I hope that does not mean what I think.` },
+    { when: (f) => !!f.ignored, text: () => `I will keep playing hard, even without an answer.` },
+    { when: (f) => !!f.ignored, text: () => `I was hoping for a reply. Maybe another time.` },
+    { when: (f) => !f.ignored, text: () => `I understand. I still want to be here.` },
+    { when: (f) => !f.ignored, text: () => `I will keep working. Maybe next year.` },
+    { when: (f) => !f.ignored, text: () => `Okay. I hope the answer changes.` },
+  ],
+};
+
+const PLAIN: Record<PlayerBank, L[]> = {
+  ask: [
+    any(() => `I would like to talk about a new contract when you have time.`),
+    any(() => `I want to know where I stand. Can we talk about an extension?`),
+    any(() => `I think it is time we talked about my next contract.`),
+  ],
+  tense: [
+    any(() => `That offer was not what I hoped for.`),
+    any(() => `I was surprised by the number, to be honest.`),
+    any(() => `I hope the next one is closer.`),
+  ],
+  signed: [
+    any(() => `Glad we got it done. Thank you.`),
+    any(() => `Happy to have this settled. Back to work.`),
+    any(() => `Thanks for getting this done. I am ready for what comes next.`),
+  ],
+  broken: [
+    any(() => `I am disappointed we could not get it done.`),
+    any(() => `It is a shame, but it is business.`),
+    any(() => `Maybe we can try again later.`),
+  ],
+  shelved: [
+    any(() => `Okay. We can pick it up after the season.`),
+    any(() => `Understood. I will focus on playing.`),
+    any(() => `That works for me for now.`),
+  ],
+  declined: [
+    { when: (f) => !!f.ignored, text: () => `I never heard back about my contract.` },
+    { when: (f) => !!f.ignored, text: () => `I will take the silence as a no for now.` },
+    { when: (f) => !!f.ignored, text: () => `I guess it was not the right time.` },
+    { when: (f) => !f.ignored, text: () => `Okay. I will keep my head down and play.` },
+    { when: (f) => !f.ignored, text: () => `Understood. We can come back to it later.` },
+    { when: (f) => !f.ignored, text: () => `Fair enough. I will focus on the season.` },
+  ],
+};
+
+const PLAYER_BANKS: Record<ThreadVoice, Record<PlayerBank, L[]>> = { proud: PROUD, loyal: LOYAL, plain: PLAIN };
+
+/** A bank's lines, for the tests' count. */
+export function linesFor(who: AgentStyle | 'self' | ThreadVoice, move: AgentBank | PlayerBank): readonly L[] {
+  if (who in AGENT_BANKS) return AGENT_BANKS[who as AgentStyle | 'self'][move as AgentBank] ?? [];
+  return PLAYER_BANKS[who as ThreadVoice][move as PlayerBank] ?? [];
+}
+
+// ---- facts ----------------------------------------------------------------------------------------------------------
+
+/** The personality's voice in a talk about money: proud, loyal, or neither. */
+export function voiceOf(p: Player): ThreadVoice {
+  const name = personalityOf(trueCharacter(p));
+  if (name === 'Diva' || name === 'Mercenary' || name === 'Volatile') return 'proud';
+  if (name === 'Company Man' || name === 'Consummate Pro' || name === 'Born Leader' || name === 'Ring Chaser')
+    return 'loyal';
+  return 'plain';
+}
+
+/** The one number a position's case is made on, and the floor under which nobody would bring it up. */
+const HEADLINE: Partial<Record<Position, { key: StatKey; floor: number; what: string }>> = {
+  QB: { key: 'passTd', floor: 10, what: 'touchdown passes' },
+  RB: { key: 'rushYds', floor: 500, what: 'rushing yards' },
+  WR: { key: 'recYds', floor: 500, what: 'receiving yards' },
+  TE: { key: 'recYds', floor: 500, what: 'receiving yards' },
+  EDGE: { key: 'sacks', floor: 5, what: 'sacks' },
+  DT: { key: 'sacks', floor: 5, what: 'sacks' },
+  LB: { key: 'tackles', floor: 60, what: 'tackles' },
+  CB: { key: 'defInt', floor: 3, what: 'interceptions' },
+  S: { key: 'defInt', floor: 3, what: 'interceptions' },
+};
+
+/** This season's line in season, last season's otherwise: his case, when it is worth making. */
+export function headlineStat(league: League, p: Player): { n: number; what: string } | undefined {
+  const h = HEADLINE[p.position];
+  if (!h) return undefined;
+  const live = league.phase === 'regular' || league.phase === 'playoffs' || league.phase === 'complete';
+  const n = p.stats[live ? league.season : league.season - 1]?.[h.key] ?? 0;
+  if (n < h.floor) return undefined;
+  return { n: Number.isInteger(n) ? n : Math.round(n * 10) / 10, what: h.what };
+}
+
+export function threadFacts(league: League, t: ContractThread, extra: Partial<ThreadFacts> = {}): ThreadFacts {
+  const p = league.players[t.playerId];
+  const agent = t.agentId == null ? undefined : league.agents?.[t.agentId];
+  let memory: ThreadFacts['memory'];
+  if (agent?.withYou?.length) {
+    const band = agentBand(agentStanding(league, agent));
+    const m =
+      band === 'warm'
+        ? lastMoment(league, agent, true)
+        : band === 'cool' || band === 'sour'
+          ? lastMoment(league, agent, false)
+          : undefined;
+    const q = m && league.players[m.playerId];
+    if (m && q) memory = { kind: m.kind, other: `${q.firstName} ${q.lastName}` };
+  }
+  return {
+    first: p.firstName,
+    last: p.lastName,
+    pos: p.position,
+    team: league.teams[league.userTeamId].name,
+    week: league.week,
+    phase: league.phase,
+    kind: t.kind,
+    style: agent?.style ?? 'self',
+    voice: voiceOf(p),
+    stat: headlineStat(league, p),
+    ask: askOffer(demand(league, p, league.userTeamId)),
+    memory,
+    ...extra,
+  };
+}
+
+// ---- choosing -------------------------------------------------------------------------------------------------------
+
+/** A sentence's shape: its words with names, money and counts taken out, so a line used for one client is used. */
+const shapeOf = (s: string) =>
+  s
+    .replace(/\$[\d.]+M/g, '#')
+    .replace(/\d+%?/g, '#')
+    .replace(/\b(one|two|three|four|five|six|seven)\b/g, '#')
+    .replace(/\b[A-Z][a-z'’]+\b/g, 'X');
+
+/** Every sentence one writer has sent this league year, as shapes: an agent across his clients, a player across his talks. */
+function saidShapes(league: League, t: ContractThread, writer: 'agent' | 'player'): Set<string> {
+  const out = new Set<string>();
+  const year = `ct:${league.season}:`;
+  for (const th of league.threads ?? []) {
+    if (!th.id.startsWith(year)) continue;
+    const mine = writer === 'player' || t.agentId == null ? th.playerId === t.playerId : th.agentId === t.agentId;
+    if (!mine) continue;
+    for (const e of th.entries)
+      if (e.from !== 'you' && (writer === 'player' || e.from === 'agent'))
+        for (const s of sentencesOf(e.text)) out.add(shapeOf(s));
+  }
+  return out;
+}
+
+const pickFrom = (bank: L[], plain: L[], f: ThreadFacts, key: string, said: Set<string>): string =>
+  say([...bank.map((l) => ({ ...l, reads: 10 + (l.reads ?? 0) })), ...plain], f, {
+    key,
+    slot: 'thread',
+    skip: (text) => sentencesOf(text).some((s) => said.has(shapeOf(s))),
+  });
+
+const bankFor = (move: ThreadMove, f: ThreadFacts): AgentBank | undefined => {
+  if (move === 'counter') {
+    const r = f.reason;
+    return r === 'close' || r === 'apart' || r === 'short' || r === 'years' ? r : 'apart';
+  }
+  return (COMMON_MOVES as readonly string[]).includes(move) ? (move as AgentBank) : undefined;
+};
+
+/** The agent's words at this turn, or the player's own when he represents himself. */
+export function agentLine(league: League, t: ContractThread, move: ThreadMove, f: ThreadFacts): string {
+  const bank = bankFor(move, f);
+  if (!bank) return '';
+  const said = saidShapes(league, t, 'agent');
+  const self = f.style === 'self';
+  const key = `${t.id}:${t.entries.length}:${move}`;
+  const text = pickFrom(AGENT_BANKS[f.style][bank], (self ? PLAIN_SELF : PLAIN_AGENT)[bank], f, key, said);
+  if (bank === 'open' && f.memory && !self) {
+    const recall = MEMORY[f.memory.kind](f.memory.other);
+    if (!said.has(shapeOf(recall))) return `${recall} ${text}`;
+  }
+  return text;
+}
+
+/** The player's own words at a moment that matters to him. */
+export function playerLine(league: League, t: ContractThread, move: ThreadMove, f: ThreadFacts): string {
+  const bank = (PLAYER_MOVES as readonly string[]).includes(move) ? (move as PlayerBank) : undefined;
+  if (!bank) return '';
+  const said = saidShapes(league, t, 'player');
+  const plain = f.voice === 'plain' ? [] : PLAIN[bank];
+  return pickFrom(PLAYER_BANKS[f.voice][bank], plain, f, `${t.id}:${t.entries.length}:${move}:p`, said);
+}
+
+/** The player's words inside his agent's message, when the thread has no room for one of his own. */
+export function ridesAlong(agentText: string, playerText: string, f: ThreadFacts): string {
+  if (f.style === 'self') return `${agentText} ${playerText}`;
+  return `${agentText} ${f.first} asked me to pass this on. “${playerText}”`;
+}

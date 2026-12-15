@@ -986,6 +986,85 @@ export interface AgentMoment {
   double?: true;
 }
 
+/** What kind of talk a contract thread is (spec 2026-12-15-contract-threads-and-agents, §3). */
+export type ThreadKind = 'rookie' | 'extension' | 'resign' | 'tag' | 'option' | 'holdout' | 'direct';
+/** How a contract thread ended. */
+export type ThreadEnd = 'signed' | 'shelved' | 'broken' | 'declined' | 'closed';
+/** Why an offer was answered the way it was (`makeOffer`), for the agent's words. */
+export type OfferReason =
+  | 'signed'
+  | 'market'
+  | 'problem'
+  | 'brokenAlready'
+  | 'broken'
+  | 'insult'
+  | 'years'
+  | 'close'
+  | 'apart'
+  | 'short';
+/** What one message in a thread does. */
+export type ThreadMove =
+  | 'open'
+  | 'ask'
+  | 'offer'
+  | 'counter'
+  | 'insult'
+  | 'deal'
+  | 'signed'
+  | 'broken'
+  | 'shelved'
+  | 'deadline'
+  | 'deadlinePassed'
+  | 'noAnswer'
+  | 'tense'
+  | 'declined'
+  | 'later'
+  | 'notNow'
+  | 'promise'
+  | 'reassure'
+  | 'firm'
+  | 'letWalk'
+  | 'tag'
+  | 'option'
+  | 'holdout'
+  | 'leak'
+  | 'direct'
+  | 'fired'
+  | 'rookie'
+  | 'closed';
+
+/** One message in a contract thread, as sent. */
+export interface ThreadEntry {
+  /** Morale's clock when it was sent. */
+  at: number;
+  from: 'agent' | 'player' | 'you';
+  move: ThreadMove;
+  /** An offer made or named in it. */
+  offer?: Offer;
+  /** The words as sent. */
+  text: string;
+}
+
+/** A contract talk with one of your players, as an email thread (your team's only). */
+export interface ContractThread {
+  /** `ct:${season}:${playerId}:${n}` */
+  id: string;
+  playerId: number;
+  /** The agent when it opened; null when he represents himself. */
+  agentId: number | null;
+  kind: ThreadKind;
+  /** Who wrote first. */
+  by: 'agent' | 'player' | 'you';
+  /** Morale's clock when it opened. */
+  opened: number;
+  /** A date the agent set (morale's clock): past it the thread shelves. */
+  deadline?: number;
+  /** Your offers so far: three at most. */
+  offers: number;
+  end?: { how: ThreadEnd; at: number };
+  entries: ThreadEntry[];
+}
+
 /** A player's agent: a named person with several clients, who remembers how you treated them. */
 export interface Agent {
   id: number;
@@ -2743,6 +2822,8 @@ export interface League {
   gms: Record<number, GeneralManager>;
   /** Players' agents (`agents.ts`): named people with clients. Absent on saves before v108 until migrated. */
   agents?: Record<number, Agent>;
+  /** Your team's contract talks as threads, kept two league years after they end. */
+  threads?: ContractThread[];
   nextGmId: number;
   leadership: {
     nextEventId: number;
