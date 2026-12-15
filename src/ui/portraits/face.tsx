@@ -181,7 +181,8 @@ function Hair({ face: f, outline = false }: { face: Face; outline?: boolean }) {
   const d = styles[f.cut];
   if (!d) return null;
   const plaited = f.cut === 'braids' || f.cut === 'twists' || f.cut === 'cornrows';
-  if (outline && f.cut === 'bob') return <path d={d} stroke={rim} strokeWidth="3.5" fill={f.hair} />;
+  if (outline && f.cut === 'bob')
+    return <path d="M55 97Q47 18 97 13Q147 8 137 72" stroke={rim} strokeWidth="3.5" fill={f.hair} />;
   if (outline && plaited)
     return (
       <>
@@ -416,7 +417,12 @@ export function FaceArt({
   const squared = f.shape === 4;
   const turn = (squared ? 100 : f.shape === 3 ? 94 : 96) + (staff && !f.woman ? 4 : 0);
   const crown = f.cut === 'shaved' ? 'M68 59C65 3 135 3 132 59' : 'M68 59C66 21 80 21 100 21S134 21 132 59';
-  const head = `${crown} L131 77
+  const head = f.woman
+    ? `${crown} L131 77
+  C${101 + cheek} 87 ${103 + corner} ${turn + 4} ${100 + chinWidth} ${bottom - 2.7}
+  Q${100 + chinWidth - 3.3} ${bottom} 100 ${bottom} T${100 - chinWidth} ${bottom - 2.7}
+  C${97 - corner} ${turn + 4} ${99 - cheek} 87 69 77Z`
+    : `${crown} L131 77
   Q${100 + cheek} 89 ${100 + corner} ${turn}
   Q${squared ? 100 + corner : 100 + (corner + chinWidth) / 2} ${squared ? turn + 2 : (bottom + turn) / 2 - 1} ${100 + chinWidth} ${bottom - 2.7}
   Q${100 + chinWidth - 3} ${bottom} 100 ${bottom} T${100 - chinWidth} ${bottom - 2.7}
@@ -587,10 +593,22 @@ export function FaceArt({
         {mouth !== 'grin' && (
           <>
             <path
-              d={f.woman ? 'M85 90Q100 102.7 115 90L105 91H95Z' : 'M86 90L96 94.8H104L114 90L104 91H96Z'}
+              d={
+                mouth === 'wry'
+                  ? 'M86 90Q101 103 114 87L103 90.5Z'
+                  : mouth === 'smile'
+                    ? 'M85 88Q100 104 115 88Q100 94 85 88'
+                    : f.woman
+                      ? 'M85 90Q100 102.7 115 90L105 91H95Z'
+                      : 'M86 90L96 94.8H104L114 90L104 91H96Z'
+              }
               fill={f.woman ? mix(shadow, '#AB263D', 0.65) : shadow}
             />
-            <path d="M92 91.9Q100 92.8 108 91.9L103 93.6H97Z" fill={f.woman ? '#DB715F' : light} />
+            <path
+              transform={mouth === 'wry' ? 'rotate(-7 100 91)' : undefined}
+              d="M92 91.9Q100 92.8 108 91.9L103 93.6H97Z"
+              fill={f.woman ? '#DB715F' : light}
+            />
           </>
         )}
         <path d={lines[mouth]} fill={ink} />

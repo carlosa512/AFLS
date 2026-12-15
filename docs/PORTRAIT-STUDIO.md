@@ -12,6 +12,13 @@ This is a reconstruction from the Sunday Ink screenshots. The V13 editor and the
 - Prospects wear school colors and generic numerals in season, compression gear with a small number in the offseason, and a suit and tie on draft day. Switch to a club jersey after the draft.
 - Keep development separate from the running game. No full game build or PR requested at this stage.
 
+## Player update pass
+
+- Arms should hang beside the torso. The sleeve shadow belongs close to the stitched hem. Give the armpit room, carry the arm down from the pad, and taper the chest toward the cropped number. Keep the base layer absent when None is selected.
+- Weight changes arm thickness, pad slope and width, neck, and cheek fullness. Height affects head size and neck exposure against the collar. The proportions are an interpretation of the review images. Compare Buffalo R554561 with bare arms, Cleveland R068061 with one compression sleeve and New England R465553 with an undershirt. Check the same player at 175 through 350 lb, then 5′6″ through 6′9″. Use the Details sliders for intermediate sizes. The build lock applies to new faces.
+- Keep iris and highlight inside the eye opening, with light falling from the same side on both eyes. Locs use staggered strands with broken highlights, distinct from interwoven braids. Do not use dash patterns to draw hair. Preserve the number crop and age checks when changing scale.
+- The generated grid rolls fresh identities in the current uniform. A named reference is an editable example, not a special rendering path. Preserve the shared renderer. Pick any comparison to edit it, then Undo to return.
+
 ## Visible reference IDs
 
 | Look | Details from screenshots |
@@ -40,6 +47,6 @@ Open `portrait-studio.html` directly in a browser. To regenerate just this page 
 
 - `scripts/portrait-studio.tsx` holds the controls. `scripts/portrait-looks.ts` holds the named looks. Use the numbered portraits or open the editor with `?look=R554561`. Details offers JSON save/load. Save SVG exports a drawing.
 - `src/ui/portraits` contains the renderer, wardrobe, generator and tests. These changes are isolated. The running AFLS avatar components have not been replaced. Personality and draft helpers are experiments. Prioritize the base illustration and generated variety first.
-- Generated players use the shorter straight and wavy cuts for the two lightest swatches. Textured cuts, long braids and locs are in the other player pools. Preserve the female scout references with natural curls. Give women softer features. No player eye paint on staff.
+- Generated players use the shorter straight and wavy cuts for the Fair, Light, and Tan swatches. Textured cuts, long braids and locs are in the other player pools. Preserve the female scout references with natural curls. Give women softer features. No player eye paint on staff.
 - Art review remains open. The initial reconstruction was rejected. Do not treat early screenshots of this reconstruction as the target. Compare the original screenshots in the chat at full resolution, especially the eyes, mouth, hair, arms under the pads, jersey fold shadows and oversized half-cropped numbers. The conversation and its images are not embedded in this repository.
 

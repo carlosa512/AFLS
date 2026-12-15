@@ -1,3 +1,4 @@
+import { art, references, roll } from '../../../scripts/portrait-looks';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Portrait, type Role } from './Portrait';
@@ -56,6 +57,28 @@ describe('Sunday Ink portraits', () => {
       expect(features('player-' + i, 26, 350).cut).toBe(face.cut);
     }
     expect(seen.size).toBeGreaterThanOrEqual(14);
+  });
+  it('carries generated features and stature through to the editor', () => {
+    const looks = Array.from({ length: 160 }, (_, i) => roll(references[0], false, 'R' + (600000 + i)));
+    for (const key of ['height', 'weight', 'eye', 'nose', 'lips'] as const)
+      expect(new Set(looks.map((a) => a[key])).size).toBeGreaterThanOrEqual(3);
+    for (const look of looks) {
+      const props = art(look, 'pro', 300);
+      expect(props.face).toMatchObject({ eye: look.eye, nose: look.nose, lips: look.lips });
+      expect(roll(look, true, 'R000042')).toMatchObject({ height: look.height, weight: look.weight });
+    }
+  });
+  it('clips each iris and keeps a bare neckline free of undershirt strokes', () => {
+    const drawLook = (age: number, base = 0) =>
+      renderToStaticMarkup(<Portrait {...art({ ...references[7], age, base }, 'pro', 520)} />);
+    const image = drawLook(25);
+    expect(image.match(/clip-path="url\(#[^"]+eye\)" data-iris/g)).toHaveLength(2);
+    expect(image).not.toContain('data-gear="base"');
+    expect(drawLook(25, 1)).toContain('data-gear="base"');
+    expect(drawLook(34)).not.toContain('data-lines');
+    expect(drawLook(35)).toContain('data-lines="light"');
+    expect(drawLook(54)).not.toContain('data-lines="deep"');
+    expect(drawLook(55)).toContain('data-lines="deep"');
   });
   it('keeps an open grin rare and lets personality influence expression', () => {
     const count = (label: string, mood: string) =>
