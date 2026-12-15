@@ -10,12 +10,13 @@ const { outputFiles } = await build({
   minify: true,
   write: false,
   define: { 'process.env.NODE_ENV': '"production"' },
+  loader: { '.jpg': 'dataurl' },
 });
 const css = readFileSync('scripts/portrait-studio.css', 'utf8');
 const code = outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const file = process.argv[2] ?? 'portrait-studio.html';
 writeFileSync(
   file,
-  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sunday Ink · AFLS portrait studio</title><style>${css}</style><body><main id="studio"></main><script>${code}</script></body></html>`,
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sunday Ink · AFLS portrait studio</title><meta name="claude:search" content="A portrait editor for an American football management game. Pick a club, role and face settings to draw a cartoon player or staff portrait in a team-coloured circle, compare it with an original render, and save the look."><style>${css}</style><body><main id="studio"></main><script>${code}</script></body></html>`,
 );
 console.log('Wrote ' + file);

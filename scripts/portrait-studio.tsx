@@ -20,6 +20,10 @@ import {
   art,
   type Look,
 } from './portrait-looks';
+import { originals } from './portrait-originals';
+
+// Bump with every build handed over for review, so feedback names the version it saw.
+const VERSION = 'v14';
 
 function save(data: string, name: string, type: string) {
   const link = document.createElement('a');
@@ -48,6 +52,7 @@ function Studio() {
   const [a, set] = useState<Look>(initial);
   const [tab, setTab] = useState(0);
   const [status, notify] = useState('');
+  const [showOriginal, setShowOriginal] = useState(false);
   const history = useRef<Look[]>([]);
   const file = useRef<HTMLInputElement>(null);
   const roles = a.woman ? staffs : allRoles;
@@ -56,6 +61,7 @@ function Studio() {
   const styles = cutsFor(a.tone, a.woman);
   const edited = lookup.find((row) => row.id === a.id);
   const isEdited = edited && Object.keys(edited).some((k) => a[k as keyof Look] !== edited[k as keyof Look]);
+  const original = originals[a.id];
   const sliderStart = useRef<Look | null>(null);
   function edit(patch: Partial<Look>, top = false) {
     const next = { ...a, ...patch };
@@ -215,15 +221,24 @@ function Studio() {
     <>
       <header>
         <h1>Sunday Ink</h1>
-        <span className="note">AFLS &nbsp; / &nbsp; Portrait studio</span>
+        <span className="note">AFLS &nbsp; / &nbsp; Portrait studio &nbsp; / &nbsp; {VERSION}</span>
       </header>
       <div className="hero">
         <div className="preview">
-          <Portrait {...art(a, a.role, 768)} />
+          {original && showOriginal ? (
+            <img className="original" src={original} alt={'Original render of ' + a.id} />
+          ) : (
+            <Portrait {...art(a, a.role, 768)} />
+          )}
           <div className="identity">
             {a.id}
             {isEdited ? ' · edited' : ''}
             <button onClick={copy}>Copy look</button>
+            {original && (
+              <button aria-pressed={showOriginal} onClick={() => setShowOriginal(!showOriginal)}>
+                {showOriginal ? 'Show ' + VERSION : 'Show original'}
+              </button>
+            )}
           </div>
           <div className="presets">{samples.map((b) => preset(b, 46))}</div>
           <div className="meta">
@@ -440,7 +455,7 @@ function Studio() {
         {references.map((b) => preset(b, 170))}
       </div>
       <footer className="note">
-        Sunday Ink reconstruction · Save editable looks in Details. Save SVG exports the portrait artwork.
+        Sunday Ink reconstruction {VERSION} · Save editable looks in Details. Save SVG exports the portrait artwork.
       </footer>
     </>
   );

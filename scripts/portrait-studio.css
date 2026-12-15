@@ -45,10 +45,19 @@ h1 {
   position: sticky;
   top: 16px;
 }
-.preview > svg {
+.preview > svg,
+.preview > .original {
   width: 83%;
   display: block;
   margin: auto;
+}
+.preview > .original {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.identity button[aria-pressed='true'] {
+  color: var(--field);
+  background: var(--ink);
 }
 svg {
   max-width: 100%;
@@ -296,7 +305,8 @@ footer {
   .gear {
     grid-template-columns: repeat(2, 1fr);
   }
-  .preview > svg {
+  .preview > svg,
+  .preview > .original {
     width: 94%;
   }
 }
@@ -310,7 +320,8 @@ footer {
   .preview {
     position: static;
   }
-  .preview > svg {
+  .preview > svg,
+  .preview > .original {
     width: min(260px, 79vw);
   }
   .presets {

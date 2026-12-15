@@ -8,6 +8,12 @@ The user has paused the pass for a handoff to Claude. Treat this as a checkpoint
 
 The previous checkpoint was `ddbfcfe5`. This checkpoint changes the shared eye drawing, caps lateral eye spacing on shaved heads, and uses brown or dark brown eyes for automatic Medium, Bronze, Deep and Dark looks. The editor retains explicit eye colours, including in saved looks. No new hairstyle, beard or neck redesign landed after that earlier checkpoint.
 
+### The originals are the target (v14)
+
+The owner's original renders are now in the repo: [originals](portrait-review/originals/) holds each one cropped to the circle, and [originals/screens](portrait-review/originals/screens/) the full screenshots (controls and the same-person role row). The editor's header shows its version (`VERSION` in `scripts/portrait-studio.tsx`; bump it with every build handed over). For a look with an original, **Show original** beside Copy look swaps the big preview for the original at the same size and position, so a version is judged against the target directly. The owner, at v14: the originals still look better, and the reconstruction is getting closer.
+
+Gaps seen at v14, original against current, biggest first: eyes (the originals' are larger almonds with a bold upper lid, visible whites and a full iris; v14's read small and squinted), club colours (the originals' are muted, v14's fully saturated: Miami teal 62,140,150 against 0,142,151, Cleveland orange 235,77,38 against 255,60,0), locs (rope strands with a parting falling past the ears, not a cap with a straight fringe), and the jersey number and pads (bigger, cropped lower, pads reaching the ring).
+
 ### Reproduce the review
 
 Open `portrait-studio.html`. Under **Details → Load look**, choose the files in [portrait-review](portrait-review/). These are editable reproductions generated using the visible IDs and the New England 87 starting settings. They use this checkpoint's eye changes. To reproduce the old generated colours, use the old generator at `ddbfcfe5`. The original uploaded images and conversation are not in the repo.
