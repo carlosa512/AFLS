@@ -10,8 +10,14 @@ import { names, characters, references, roll, art, armsFor, schools, type Look }
 // rolls tuned toward the faces marked Good.
 
 const SIZE = 20;
-// Keep the same review set and its notes across minor revisions.
-const reviewKey = (version: string) => 'afls-portrait-review-' + version.split('.')[0];
+// A set's marks live under the set's own name, not the studio's version: a
+// revision that keeps the set keeps its marks, and a new set never opens on
+// an older one's faces. Name a new set when reviewIds change.
+const REVIEW_SET = 'v35.2';
+const reviewKey = 'afls-portrait-review-' + REVIEW_SET;
+// v35.2 first saved its marks under the v35 key; those carry over only if
+// they are this set's.
+const legacyKey = 'afls-portrait-review-v35';
 export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women'];
 // The default set: ten men (mostly players) and ten women on staff, every
 // other face. A woman's id starts with W, so a new face in her slot is a woman.
@@ -109,14 +115,19 @@ export function reviewLook(id: string, mode: number): Look {
   );
 }
 
-function load(key: string): Saved {
+function read(key: string): Saved | undefined {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? '');
     if (Array.isArray(saved.ids) && saved.ids.length === SIZE && saved.marks) return saved;
   } catch {
-    // Nothing saved yet, or storage is blocked: start a fresh set.
+    // Nothing saved yet, or storage is blocked.
   }
-  return { mode: SPLIT, ids: [...reviewIds], closeUp: false, marks: {} };
+  return undefined;
+}
+function load(): Saved {
+  const legacy = read(legacyKey);
+  const ours = legacy && Object.keys(legacy.marks).some((id) => reviewIds.includes(id)) ? legacy : undefined;
+  return read(reviewKey) ?? ours ?? { mode: SPLIT, ids: [...reviewIds], closeUp: false, marks: {} };
 }
 
 function download(data: string, name: string) {
@@ -130,17 +141,16 @@ function download(data: string, name: string) {
 const Face = memo(({ look }: { look: Look }) => <Portrait {...art(look, look.role, 240)} />);
 
 export function Review({ version, onOpen }: { version: string; onOpen: (look: Look) => void }) {
-  const key = reviewKey(version);
-  const [state, setState] = useState<Saved>(() => load(key));
+  const [state, setState] = useState<Saved>(load);
   const [status, notify] = useState('');
   const { mode, ids, closeUp, marks } = state;
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(state));
+      localStorage.setItem(reviewKey, JSON.stringify(state));
     } catch {
       // Storage blocked: the marks live until the page closes; Save marks keeps them.
     }
-  }, [key, state]);
+  }, [state]);
   const update = (patch: Partial<Saved>) => setState((s) => ({ ...s, ...patch }));
   const looks = ids.map((id) => reviewLook(id, mode));
   const inSet = ids.map((id) => marks[id]?.verdict);

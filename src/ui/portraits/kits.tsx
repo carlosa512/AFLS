@@ -196,6 +196,8 @@ export function PlayerOutline({
   const w = neckHalf(face, fit.neck);
   const n = 100 - w - 0.4;
   const slope = padSlope(fit.slope);
+  // The combine band's top edge, so the keyline meets it where it ends.
+  const [lx, ly] = combineEdge(n, COMBINE_BAND).end;
   return (
     <>
       <path d={playerNeckPath(100 - w, 100 + w)} strokeWidth="3.6" />
@@ -207,7 +209,7 @@ export function PlayerOutline({
       ) : (
         <>
           <path d={shoulders} />
-          <path d={`M${n} 107.95L66.5 113M${200 - n} 107.95L133.5 113`} />
+          <path d={`M${n} 107.95L${lx} ${ly}M${200 - n} 107.95L${200 - lx} ${ly}`} />
         </>
       )}
     </>
@@ -635,17 +637,42 @@ function CaptainPatch({
 
 // Keep the shirt and the neck on the same axis. Only the outside of the
 // shoulders gets a cream keyline. The front panel ends inside the ribbing.
-export const COMBINE_LOW = 139;
+// The ribbed band's depth, the same at the centre and the sides: 6 at the
+// centre and 10 at the sides read as a fat ring sitting on the shirt (the
+// owner, v35.3). The opening at the neck never moves.
+export const COMBINE_BAND = 4.2;
+const COMBINE_TOP = 107.95,
+  COMBINE_DIP = 132.05;
+// An edge `depth` below the band's opening: it leaves the neck along the
+// opening's normal, follows it round and meets the shoulder seam, so a thin
+// neck's band is no wider at the sides than a thick one's.
+export function combineEdge(n: number, depth: number) {
+  const run = 100 - n,
+    rise = COMBINE_DIP - COMBINE_TOP,
+    len = Math.hypot(run, rise);
+  const tx = run / len,
+    ty = rise / len;
+  const share = depth / COMBINE_BAND;
+  const x = n + (Math.min(71.2, n - 3.2) - n) * share,
+    y = COMBINE_TOP + (111.8 - COMBINE_TOP) * share;
+  const hx = n - ty * depth + tx * 4.5 * share,
+    hy = COMBINE_TOP + tx * depth + ty * 4.5 * share;
+  const mid = 120 + depth;
+  return {
+    end: [x, y] as const,
+    // From the right end to the left one.
+    d: `${200 - x} ${y}C${200 - hx} ${hy} 114 ${mid} 100 ${mid}C86 ${mid} ${hx} ${hy} ${x} ${y}`,
+  };
+}
 export function Combine({ number, stripe, face, neck }: { number: number; stripe: string; face: Face; neck: number }) {
   const n = 100 - neckHalf(face, neck) - 0.4;
-  // The ribbed band is 6 units deep at the centre, down from 10: it read as a
-  // thick bib (the owner, v35.2). Only its lower edge moves, so the opening at
-  // the neck stays where it was.
-  const band = `M66.5 113L${n} 107.95Q100 132.05 ${200 - n} 107.95L133.5 113Q100 ${COMBINE_LOW} 66.5 113Z`;
+  const low = combineEdge(n, COMBINE_BAND);
+  const [lx, ly] = low.end;
+  const band = `M${lx} ${ly}L${n} ${COMBINE_TOP}Q100 ${COMBINE_DIP} ${200 - n} ${COMBINE_TOP}L${low.d}Z`;
   return (
     <>
       <PlayerNeck face={face} neck={neck} />
-      <path d={shoulders + 'Q100 139 73 111Z'} fill="#202C3C" stroke={ink} strokeWidth="1.5" />
+      <path d={shoulders + 'Q100 135 73 111Z'} fill="#202C3C" stroke={ink} strokeWidth="1.5" />
       {[0, 1].map((side) => (
         <g key={side} transform={side ? mirror : undefined}>
           <path d="M72 112Q38 131 36 169L28 155L10 155Q14 134 29 129L60 118Z" fill="#40516A" />
@@ -663,18 +690,10 @@ export function Combine({ number, stripe, face, neck }: { number: number; stripe
         </g>
       ))}
       <g data-layer="compression-collar">
-        <path d={band} fill={ink} transform="translate(.35 1.9)" opacity=".65" />
-        <path d={band} fill="#10192B" stroke={ink} strokeWidth="1.15" />
+        <path d={band} fill={ink} transform="translate(.3 1.2)" opacity=".5" />
+        <path d={band} fill="#10192B" stroke={ink} strokeWidth="1" />
         <path d={`M${n} 108 Q100 135 ${200 - n} 108 Q100 132 ${n} 108Z`} fill="#374459" />
-        <path d="M69 113.4Q100 135.2 131 113.4" fill="none" stroke={stripe} strokeWidth="1.3" />
-        <path
-          d="M70 115.9Q100 134.5 130 115.9"
-          fill="none"
-          stroke="#BFCEDF"
-          opacity=".54"
-          strokeWidth=".42"
-          strokeDasharray=".8 1.1"
-        />
+        <path d={'M' + combineEdge(n, 2.1).d} fill="none" stroke={stripe} strokeWidth="1.05" />
       </g>
       <NumberPatch number={number} color="#F8FAFD" small />
     </>

@@ -47,7 +47,7 @@ import {
   EAR_JEWEL,
 } from './face';
 import { brows, eyeShapes } from './eyes';
-import { COLLAR_DEFAULT, collarCuts, NECK_FLOOR, NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
+import { COLLAR_DEFAULT, COMBINE_BAND, collarCuts, NECK_FLOOR, NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
 import { STAFF_NECK, staffFit, staffGarment } from './staff';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
@@ -993,18 +993,21 @@ describe('Sunday Ink portraits', () => {
       expect(point).toBeLessThan(NUMBER.top - 10);
     }
   });
-  it('slims the combine collar from its lower edge, keeping the neck opening (the owner, v35.2)', () => {
+  it('keeps the combine collar slim all round, its opening where it was (the owner, v35.2, v35.3)', () => {
     for (const weight of [180, 260, 340]) {
       const look = { ...references[0], id: 'R56' + weight, weight };
       const svg = renderToStaticMarkup(<Portrait {...art(look, 'combine', 200)} />);
       const band = svg.match(
-        /data-layer="compression-collar">(?:<path[^>]*>)??<path d="M66.5 113L[\d.]+ ([\d.]+)Q100 ([\d.]+) [\d.]+ [\d.]+L133.5 113Q100 ([\d.]+) 66.5 113Z"/,
+        /data-layer="compression-collar"><path d="M([\d.]+) [\d.]+L([\d.]+) ([\d.]+)Q100 ([\d.]+) [\d.]+ [\d.]+L[^C]+C[\d.]+ [\d.]+ 114 ([\d.]+) 100/,
       )!;
-      const [side, inner, outer] = band.slice(1).map(Number);
-      // Quadratics through the centre line: the depth there is half the controls' gap.
-      const depth = (113 + outer) / 2 - (side + inner) / 2;
-      expect(depth).toBeCloseTo(6, 1);
-      expect(inner).toBe(132.05);
+      const [end, n, top, dip, low] = band.slice(1).map(Number);
+      // The opening never moves; the band below it is as deep as COMBINE_BAND.
+      expect(dip).toBe(132.05);
+      expect(low - (top + dip) / 2).toBeCloseTo(COMBINE_BAND, 1);
+      // Its ends stop at the shoulder seam: at 66.5 a thin neck's band was
+      // ten units deep at the sides and stood out past the shoulders.
+      expect(end).toBeGreaterThan(69);
+      expect(n - end).toBeLessThanOrEqual(7.2);
     }
   });
 });

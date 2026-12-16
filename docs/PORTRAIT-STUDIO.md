@@ -2,13 +2,21 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v35.3 · A slim combine collar
+
+The owner: the combine collar looked a bit too fat sitting on the shirt.
+
+- **Band.** The ribbed band is 4.2 units deep (`COMBINE_BAND` in `kits.tsx`) and keeps that depth round to the shoulders (`combineEdge`). In v35.2 it was 6 at the center and up to 10 at the sides on a thin neck, and its ends stood out past the shoulder line. Now they stop at the shoulder seam, and the cream outline follows them there. The neck opening hasn't moved.
+- **Detail.** One gold stripe runs through the middle of the band. The dotted stitch is gone, and the band's shadow is shorter and lighter. The shirt's neckline sits a little higher, so it stays under the slimmer band.
+- **Review 20** is the v35.2 set, unchanged. Its marks are now saved under the set's own name (`afls-portrait-review-v35.2`), not the studio's version. Until now every v35 revision shared one key, so a browser that had opened the v35 set kept showing those faces.
+
 ## v35.2 · Crossover by default, a slimmer combine collar
 
 The owner picked **B · Crossover** from the four cuts in v35.1 (R247212).
 
 - **Default.** Pro and college jerseys with no cut of their own wear the crossover (`COLLAR_DEFAULT` in `kits.tsx`), in the game and in the studio. A, C and D stay in the Collar menu.
 - **Shadow.** The crossover had two stacked shadows under its V and a third at the diagonal fold, which read as a dark bib. Its cast is now shorter and lighter, and the fold's shadow is softer. The other cuts keep theirs.
-- **Combine.** The ribbed band is 6 units deep at the center, down from 10 (`COMBINE_LOW`). Only its lower edge moved, so the neck opening is where it was; the stripe and stitching moved up inside it.
+- **Combine.** The ribbed band is 6 units deep at the center, down from 10. Only its lower edge moved, so the neck opening is where it was; the stripe and stitching moved up inside it. v35.3 slims it again.
 - **Review 20** is a new set (`afls-portrait-review-v35.2`). One player in six is in college and one at the combine, so the set shows the crossover on pro and college jerseys, the combine collar on two players, home and away captains, a special set and women on staff. Earlier sets keep their own keys.
 
 ## v35.1 · Collar choices and outfit fit
