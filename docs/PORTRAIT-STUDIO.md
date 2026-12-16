@@ -2,6 +2,18 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v34: collar, necks, head size and details
+
+The owner on v33.1 (R356008 at 315 lb and 6′6″, R185016 and R001946 light): the collar did not read as a jersey collar and clipped or sat off the pads, thin necks looked skinny, and the heavy tall man's head was massive. The faces were good; add details some players wear (eye black, earrings, nose and brow piercings), not overboard, with earrings fine on staff.
+
+- **Collar.** Each end of the band rises toward the shoulder line and rounds off with its piping wrapped round it (`BAND_END` in `kits.tsx`). A pointed end low under a wedge of yoke read as a bib pasted on.
+- **Necks.** A light build loses less neck (`uniformFit`), and no player's neck half-width falls below `NECK_FLOOR`, so a thin neck no longer narrows the collar into a deep skin V.
+- **Head size.** A heavy build's head grows about half as much as before (`uniformFit`'s `head`). A long head with the longest chin is trimmed by `LONG_LONG` on players; no archive face has that pair.
+- **Eye black** (players only, `detail` 2, `tape`): grease stripes, a cross painted in the same grease (the long arm down the cheek, as [Kenny Vaccaro wore it](https://www.distractify.com/p/why-do-football-players-wear-eye-black)), or one strip across the nose. The face's own shadow and the nose's highlight fall across the black (`EYE_BLACK`, `BLACK`), so it wraps the face. The owner: the strip read flat, the first cross too thin and too clean.
+- **Earrings** (`earring`, `metal`): about one player in seven, a few staff men (studs only) and about half the women. A stud sits on the lobe where it shows past the cheek and a hoop hangs straight down from the lobe's lowest visible point (`lobeSpot`, `hoopPath`). Hair that covers the ears hides them (`earsHidden`), and the editor greys the choice out. The owner: some floated off the ear.
+- **Piercings** (`piercing`, players only, about one in twenty): a nose stud on the nostril's wing, a ring through it and round its rim (`NOSE_JEWEL`), or a brow bar whose beads sit just clear of each brow shape (`BROW_BAR`).
+- **Review 20** is a new set (`afls-portrait-review-v34`) showing each eye black, earrings and a piercing on players, light and heavy builds, and women on staff with and without earrings.
+
 ## v33.1: necks in steps
 
 The owner on v33: the neck was "way too childlike/slope cartoony" next to the originals' rigid, defined neck in steps, and read as a tree trunk. In the originals the neck drops straight from under the jaw and the collar meets it. Ours flared out from the jaw because every collar opened wider than the neck, and the flare filled the gap.

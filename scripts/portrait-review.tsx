@@ -16,29 +16,30 @@ export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women'];
 // The default set: ten men (mostly players) and ten women on staff, every
 // other face. A woman's id starts with W, so a new face in her slot is a woman.
 export const SPLIT = 3;
-// v33 pairs bare and sleeved players across builds with staff in varied
-// cuts and frames. These are ordinary generated looks, reproducible by ID.
+// v34 shows each eye black (grease, the painted cross, the strip across the
+// nose), earrings and a piercing on players, light and heavy builds, and women
+// on staff with and without earrings. Ordinary generated looks, reproducible by ID.
 export const reviewIds = [
-  'R389961',
-  'W286424',
-  'R354373',
-  'W304148',
-  'R316671',
-  'W377802',
-  'R440977',
-  'W292192',
-  'R434299',
-  'W560914',
-  'R369101',
-  'W373560',
-  'R451407',
-  'W538704',
-  'R315229',
-  'W467598',
-  'R525299',
-  'W505608',
-  'R346155',
-  'W264864',
+  'R230626',
+  'W980571',
+  'R494068',
+  'W399487',
+  'R541358',
+  'W608945',
+  'R091995',
+  'W713674',
+  'R615640',
+  'W656235',
+  'R338594',
+  'W075151',
+  'R304692',
+  'W179880',
+  'R514150',
+  'W284609',
+  'R037795',
+  'W389338',
+  'R206657',
+  'W494067',
 ];
 export const tags = [
   'Colours',

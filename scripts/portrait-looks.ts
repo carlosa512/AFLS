@@ -165,6 +165,12 @@ export interface Look {
   spacing: number;
   brow: number;
   detail: number;
+  // Eye black's style (TAPES), earrings (EARRINGS), a nose or brow piercing
+  // (PIERCINGS) and their metal (METALS); a look saved before v34 wears none.
+  tape?: number;
+  earring?: number;
+  piercing?: number;
+  metal?: number;
   // 0 none, else a frame style (frameStyles); only staff wear them.
   specs: number;
   frame: number;
@@ -520,7 +526,7 @@ export function roll(
           build[portraitPick(id, 'build', build.length)] + (height - 74) * 3 + portraitPick(id, 'mass', 17) - 8,
         ),
       );
-  const f = features(id, a.age, weight, a.woman);
+  const f = features(id, a.age, weight, a.woman, staffs.includes(a.role) || a.role === 'coach');
   return {
     ...a,
     garment: undefined,
@@ -556,6 +562,10 @@ export function roll(
         : 0,
     specs: staffs.includes(a.role) || a.role === 'coach' ? f.glasses : 0,
     frame: f.frame,
+    tape: f.tape,
+    earring: f.earring,
+    piercing: f.piercing,
+    metal: f.metal,
     mouth: 0,
   };
 }
@@ -619,6 +629,10 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
       glasses: a.specs,
       frame: a.frame,
       detail: a.detail,
+      tape: a.tape ?? 0,
+      earring: a.earring ?? 0,
+      piercing: a.piercing ?? 0,
+      metal: a.metal ?? 0,
       chin: a.chin - 1,
       cheek: a.cheek - 1,
       shape: a.shape,

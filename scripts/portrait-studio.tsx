@@ -3,7 +3,18 @@ import { createRoot } from 'react-dom/client';
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { Portrait, type Role } from '../src/ui/portraits/Portrait';
 import { eyeShapes, eyeTilts, brows, eyeSpacing } from '../src/ui/portraits/eyes';
-import { cuts, womensCuts, type Cut, greyings, frameStyles } from '../src/ui/portraits/face';
+import {
+  cuts,
+  womensCuts,
+  type Cut,
+  greyings,
+  frameStyles,
+  TAPES,
+  EARRINGS,
+  PIERCINGS,
+  METALS,
+  earsHidden,
+} from '../src/ui/portraits/face';
 
 const details = ['None', 'Freckles', 'Eye black', 'Nose strip', 'Brow scar', 'Mole'];
 import {
@@ -37,7 +48,7 @@ import { originals } from './portrait-originals';
 import { Review, reviewIds, reviewLook, SPLIT } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v33';
+const VERSION = 'v34';
 const SETS = ['rush', 'blackout', 'classic'] as const;
 
 function save(data: string, name: string, type: string) {
@@ -141,7 +152,8 @@ function Studio() {
     );
   }
   function numeric(title: string, key: keyof Look, items: string[], off = false, order?: number[]) {
-    return choose(title, items, Number(a[key]), (v) => edit({ [key]: v }), off, order);
+    // A look saved before a field existed reads as its first choice.
+    return choose(title, items, Number(a[key] ?? 0), (v) => edit({ [key]: v }), off, order);
   }
   function range(title: string, key: 'age' | 'weight' | 'height', min: number, max: number, unit: string, note = '') {
     return (
@@ -407,6 +419,10 @@ function Studio() {
                     Math.max(0, marks.indexOf(a.detail)),
                     (i) => edit({ detail: marks[i] }),
                   )}
+                  {numeric('Eye black', 'tape', [...TAPES], a.detail !== 2)}
+                  {numeric('Earrings', 'earring', [...EARRINGS], earsHidden(a))}
+                  {numeric('Piercing', 'piercing', [...PIERCINGS], wearsGlasses)}
+                  {numeric('Metal', 'metal', [...METALS], !a.earring && !(a.piercing && !wearsGlasses))}
                   {numeric('Glasses', 'specs', frameStyles, !wearsGlasses)}
                   {numeric('Frame colour', 'frame', ['Black', 'Tortoise', 'Gold', 'Silver'], !wearsGlasses || !a.specs)}
                 </div>

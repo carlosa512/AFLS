@@ -39,9 +39,11 @@ import {
   keepsScar,
   settledWidth,
   sideWidth,
+  TAPES,
+  EAR_JEWEL,
 } from './face';
 import { brows, eyeShapes } from './eyes';
-import { NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
+import { NECK_FLOOR, NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
 import { STAFF_NECK, staffFit, staffGarment } from './staff';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
@@ -110,7 +112,9 @@ describe('Sunday Ink portraits', () => {
     expect(eyeCases.map((a) => a.id)).toEqual(['R402443', 'R241839', 'R186587', 'R941422', 'R746353']);
     for (const look of eyeCases) {
       // The closer pair (v30) comes only out of a close one, as on R402443.
-      const rolled = roll(references[0], false, look.id);
+      // A look saved before v34 wears no eye black style, jewelry or metal of its own.
+      const { tape, earring, piercing, metal, ...rolled } = roll(references[0], false, look.id);
+      expect([tape, earring, piercing, metal].every((v) => typeof v === 'number')).toBe(true);
       expect(look).toEqual({ ...rolled, spacing: rolled.spacing === 3 ? 0 : rolled.spacing });
       expect(art(look, 'pro', 360).face).toMatchObject({ eye: look.eye, shape: look.shape });
     }
@@ -383,7 +387,8 @@ describe('Sunday Ink portraits', () => {
     const heavy = fit(4 / 8, 325);
     expect(heavy.suit.neck - light.suit.neck).toBeGreaterThan(3);
     expect(heavy.suit.offset).toBeLessThan(light.suit.offset);
-    expect(heavy.pads.neck - light.pads.neck).toBeGreaterThan(3);
+    // A thin neck under pads read as a child's (the owner, v33.1), so the gap is smaller in pads.
+    expect(heavy.pads.neck - light.pads.neck).toBeGreaterThan(1.5);
     expect(heavy.pads.shoulders).toBeGreaterThan(light.pads.shoulders);
     expect(heavy.pads.armWidth).toBeGreaterThan(light.pads.armWidth);
     const tallLight = fit(4 / 8, 180);
@@ -469,7 +474,9 @@ describe('Sunday Ink portraits', () => {
     expect(heavy.armWidth).toBeLessThan(1.11);
     expect(heavy.padWidth).toBeLessThan(1.045);
     // The head fills out with him: on broad pads a small one read as a bodybuilder's.
-    expect(heavy.head).toBeGreaterThan(lean.head + 0.04);
+    // Not by much: a 315 lb man's head read massive (the owner, v33.1, R356008).
+    expect(heavy.head).toBeGreaterThan(lean.head + 0.02);
+    expect(heavy.head).toBeLessThan(lean.head + 0.035);
   });
   it("draws a woman's focused mouth calm and keeps her focused brow (the owner, v31)", () => {
     const woman = samples.find((s) => s.id === 'S4')!;
@@ -628,7 +635,7 @@ describe('Sunday Ink portraits', () => {
         expect(knee).toBeGreaterThan(104);
         // Two stages: a short steep one under the jaw before the turn to the traps.
         expect((y2 - knee) / (x - x2)).toBeGreaterThan(2);
-        const band = svg.match(/data-layer="collar"><path d="M60.8 112.1L([\d.]+) /)!;
+        const band = svg.match(/data-layer="collar"><path d="M61.9 110.55L([\d.]+) /)!;
         expect(Math.abs(num(band[1]) - Math.max(71, x - 0.4))).toBeLessThan(0.01);
       }
     const corners = {
@@ -823,5 +830,59 @@ describe('Sunday Ink portraits', () => {
     const signed = { ...p, teamId: 1 };
     expect(outfitFor({ ...league, phase: 'draft' }, signed)).toBe('draft');
     expect(outfitFor({ draftClass: [], phase: 'regular' }, signed)).toBe('pro');
+  });
+  it('keeps jewelry and eye black to the people who wear them (the owner, v34)', () => {
+    for (let n = 0; n < 1500; n++) {
+      const id = 'R' + String((n * 7919) % 1000000).padStart(6, '0');
+      const player = features(id, 26, 230, false, false);
+      const staffMan = features(id, 50, 200, false, true);
+      const woman = features(id, 40, 150, true, true);
+      // Piercings only on players; on staff only earrings, studs on a man.
+      expect(staffMan.piercing).toBe(0);
+      expect(woman.piercing).toBe(0);
+      expect([0, 1, 2]).toContain(staffMan.earring);
+      expect(player.tape).toBeLessThan(TAPES.length);
+    }
+    // Eye black is a player's: a coach rolled with it wears none.
+    const look = { ...references[0], id: 'R550001', detail: 2, tape: 1 };
+    expect(renderToStaticMarkup(<Portrait {...art(look, 'pro', 200)} />)).toContain('data-tape="Crosses"');
+    expect(renderToStaticMarkup(<Portrait {...art({ ...look, role: 'coach' }, 'coach', 200)} />)).not.toContain(
+      'data-gear="eye-black"',
+    );
+  });
+  it('hangs earrings on the lobe where it shows, and none under hair that covers the ear', () => {
+    for (const shape of [0, 1, 2, 3, 4])
+      for (const earring of [2, 3]) {
+        const look = { ...references[0], id: 'R55' + shape + earring, shape, earring, cut: 'fade' as const };
+        const svg = renderToStaticMarkup(<Portrait {...art(look, 'pro', 200)} />);
+        expect(svg.match(/data-jewel="(stud|hoop)"/g)).toHaveLength(2);
+        // Every piece sits inside the ear's own drawing, low on it, not off its rim.
+        for (const [, x, y] of svg.matchAll(/data-jewel="stud"><circle cx="([\d.]+)" cy="([\d.]+)"/g)) {
+          expect(Number(x)).toBeGreaterThan(64.8);
+          expect(Number(y)).toBeGreaterThan(EAR_JEWEL.high - 0.01);
+        }
+        for (const [, x, y] of svg.matchAll(/data-jewel="hoop"[^>]*><path d="M([\d.]+) ([\d.]+)A1.6/g)) {
+          expect(Number(x)).toBeGreaterThan(64.3);
+          expect(Number(y)).toBeGreaterThan(EAR_JEWEL.high - 0.01);
+        }
+      }
+    for (const cut of ['locs', 'braids'] as const) {
+      const look = { ...references[0], id: 'R559001', earring: 3, cut };
+      expect(renderToStaticMarkup(<Portrait {...art(look, 'pro', 200)} />)).not.toContain('data-jewel');
+    }
+  });
+  it('keeps a thin player’s neck from reading as a child’s, and rounds the collar band’s ends up to the pads', () => {
+    for (const weight of [160, 175, 190]) {
+      const look = { ...references[0], id: 'R55' + weight, weight, height: 73 };
+      const svg = renderToStaticMarkup(<Portrait {...art(look, 'pro', 200)} />);
+      const x = Number(svg.match(/data-neck="player"><path d="M([\d.]+) 80V/)![1]);
+      expect(100 - x).toBeGreaterThan(NECK_FLOOR - 0.01);
+      // The band starts high at the shoulder line and curls under, not in a point low on the yoke.
+      const band = svg.match(
+        /data-layer="collar"><path d="M([\d.]+) ([\d.]+)L[^"]*Q[\d. ]+ ([\d.]+) ([\d.]+)Q[\d. ]+ \1 \2Z/,
+      )!;
+      expect(Number(band[2])).toBeLessThan(111);
+      expect(Number(band[4])).toBeGreaterThan(Number(band[2]) + 2);
+    }
   });
 });

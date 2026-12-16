@@ -74,7 +74,8 @@ export function Portrait({
   garment: worn,
 }: PortraitProps) {
   const uid = useId();
-  const rolled = features(identity, age, weight, woman);
+  const onStaff = role === 'coach' || role === 'scout' || role === 'medic' || role === 'gm';
+  const rolled = features(identity, age, weight, woman, onStaff);
   if (rolled.detail === 4 && !keepsScar(identity, role)) rolled.detail = 0;
   const given = { ...rolled, ...face };
   const f = { ...given, width: settledWidth(given) };

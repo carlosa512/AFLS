@@ -125,7 +125,9 @@ export function uniformFit(tall: number, bulk: number) {
   // Keep the shoulders almost level. Larger builds fill more of the
   // frame, without carrying the whole width of the jaw into the neck.
   return {
-    neck: 20.7 + build * 2.6 - heavy * 1.2,
+    // A light build keeps a football neck: thinned with the rest of him it
+    // read as a stick in the collar (the owner, v33.1).
+    neck: 20.7 + build * (build < 0 ? 0.6 : 2.6) - heavy * 1.2,
     armWidth: 1 + build * 0.18 - heavy * 0.13,
     padWidth: 1 + build * 0.063 - heavy * 0.035,
     slope: build * 0.035 + Math.min(0, build) * 0.024,
@@ -134,7 +136,8 @@ export function uniformFit(tall: number, bulk: number) {
     // more so once heads ran longer (the owner, v29).
     // A heavy man's head grows with him a little: on the broadest pads a
     // lighter man's head read small, a bodybuilder's (the owner, v31).
-    head: 0.948 + build * 0.003 + Math.min(0, build) * 0.04 + heavy * 0.055 - tall * 0.013,
+    // Half as much again past 300 lb read massive (the owner, v33.1, R356008).
+    head: 0.948 + build * 0.003 + Math.min(0, build) * 0.04 + heavy * 0.028 - tall * 0.013,
     offset: 0.48 - tall * 1.85,
     // A tall man stands higher in the frame: his number sits a little lower on
     // the chest so the ring shows the same share of it at every height.
@@ -161,7 +164,10 @@ export function playerNeckPath(left: number, right: number) {
     `L128 111L${rx2 + 2.2} ${ry2 + 1.7}Q${rx2 + 0.7} ${ry2 + 1.2} ${rx2} ${ry2}L${rx} ${ry}V80Z`
   );
 }
-const neckHalf = (f: Face, neck: number) => neck + (f.width - 1) * 12 + [3.34, 0.89, -0.84, 0.58, 0.95][f.shape];
+// No player's neck is thinner than this at the collar, whatever his face.
+export const NECK_FLOOR = 21.3;
+const neckHalf = (f: Face, neck: number) =>
+  Math.max(NECK_FLOOR, neck + (f.width - 1) * 12 + [3.34, 0.89, -0.84, 0.58, 0.95][f.shape]);
 function PlayerNeck({ face: f, neck }: { face: Face; neck: number }) {
   // Turn out into the traps only at the collar. Both ends of the neck
   // share the jersey's coordinate system, including the body scale.
@@ -203,6 +209,18 @@ const capShape = capTop + 'L10.5 141.5Q26 139 46.8 147.75C51 133.4 51.9 119 46 1
 // of the neck, it left the turn in view as a flare (the owner, v33).
 const bandTop = (x: number, from: [number, number], to: [number, number]) =>
   from[1] + ((x - from[0]) * (to[1] - from[1])) / (to[0] - from[0]);
+// Each end of the band rises toward the shoulder line and rounds off, the
+// piping wrapping it, as on a jersey: a pointed end set low under a wedge of
+// yoke read as a bib pasted on and clipped (the owner, v33.1).
+export const BAND_END = { x: 59.9, top: [61.9, 110.55], cap: [59.5, 110.9], low: 112.9, piping: 0.95 };
+const end = (inset: number, flip: boolean) => {
+  const { x, top, cap, low } = BAND_END;
+  const f = (v: number) => (flip ? 200 - v : v);
+  const t = `${f(top[0] + inset)} ${top[1] + inset * 0.8}`;
+  const c = `${f(cap[0] + inset * 1.5)} ${cap[1] + inset * 0.7}`;
+  const b = `${f(x + inset * 1.5)} ${low + inset * 0.5}`;
+  return { t, c, b };
+};
 function collarEdges(at: number) {
   const n = Math.max(71, at);
   const y = bandTop(n, [60.8, 112.1], [71, 109.6]);
@@ -210,13 +228,15 @@ function collarEdges(at: number) {
   // A V with a slight bow, as the band always had, from wherever it starts.
   const cx = n + (100 - n) * 0.3,
     cy = y + (128.1 - y) * 0.62;
+  const [l, r] = [end(0, false), end(0, true)];
+  const [al, ar] = [end(BAND_END.piping, false), end(BAND_END.piping, true)];
   return {
     collar:
-      `M60.8 112.1L${n} ${y}Q${cx} ${cy} 100 128.1Q${200 - cx} ${cy} ${200 - n} ${y}` +
-      'L139.2 112.1Q137 131.6 100 144.1Q63 131.6 60.8 112.1Z',
+      `M${l.t}L${n} ${y}Q${cx} ${cy} 100 128.1Q${200 - cx} ${cy} ${200 - n} ${y}` +
+      `L${r.t}Q${r.c} ${r.b}Q137 131.6 100 144.1Q63 131.6 ${l.b}Q${l.c} ${l.t}Z`,
     accent:
-      `M61.7 112.6L${n - 1.9} ${ay}Q${cx - 1.2} ${cy + 4.5} 100 131.6Q${201.2 - cx} ${cy + 4.5} ${201.9 - n} ${ay}` +
-      'L138.3 112.6Q133.8 127 100 139.4Q66.2 127 61.7 112.6Z',
+      `M${al.t}L${n - 1.9} ${ay}Q${cx - 1.2} ${cy + 4.5} 100 131.6Q${201.2 - cx} ${cy + 4.5} ${201.9 - n} ${ay}` +
+      `L${ar.t}Q${ar.c} ${ar.b}Q133.8 127 100 139.4Q66.2 127 ${al.b}Q${al.c} ${al.t}Z`,
     inner:
       `M100 131.6Q${201.2 - cx} ${cy + 4.5} ${201.9 - n} ${ay}` +
       `Q${127.4 - (n - 71) * 0.6} 119.9 117 125.1L120.1 124.2L100 139.4L91.6 128.1Z`,

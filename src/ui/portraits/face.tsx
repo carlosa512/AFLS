@@ -176,7 +176,7 @@ export const leanJaw = (fullness: number) => fullness * 0.7;
 // The closer pair (index 3) comes only from the close roll, so every other
 // face keeps its spacing.
 const closeSet = (spacing: number, closer: number) => (spacing === 0 && closer === 0 ? 3 : spacing);
-export function features(id: string, age: number, weight: number, woman = false) {
+export function features(id: string, age: number, weight: number, woman = false, staff = false) {
   const roll = (key: string, n: number) => portraitPick(id, key, n);
   const tone = roll('skin', tones.length);
   const [skin, shadow, light] = tones[tone];
@@ -291,9 +291,31 @@ export function features(id: string, age: number, weight: number, woman = false)
     // A third of the close-set pairs sit a little closer still.
     spacing: eyeSpacing[closeSet(roll('eyes', 3), roll('closer', 3))],
     brow: woman ? [0, 1, 4, 5][roll('brows', 4)] : roll('brows', 6),
+    // What a few players wear on the face (the owner, v33.1), not overboard:
+    // eye black as grease, stickers with a cross or one strip across the nose
+    // (TAPES); earrings (EARRINGS); a nose stud or ring, or a brow bar
+    // (PIERCINGS), never on the staff. Staff wear earrings, a woman often.
+    tape: roll('eye-black', TAPES.length),
+    earring: earringFor(roll, woman, staff),
+    metal: roll('metal', METALS.length),
+    piercing: !staff && !woman && roll('piercing', 100) < JEWELRY.piercing ? 1 + roll('piercing-style', 3) : 0,
   };
 }
 export type Face = ReturnType<typeof features>;
+export const TAPES = ['Grease', 'Crosses', 'Across the nose'] as const;
+export const EARRINGS = ['None', 'Stud', 'Studs', 'Hoops'] as const;
+export const PIERCINGS = ['None', 'Nose stud', 'Nose ring', 'Brow bar'] as const;
+export const METALS = ['Silver', 'Gold', 'Diamond'] as const;
+// Out of 100: players, men on the staff and women who wear earrings, and the
+// players with a nose or brow piercing.
+export const JEWELRY = { player: 14, staffMan: 4, woman: 55, piercing: 5 };
+function earringFor(roll: (key: string, n: number) => number, woman: boolean, staff: boolean) {
+  const chance = woman ? JEWELRY.woman : staff ? JEWELRY.staffMan : JEWELRY.player;
+  if (roll('earring', 100) >= chance) return 0;
+  // A man on the staff keeps to a stud; a player wears one stud, a pair or hoops.
+  if (woman) return [2, 2, 3][roll('earring-style', 3)];
+  return staff ? [1, 2][roll('earring-style', 2)] : [1, 1, 2, 2, 2, 3][roll('earring-style', 6)];
+}
 
 // Keep cool highlights in the ink, warm glints in the browns.
 const hairGlint = (hair: string) =>
@@ -315,6 +337,9 @@ const layered = (f: Pick<Face, 'woman' | 'cut'>) => layeredCuts.includes(f.cut) 
 // Cuts whose hair hangs over the ears and down the sides of the face.
 const framing = (f: Pick<Face, 'woman' | 'cut'>) =>
   ['natural', 'bob', 'long', 'lob', 'fringe', 'curtain'].includes(f.cut) || wavyBob(f);
+// Hair that hangs over the ears hides whatever is in them: a hoop below locs
+// floated in the hair.
+export const earsHidden = (f: Pick<Face, 'woman' | 'cut'>) => framing(f) || f.cut === 'locs' || f.cut === 'braids';
 const WAVY_FRONT =
   'M60 98Q54 90 57 80Q51 70 56 60Q52 44 62 33Q70 18 90 15Q110 10 126 19Q140 28 142 46Q148 58 143 70Q148 82 141 92Q138 97 134 99Q137 90 134 84Q139 72 133 62Q134 50 125 43Q118 36 110 34Q100 45 86 47Q76 49 71 58Q66 66 69 76Q64 84 67 92Z';
 const WAVY_BACK =
@@ -724,11 +749,14 @@ function Eyes({
   mouth,
   uid,
   eye,
+  bar = false,
 }: {
   face: Face;
   mouth: Mouth;
   uid: string;
   eye: ReturnType<typeof eyeGeometry>;
+  /** A bar through the outer end of his left brow. */
+  bar?: boolean;
 }) {
   const { hair, shadow, iris } = f;
   const { distance, half, irisRadius, irisY, top, fold, aperture, lid, lash, lower } = eye;
@@ -834,6 +862,12 @@ function Eyes({
             {f.age >= 55 && (
               <path d="M96.21 51.54 L97.65 54.43 L97.11 56.05Z M95.67 59.66 L97.29 60.93 L97.11 61.65Z" fill={shadow} />
             )}
+            {bar && side === 1 && (
+              <g data-jewel="brow">
+                <Stud x={80.45} y={BROW_BAR[f.brow][0] - 0.9} r={0.5} metal={f.metal} />
+                <Stud x={79.95} y={BROW_BAR[f.brow][1] + 0.9} r={0.5} metal={f.metal} />
+              </g>
+            )}
           </g>
         </g>
       ))}
@@ -841,6 +875,16 @@ function Eyes({
   );
 }
 const MAN_BROW = [1.11, 1, 0.95, 1, 1.06, 1];
+// Each man's brow's top and bottom a third of the way in (x 80), as drawn: a
+// brow bar's beads sit just clear of the hair, not down on the lid.
+export const BROW_BAR = [
+  [55.42, 58.02],
+  [55.16, 57.52],
+  [54.05, 57.11],
+  [55.1, 58.18],
+  [54.74, 56.98],
+  [54.02, 56.86],
+];
 // Brows darken toward ink until they stand clear of the skin: a blond or
 // copper brow on tan skin, or a dark brown one on dark skin, all but vanished.
 // A beard darkens toward ink only as far as it needs to stand off the skin.
@@ -924,12 +968,15 @@ const bridges = [
   },
 ];
 
-function Nose({ face: f }: { face: Face }) {
-  const { plane, light, tip } = bridges[f.bridge];
+function noseFrame(f: Face) {
   const width = (f.woman ? [0.83, 0.9, 1] : [0.87, 0.98, 1.1])[f.nose];
   const length = (f.woman ? 0.91 : 0.979) + (f.bridge - 1) * 0.026;
+  return `translate(100 66) scale(${width} ${length}) translate(-100 -66)`;
+}
+function Nose({ face: f }: { face: Face }) {
+  const { plane, light, tip } = bridges[f.bridge];
   return (
-    <g transform={`translate(100 66) scale(${width} ${length}) translate(-100 -66)`}>
+    <g transform={noseFrame(f)}>
       <path d={plane} fill={f.shadow} />
       <path d={light} fill={f.light} opacity=".83" />
       <path
@@ -1090,10 +1137,10 @@ function outline(
   const bend = [0.43, 0.43, 0.34, 0.45, 0.65][shape] * chinWidth;
   const side = [3.45, 3.8, 4.3, 3.25, 2.55][shape];
   const mid = (bottom + turn) / 2 - 0.8;
-  const cheekY = [86, 83.7, 82, 85.1, 89][shape];
+  const cheekY = CHEEK_Y[shape];
   // Ease the corner into the lower jaw. A square jaw has a short turn,
   // while a round cheek flows through nearly the entire bend.
-  const ease = [0.3, 0.52, 0.48, 0.78, 0.23][shape];
+  const ease = CHEEK_EASE[shape];
   const before = corner + (cheek - corner) * ease;
   const after = corner + (taper - corner) * ease;
   const y1 = turn + (cheekY - turn) * ease;
@@ -1109,9 +1156,93 @@ function outline(
     Q${100 - cheek} ${cheekY} ${100 - bone} 73Z`;
 }
 
+const CHEEK_Y = [86, 83.7, 82, 85.1, 89];
+const CHEEK_EASE = [0.3, 0.52, 0.48, 0.78, 0.23];
+const jawTurn = (f: Face, bottom: number) =>
+  Math.min(bottom - 9.2, [94.8, 93, 90.8, 94.8, 96.15][f.shape] + f.cheek * 0.65);
+const quad = (a: number, b: number, c: number, t: number) => (1 - t) ** 2 * a + 2 * (1 - t) * t * b + t * t * c;
+// x on a quadratic at height y, the curve running one way in y.
+function quadX(p: number[], y: number) {
+  let lo = 0;
+  let hi = 1;
+  const rising = p[5] > p[1];
+  for (let i = 0; i < 30; i++) {
+    const t = (lo + hi) / 2;
+    if (quad(p[1], p[3], p[5], t) < y === rising) lo = t;
+    else hi = t;
+  }
+  return quad(p[0], p[2], p[4], (lo + hi) / 2);
+}
+// The cheek's edge on the picture's left, from the cheekbone down to the
+// jaw's turn, at height y: the ears hang behind it.
+function cheekEdge(f: Face, staff: boolean, y: number) {
+  const { bone, cheek, corner } = jawProfile(f);
+  const bottom = jawBottom(f, staff);
+  const turn = jawTurn(f, bottom);
+  if (f.shape === 0) return quadX([100 - bone, 72, 100 - cheek, turn + 0.28 - 7.1, 100 - corner, turn + 0.28], y);
+  const ease = CHEEK_EASE[f.shape];
+  const before = corner + (cheek - corner) * ease;
+  const y1 = turn + (CHEEK_Y[f.shape] - turn) * ease;
+  return quadX([100 - bone, 73, 100 - cheek, CHEEK_Y[f.shape], 100 - before, y1], y);
+}
+
+// The ear's lobe, in the ear's own drawing: its outer edge runs down this curve
+// into the cheek. A wider cheek hides more of it.
+const LOBE = [63.4, 73.3, 65, 83.6, 71, 84];
+const lobeX = (y: number) => quadX(LOBE, y);
+// Where an earring goes through the lobe: low on the lobe and far enough in
+// from its edge and from the cheek to sit on skin. A piece hung on the outline
+// floated off the ear, and one past the cheek's edge vanished (the owner, v34).
+export const EAR_JEWEL = {
+  stud: { inset: 1.45, clear: 1.25, low: 81.1 },
+  // A hoop hangs from the lowest of the lobe that shows; behind the cheek is fine.
+  hoop: { inset: 1, clear: 0.45, low: 83.4 },
+  high: 77.2,
+};
+export function lobeSpot(f: Face, staff: boolean, tuck: number, lift: number, hoop = false) {
+  const { inset, clear, low } = hoop ? EAR_JEWEL.hoop : EAR_JEWEL.stud;
+  for (let y = low; y >= EAR_JEWEL.high; y -= 0.1) {
+    const out = lobeX(y) + inset;
+    if (cheekEdge(f, staff, y + lift + 1) - tuck - clear >= out) return { x: +out.toFixed(2), y: +y.toFixed(2) };
+  }
+  return { x: lobeX(EAR_JEWEL.high) + inset, y: EAR_JEWEL.high };
+}
+// A ring through the lobe: from the hole it shows on the front to the lobe's
+// edge, hangs below and comes back up behind the lobe, where it is hidden.
+function inLobe(x: number, y: number) {
+  return y <= 84 && y >= 73.3 && x >= lobeX(y) && x <= 71;
+}
+export function hoopPath(x: number, y: number, r: number) {
+  // It hangs straight down from the hole: hung square to the lobe's edge it
+  // stuck out sideways like a ring through the rim of the ear.
+  const cx = x;
+  const cy = y + r - 0.7;
+  const start = Math.atan2(y - cy, x - cx);
+  const at = (a: number) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  // Go the way that leaves the lobe soonest, then round to where it meets it again.
+  let best = { sweep: 1, end: start + Math.PI * 1.5, out: 99 };
+  for (const sweep of [1, -1]) {
+    let out = -1;
+    let a = start;
+    for (let k = 1; k <= 180; k++) {
+      a = start + (sweep * k * Math.PI) / 90;
+      const [px, py] = at(a);
+      const inside = inLobe(px, py);
+      if (out < 0 && !inside) out = k;
+      if (out >= 0 && inside) break;
+    }
+    if (out >= 0 && out < best.out) best = { sweep, end: a, out };
+  }
+  const [ex, ey] = at(best.end);
+  const large = Math.abs(best.end - start) > Math.PI ? 1 : 0;
+  const n = (v: number) => Math.round(v * 100) / 100;
+  return `M${n(x)} ${n(y)}A${r} ${r} 0 ${large} ${best.sweep > 0 ? 1 : 0} ${n(ex)} ${n(ey)}`;
+}
+
 // Keep the long-head and long-chin controls from stacking extra length.
 // The full beard adds its own outline below the jaw.
 const CHIN_STEP = [-1.45, 0, 1.16];
+export const LONG_LONG = 0.8;
 export const EYE_RAISE = 1.2;
 export const HEAD_SIZE = 1.012;
 export function profileHeight(f: Face) {
@@ -1131,8 +1262,12 @@ export function jawBottom(f: Face, staff: boolean) {
   const beard = f.beard === 1 ? 0.88 : f.beard === 3 ? 0.37 : 0;
   // A staff face sits a little longer, but not on top of the longest chin.
   const sit = staff ? (f.chin >= 1 ? 0.24 : 0.54) : 0;
+  // The long head with the longest chin stacked both: on a heavy man it read as
+  // a massive head (the owner, v33.1, R356008). No archive face has the pair.
+  // A staff face already gives back some of its extra length on that chin.
+  const stacked = !staff && f.shape === 0 && f.chin === 1 ? LONG_LONG : 0;
   // A round head lost too much: with a short chin it left a short jaw over a long neck.
-  return 106.75 + chin + sit - beard + [3.51, 0.67, 0.23, -1.95, -0.85][f.shape];
+  return 106.75 + chin + sit - beard - stacked + [3.51, 0.67, 0.23, -1.95, -0.85][f.shape];
 }
 
 // A symmetrical outline from its left half: the start, then lines [x, y] and
@@ -1287,6 +1422,56 @@ export function hairFrame(f: Pick<Face, 'woman' | 'cut'>) {
   return `translate(0 63) scale(1 ${k}) translate(0 -63)`;
 }
 
+// Eye black is painted or stuck on under each eye. It follows the cheekbone and
+// catches a little sheen on the lit cheek, or it read as a flat sticker (the
+// owner, v34). The image-left half: the right is its mirror, but for the band.
+const EYE_BLACK = {
+  grease: 'M76.7 71.9Q83 73.5 90.1 73.3Q90.8 75.3 89.3 77.1Q83.2 78 77.9 75.6Q76.3 74 76.7 71.9Z',
+  // The grease thins at its edges where the fingers spread it.
+  smudge: 'M76 71.4Q83 73 90.7 72.8Q91.6 75.4 89.8 77.75Q83.2 78.6 77.4 76.2Q75.5 74.1 76 71.4Z',
+  greaseSheen: 'M78.3 72.85Q83.3 73.75 88.7 74',
+  // Painted as a cross in the same grease, its long arm down the cheek, as some
+  // players wear it: a finger's width with ragged ends and a smear dragged off
+  // the bottom. Clean thin bars read as a pen line or a stamp (the owner, v34).
+  cross: `M83.3 69.6Q84.6 69.5 85.1 70.4L84.9 71.6Q85 72.3 85.4 72.5L87.2 72.35Q88.6 72.5 89 73.3Q88.6 73.9 89.1 74.6
+    Q88.4 75.6 86.9 75.5L85.5 75.75Q85 76.2 85 77.4L84.75 80.3Q84.4 81.6 83.7 82.2Q83.1 81.3 82.55 81.9Q82.15 80.9 82.2 79.6
+    L82.05 76.4Q81.95 75.8 81.3 75.7L79.6 75.8Q78.2 75.6 77.9 74.8Q78.4 74.1 77.95 73.4Q78.4 72.5 79.8 72.5L81.4 72.4
+    Q81.95 72.2 81.95 71.5L82 70.5Q82.2 69.65 83.3 69.6Z`,
+  crossSheen: 'M79.4 73.4Q80.5 73.25 81.4 73.35M82.85 70.9V72.1',
+  // One strip from cheekbone to cheekbone. It bows down round the face and
+  // thins over the bridge.
+  band: `M76.3 70.9Q83.3 71.6 90 73.2Q94 74.2 96.4 74.15Q100 73.75 103.6 74.15Q106 74.2 110 73.2Q116.7 71.6 123.7 70.9
+    L123.3 74.4Q116.9 76.6 110.2 77.15Q106.5 77.15 104 76.1Q100 75.5 96 76.1Q93.5 77.15 89.8 77.15Q83.1 76.6 76.7 74.4Z`,
+  bandSheen: 'M77.8 72Q83.6 72.65 88.9 74',
+};
+// A shade lighter than ink, so the face's shadow can fall across it; the lit
+// cheek's sheen shows only on the lit side.
+const BLACK = mix(ink, '#5B6170', 0.2);
+const SHEEN = { fill: 'none', stroke: '#FFFFFF', strokeWidth: 0.5, strokeLinecap: 'round' as const, opacity: 0.22 };
+// In the nose's frame. A stud sits on the wing of the nostril, a ring goes
+// through the wing and round its rim: on the edge, either read as stuck on.
+const NOSE_JEWEL = { stud: [104.85, 76.75], ring: 'M105 78.34A1.05 1.05 0 1 1 105.08 80.11' };
+
+// Jewelry catches one glint; ink under it keeps a small piece readable on any skin.
+const METAL_FILL = ['#D9DFE7', '#E2B24A', '#F3FAFF'];
+function Stud({ x, y, r, metal }: { x: number; y: number; r: number; metal: number }) {
+  return (
+    <g data-jewel="stud">
+      <circle cx={x} cy={y} r={r + 0.32} fill={ink} />
+      <circle cx={x} cy={y} r={r} fill={METAL_FILL[metal]} />
+      <circle cx={x - r * 0.35} cy={y - r * 0.35} r={r * 0.36} fill="#FFFFFF" opacity={metal === 2 ? 1 : 0.8} />
+    </g>
+  );
+}
+function Hoop({ d, metal }: { d: string; metal: number }) {
+  return (
+    <g data-jewel="hoop" fill="none" strokeLinecap="round">
+      <path d={d} stroke={ink} strokeWidth="1.05" />
+      <path d={d} stroke={METAL_FILL[metal === 2 ? 0 : metal]} strokeWidth=".5" />
+    </g>
+  );
+}
+
 export function FaceArt({
   face: f,
   mouth: asked,
@@ -1325,7 +1510,7 @@ export function FaceArt({
   const profile = jawProfile(f);
   const { bone, cheek, corner, chinWidth } = profile;
   const bottom = jawBottom(f, staff);
-  const turn = Math.min(bottom - 9.2, [94.8, 93, 90.8, 94.8, 96.15][f.shape] + f.cheek * 0.65);
+  const turn = jawTurn(f, bottom);
   const slope = [0.51, 0.61, 0.51, 0.62, 0.58][f.shape];
   const taper = slope * corner + (1 - slope) * chinWidth;
   // Ears sat about two units further out than the originals' on a player.
@@ -1346,6 +1531,7 @@ export function FaceArt({
   // Shorter jaws also bring the features up. Keep eye-to-mouth spacing
   // stable and carry the cheek shadow, marks and glasses with the eyes.
   const lift = (bottom - 106) * 0.23 - 1.46 - (f.shape === 0 && f.beard === 2 ? 0.82 : 0);
+  const lobe = lobeSpot(f, staff, tuck, lift, f.earring === 3);
   // Leave a gap between the lower lip shadow and the chin highlight even
   // when a short jaw and full lips coincide.
   const chinLight = Math.max(lift + lipShadow + 3, bottom - 5.82);
@@ -1478,6 +1664,15 @@ export function FaceArt({
           <path d="M70 64C62 57.2 61 64 63.4 73.3Q65 83.6 71 84Z" fill={skin} stroke={ink} strokeWidth="1" />
           <path d="M69 67Q63.4 59 64.52 69Q64.77 77 69.91 80Z" fill={shadow} />
           <path d="M67.42 66.3Q65.31 67 66.47 72.18L68.7 78.8Z" fill={ink} opacity=".7" />
+          {/* A single stud goes in his left ear, the one on the right of the picture. */}
+          {f.earring > 0 &&
+            !earsHidden(f) &&
+            (f.earring !== 1 || side === 1) &&
+            (f.earring === 3 ? (
+              <Hoop d={hoopPath(lobe.x, lobe.y, 1.6)} metal={f.metal} />
+            ) : (
+              <Stud x={lobe.x} y={lobe.y} r={f.woman ? 0.6 : 0.68} metal={f.metal} />
+            ))}
         </g>
       ))}
       <path d={head} fill={skin} />
@@ -1660,16 +1855,72 @@ export function FaceArt({
           </g>
         )}
         <g transform={`translate(0 ${-raise})`}>
-          <Eyes face={f} mouth={asked} uid={uid} eye={eye} />
+          <Eyes face={f} mouth={asked} uid={uid} eye={eye} bar={!staff && f.piercing === 3} />
         </g>
         <Nose face={f} />
         {padded && f.detail === 2 && (
-          <path
-            data-gear="eye-black"
-            d="M77 72L90 73L89 77L78 75ZM123 72L110 73L111 77L122 75Z"
-            transform={`translate(0 ${-raise})`}
-            fill={ink}
-          />
+          <g data-gear="eye-black" data-tape={TAPES[f.tape]} transform={`translate(0 ${-raise})`}>
+            <defs>
+              {/* The face's own shadow and the bridge's light fall across the black as across the skin. */}
+              <clipPath id={uid + 'blackShade'}>
+                <path d={planes.shade} transform={`translate(0 ${raise})`} />
+                <path d={bridges[f.bridge].plane} transform={`translate(0 ${raise}) ${noseFrame(f)}`} />
+              </clipPath>
+              <clipPath id={uid + 'blackLight'}>
+                <path d={bridges[f.bridge].light} transform={`translate(0 ${raise}) ${noseFrame(f)}`} />
+              </clipPath>
+            </defs>
+            {(() => {
+              const d = f.tape === 2 ? EYE_BLACK.band : f.tape === 1 ? EYE_BLACK.cross : EYE_BLACK.grease;
+              const sides = f.tape === 2 ? [0] : [0, 1];
+              const paint = (path: string) =>
+                sides.map((side) => (
+                  <path key={side} d={path} transform={side ? 'translate(200 0) scale(-1 1)' : undefined} />
+                ));
+              return (
+                <>
+                  {f.tape === 0 && (
+                    <g fill={ink} opacity=".3">
+                      {paint(EYE_BLACK.smudge)}
+                    </g>
+                  )}
+                  {f.tape === 1 && (
+                    // The grease spreads past the stroke and drags a little down the cheek.
+                    <g
+                      fill={ink}
+                      stroke={ink}
+                      strokeWidth="1.5"
+                      strokeLinejoin="round"
+                      opacity=".26"
+                      transform="translate(0 .35)"
+                    >
+                      {paint(EYE_BLACK.cross)}
+                    </g>
+                  )}
+                  <g fill={BLACK}>{paint(d)}</g>
+                  <g fill={ink} opacity=".72" clipPath={`url(#${uid}blackShade)`}>
+                    {paint(d)}
+                  </g>
+                  <g fill="#FFFFFF" opacity=".17" clipPath={`url(#${uid}blackLight)`}>
+                    {paint(d)}
+                  </g>
+                  <path
+                    d={f.tape === 2 ? EYE_BLACK.bandSheen : f.tape === 1 ? EYE_BLACK.crossSheen : EYE_BLACK.greaseSheen}
+                    {...SHEEN}
+                  />
+                </>
+              );
+            })()}
+          </g>
+        )}
+        {!staff && (f.piercing === 1 || f.piercing === 2) && (
+          <g data-jewel="nose" transform={noseFrame(f)}>
+            {f.piercing === 1 ? (
+              <Stud x={NOSE_JEWEL.stud[0]} y={NOSE_JEWEL.stud[1]} r={0.5} metal={f.metal} />
+            ) : (
+              <Hoop d={NOSE_JEWEL.ring} metal={f.metal} />
+            )}
+          </g>
         )}
         {padded && f.detail === 3 && (
           <path
