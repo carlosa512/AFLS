@@ -1,5 +1,5 @@
 import { coat, dressFold } from './kits';
-import { jacketShoulders } from './sideline';
+import { jacketShoulders, Whistle } from './sideline';
 import { useId, type ReactNode } from 'react';
 import { shade, tint, type TeamColors } from '../color';
 import { ink, portraitPick, rim, type Face } from './face';
@@ -232,8 +232,19 @@ export function staffGear(role: StaffJob, garment: Garment, headset: boolean): S
 // Every top opens at the neck (`neck`, the x of its left side): the neck runs
 // straight down into the collar, as in the originals. Opened wider than the
 // neck, the neck flared out to fill the gap, a tree trunk (the owner, v33).
-export function StaffTop({ garment, colors, neck }: { garment: 'polo' | 'scrubs'; colors: TeamColors; neck: number }) {
-  return garment === 'scrubs' ? <Scrubs neck={neck} /> : <Polo colors={colors} neck={neck} />;
+export function StaffTop({
+  garment,
+  colors,
+  neck,
+  under,
+}: {
+  garment: 'polo' | 'scrubs';
+  colors: TeamColors;
+  neck: number;
+  /** What hangs around the neck on a polo: it runs under the collar's flaps. */
+  under?: ReactNode;
+}) {
+  return garment === 'scrubs' ? <Scrubs neck={neck} /> : <Polo colors={colors} neck={neck} under={under} />;
 }
 
 function Shirt({ color, trim, neck, collar }: { color: string; trim: string; neck: number; collar?: boolean }) {
@@ -269,7 +280,7 @@ function Shirt({ color, trim, neck, collar }: { color: string; trim: string; nec
   );
 }
 
-function Polo({ colors, neck }: { colors: TeamColors; neck: number }) {
+function Polo({ colors, neck, under }: { colors: TeamColors; neck: number; under?: ReactNode }) {
   const { primary, secondary } = colors;
   // The flap's point sits at the neck and its inner edge runs down beside it.
   const n = neck - 0.3;
@@ -286,12 +297,9 @@ function Polo({ colors, neck }: { colors: TeamColors; neck: number }) {
       {[168.5, 181].map((y) => (
         <circle key={y} cx="100" cy={y} r="1.53" fill={rim} stroke={ink} strokeWidth=".82" />
       ))}
+      {under}
       {[0, 1].map((side) => (
         <g key={side} transform={side ? mirror : undefined}>
-          <path d="M64.52 143.23 Q77.1 169.68 92.58 193.55" stroke={ink} strokeWidth="6.4" fill="none" />
-          <path d="M64.52 143.23 Q77.1 169.68 92.58 193.55" stroke={secondary} strokeWidth="4.4" fill="none" />
-          <path d="M64.52 143.23 Q77.1 169.68 92.58 193.55" stroke={rim} opacity=".68" strokeWidth=".52" fill="none" />
-          <path d="M85.16 185.81L90 183.23L95.48 192.9L89.03 192.9Z" fill="#B3C8D8" stroke={ink} strokeWidth=".84" />
           <path
             d={`M${n} 118.71 L61.61 130.65 L57.42 152.58 L73.55 142.58 L98.06 158.2 L100 147 Q${n + 1.5} 138 ${n} 118.71Z`}
             stroke={ink}
@@ -319,17 +327,12 @@ function Polo({ colors, neck }: { colors: TeamColors; neck: number }) {
           />
         </g>
       ))}
-      <path d="M81.29 192.1L118.71 192.1L118.71 222L81.29 222Z" fill="#EEECE4" stroke={ink} strokeWidth="1.6" />
-      <path d="M83.23 194.3L116.77 194.3L116.77 209L83.23 209Z" fill={primary} />
-      <path d="M92 196H108V201H92Z" fill={secondary} />
-      <path d="M95 190.5H105V194H95Z" stroke={ink} fill="#B3C8D8" strokeWidth=".7" />
     </>
   );
 }
 function Scrubs({ neck }: { neck: number }) {
   // The V's top corners move in to the neck; its point stays.
   const n = neck - 0.3;
-  const hose = `M${n - 3.7} 128.7 C49.38 137.35 42.3 172.04 61.42 180.18 Q72.6 184.7 73.4 200T85 221 M${203.7 - n} 128.7 C143.89 137.35 152.39 155.75 137.17 168.85`;
   const binding = `M${n} 123.54L100 149.73L${200 - n} 123.54L${206 - n} 130.3L100 165.3L${n - 6} 130.3Z`;
   return (
     <>
@@ -360,17 +363,133 @@ function Scrubs({ neck }: { neck: number }) {
         stroke={ink}
         strokeWidth=".8"
       />
-      <path d={hose} fill="none" stroke={ink} strokeWidth="4.2" />
-      <path d={hose} fill="none" stroke="#294659" strokeWidth="2.5" />
-      <path
-        d="M62.48 133.45Q47.61 147.96 52.21 163.54 M135.04 132.39Q150.62 152.92 137.52 165.66"
-        fill="none"
-        stroke="#98ADBE"
-        strokeWidth=".65"
-      />
-      <path d="M53.98 170.27L59.29 167.43L60.35 169.91L55.4 172.74Z" fill="#BBC9D5" />
+    </>
+  );
+}
+
+// What hangs around the neck (v37). On a polo the cord runs under the collar's
+// flaps and on scrubs the stethoscope lies on the binding, as they always have.
+// Over any other top it comes from behind the neck at `nape`, where the top's
+// collar meets the neck: `BehindNeck` hides it where it would cross the neck.
+const NAPE: Partial<Record<Garment, number>> = { jacket: 113.9, opencollar: 104, pantsuit: 104 };
+function BehindNeck({ neck, nape, children }: { neck: number; nape: number; children: ReactNode }) {
+  const clip = useId();
+  return (
+    <>
+      <defs>
+        <clipPath id={clip}>
+          <path clipRule="evenodd" d={`M-60 -100H260V320H-60Z M${neck - 0.6} -100V${nape}H${200.6 - neck}V-100Z`} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`}>{children}</g>
+    </>
+  );
+}
+/** A credential on a cord: the polo's, or draped from behind the neck at `nape`. */
+export function Lanyard({ colors, neck, nape }: { colors: TeamColors; neck: number; nape?: number }) {
+  const { primary, secondary } = colors;
+  const n = neck - 0.3;
+  const cord =
+    nape === undefined
+      ? 'M64.52 143.23 Q77.1 169.68 92.58 193.55'
+      : `M${n + 3} ${nape - 4} C${n - 8} ${nape + 6} 70 158 92.58 193.55`;
+  return (
+    <g data-trim="lanyard">
+      {[0, 1].map((side) => (
+        <g key={side} transform={side ? mirror : undefined}>
+          <path d={cord} stroke={ink} strokeWidth="6.4" fill="none" />
+          <path d={cord} stroke={secondary} strokeWidth="4.4" fill="none" />
+          <path d={cord} stroke={rim} opacity=".68" strokeWidth=".52" fill="none" />
+          <path d="M85.16 185.81L90 183.23L95.48 192.9L89.03 192.9Z" fill="#B3C8D8" stroke={ink} strokeWidth=".84" />
+        </g>
+      ))}
+      <path d="M81.29 192.1L118.71 192.1L118.71 222L81.29 222Z" fill="#EEECE4" stroke={ink} strokeWidth="1.6" />
+      <path d="M83.23 194.3L116.77 194.3L116.77 209L83.23 209Z" fill={primary} />
+      <path d="M92 196H108V201H92Z" fill={secondary} />
+      <path d="M95 190.5H105V194H95Z" stroke={ink} fill="#B3C8D8" strokeWidth=".7" />
+    </g>
+  );
+}
+/** A stethoscope: on the scrubs' binding, or draped from behind the neck at `nape`. */
+export function Stethoscope({ neck, nape }: { neck: number; nape?: number }) {
+  const n = neck - 0.3;
+  if (nape === undefined) {
+    const hose = `M${n - 3.7} 128.7 C49.38 137.35 42.3 172.04 61.42 180.18 Q72.6 184.7 73.4 200T85 221 M${203.7 - n} 128.7 C143.89 137.35 152.39 155.75 137.17 168.85`;
+    return (
+      <g data-trim="stethoscope">
+        <path d={hose} fill="none" stroke={ink} strokeWidth="4.2" />
+        <path d={hose} fill="none" stroke="#294659" strokeWidth="2.5" />
+        <path
+          d="M62.48 133.45Q47.61 147.96 52.21 163.54 M135.04 132.39Q150.62 152.92 137.52 165.66"
+          fill="none"
+          stroke="#98ADBE"
+          strokeWidth=".65"
+        />
+        <path d="M53.98 170.27L59.29 167.43L60.35 169.91L55.4 172.74Z" fill="#BBC9D5" />
+        <Chestpiece />
+      </g>
+    );
+  }
+  // Draped over a collar: the highlight and the metal fitting ride the tube itself.
+  const left = `M${n + 3} ${nape - 4} C${n - 22} ${nape + 4} 42.3 172.04 61.42 180.18 Q72.6 184.7 73.4 200T85 221`;
+  const right = `M${197 - n} ${nape - 4} C${222 - n} ${nape + 4} 152.39 155.75 137.17 168.85`;
+  return (
+    <g data-trim="stethoscope">
+      {[left, right].map((d) => (
+        <g key={d}>
+          <path d={d} fill="none" stroke={ink} strokeWidth="4.2" />
+          <path d={d} fill="none" stroke="#294659" strokeWidth="2.5" />
+          <path
+            d={d}
+            pathLength={100}
+            strokeDasharray={d === left ? '0 16 22 100' : '0 22 50 100'}
+            transform="translate(-.55 -.45)"
+            fill="none"
+            stroke="#98ADBE"
+            strokeWidth=".65"
+          />
+        </g>
+      ))}
+      <path d={left} pathLength={100} strokeDasharray="0 46 3 100" fill="none" stroke="#BBC9D5" strokeWidth="2.6" />
+      <Chestpiece />
+    </g>
+  );
+}
+function Chestpiece() {
+  return (
+    <>
       <ellipse cx="132.55" cy="172.5" rx="7.8" ry="8.2" fill="#D0E2E7" stroke={ink} strokeWidth="1.65" />
       <ellipse cx="132.55" cy="172.5" rx="4.7" ry="4.95" fill="#E1EFF1" stroke="#267986" strokeWidth="1.44" />
     </>
+  );
+}
+/** The gear a top wears, drawn in the body frame over it (under a polo's flaps: pass it as `under`). */
+export function StaffGearArt({
+  gear,
+  garment,
+  colors,
+  neck,
+}: {
+  gear: StaffGear;
+  garment: Garment;
+  colors: TeamColors;
+  neck: number;
+}) {
+  if (gear === 'none') return null;
+  const nape = NAPE[garment];
+  const art =
+    gear === 'lanyard' ? (
+      <Lanyard colors={colors} neck={neck} nape={nape} />
+    ) : gear === 'stethoscope' ? (
+      <Stethoscope neck={neck} nape={nape} />
+    ) : (
+      <Whistle colors={colors} neck={neck} nape={nape ?? 114} />
+    );
+  return nape === undefined ? (
+    art
+  ) : (
+    <BehindNeck neck={neck} nape={nape}>
+      {art}
+    </BehindNeck>
   );
 }

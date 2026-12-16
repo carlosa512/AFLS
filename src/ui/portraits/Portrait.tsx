@@ -25,6 +25,8 @@ import {
   staffFit,
   StaffOutline,
   StaffTop,
+  StaffGearArt,
+  staffGear,
   STAFF_RISE,
   type Garment,
 } from './staff';
@@ -127,6 +129,16 @@ export function Portrait({
   const trim = garment && tailorFor(identity, woman, garment, tailoring);
   const fitAs = garment ? garmentFit[garment] : 'gm';
   const collar = staff || role === 'draft' ? staffFit(fitAs, f, tall, chin) : undefined;
+  // A GM's jewelry and trim stay in the front office: a scout in a blazer wears his credential (v37).
+  const office = role === 'gm';
+  const gearArt = garment && collar && (
+    <StaffGearArt
+      gear={staffGear(role as 'coach' | 'scout' | 'medic' | 'gm', garment, !!headset)}
+      garment={garment}
+      colors={colors}
+      neck={100 - collar.neck}
+    />
+  );
   // A compression shirt opens at y=120. Keep the exposed throat length
   // relative to the actual chin, as we do with dress shirts.
   const bodyOffset =
@@ -176,7 +188,7 @@ export function Portrait({
           </g>
           <g transform={bodyFrame}>
             {collar && <StaffNeck face={f} role={fitAs} neck={collar.neck} open={collar.open} />}
-            {collar && trim && trim.necklace > 0 && showsSkin(garment) && (
+            {collar && trim && office && trim.necklace > 0 && showsSkin(garment) && (
               <Necklace
                 kind={trim.necklace}
                 neck={collar.neck}
@@ -208,8 +220,8 @@ export function Portrait({
                 garment={garment}
                 cloth={trim.cloth}
                 open={collar.open}
-                pin={trim.pin}
-                pocket={trim.pocket}
+                pin={office && trim.pin}
+                pocket={office ? trim.pocket : 0}
               />
             ) : collar && trim && garment === 'dress' ? (
               <Dress colors={colors} cloth={trim.cloth} open={collar.open} />
@@ -220,16 +232,22 @@ export function Portrait({
                 open={collar.open}
                 gm
                 tie={garment === 'suit' ? trim.tie : 0}
-                pin={trim.pin}
-                pocket={trim.pocket}
+                pin={office && trim.pin}
+                pocket={office ? trim.pocket : 0}
               />
             ) : garment === 'jacket' ? (
               <CoachJacket colors={colors} neck={100 - (collar?.neck ?? 33)} />
             ) : (
               (garment === 'polo' || garment === 'scrubs') && (
-                <StaffTop garment={garment} colors={colors} neck={100 - (collar?.neck ?? 29)} />
+                <StaffTop
+                  garment={garment}
+                  colors={colors}
+                  neck={100 - (collar?.neck ?? 29)}
+                  under={garment === 'polo' && gearArt}
+                />
               )
             )}
+            {garment !== 'polo' && gearArt}
           </g>
           <g transform={headFrame}>
             <FaceArt staff={staff} face={f} mouth={expression} uid={uid} padded={padded && !woman} />

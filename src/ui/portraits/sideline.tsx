@@ -1,5 +1,5 @@
 import { shade, tint, type TeamColors } from '../color';
-import { earInset, ink, rim, type Face } from './face';
+import { earInset, ink, METAL_FILL, METAL_SHADE, rim, type Face } from './face';
 const mirror = 'translate(200 0) scale(-1 1)';
 
 export const jacketShoulders = (n: number) =>
@@ -124,6 +124,35 @@ export function Headset({ face: f }: { face: Face }) {
           <path d="M120.44 97Q121.33 99.38 120.44 102.17" fill="none" strokeWidth=".77" />
         </g>
       </g>
+    </g>
+  );
+}
+
+/**
+ * A coach's whistle on a thin cord in the club's second color, from behind the
+ * neck at `nape` to the breastbone (v37: the strength coach's tee, a hoodie
+ * without the headset).
+ */
+export function Whistle({ colors, neck, nape }: { colors: TeamColors; neck: number; nape: number }) {
+  const n = neck - 0.3;
+  const cord = `M${n + 3} ${nape - 4} C${n - 5} ${nape + 6} 93 150 99.2 161.5`;
+  return (
+    <g data-trim="whistle">
+      {[0, 1].map((side) => (
+        <g key={side} transform={side ? 'translate(200 0) scale(-1 1)' : undefined}>
+          <path d={cord} stroke={ink} strokeWidth="3" fill="none" />
+          <path d={cord} stroke={colors.secondary} strokeWidth="1.7" fill="none" />
+        </g>
+      ))}
+      <circle cx="100" cy="163" r="2" fill="none" stroke={ink} strokeWidth="1.5" />
+      <path
+        d="M95.2 165.4H104.6Q108.8 165.4 108.8 169.6Q108.8 173.8 104.6 173.8H101.2L99.8 175.6H92.6V170.4H95.2Z"
+        fill={METAL_FILL[0]}
+        stroke={ink}
+        strokeWidth="1.25"
+      />
+      <path d="M96.4 170.6H104.6Q106.4 170.6 106.8 169" fill="none" stroke={METAL_SHADE[0]} strokeWidth=".9" />
+      <circle cx="104.3" cy="169.5" r="1.25" fill={ink} />
     </g>
   );
 }

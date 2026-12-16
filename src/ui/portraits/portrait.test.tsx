@@ -1157,4 +1157,48 @@ describe('Sideline wardrobe', () => {
     expect(staffGear('coach', 'jacket', false)).toBe('none');
     expect(staffGear('gm', 'suit', false)).toBe('none');
   });
+  const staffSvg = (role: Role, garment: Garment, woman = false, headset = false) =>
+    renderToStaticMarkup(
+      <Portrait
+        {...art(
+          {
+            ...references[0],
+            id: woman ? 'W881201' : 'R881201',
+            role,
+            woman,
+            cut: woman ? 'bob' : 'part',
+            garment,
+            headset,
+          },
+          role,
+          200,
+        )}
+      />,
+    );
+  it('puts the gear on the job that wears it and nowhere else', () => {
+    for (const g of ['polo', 'jacket', 'opencollar'] as const)
+      expect(staffSvg('scout', g)).toContain('data-trim="lanyard"');
+    for (const g of ['scrubs', 'jacket'] as const) expect(staffSvg('medic', g)).toContain('data-trim="stethoscope"');
+    for (const g of ['jacket', 'polo'] as const) {
+      const coach = staffSvg('coach', g);
+      for (const t of ['lanyard', 'stethoscope', 'whistle']) expect(coach).not.toContain(`data-trim="${t}"`);
+    }
+    expect(staffSvg('scout', 'jacket')).not.toContain('data-trim="stethoscope"');
+    expect(staffSvg('medic', 'scrubs')).not.toContain('data-trim="whistle"');
+  });
+  it("dresses a woman scout's blazer in the fitted cut with only her credential", () => {
+    const svg = renderToStaticMarkup(
+      <Portrait
+        {...art(
+          { ...references[0], id: 'W881202', role: 'scout', woman: true, cut: 'lob', garment: 'pantsuit' },
+          'scout',
+          200,
+        )}
+        tailoring={{ necklace: 3, pin: true, pocket: 1 }}
+      />,
+    );
+    expect(svg.split('data-layer="outline"')[1].split('</g>')[0]).toContain(softCoat);
+    expect(svg).toContain('data-trim="lanyard"');
+    for (const t of ['necklace', 'pin', 'pocket']) expect(svg).not.toContain(`data-trim="${t}"`);
+  });
 });
