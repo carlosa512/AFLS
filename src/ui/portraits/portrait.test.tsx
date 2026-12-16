@@ -48,7 +48,7 @@ import {
 } from './face';
 import { brows, eyeShapes } from './eyes';
 import { coat, COLLAR_DEFAULT, COMBINE_BAND, collarCuts, NECK_FLOOR, NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
-import { STAFF_NECK, staffFit, staffGarment, type Garment } from './staff';
+import { STAFF_NECK, staffFit, staffGarment, staffGear, type Garment } from './staff';
 import { dressBody, softCoat, tailorFor, tailoring, type Tailoring } from './office';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
@@ -625,7 +625,8 @@ describe('Sunday Ink portraits', () => {
     const ids = Array.from({ length: 200 }, (_, i) => 'R' + String(100000 + i * 7919));
     for (const role of ['coach', 'scout', 'medic'] as const) {
       const worn = new Set(ids.map((id) => staffGarment(role, id)));
-      expect(worn.size).toBe(2);
+      // Every top in the job's wardrobe turns up (v37: four for a coach or medic, three for a scout).
+      expect(worn.size).toBe({ coach: 4, scout: 3, medic: 4 }[role]);
       expect(staffGarment(role, ids[0], role === 'medic' ? 'scrubs' : 'jacket')).toBe(
         role === 'medic' ? 'scrubs' : 'jacket',
       );
@@ -1118,5 +1119,42 @@ describe('GM wardrobe', () => {
     for (const g of ['pantsuit', 'blazerdress', 'dress'] as const) expect(draw(g, 3)).toContain('data-trim="necklace"');
     expect(draw('jacket', 3)).not.toContain('data-trim="necklace"');
     expect(draw('dress', 0)).not.toContain('data-trim="necklace"');
+  });
+});
+describe('Sideline wardrobe', () => {
+  const ids = Array.from({ length: 600 }, (_, i) => 'SL' + i);
+  const worn = (role: 'coach' | 'scout' | 'medic', woman = false) =>
+    ids.map((id) => staffGarment(role, id, undefined, woman));
+  const share = (list: string[], g: string) => list.filter((x) => x === g).length / list.length;
+  it("dresses coaches, scouts and medics from the game's wardrobe", () => {
+    expect(new Set(worn('coach'))).toEqual(new Set(['jacket', 'hoodie', 'polo', 'tee']));
+    expect(new Set(worn('scout'))).toEqual(new Set(['polo', 'jacket', 'opencollar']));
+    expect(new Set(worn('scout', true))).toEqual(new Set(['polo', 'jacket', 'pantsuit']));
+    expect(new Set(worn('medic', true))).toEqual(new Set(['scrubs', 'labcoat', 'polo', 'jacket']));
+    for (const [role, g] of [
+      ['coach', 'tee'],
+      ['scout', 'opencollar'],
+      ['medic', 'labcoat'],
+    ] as const) {
+      expect(share(worn(role), g)).toBeGreaterThan(0.12);
+      expect(share(worn(role), g)).toBeLessThan(0.33);
+    }
+  });
+  it('keeps an older saved top and drops one the wardrobe lacks', () => {
+    expect(staffGarment('scout', 'SL1', 'jacket')).toBe('jacket');
+    expect(staffGarment('medic', 'SL1', 'polo', true)).toBe('polo');
+    expect(staffGarment('coach', 'SL1', 'polo')).toBe('polo');
+    expect(staffGarment('scout', 'SL1', 'labcoat')).toBe(staffGarment('scout', 'SL1'));
+    expect(staffGarment('scout', 'SL1', 'opencollar', true)).toBe(staffGarment('scout', 'SL1', undefined, true));
+  });
+  it('hangs the right thing around the neck for the job', () => {
+    expect(staffGear('scout', 'opencollar', false)).toBe('lanyard');
+    expect(staffGear('medic', 'labcoat', false)).toBe('stethoscope');
+    expect(staffGear('medic', 'polo', false)).toBe('lanyard');
+    expect(staffGear('coach', 'tee', true)).toBe('whistle');
+    expect(staffGear('coach', 'hoodie', false)).toBe('whistle');
+    expect(staffGear('coach', 'hoodie', true)).toBe('none');
+    expect(staffGear('coach', 'jacket', false)).toBe('none');
+    expect(staffGear('gm', 'suit', false)).toBe('none');
   });
 });

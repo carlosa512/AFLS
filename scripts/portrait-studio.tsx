@@ -74,6 +74,9 @@ const garments: Record<Garment, string> = {
   pantsuit: 'Suit',
   blazerdress: 'Dress and blazer',
   dress: 'Dress',
+  hoodie: 'Hoodie',
+  tee: 'Tee and whistle',
+  labcoat: 'Lab coat',
 };
 const sideline: Garment[] = ['jacket', 'polo'];
 const medical: Garment[] = ['scrubs', 'polo'];

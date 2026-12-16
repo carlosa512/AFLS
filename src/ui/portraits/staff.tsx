@@ -165,13 +165,30 @@ export function StaffNeck({
 // his job's wardrobe, so one scout isn't every scout (the owner, v32). Each
 // garment keeps the collar it was fitted with. A GM dresses for the office:
 // not every one in a suit and tie, and a woman in clothes cut for her, not a
-// man's suit made smaller (the owner, v36).
-export type Garment = 'polo' | 'scrubs' | 'jacket' | 'suit' | 'opencollar' | 'pantsuit' | 'blazerdress' | 'dress';
+// man's suit made smaller (the owner, v36). Coaches, scouts and medics wear
+// what the game dresses them in: a hoodie or the strength coach's tee on the
+// sideline, a blazer on a scout, a lab coat on a doctor (the owner, v37).
+export type Garment =
+  | 'polo'
+  | 'scrubs'
+  | 'jacket'
+  | 'suit'
+  | 'opencollar'
+  | 'pantsuit'
+  | 'blazerdress'
+  | 'dress'
+  | 'hoodie'
+  | 'tee'
+  | 'labcoat';
 type StaffJob = 'coach' | 'scout' | 'medic' | 'gm';
-const WARDROBE: Record<Exclude<StaffJob, 'gm'>, Garment[]> = {
-  coach: ['jacket', 'jacket', 'jacket', 'polo'],
-  scout: ['polo', 'polo', 'polo', 'jacket'],
-  medic: ['scrubs', 'scrubs', 'polo'],
+const WARDROBE: Record<'coach' | 'medic', Garment[]> = {
+  coach: ['jacket', 'jacket', 'hoodie', 'polo', 'tee'],
+  medic: ['scrubs', 'scrubs', 'labcoat', 'polo', 'jacket'],
+};
+// A scout's blazer is the GM's: the open collar on a man, the fitted suit on a woman.
+const SCOUT: Record<'man' | 'woman', Garment[]> = {
+  man: ['polo', 'polo', 'jacket', 'opencollar'],
+  woman: ['polo', 'polo', 'jacket', 'pantsuit'],
 };
 const OFFICE: Record<'man' | 'woman', Garment[]> = {
   man: ['suit', 'suit', 'opencollar', 'jacket'],
@@ -186,14 +203,30 @@ export const garmentFit = {
   pantsuit: 'gm',
   blazerdress: 'gm',
   dress: 'gm',
+  hoodie: 'scout',
+  tee: 'scout',
+  labcoat: 'medic',
 } as const;
-/** The tops a job's wardrobe holds; a GM's depend on the wearer. */
+/** The tops a job's wardrobe holds; a GM's and a scout's depend on the wearer. */
 export const wardrobeFor = (role: StaffJob, woman = false): Garment[] =>
-  role === 'gm' ? OFFICE[woman ? 'woman' : 'man'] : WARDROBE[role];
+  role === 'gm' ? OFFICE[woman ? 'woman' : 'man'] : role === 'scout' ? SCOUT[woman ? 'woman' : 'man'] : WARDROBE[role];
 /** What he wears: `worn` if his wardrobe has it (a top kept on a saved look), else his own pick. */
 export function staffGarment(role: StaffJob, identity: string, worn?: Garment, woman = false): Garment {
   const wardrobe = wardrobeFor(role, woman);
   return worn && wardrobe.includes(worn) ? worn : wardrobe[portraitPick(identity, 'wardrobe', wardrobe.length)];
+}
+export type StaffGear = 'none' | 'lanyard' | 'stethoscope' | 'whistle';
+/**
+ * What hangs around the neck, as the game has it (`staffLook.ts`): a scout's
+ * credential, a medic's stethoscope (a credential on a polo), a coach's whistle
+ * on the tee and on a hoodie without the headset. A rule, not a roll, and one
+ * thing at most.
+ */
+export function staffGear(role: StaffJob, garment: Garment, headset: boolean): StaffGear {
+  if (role === 'scout') return 'lanyard';
+  if (role === 'medic') return garment === 'polo' ? 'lanyard' : 'stethoscope';
+  if (role === 'coach') return garment === 'tee' || (garment === 'hoodie' && !headset) ? 'whistle' : 'none';
+  return 'none';
 }
 
 // Every top opens at the neck (`neck`, the x of its left side): the neck runs
