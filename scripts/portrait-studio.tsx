@@ -64,7 +64,16 @@ const collarNames: Record<CollarCut, string> = {
   insert: 'D · Insert V',
 };
 const cutsForKit = Object.keys(collarNames) as CollarCut[];
-const garments = { jacket: 'Quarter zip', polo: 'Club polo', scrubs: 'Scrubs' };
+const garments: Record<Garment, string> = {
+  jacket: 'Quarter zip',
+  polo: 'Club polo',
+  scrubs: 'Scrubs',
+  suit: 'Suit and tie',
+  opencollar: 'Open collar',
+  pantsuit: 'Suit',
+  blazerdress: 'Dress and blazer',
+  dress: 'Dress',
+};
 const sideline: Garment[] = ['jacket', 'polo'];
 const medical: Garment[] = ['scrubs', 'polo'];
 

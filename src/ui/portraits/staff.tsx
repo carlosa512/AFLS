@@ -152,17 +152,36 @@ export function StaffNeck({
 
 // Like the game's staff (`staffLook.ts`), each person wears his own pick from
 // his job's wardrobe, so one scout isn't every scout (the owner, v32). Each
-// garment keeps the collar it was fitted with.
-export type Garment = 'polo' | 'scrubs' | 'jacket';
-const WARDROBE: Record<'coach' | 'scout' | 'medic', Garment[]> = {
+// garment keeps the collar it was fitted with. A GM dresses for the office:
+// not every one in a suit and tie, and a woman in clothes cut for her, not a
+// man's suit made smaller (the owner, v36).
+export type Garment = 'polo' | 'scrubs' | 'jacket' | 'suit' | 'opencollar' | 'pantsuit' | 'blazerdress' | 'dress';
+type StaffJob = 'coach' | 'scout' | 'medic' | 'gm';
+const WARDROBE: Record<Exclude<StaffJob, 'gm'>, Garment[]> = {
   coach: ['jacket', 'jacket', 'jacket', 'polo'],
   scout: ['polo', 'polo', 'polo', 'jacket'],
   medic: ['scrubs', 'scrubs', 'polo'],
 };
-export const garmentFit = { polo: 'scout', scrubs: 'medic', jacket: 'coach' } as const;
-/** What he wears: `worn` if his job wears it (a top kept on a saved look), else his own pick. */
-export function staffGarment(role: 'coach' | 'scout' | 'medic', identity: string, worn?: Garment): Garment {
-  const wardrobe = WARDROBE[role];
+const OFFICE: Record<'man' | 'woman', Garment[]> = {
+  man: ['suit', 'suit', 'opencollar', 'jacket'],
+  woman: ['pantsuit', 'pantsuit', 'blazerdress', 'dress', 'jacket'],
+};
+export const garmentFit = {
+  polo: 'scout',
+  scrubs: 'medic',
+  jacket: 'coach',
+  suit: 'gm',
+  opencollar: 'gm',
+  pantsuit: 'gm',
+  blazerdress: 'gm',
+  dress: 'gm',
+} as const;
+/** The tops a job's wardrobe holds; a GM's depend on the wearer. */
+export const wardrobeFor = (role: StaffJob, woman = false): Garment[] =>
+  role === 'gm' ? OFFICE[woman ? 'woman' : 'man'] : WARDROBE[role];
+/** What he wears: `worn` if his wardrobe has it (a top kept on a saved look), else his own pick. */
+export function staffGarment(role: StaffJob, identity: string, worn?: Garment, woman = false): Garment {
+  const wardrobe = wardrobeFor(role, woman);
   return worn && wardrobe.includes(worn) ? worn : wardrobe[portraitPick(identity, 'wardrobe', wardrobe.length)];
 }
 

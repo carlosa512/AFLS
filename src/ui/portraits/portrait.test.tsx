@@ -49,6 +49,7 @@ import {
 import { brows, eyeShapes } from './eyes';
 import { COLLAR_DEFAULT, COMBINE_BAND, collarCuts, NECK_FLOOR, NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
 import { STAFF_NECK, staffFit, staffGarment } from './staff';
+import { tailoring } from './office';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
 import { schoolColors } from './schools';
@@ -1009,5 +1010,41 @@ describe('Sunday Ink portraits', () => {
       expect(end).toBeGreaterThan(69);
       expect(n - end).toBeLessThanOrEqual(7.2);
     }
+  });
+});
+describe('GM wardrobe', () => {
+  const ids = Array.from({ length: 600 }, (_, i) => 'GM' + i);
+  const share = (list: string[], g: string) => list.filter((x) => x === g).length / list.length;
+  it('dresses men GMs in a suit, an open collar or a quarter zip', () => {
+    const men = ids.map((id) => staffGarment('gm', id, undefined, false));
+    expect(new Set(men)).toEqual(new Set(['suit', 'opencollar', 'jacket']));
+    expect(share(men, 'suit')).toBeGreaterThan(0.4);
+    expect(share(men, 'suit')).toBeLessThan(0.6);
+  });
+  it('dresses women GMs in clothes cut for them', () => {
+    const women = ids.map((id) => staffGarment('gm', id, undefined, true));
+    expect(new Set(women)).toEqual(new Set(['pantsuit', 'blazerdress', 'dress', 'jacket']));
+    for (const g of ['pantsuit', 'blazerdress', 'dress', 'jacket']) expect(share(women, g)).toBeGreaterThan(0.1);
+  });
+  it("keeps a saved GM outfit only when the wearer's wardrobe has it", () => {
+    expect(staffGarment('gm', 'GM1', 'opencollar', false)).toBe('opencollar');
+    expect(staffGarment('gm', 'GM1', 'dress', true)).toBe('dress');
+    expect(staffGarment('gm', 'GM1', 'dress', false)).toBe(staffGarment('gm', 'GM1', undefined, false));
+    expect(staffGarment('gm', 'GM1', 'scrubs', true)).toBe(staffGarment('gm', 'GM1', undefined, true));
+    expect(staffGarment('scout', 'GM1', 'suit')).toBe(staffGarment('scout', 'GM1'));
+  });
+  it('rolls jewelry and trim on some GMs, never a necklace on a man or with a quarter zip', () => {
+    for (const id of ids) {
+      expect(tailoring(id, false, 'suit').necklace).toBe(0);
+      expect(tailoring(id, true, 'jacket').necklace).toBe(0);
+      expect(tailoring(id, true, 'pantsuit').tie).toBe(0);
+    }
+    const women = ids.map((id) => tailoring(id, true, 'pantsuit'));
+    expect(women.filter((t) => t.necklace > 0).length / ids.length).toBeGreaterThan(0.5);
+    expect(women.filter((t) => t.necklace > 0).length / ids.length).toBeLessThan(0.85);
+    const men = ids.map((id) => tailoring(id, false, 'suit'));
+    expect(men.filter((t) => t.pin).length / ids.length).toBeGreaterThan(0.35);
+    expect(men.filter((t) => t.pin).length / ids.length).toBeLessThan(0.65);
+    expect(new Set(men.map((t) => t.cloth)).size).toBe(4);
   });
 });

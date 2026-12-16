@@ -191,7 +191,9 @@ export function Portrait({
             ) : garment === 'jacket' ? (
               <CoachJacket colors={colors} neck={100 - (collar?.neck ?? 33)} />
             ) : (
-              garment && <StaffTop garment={garment} colors={colors} neck={100 - (collar?.neck ?? 29)} />
+              (garment === 'polo' || garment === 'scrubs') && (
+                <StaffTop garment={garment} colors={colors} neck={100 - (collar?.neck ?? 29)} />
+              )
             )}
           </g>
           <g transform={headFrame}>
