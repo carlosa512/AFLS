@@ -17,7 +17,7 @@ import {
 } from './face';
 import { Combine, Jersey, Neck, Suit, uniformFit } from './kits';
 import { expressionFor, type Mouth, type Outfit } from './look';
-import { garmentFit, staffGarment, StaffNeck, staffFit, StaffTop, type Garment } from './staff';
+import { garmentFit, staffGarment, StaffNeck, staffFit, StaffTop, STAFF_RISE, type Garment } from './staff';
 import { CoachJacket, Headset } from './sideline';
 
 export type Role = Outfit | 'coach' | 'scout' | 'medic' | 'gm';
@@ -98,7 +98,8 @@ export function Portrait({
   const vertical = headScale * profileHeight(f);
   // Frame at the eye line. Shortening the entire face and dropping it to the
   // collar compressed the forehead and put every chin at the same height.
-  const headOffset = staff ? (woman ? 6.6 : 5) - tall * 1.35 : padded ? fit.offset : 2.5 - tall * 2.8;
+  // Staff stand a little taller in the frame, a neck clear of the collar (v33.1).
+  const headOffset = staff ? (woman ? 6.6 : 5) - STAFF_RISE - tall * 1.35 : padded ? fit.offset : 2.5 - tall * 2.8;
   // Keep the hair, ears and equipment on one axis as the head tips.
   const horizontal = headScale * (!woman && f.shape === 0 ? 1.023 : 1);
   const angle = role === 'coach' && headset ? 0 : [-0.84, -0.45, 0, 0, 0.48, 0.92][pick(identity, 'head-angle', 6)];
@@ -163,9 +164,9 @@ export function Portrait({
               ) : role === 'draft' || role === 'gm' ? (
                 <Suit colors={colors} jacket={suit} woman={woman} gmNeck={role === 'gm' ? collar?.open : undefined} />
               ) : garment === 'jacket' ? (
-                <CoachJacket colors={colors} />
+                <CoachJacket colors={colors} neck={100 - (collar?.neck ?? 33)} />
               ) : (
-                garment && <StaffTop garment={garment} colors={colors} />
+                garment && <StaffTop garment={garment} colors={colors} neck={100 - (collar?.neck ?? 29)} />
               )}
             </g>
           </g>

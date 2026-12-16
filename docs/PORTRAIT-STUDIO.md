@@ -2,6 +2,14 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v33.1: necks in steps
+
+The owner on v33: the neck was "way too childlike/slope cartoony" next to the originals' rigid, defined neck in steps, and read as a tree trunk. In the originals the neck drops straight from under the jaw and the collar meets it. Ours flared out from the jaw because every collar opened wider than the neck, and the flare filled the gap.
+
+- **Players.** The neck runs straight down to the collar, then turns out in two short steps that sit under the band (`playerNeckPath`, `NECK_TURN`). The band's inner corner moves in to the side of the neck (`collarEdges`), so the collar meets the neck on every face and build.
+- **Staff.** The polo, scrubs and coach's jacket each open at the side of the neck. Collars sit 6 units lower (`STAFF_NECK`) and heads 4 higher (`STAFF_RISE`), so a short straight neck shows above the collar. Staff necks are wider, about as wide as the originals' at the jaw. The neck's shadow is one diagonal plane, like a player's, and not a V down the throat.
+- **Unchanged.** The GM's suit and the draft-day and combine collars already met a straight neck. Review 20 and its browser key (`afls-portrait-review-v33`) are unchanged, so marks made on v33 carry over.
+
 ## v33 · Portrait proportions and archive comparisons
 
 The editor opens on S1. The seven samples cover a player with locs, a freckled lineman, the original coach, a scout, a medic, a GM with glasses and a player with curls. **Compare archive portraits** shows the 11 originals on the left beside the current drawings on the right. Select a pair to edit the drawing or toggle the original at full size.

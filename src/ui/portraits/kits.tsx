@@ -144,14 +144,32 @@ export function uniformFit(tall: number, bulk: number) {
   };
 }
 
+// Where a player's neck stops running straight down and turns out (y), and
+// how far its first, steep stage carries it (x, y). The originals' neck drops
+// straight from under the jaw and turns into the traps in two short stages at
+// the collar; one long curve out from the jaw read as a tree trunk, childlike
+// (the owner, v33).
+export const NECK_TURN = { knee: 105.2, step: [1.3, 3.2] };
+export function playerNeckPath(left: number, right: number) {
+  const { knee } = NECK_TURN;
+  const [sx, sy] = NECK_TURN.step;
+  const side = (x: number, dir: number) => [x, knee, x - dir * sx, knee + sy] as const;
+  const [lx, ly, lx2, ly2] = side(left, 1);
+  const [rx, ry, rx2, ry2] = side(right, -1);
+  return (
+    `M${lx} 80V${ly}L${lx2} ${ly2}Q${lx2 - 0.7} ${ly2 + 1.2} ${lx2 - 2.2} ${ly2 + 1.7}L72 111L64 124L100 141L136 124` +
+    `L128 111L${rx2 + 2.2} ${ry2 + 1.7}Q${rx2 + 0.7} ${ry2 + 1.2} ${rx2} ${ry2}L${rx} ${ry}V80Z`
+  );
+}
+const neckHalf = (f: Face, neck: number) => neck + (f.width - 1) * 12 + [3.34, 0.89, -0.84, 0.58, 0.95][f.shape];
 function PlayerNeck({ face: f, neck }: { face: Face; neck: number }) {
   // Turn out into the traps only at the collar. Both ends of the neck
   // share the jersey's coordinate system, including the body scale.
   const clip = useId();
-  const w = neck + (f.width - 1) * 12 + [3.34, 0.89, -0.84, 0.58, 0.95][f.shape];
+  const w = neckHalf(f, neck);
   const left = 100 - w,
     right = 100 + w;
-  const d = `M${left} 80 C${left} 98 ${left - 0.4} 104 72 111L64 124L100 141L136 124L128 111C${right + 0.4} 104 ${right} 98 ${right} 80Z`;
+  const d = playerNeckPath(left, right);
   return (
     <g data-neck="player">
       <path d={d} fill={f.skin} stroke={rim} strokeWidth="3.6" />
@@ -179,8 +197,31 @@ const yoke = 'M72 111 Q61 106.7 46 106.7';
 const capTop = 'M46 106.7C37 104.4 24.5 104 16.5 106.4C10.2 108.4 7.4 115 7 124.3L6.6 138.8';
 const capShape = capTop + 'L10.5 141.5Q26 139 46.8 147.75C51 133.4 51.9 119 46 106.7Z';
 
-const collar =
-  'M60.8 112.1L71 109.6Q82 119.7 100 128.1Q118 119.7 129 109.6L139.2 112.1Q137 131.6 100 144.1Q63 131.6 60.8 112.1Z';
+// The collar band meets the neck: its inner edge starts at the neck's side
+// (`at`) and runs down along it before it turns in to the V, so the neck's
+// turn into the traps sits under the band, as in the originals. Starting wide
+// of the neck, it left the turn in view as a flare (the owner, v33).
+const bandTop = (x: number, from: [number, number], to: [number, number]) =>
+  from[1] + ((x - from[0]) * (to[1] - from[1])) / (to[0] - from[0]);
+function collarEdges(at: number) {
+  const n = Math.max(71, at);
+  const y = bandTop(n, [60.8, 112.1], [71, 109.6]);
+  const ay = bandTop(n - 1.9, [61.7, 112.6], [69.1, 110.6]);
+  // A V with a slight bow, as the band always had, from wherever it starts.
+  const cx = n + (100 - n) * 0.3,
+    cy = y + (128.1 - y) * 0.62;
+  return {
+    collar:
+      `M60.8 112.1L${n} ${y}Q${cx} ${cy} 100 128.1Q${200 - cx} ${cy} ${200 - n} ${y}` +
+      'L139.2 112.1Q137 131.6 100 144.1Q63 131.6 60.8 112.1Z',
+    accent:
+      `M61.7 112.6L${n - 1.9} ${ay}Q${cx - 1.2} ${cy + 4.5} 100 131.6Q${201.2 - cx} ${cy + 4.5} ${201.9 - n} ${ay}` +
+      'L138.3 112.6Q133.8 127 100 139.4Q66.2 127 61.7 112.6Z',
+    inner:
+      `M100 131.6Q${201.2 - cx} ${cy + 4.5} ${201.9 - n} ${ay}` +
+      `Q${127.4 - (n - 71) * 0.6} 119.9 117 125.1L120.1 124.2L100 139.4L91.6 128.1Z`,
+  };
+}
 // One continuous silhouette from sleeve to triceps. Inside the badge most
 // of the outside edge is cropped, so the biceps also need a visible inner
 // contour where the arm separates from the jersey.
@@ -256,6 +297,7 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
   const armScale = `translate(46 0) scale(${armWidth} 1) translate(-46 0)`;
   const padScale = `translate(46 0) scale(${padWidth} 1) translate(-46 0)`;
   const armClip = useId();
+  const band = collarEdges(100 - neckHalf(f, fit.neck) - 0.4);
   return (
     <>
       <defs>
@@ -404,18 +446,11 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
       <g data-layer="collar">
         {/* A tighter shadow at the binding and a wider cast to the right,
             both cut from the exact neckline. */}
-        <path d={collar} transform="translate(1.15 4.1)" fill={foldShade} />
-        <path d={collar} transform="translate(.48 1.96)" fill={shade(jersey, 0.76)} opacity=".67" />
-        <path d={collar} fill={colour} stroke={ink} strokeWidth="1.35" />
-        <path
-          d="M61.7 112.6L69.1 110.6Q80.8 124.2 100 131.6Q119.2 124.2 130.9 110.6L138.3 112.6Q133.8 127 100 139.4Q66.2 127 61.7 112.6Z"
-          fill={accent}
-        />
-        <path
-          d="M100 131.6Q119.2 124.2 130.9 110.6Q127.4 119.9 117 125.1L120.1 124.2L100 139.4L91.6 128.1Z"
-          fill={ink}
-          opacity=".23"
-        />
+        <path d={band.collar} transform="translate(1.15 4.1)" fill={foldShade} />
+        <path d={band.collar} transform="translate(.48 1.96)" fill={shade(jersey, 0.76)} opacity=".67" />
+        <path d={band.collar} fill={colour} stroke={ink} strokeWidth="1.35" />
+        <path d={band.accent} fill={accent} />
+        <path d={band.inner} fill={ink} opacity=".23" />
         <path d="M65 112.3Q70.6 122.4 87.6 130Q69.4 122.8 65 112.3Z" fill="#FFFFFF" opacity=".85" />
         <path d="M134.6 112.45Q129.7 121.65 112.1 130Q130.7 121.6 134.6 112.45Z" fill="#FFFFFF" opacity=".58" />
       </g>

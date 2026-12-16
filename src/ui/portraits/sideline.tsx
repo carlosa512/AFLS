@@ -4,15 +4,23 @@ const mirror = 'translate(200 0) scale(-1 1)';
 
 // A quarter zip with piping under the stand collar. The seam and welt
 // are separate from the cast shadow, so they read on pale clubs as well.
-export function CoachJacket({ colors }: { colors: TeamColors }) {
+// The stand collar opens at the neck (`neck`, the x of its left side), so the
+// neck runs straight down into it (the owner, v33).
+export function CoachJacket({ colors, neck = 66.97 }: { colors: TeamColors; neck?: number }) {
   const { primary, secondary } = colors;
-  const body =
-    'M66.97 119.31 C54.69 131.23 18.59 126.35 9.39 149.82 L1 220 L199 220 L190.61 149.82 C181.41 126.35 145.31 131.23 133.03 119.31 L100 151.44 Z';
+  const n = Math.max(66.97, neck - 0.3);
+  const m = n - 66.97;
+  const body = `M${n} 119.31 C54.69 131.23 18.59 126.35 9.39 149.82 L1 220 L199 220 L190.61 149.82 C181.41 126.35 145.31 131.23 ${200 - n} 119.31 L100 151.44 Z`;
   return (
     <>
       <path d={body} fill={primary} stroke={rim} strokeWidth="4.6" />
       <path d={body} fill={primary} stroke={ink} strokeWidth="1.9" />
-      <path d="M67.87 117.51 Q100 174.73 132.13 117.51 L100 159.03Z" fill={rim} stroke={ink} strokeWidth="1" />
+      <path
+        d={`M${67.87 + m} 117.51 Q100 ${174.73 + m} ${132.13 - m} 117.51 L100 159.03Z`}
+        fill={rim}
+        stroke={ink}
+        strokeWidth="1"
+      />
       <path d="M96.57 146.93 L100 148.74 L103.43 146.93 L100 150.72Z" fill={primary} />
       {[false, true].map((reverse) => (
         <g key={String(reverse)} transform={reverse ? mirror : undefined}>
@@ -27,16 +35,16 @@ export function CoachJacket({ colors }: { colors: TeamColors }) {
           />
           <path d="M48.74 135.74 L100 169.68 L100 162.09 L65.34 132.67Z" fill={secondary} />
           <path
-            d="M66.97 113.9 L49.64 125.99 L49.64 136.46 Q74.91 141.52 100 164.44 L100 153.79 Q75.27 133.75 66.97 113.9Z"
+            d={`M${n} 113.9 L49.64 125.99 L49.64 136.46 Q74.91 141.52 100 164.44 L100 153.79 Q${75.27 + m * 0.6} ${133.75 + m * 0.4} ${n} 113.9Z`}
             fill={primary}
             stroke={ink}
             strokeWidth="1.85"
           />
           <path
-            d="M65.52 117.69 L52.35 126.9 L52.89 133.03 L64.62 132.13 L83.03 142.6 Q68.23 128.88 65.52 117.69Z"
+            d={`M${65.52 + m} 117.69 L52.35 126.9 L52.89 133.03 L64.62 132.13 L83.03 142.6 Q${68.23 + m * 0.8} 128.88 ${65.52 + m} 117.69Z`}
             fill={ink}
           />
-          <path d="M64.26 119.68 L54.51 127.62 L60.83 125.99Z" fill={secondary} />
+          <path d={`M${64.26 + m * 0.8} 119.68 L54.51 127.62 L60.83 125.99Z`} fill={secondary} />
           <path
             d="M22.74 154.51 Q25.81 141.16 40.97 136.28 L47.47 132.49 L58.84 129.6 L53.61 134.48 L55.42 135.74 L37.55 140.79 L42.42 137.18 Q30.14 142.6 22.74 154.51Z"
             fill={rim}

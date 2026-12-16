@@ -42,7 +42,7 @@ import {
 } from './face';
 import { brows, eyeShapes } from './eyes';
 import { NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
-import { staffFit, staffGarment } from './staff';
+import { STAFF_NECK, staffFit, staffGarment } from './staff';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
 import { schoolColors } from './schools';
@@ -615,6 +615,43 @@ describe('Sunday Ink portraits', () => {
     expect(share(2)).toBeGreaterThan(0.1);
     expect(arms.every((a) => a.side >= 0 && a.color >= 0)).toBe(true);
   });
+  it('drops the neck straight into a collar that opens at its side, players and staff', () => {
+    // A long curve out from the jaw read as a tree trunk; the originals' neck
+    // runs straight down and the collar meets it (the owner, v33).
+    const num = (t: string) => Number(t);
+    for (const shape of [0, 1, 2, 3, 4])
+      for (const weight of [190, 260, 340]) {
+        const look = { ...references[0], id: 'R10' + shape + weight, shape, weight };
+        const svg = renderToStaticMarkup(<Portrait {...art(look, 'pro', 200)} />);
+        const neck = svg.match(/data-neck="player"><path d="M([\d.]+) 80V([\d.]+)L([\d.]+) ([\d.]+)/)!;
+        const [x, knee, x2, y2] = neck.slice(1).map(num);
+        expect(knee).toBeGreaterThan(104);
+        // Two stages: a short steep one under the jaw before the turn to the traps.
+        expect((y2 - knee) / (x - x2)).toBeGreaterThan(2);
+        const band = svg.match(/data-layer="collar"><path d="M60.8 112.1L([\d.]+) /)!;
+        expect(Math.abs(num(band[1]) - Math.max(71, x - 0.4))).toBeLessThan(0.01);
+      }
+    const corners = {
+      polo: / M([\d.]+) 118.71 L61.61|"M([\d.]+) 118.71 L61.61/,
+      scrubs: /M([\d.]+) 123.54L100 149.73/,
+      jacket: /M([\d.]+) 113.9 L49.64/,
+    } as const;
+    for (const [role, garment] of [
+      ['scout', 'polo'],
+      ['medic', 'scrubs'],
+      ['coach', 'jacket'],
+      ['medic', 'polo'],
+    ] as const)
+      for (const woman of [false, true]) {
+        if (woman && role === 'coach') continue;
+        const look = { ...references[0], id: 'R777001', role, woman, garment };
+        const svg = renderToStaticMarkup(<Portrait {...art(look, role, 200)} />);
+        const x = num(svg.match(/data-layer="staff-neck"[^>]*><path d="M([\d.]+) -36 V/)![1]);
+        const corner = svg.match(corners[garment])!;
+        expect(num(corner[1] ?? corner[2])).toBeCloseTo(x - 0.3, 6);
+      }
+  });
+
   it('opens a GM collar past the neck, more for a woman, and leaves other staff collars at the neck', () => {
     for (const woman of [false, true]) {
       const face = features('R889656', 40, 200, woman);
@@ -636,8 +673,10 @@ describe('Sunday Ink portraits', () => {
             const b = staffFit(role, { ...face, beard: 0 }, tall, 121);
             const depth = a.opening + a.offset - 114;
             // A GM's chin clears the collar's points by a short neck (the owner, v28).
-            expect(depth).toBeGreaterThan(role === 'gm' ? 15 : 16);
-            expect(depth).toBeLessThan(role === 'gm' ? 23 : role === 'medic' ? 27 : 29);
+            // Other staff show a short straight neck above the collar (v33.1).
+            const lower = role === 'gm' ? 0 : STAFF_NECK;
+            expect(depth).toBeGreaterThan((role === 'gm' ? 15 : 16) + lower);
+            expect(depth).toBeLessThan((role === 'gm' ? 23 : role === 'medic' ? 27 : 29) + lower);
             expect(b.offset - a.offset).toBeCloseTo(7);
             expect(staffFit(role, { ...face, beard: 1 }, tall, 114).offset - a.offset).toBeCloseTo(2.6);
           }

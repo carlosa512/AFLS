@@ -3,14 +3,21 @@ import { ink, portraitPick, rim, type Face } from './face';
 const mirror = 'translate(200 0) scale(-1 1)';
 // The opening is measured to the lowest visible point of skin on each
 // garment. Fit that point to the actual chin, including the beard's overhang.
+/** How much further under the chin a staff top sits than before v33.1. */
+export const STAFF_NECK = 6;
+/** How much higher a staff member's head sits in the frame than before v33.1. */
+export const STAFF_RISE = 4;
 const collars = {
   // The chin clears the collar's points by a short neck (the owner, v28).
   gm: { opening: 127.5, depth: 18.6 },
   // A shorter, fuller neck under scrubs, a polo and a jacket: a long one that
   // flared into the collar read as a pencil neck (the owner, v23).
-  medic: { y: 122, half: 29, opening: 148, depth: 20.5 },
-  scout: { y: 121, half: 29, opening: 149, depth: 22.3 },
-  coach: { y: 118, half: 33, opening: 145, depth: 21.2 },
+  // `corner` is where the top's opening meets the neck, against `y`.
+  // The originals show a short, straight neck above the collar's points; the
+  // tops sit lower under the chin than they did (the owner, v33).
+  medic: { y: 122, half: 29, opening: 148, depth: 20.5 + STAFF_NECK, corner: 1.5 },
+  scout: { y: 121, half: 29, opening: 149, depth: 22.3 + STAFF_NECK, corner: -2.3 },
+  coach: { y: 118, half: 33, opening: 145, depth: 21.2 + STAFF_NECK, corner: -4.1 },
 };
 type StaffRole = keyof typeof collars;
 export function staffFit(role: StaffRole, f: Face, tall: number, chin: number) {
@@ -18,8 +25,11 @@ export function staffFit(role: StaffRole, f: Face, tall: number, chin: number) {
   const drop =
     depth + (f.woman ? 2 : 0) + (role === 'gm' ? tall * 1.1 - f.fullness * 1.6 : tall * 0.8 - f.fullness * 1.8);
   const offset = chin + (f.beard === 1 ? 2.6 : 0) + drop - opening;
+  // A straight neck carries its width from the jaw to the collar: about two
+  // thirds of the face across, as in the originals. The flare used to add
+  // the width at the base (the owner, v33).
   const neck =
-    (f.woman ? 17.5 : role === 'gm' ? 20.7 : role === 'coach' ? 24.53 : 21.9) +
+    (role === 'gm' ? (f.woman ? 17.5 : 20.7) : f.woman ? 21.5 : role === 'coach' ? 25.8 : 24.6) +
     (f.jaw - 20) * 0.22 +
     (role === 'gm' ? f.fullness * 2.8 - tall * 0.55 : f.fullness * 1.35);
   // The shirt's collar stands open around the neck, not against it: closed in to
@@ -61,21 +71,26 @@ export function StaffNeck({
   open?: number;
 }) {
   if (role === 'gm') return <DressNeck face={f} neck={w} open={open} />;
-  const { y, half, opening } = collars[role];
+  const { y, half, opening, corner } = collars[role];
   const x = 100 - w,
     left = 100 - half;
-  const d = `M${x} -36 C${x} -10 ${x - 0.5} -6 ${x - 3} -4 Q${x - 5} -1 ${left - 3} 2 L${left - 7} 11 L100 ${opening - y + 8}
-    L${207 - left} 11 L${203 - left} 2 Q${205 - x} -1 ${203 - x} -4 C${200.5 - x} -6 ${200 - x} -10 ${200 - x} -36Z`;
+  // Straight down to just under the collar's point, then out under the cloth
+  // (every top opens at the neck): the turn into the shoulders never shows.
+  const k = corner + 1.2;
+  const d = `M${x} -36 V${k} L${x - 4.5} ${k + 8.5} L${left - 7} 11 L100 ${opening - y + 8}
+    L${207 - left} 11 L${204.5 - x} ${k + 8.5} L${200 - x} ${k} V-36Z`;
   return (
     <g data-layer="staff-neck" transform={`translate(0 ${y})`}>
       <path d={d} stroke={rim} strokeWidth="4" fill={f.skin} />
       <path d={d} stroke={ink} strokeWidth="1.25" fill={f.skin} />
+      {/* One plane of shadow from the left side of the jaw down across the
+          throat, as on a player: a V down the throat read as a groove. */}
       <path
         fill={f.shadow}
-        d={`M${x + 1} -19L${x + 1} -6 Q${x + 5} 2 106 ${opening - y - 4} L${199 - left} 2 Q${199 - x} -2 ${199 - x} -8 V-21Z`}
+        d={`M${x - 2} -30 V-16 L${x + 3.3} -12 L105.4 ${opening - y - 2} L${202 - x} ${k + 4} V-32Z`}
       />
-      <path fill={f.light} d={`M${x + 1} -7 Q${x} 0 ${left + 1} 2 L${x + 7} 12Z`} />
-      <path fill={ink} opacity=".12" d={`M${198 - x} -9L${199 - x} -1 L111 11Z`} />
+      <path fill={f.light} d={`M${x} -12 Q${x + 0.9} -3 ${x + 8} ${k + 9} L${x - 1} ${k + 4}Z`} />
+      <path fill={ink} opacity=".12" d={`M${198 - x} -9L${199 - x} ${k + 2} L111 11Z`} />
     </g>
   );
 }
@@ -96,13 +111,18 @@ export function staffGarment(role: 'coach' | 'scout' | 'medic', identity: string
   return worn && wardrobe.includes(worn) ? worn : wardrobe[portraitPick(identity, 'wardrobe', wardrobe.length)];
 }
 
-export function StaffTop({ garment, colors }: { garment: 'polo' | 'scrubs'; colors: TeamColors }) {
-  return garment === 'scrubs' ? <Scrubs /> : <Polo colors={colors} />;
+// Every top opens at the neck (`neck`, the x of its left side): the neck runs
+// straight down into the collar, as in the originals. Opened wider than the
+// neck, the neck flared out to fill the gap, a tree trunk (the owner, v33).
+export function StaffTop({ garment, colors, neck }: { garment: 'polo' | 'scrubs'; colors: TeamColors; neck: number }) {
+  return garment === 'scrubs' ? <Scrubs neck={neck} /> : <Polo colors={colors} neck={neck} />;
 }
 
-const shoulder =
-  'M71.94 122.9 Q62.58 132.9 32.58 142.9 Q20.32 147.74 18.06 161.29 L6.6 225 L193.4 225 L181.94 161.29 Q179.68 147.74 167.42 142.9 Q137.42 132.9 128.06 122.9 L100 151.29Z';
-function Shirt({ color, trim }: { color: string; trim: string }) {
+function Shirt({ color, trim, neck, collar }: { color: string; trim: string; neck: number; collar?: boolean }) {
+  const c = Math.max(71.94, neck - 0.8);
+  // Under a collar the neckline follows the flaps' inner edge, out of sight.
+  const v = collar ? `Q${201.5 - neck} 143 100 151.29 Q${neck - 1.5} 143 ${c} 122.9Z` : 'L100 151.29Z';
+  const shoulder = `M${c} 122.9 Q62.58 132.9 32.58 142.9 Q20.32 147.74 18.06 161.29 L6.6 225 L193.4 225 L181.94 161.29 Q179.68 147.74 167.42 142.9 Q137.42 132.9 ${200 - c} 122.9 ${v}`;
   return (
     <>
       <path d={shoulder} stroke={rim} fill={color} strokeWidth="4.8" />
@@ -132,11 +152,13 @@ function Shirt({ color, trim }: { color: string; trim: string }) {
   );
 }
 
-function Polo({ colors }: { colors: TeamColors }) {
+function Polo({ colors, neck }: { colors: TeamColors; neck: number }) {
   const { primary, secondary } = colors;
+  // The flap's point sits at the neck and its inner edge runs down beside it.
+  const n = Math.max(70.97, neck - 0.3);
   return (
     <>
-      <Shirt color={primary} trim={secondary} />
+      <Shirt color={primary} trim={secondary} neck={neck} collar />
       <path
         d="M95.16 152.9L104.19 155.81L104.52 189.68L95.48 189.68Z"
         fill={shade(primary, 0.23)}
@@ -154,7 +176,7 @@ function Polo({ colors }: { colors: TeamColors }) {
           <path d="M64.52 143.23 Q77.1 169.68 92.58 193.55" stroke={rim} opacity=".68" strokeWidth=".52" fill="none" />
           <path d="M85.16 185.81L90 183.23L95.48 192.9L89.03 192.9Z" fill="#B3C8D8" stroke={ink} strokeWidth=".84" />
           <path
-            d="M70.97 118.71 L61.61 130.65 L57.42 152.58 L73.55 142.58 L98.06 160.97 L100 151.94 Q78.71 135.16 70.97 118.71Z"
+            d={`M${n} 118.71 L61.61 130.65 L57.42 152.58 L73.55 142.58 L98.06 160.97 L100 151.94 Q${n + 1.5} 143 ${n} 118.71Z`}
             stroke={ink}
             strokeWidth="1.6"
             fill={primary}
@@ -175,24 +197,31 @@ function Polo({ colors }: { colors: TeamColors }) {
     </>
   );
 }
-function Scrubs() {
+function Scrubs({ neck }: { neck: number }) {
+  // The V's top corners move in to the neck; its point stays.
+  const d = Math.max(0, neck - 0.3 - 68.85);
   const hose =
     'M67.43 127.08 C49.38 137.35 42.3 172.04 61.42 180.18 Q72.6 184.7 73.4 200T85 221 M132.57 127.08 C143.89 137.35 152.39 155.75 137.17 168.85';
   return (
     <>
-      <Shirt color="#68B6B5" trim="#B3D8D5" />
-      <path fill="#488E91" d="M63.89 132.39L100 176.99L136.81 131.68L100 163Z" />
+      <Shirt color="#68B6B5" trim="#B3D8D5" neck={neck} />
+      <path fill="#488E91" d={`M${63.89 + d} 132.39L100 176.99L${136.81 - d} 131.68L100 163Z`} />
       <path
-        d="M68.85 123.54L100 149.73L130.8 123.54L136.46 130.27L100 171.68L63.54 130.27Z"
+        d={`M${68.85 + d} 123.54L100 149.73L${130.8 - d} 123.54L${136.46 - d} 130.27L100 171.68L${63.54 + d} 130.27Z`}
         fill="#418F92"
         stroke={ink}
         strokeWidth="1.2"
       />
-      <path d="M68.85 123.54L102.83 154.69L130.44 123.89L100 149.38Z" fill="#FFFAEE" stroke={ink} strokeWidth=".85" />
-      <path d="M93.27 164.25L131.5 126.02L136.46 130.62L100 171.33Z" fill="#235D68" stroke={ink} />
+      <path
+        d={`M${68.85 + d} 123.54L102.83 154.69L${130.44 - d} 123.89L100 149.38Z`}
+        fill="#FFFAEE"
+        stroke={ink}
+        strokeWidth=".85"
+      />
+      <path d={`M93.27 164.25L${131.5 - d} 126.02L${136.46 - d} 130.62L100 171.33Z`} fill="#235D68" stroke={ink} />
       <path
         fill="#A8C9CA"
-        d="M67.08 126.02L90.09 148.67L65.31 128.5Z M96.81 164.25L131.86 126.73L125.13 136.64L129.03 134.16Z"
+        d={`M${67.08 + d} 126.02L90.09 148.67L${65.31 + d} 128.5Z M96.81 164.25L${131.86 - d} 126.73L${125.13 - d * 0.6} 136.64L${129.03 - d * 0.8} 134.16Z`}
       />
       <path
         d="M118.76 166.37L147.43 166.37L147.43 191.5L118.76 191.5Z"
