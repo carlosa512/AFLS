@@ -29,7 +29,7 @@ import {
   type Garment,
 } from './staff';
 import { CoachJacket, Headset } from './sideline';
-import { SUIT_CLOTH, tailoring as tailor, type Tailoring } from './office';
+import { Blazer, cutFor, Dress, Necklace, showsSkin, SUIT_CLOTH, tailoring as tailor, type Tailoring } from './office';
 
 export type Role = Outfit | 'coach' | 'scout' | 'medic' | 'gm';
 export interface PortraitProps {
@@ -162,7 +162,7 @@ export function Portrait({
               should overlap the hair at the sides of the neck. */}
           <g data-layer="outline" transform={bodyFrame} stroke={rim} strokeWidth="4" strokeLinecap="round" fill="none">
             {collar ? (
-              <StaffOutline role={fitAs} neck={collar.neck} open={collar.open} />
+              <StaffOutline role={fitAs} neck={collar.neck} open={collar.open} coat={cutFor(garment)} />
             ) : (
               <PlayerOutline face={f} fit={fit} padded={padded} />
             )}
@@ -176,6 +176,14 @@ export function Portrait({
           </g>
           <g transform={bodyFrame}>
             {collar && <StaffNeck face={f} role={fitAs} neck={collar.neck} open={collar.open} />}
+            {collar && trim && trim.necklace > 0 && showsSkin(garment) && (
+              <Necklace
+                kind={trim.necklace}
+                neck={collar.neck}
+                dip={garment === 'blazerdress' ? 121 : 125}
+                metal={f.metal}
+              />
+            )}
             {padded ? (
               <Jersey
                 face={f}
@@ -194,6 +202,17 @@ export function Portrait({
               <Combine number={number} stripe={stripe} face={f} neck={fit.neck} />
             ) : collar && role === 'draft' ? (
               <Suit colors={colors} jacket={suit} open={collar.open} gm={false} />
+            ) : collar && trim && (garment === 'pantsuit' || garment === 'blazerdress') ? (
+              <Blazer
+                colors={colors}
+                garment={garment}
+                cloth={trim.cloth}
+                open={collar.open}
+                pin={trim.pin}
+                pocket={trim.pocket}
+              />
+            ) : collar && trim && garment === 'dress' ? (
+              <Dress colors={colors} cloth={trim.cloth} open={collar.open} />
             ) : collar && trim && garmentFit[garment!] === 'gm' ? (
               <Suit
                 colors={colors}

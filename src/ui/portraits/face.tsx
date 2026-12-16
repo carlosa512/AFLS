@@ -1528,8 +1528,8 @@ const SHEEN = { fill: 'none', stroke: '#FFFFFF', strokeWidth: 0.5, strokeLinecap
 // These are radii in face coordinates. The small round stud is the original
 // size for saved looks. Nose pins and secondary lobe studs stay smaller.
 const studRadius = (f: Face) => [f.woman ? 0.6 : 0.68, 0.96, 1.26][f.studSize];
-const METAL_FILL = ['#D9DFE7', '#E2B24A', '#F3FAFF'];
-const METAL_SHADE = ['#6B819B', '#A56320', '#89BBD6'];
+export const METAL_FILL = ['#D9DFE7', '#E2B24A', '#F3FAFF'];
+export const METAL_SHADE = ['#6B819B', '#A56320', '#89BBD6'];
 function Stud({ x, y, r, metal, cut = 0 }: { x: number; y: number; r: number; metal: number; cut?: number }) {
   const fill = METAL_FILL[metal];
   const dark = METAL_SHADE[metal];

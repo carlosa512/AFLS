@@ -60,7 +60,18 @@ function topNeck(role: Exclude<StaffRole, 'gm'>, w: number) {
     L${207 - left} 9 Q${201.6 - x} ${corner + 2} ${200.9 - x} ${corner} L${200 - x} ${k} V-36Z`;
 }
 
-export function StaffOutline({ role, neck, open }: { role: StaffRole; neck: number; open: number }) {
+export function StaffOutline({
+  role,
+  neck,
+  open,
+  coat: cut = coat,
+}: {
+  role: StaffRole;
+  neck: number;
+  open: number;
+  /** A GM's shoulders: the man's coat unless her outfit is cut to her. */
+  coat?: string;
+}) {
   const x = 100 - neck;
   const n = x - 0.3;
   const edge =
@@ -71,7 +82,7 @@ export function StaffOutline({ role, neck, open }: { role: StaffRole; neck: numb
         : role === 'scout'
           ? `M${n} 118.71L61.61 130.65`
           : undefined;
-  const shoulders = role === 'gm' ? coat : role === 'coach' ? jacketShoulders(n) : shirtShoulders(x - 0.8);
+  const shoulders = role === 'gm' ? cut : role === 'coach' ? jacketShoulders(n) : shirtShoulders(x - 0.8);
   return (
     <>
       {role === 'gm' ? (

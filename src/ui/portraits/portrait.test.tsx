@@ -47,9 +47,9 @@ import {
   EAR_JEWEL,
 } from './face';
 import { brows, eyeShapes } from './eyes';
-import { COLLAR_DEFAULT, COMBINE_BAND, collarCuts, NECK_FLOOR, NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
+import { coat, COLLAR_DEFAULT, COMBINE_BAND, collarCuts, NECK_FLOOR, NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
 import { STAFF_NECK, staffFit, staffGarment, type Garment } from './staff';
-import { tailoring, type Tailoring } from './office';
+import { dressBody, softCoat, tailoring, type Tailoring } from './office';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
 import { schoolColors } from './schools';
@@ -1064,5 +1064,34 @@ describe('GM wardrobe', () => {
     expect(svg).toContain('data-tie="club"');
     expect(svg).toContain('data-trim="pocket"');
     expect(svg).not.toContain('data-trim="pin"');
+  });
+  it("cuts a woman GM's suit to her, and the keyline follows it (the owner, v35.3)", () => {
+    for (const weight of [150, 200, 240])
+      for (const height of [62, 70, 76])
+        for (const garment of ['pantsuit', 'blazerdress', 'dress'] as const) {
+          const look = {
+            ...references[0],
+            id: 'W777003',
+            role: 'gm' as const,
+            woman: true,
+            cut: 'bob' as const,
+            weight,
+            height,
+            garment,
+          };
+          const svg = renderToStaticMarkup(<Portrait {...art(look, 'gm', 200)} />);
+          const outline = svg.split('data-layer="outline"')[1].split('</g>')[0];
+          expect(outline).toContain(garment === 'dress' ? dressBody : softCoat);
+          expect(outline).not.toContain(coat);
+          expect(svg).toContain(`data-garment="${garment}"`);
+        }
+  });
+  it('hangs a necklace only where skin shows', () => {
+    const look = { ...references[0], id: 'W777004', role: 'gm' as const, woman: true, cut: 'bob' as const };
+    const draw = (garment: Garment, necklace: number) =>
+      renderToStaticMarkup(<Portrait {...art({ ...look, garment }, 'gm', 200)} tailoring={{ necklace }} />);
+    for (const g of ['pantsuit', 'blazerdress', 'dress'] as const) expect(draw(g, 3)).toContain('data-trim="necklace"');
+    expect(draw('jacket', 3)).not.toContain('data-trim="necklace"');
+    expect(draw('dress', 0)).not.toContain('data-trim="necklace"');
   });
 });
