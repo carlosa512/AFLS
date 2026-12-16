@@ -1201,4 +1201,26 @@ describe('Sideline wardrobe', () => {
     expect(svg).toContain('data-trim="lanyard"');
     for (const t of ['necklace', 'pin', 'pocket']) expect(svg).not.toContain(`data-trim="${t}"`);
   });
+  it('draws a hoodie, a tee and a lab coat, the keyline following each', () => {
+    for (const [role, g] of [
+      ['coach', 'hoodie'],
+      ['coach', 'tee'],
+      ['medic', 'labcoat'],
+    ] as const) {
+      const svg = staffSvg(role, g);
+      expect(svg).toContain(`data-garment="${g}"`);
+      expect(svg).toContain(`data-part="${g}"`);
+    }
+    for (const g of ['hoodie', 'tee'] as const) {
+      const outline = staffSvg('coach', g).split('data-layer="outline"')[1].split('</g>')[0];
+      expect(outline).not.toContain('L61.61 130.65');
+    }
+    expect(staffSvg('medic', 'labcoat')).toContain('data-trim="stethoscope"');
+  });
+  it('leaves the headset off a tee: the strength coach wears a whistle', () => {
+    const svg = staffSvg('coach', 'tee', false, true);
+    expect(svg).not.toContain('data-layer="headset"');
+    expect(svg).toContain('data-trim="whistle"');
+    expect(staffSvg('coach', 'hoodie', false, true)).toContain('data-layer="headset"');
+  });
 });

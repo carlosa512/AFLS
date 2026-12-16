@@ -65,23 +65,28 @@ export function StaffOutline({
   neck,
   open,
   coat: cut = coat,
+  edge: own,
 }: {
   role: StaffRole;
   neck: number;
   open: number;
   /** A GM's shoulders: the man's coat unless her outfit is cut to her. */
   coat?: string;
+  /** The top's own edge beside the neck (`garmentEdge`): null for none, else the role's collar. */
+  edge?: string | null;
 }) {
   const x = 100 - neck;
   const n = x - 0.3;
   const edge =
-    role === 'gm'
-      ? dressFold(100 - open)
-      : role === 'coach'
-        ? `M${n} 113.9 L49.64 125.99 V130`
-        : role === 'scout'
-          ? `M${n} 118.71L61.61 130.65`
-          : undefined;
+    own !== undefined
+      ? own
+      : role === 'gm'
+        ? dressFold(100 - open)
+        : role === 'coach'
+          ? `M${n} 113.9 L49.64 125.99 V130`
+          : role === 'scout'
+            ? `M${n} 118.71L61.61 130.65`
+            : undefined;
   const shoulders = role === 'gm' ? cut : role === 'coach' ? jacketShoulders(n) : shirtShoulders(x - 0.8);
   return (
     <>
@@ -247,7 +252,20 @@ export function StaffTop({
   return garment === 'scrubs' ? <Scrubs neck={neck} /> : <Polo colors={colors} neck={neck} under={under} />;
 }
 
-function Shirt({ color, trim, neck, collar }: { color: string; trim: string; neck: number; collar?: boolean }) {
+function Shirt({
+  color,
+  trim,
+  neck,
+  collar,
+  body,
+}: {
+  color: string;
+  trim: string;
+  neck: number;
+  collar?: boolean;
+  /** The garment's own silhouette, in place of the shirt's shoulders and opening. */
+  body?: string;
+}) {
   const c = neck - 0.8;
   // Only the outer shoulder gets a cream keyline. The rest of the opening
   // is hidden under the folded collar or the scrub binding.
@@ -255,7 +273,7 @@ function Shirt({ color, trim, neck, collar }: { color: string; trim: string; nec
   const shoulder = shirtShoulders(c);
   return (
     <>
-      <path d={shoulder + v} stroke={ink} fill={color} strokeWidth="1.65" />
+      <path d={body ?? shoulder + v} stroke={ink} fill={color} strokeWidth="1.65" />
       {[0, 1].map((side) => (
         <g key={side} transform={side ? mirror : undefined}>
           <path
@@ -371,7 +389,14 @@ function Scrubs({ neck }: { neck: number }) {
 // flaps and on scrubs the stethoscope lies on the binding, as they always have.
 // Over any other top it comes from behind the neck at `nape`, where the top's
 // collar meets the neck: `BehindNeck` hides it where it would cross the neck.
-const NAPE: Partial<Record<Garment, number>> = { jacket: 113.9, opencollar: 104, pantsuit: 104 };
+const NAPE: Partial<Record<Garment, number>> = {
+  jacket: 113.9,
+  opencollar: 104,
+  pantsuit: 104,
+  tee: 117.4,
+  hoodie: 109,
+  labcoat: 119.5,
+};
 function BehindNeck({ neck, nape, children }: { neck: number; nape: number; children: ReactNode }) {
   const clip = useId();
   return (
@@ -430,9 +455,11 @@ export function Stethoscope({ neck, nape }: { neck: number; nape?: number }) {
       </g>
     );
   }
-  // Draped over a collar: the highlight and the metal fitting ride the tube itself.
-  const left = `M${n + 3} ${nape - 4} C${n - 22} ${nape + 4} 42.3 172.04 61.42 180.18 Q72.6 184.7 73.4 200T85 221`;
-  const right = `M${197 - n} ${nape - 4} C${222 - n} ${nape + 4} 152.39 155.75 137.17 168.85`;
+  // Draped over a collar: it drops from behind the neck steeply enough to lie on the
+  // collar, never over the background beside it; the highlight and the metal
+  // fitting ride the tube itself.
+  const left = `M${n + 3} ${nape - 4} C${n - 12} ${nape + 9} 42.3 172.04 61.42 180.18 Q72.6 184.7 73.4 200T85 221`;
+  const right = `M${197 - n} ${nape - 4} C${212 - n} ${nape + 9} 152.39 155.75 137.17 168.85`;
   return (
     <g data-trim="stethoscope">
       {[left, right].map((d) => (
@@ -491,5 +518,133 @@ export function StaffGearArt({
     <BehindNeck neck={neck} nape={nape}>
       {art}
     </BehindNeck>
+  );
+}
+
+// A crew neck: from the side of the neck over the trapezius to the shirt's
+// shoulder, so the neck's turn into the shoulders sits under the fabric (v37:
+// the hoodie and the strength coach's tee). `n` is the neck's side.
+const crewSide = (n: number) => `M${n} 117.4 Q64 129.1 52 134.3`;
+const crewBody = (n: number) =>
+  `${crewSide(n)} Q45.48 138.6 32.58 142.9 Q20.32 147.74 18.06 161.29 L6.6 225 L193.4 225 L181.94 161.29 Q179.68 147.74 167.42 142.9 Q154.52 138.6 148 134.3 Q136 129.1 ${200 - n} 117.4 Q${199 - n} 131 100 133.5 Q${n + 1} 131 ${n} 117.4Z`;
+// The hood lies bunched round the back of the neck and stands above the shoulders.
+const hoodSide = (n: number) =>
+  `M${n} 109 C${n - 11} 108.5 ${n - 21} 115 ${n - 21} 123.5 C${n - 21} 130 ${n - 15} 133.5 ${n - 8} 134`;
+/** A top's own edge beside the neck for the keyline, where it isn't its fit's collar. */
+export function garmentEdge(garment: Garment | undefined, neck: number): string | undefined {
+  const n = 100 - neck - 0.3;
+  return garment === 'tee' ? crewSide(n) : garment === 'hoodie' ? hoodSide(n) : undefined;
+}
+function ClubMark({ x, y, color, ground }: { x: number; y: number; color: string; ground: string }) {
+  // A small club crest on the left chest.
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <path d="M-5.2 -5.6H5.2V0.4Q5.2 4.6 0 6.8Q-5.2 4.6 -5.2 0.4Z" fill={color} stroke={ink} strokeWidth=".9" />
+      <path d="M-2.6 -3.2H2.6V0.2Q2.6 2.6 0 3.9Q-2.6 2.6 -2.6 0.2Z" fill={ground} opacity=".85" />
+    </g>
+  );
+}
+/** The strength coach's tee: a crew neck in the club's first or second color. */
+export function Tee({ colors, neck, second = false }: { colors: TeamColors; neck: number; second?: boolean }) {
+  const color = second ? colors.secondary : colors.primary;
+  const other = second ? colors.primary : colors.secondary;
+  const n = neck - 0.3;
+  return (
+    <g data-part="tee">
+      <Shirt color={color} trim={shade(color, 0.16)} neck={neck} body={crewBody(n)} />
+      <path
+        d={`M${n} 117.4 Q${n + 1} 131 100 133.5 Q${199 - n} 131 ${200 - n} 117.4 L${202.6 - n} 119.2 Q${201.4 - n} 134.6 100 137.2 Q${n - 1.4} 134.6 ${n - 2.6} 119.2Z`}
+        fill={shade(color, 0.12)}
+        stroke={ink}
+        strokeWidth="1.25"
+      />
+      <path
+        d={`M${n - 1.3} 118.6 Q${n - 0.2} 133 100 135.4 Q${200.2 - n} 133 ${201.3 - n} 118.6`}
+        fill="none"
+        stroke={tint(color, 0.3)}
+        strokeWidth=".55"
+        opacity=".7"
+      />
+      <ClubMark x={125} y={152} color={other} ground={color} />
+    </g>
+  );
+}
+/** A pullover hoodie in the club's color: the hood bunched round the neck, drawstrings, a crest. */
+export function Hoodie({ colors, neck }: { colors: TeamColors; neck: number }) {
+  const { primary, secondary } = colors;
+  const n = neck - 0.3;
+  return (
+    <g data-part="hoodie">
+      <Shirt color={primary} trim={shade(primary, 0.16)} neck={neck} body={crewBody(n)} />
+      {[0, 1].map((side) => (
+        <g key={side} transform={side ? mirror : undefined}>
+          <path
+            d={`${hoodSide(n)} Q${n + 8} 135.5 100 142.5 L100 137 Q${n + 6} 130.5 ${n} 119.5Z`}
+            fill={primary}
+            stroke={ink}
+            strokeWidth="1.6"
+          />
+          <path
+            d={`M${n} 119.5 Q${n + 6} 130.5 100 137 L100 139.6 Q${n + 4.6} 133 ${n - 1.4} 122.6Z`}
+            fill={shade(primary, 0.34)}
+          />
+          <path
+            d={`M${n - 4} 110.8 C${n - 12.5} 111.6 ${n - 18} 116.6 ${n - 18.6} 123`}
+            fill="none"
+            stroke={tint(primary, 0.32)}
+            strokeWidth="1.1"
+            strokeLinecap="round"
+          />
+          <path
+            d={`M${n - 8.5} 133.4 Q${n - 2.4} 128.6 ${n - 1.6} 123`}
+            fill="none"
+            stroke={shade(primary, 0.3)}
+            strokeWidth=".9"
+          />
+          <path d="M93.2 138.6 Q91.8 149 92.4 158.4" fill="none" stroke={ink} strokeWidth="2.9" strokeLinecap="round" />
+          <path
+            d="M93.2 138.6 Q91.8 149 92.4 158.4"
+            fill="none"
+            stroke="#ECE7DC"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+          <path d="M91.1 158.1H93.7L93.5 162.6H91.3Z" fill="#C9D3DC" stroke={ink} strokeWidth=".75" />
+          <circle cx="93.2" cy="138.6" r="1.5" fill={shade(primary, 0.4)} stroke={ink} strokeWidth=".6" />
+        </g>
+      ))}
+      <ClubMark x={126} y={156} color={secondary} ground={primary} />
+    </g>
+  );
+}
+/** A doctor's white coat open over scrubs: the scrubs' V and binding show between its lapels. */
+export function LabCoat({ neck }: { neck: number }) {
+  const n = neck - 0.3;
+  const c = neck - 0.8;
+  const white = '#F2F3EF';
+  const front = `M${c} 122.9 Q62.58 132.9 32.58 142.9 Q20.32 147.74 18.06 161.29 L6.6 225 L86.6 225 L88.6 171 L${n + 1.5} 124Z`;
+  const lapel = `M${n - 1.2} 117.6 L${n - 13} 127.2 L${n - 10.4} 131 L${n - 15.4} 136.6 L88.6 171 L${n + 1.5} 124Z`;
+  return (
+    <g data-part="labcoat">
+      <Scrubs neck={neck} />
+      {[0, 1].map((side) => (
+        <g key={side} transform={side ? mirror : undefined}>
+          <path d={front} fill={white} stroke={ink} strokeWidth="1.65" />
+          <path
+            d="M24 160 Q36 150 47 147 L44 152 Q33 156 26 166Z M30 190 Q40 176 52 170 L47 178 Q39 184 33 196Z"
+            fill="#D6DDE2"
+          />
+          <path d="M38.06 144.84Q50.65 154.19 50.97 188.06" stroke={ink} strokeWidth="1" fill="none" opacity=".5" />
+          <path d={`M${n - 15.4} 136.6 L88.6 171 L86.8 176 Q${n - 10} 152 ${n - 19} 139Z`} fill="#C7D1D8" />
+          <path d={lapel} fill={white} stroke={ink} strokeWidth="1.4" strokeLinejoin="round" />
+          <path d={`M${n - 1.6} 121 L${n - 10} 127.6`} stroke="#C7D1D8" strokeWidth="1.1" fill="none" />
+        </g>
+      ))}
+      {[178, 202].map((y) => (
+        <circle key={y} cx="88.9" cy={y} r="1.6" fill="#E4E8EA" stroke={ink} strokeWidth=".8" />
+      ))}
+      <path d="M118.5 163.5H146V168H118.5Z" fill="none" stroke="#9FAEB9" strokeWidth="1" />
+      <path d="M122.6 158.6H124.8V166.4H122.6Z" fill="#2E5A86" stroke={ink} strokeWidth=".6" />
+    </g>
   );
 }

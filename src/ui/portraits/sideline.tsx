@@ -145,14 +145,12 @@ export function Whistle({ colors, neck, nape }: { colors: TeamColors; neck: numb
         </g>
       ))}
       <circle cx="100" cy="163" r="2" fill="none" stroke={ink} strokeWidth="1.5" />
-      <path
-        d="M95.2 165.4H104.6Q108.8 165.4 108.8 169.6Q108.8 173.8 104.6 173.8H101.2L99.8 175.6H92.6V170.4H95.2Z"
-        fill={METAL_FILL[0]}
-        stroke={ink}
-        strokeWidth="1.25"
-      />
-      <path d="M96.4 170.6H104.6Q106.4 170.6 106.8 169" fill="none" stroke={METAL_SHADE[0]} strokeWidth=".9" />
-      <circle cx="104.3" cy="169.5" r="1.25" fill={ink} />
+      {/* A pea whistle side on: the round barrel, the mouthpiece to one side, the slot on top. */}
+      <path d="M92.6 166.6H101.4V171.6H92.6Z" fill={METAL_FILL[0]} stroke={ink} strokeWidth="1.2" />
+      <circle cx="103.4" cy="170.2" r="4.4" fill={METAL_FILL[0]} stroke={ink} strokeWidth="1.25" />
+      <path d="M99.6 172.6Q103.4 176.4 107.4 171.6" fill="none" stroke={METAL_SHADE[0]} strokeWidth="1" />
+      <path d="M93.6 170.4H100.2" stroke={METAL_SHADE[0]} strokeWidth=".9" />
+      <path d="M100.3 165.2H104.6V167.2H100.3Z" fill={ink} />
     </g>
   );
 }

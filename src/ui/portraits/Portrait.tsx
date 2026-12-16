@@ -13,6 +13,7 @@ import {
   rim,
   HEAD_SIZE,
   keepsScar,
+  portraitPick,
   settledWidth,
   type Face,
 } from './face';
@@ -27,6 +28,10 @@ import {
   StaffTop,
   StaffGearArt,
   staffGear,
+  garmentEdge,
+  Hoodie,
+  LabCoat,
+  Tee,
   STAFF_RISE,
   type Garment,
 } from './staff';
@@ -120,22 +125,26 @@ export function Portrait({
   const headOffset = staff ? (woman ? 6.6 : 5) - STAFF_RISE - tall * 1.35 : padded ? fit.offset : 2.5 - tall * 2.8;
   // Keep the hair, ears and equipment on one axis as the head tips.
   const horizontal = headScale * (!woman && f.shape === 0 ? 1.023 : 1);
-  const angle = role === 'coach' && headset ? 0 : [-0.84, -0.45, 0, 0, 0.48, 0.92][pick(identity, 'head-angle', 6)];
+  const garment = staff ? staffGarment(role, identity, worn, woman) : undefined;
+  // The strength coach's tee is worn without the headset: he wears a whistle (v37).
+  const wearsHeadset = role === 'coach' && headset && garment !== 'tee';
+  const angle = wearsHeadset ? 0 : [-0.84, -0.45, 0, 0, 0.48, 0.92][pick(identity, 'head-angle', 6)];
   const headFrame = `translate(100 ${headOffset + 65}) rotate(${angle}) scale(${horizontal} ${vertical}) translate(-100 -65)`;
   const chin = headOffset + 65 + vertical * (jawBottom(f, staff) - 65);
 
   // Leave room for the shadow under the jaw above the collar.
-  const garment = staff ? staffGarment(role, identity, worn, woman) : undefined;
   const trim = garment && tailorFor(identity, woman, garment, tailoring);
   const fitAs = garment ? garmentFit[garment] : 'gm';
   const collar = staff || role === 'draft' ? staffFit(fitAs, f, tall, chin) : undefined;
   // A GM's jewelry and trim stay in the front office: a scout in a blazer wears his credential (v37).
   const office = role === 'gm';
+  // A strength coach's tee is in his club's first or second color; his whistle's cord is the other.
+  const teeSecond = garment === 'tee' && portraitPick(identity, 'tee', 2) === 1;
   const gearArt = garment && collar && (
     <StaffGearArt
-      gear={staffGear(role as 'coach' | 'scout' | 'medic' | 'gm', garment, !!headset)}
+      gear={staffGear(role as 'coach' | 'scout' | 'medic' | 'gm', garment, wearsHeadset)}
       garment={garment}
-      colors={colors}
+      colors={teeSecond ? { primary: colors.secondary, secondary: colors.primary } : colors}
       neck={100 - collar.neck}
     />
   );
@@ -174,7 +183,13 @@ export function Portrait({
               should overlap the hair at the sides of the neck. */}
           <g data-layer="outline" transform={bodyFrame} stroke={rim} strokeWidth="4" strokeLinecap="round" fill="none">
             {collar ? (
-              <StaffOutline role={fitAs} neck={collar.neck} open={collar.open} coat={cutFor(garment)} />
+              <StaffOutline
+                role={fitAs}
+                neck={collar.neck}
+                open={collar.open}
+                coat={cutFor(garment)}
+                edge={garmentEdge(garment, collar.neck)}
+              />
             ) : (
               <PlayerOutline face={f} fit={fit} padded={padded} />
             )}
@@ -237,6 +252,12 @@ export function Portrait({
               />
             ) : garment === 'jacket' ? (
               <CoachJacket colors={colors} neck={100 - (collar?.neck ?? 33)} />
+            ) : garment === 'hoodie' ? (
+              <Hoodie colors={colors} neck={100 - (collar?.neck ?? 29)} />
+            ) : garment === 'tee' ? (
+              <Tee colors={colors} neck={100 - (collar?.neck ?? 29)} second={teeSecond} />
+            ) : garment === 'labcoat' ? (
+              <LabCoat neck={100 - (collar?.neck ?? 29)} />
             ) : (
               (garment === 'polo' || garment === 'scrubs') && (
                 <StaffTop
@@ -252,7 +273,7 @@ export function Portrait({
           <g transform={headFrame}>
             <FaceArt staff={staff} face={f} mouth={expression} uid={uid} padded={padded && !woman} />
           </g>
-          {role === 'coach' && headset && (
+          {wearsHeadset && (
             <g transform={headFrame}>
               <Headset face={f} />
             </g>
