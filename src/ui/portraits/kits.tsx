@@ -173,13 +173,16 @@ function PlayerNeck({ face: f, neck }: { face: Face; neck: number }) {
 // A single low contour over the collarbone and sleeve. Split at the
 // seam so only the outer section has to stretch with the pad width.
 const yoke = 'M72 111 Q61 106.7 46 106.7';
-const capTop = 'M46 106.7L26 107C13.2 107.2 8.1 112.3 7 124.3L6.6 134.8';
-const capShape = capTop + 'L10.5 137.5Q26 135 46.8 143.75C50.8 130.2 51.7 117.9 46 106.7Z';
+// The cap domes over the shoulder and rounds down to a hem that wraps the
+// arm: a flat top with a tight corner and a short sleeve read as a plank with
+// the arm hung under it, the shoulders paper thin (the owner, v32).
+const capTop = 'M46 106.7C37 104.4 24.5 104 16.5 106.4C10.2 108.4 7.4 115 7 124.3L6.6 138.8';
+const capShape = capTop + 'L10.5 141.5Q26 139 46.8 147.75C51 133.4 51.9 119 46 106.7Z';
 
 const collar =
   'M60.8 112.1L71 109.6Q82 119.7 100 128.1Q118 119.7 129 109.6L139.2 112.1Q137 131.6 100 144.1Q63 131.6 60.8 112.1Z';
-const arm = 'M10 132C7 150 5 168 9 192H46C48 178 48 159 46 140Z';
-const cuff = 'M8.2 132L48 138L47 150.6Q27 142.9 7.9 144.8Z';
+const arm = 'M8 132C5.5 150 4.5 168 8.5 192H46C48 178 48 159 46 140Z';
+const cuff = 'M7 135L48 141L47 153.6Q27 145.9 6.4 147.8Z';
 
 function ShoulderPad({ kit, sleeves, clip, far }: { kit: Kit; sleeves?: SleeveStyle; clip: string; far: boolean }) {
   const { jersey, ink: stripe, accent } = kit;
@@ -190,7 +193,7 @@ function ShoulderPad({ kit, sleeves, clip, far }: { kit: Kit; sleeves?: SleeveSt
       <g clipPath={`url(#${clip})`}>
         <path d={capShape} fill={jersey} />
         <path
-          d="M12.7 113.4Q19 108 43.9 108.5L37.8 111.2L41.6 112.1Q27 111.8 16 114.9Z"
+          d="M12.4 112.3Q18.8 106.6 43.9 107.6L37.8 110.4L41.6 111.3Q27 110.6 15.8 113.9Z"
           fill={lightKit ? shade(jersey, 0.1) : tint(jersey, far ? 0.235 : 0.36)}
         />
         {/* The bands turn under the outside of the pad together. */}
@@ -199,14 +202,14 @@ function ShoulderPad({ kit, sleeves, clip, far }: { kit: Kit; sleeves?: SleeveSt
         {sleeves === 'three' && <path d="M6 121Q22 111.9 50 112.25" fill="none" stroke={stripe} strokeWidth="1.6" />}
         {/* Illumination from the upper left crosses both stripes uninterrupted. */}
         <path
-          d={far ? 'M4 107Q17 114 22.4 125L20.6 124.8L34 136H4Z' : 'M5 113Q13.1 116.2 17 125L15.7 124.5L26 136H5Z'}
+          d={far ? 'M4 105Q17 113 22.4 125L20.6 124.8L34 140H4Z' : 'M5 112Q13.1 116.2 17 125L15.7 124.5L26 140H5Z'}
           fill={ink}
           opacity={far ? 0.25 : 0.14}
         />
-        <path d="M6 136Q18 134.1 27 134.6L50 132.6V146H6Z" fill={shade(jersey, lightKit ? 0.28 : 0.62)} opacity=".8" />
-        <path d="M11.4 135.7Q20.5 133.8 29.9 135.7L25 136.4Z" fill={tint(jersey, far ? 0.16 : 0.33)} />
+        <path d="M6 140Q18 138.1 27 138.6L50 136.6V150H6Z" fill={shade(jersey, lightKit ? 0.28 : 0.62)} opacity=".8" />
+        <path d="M11.4 139.7Q20.5 137.8 29.9 139.7L25 140.4Z" fill={tint(jersey, far ? 0.16 : 0.33)} />
         <path
-          d="M13 135.5Q28 134.1 46 141.5"
+          d="M13 139.5Q28 138.1 46 145.5"
           fill="none"
           stroke={lightKit ? shade(jersey, 0.43) : tint(jersey, 0.46)}
           strokeWidth=".55"
@@ -273,7 +276,7 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
         return (
           <g key={side} transform={side ? mirror : undefined}>
             <g data-arm={side ? 'left' : 'right'} transform={slope + ' ' + armScale}>
-              <path d="M10 132Q6 151 7 173" stroke={rim} strokeWidth="4" fill="none" />
+              <path d="M8 133Q5 151 6.5 173" stroke={rim} strokeWidth="4" fill="none" />
               <path d={arm} fill={fill} stroke={ink} strokeWidth="1.25" />
               {/* The upper arm hangs from the sleeve. The cast shadow
                   follows the hem, separately from the inner arm plane. */}
@@ -282,7 +285,7 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
                 fill={covered ? shade(fill, 0.32) : f.shadow}
               />
               <path
-                d="M11 138L25 138L17.8 150L10 157Z"
+                d="M10 141L25 141L17.8 153L9 160Z"
                 fill={covered ? tint(fill, 0.55) : f.light}
                 opacity={side ? 0.18 : 0.47}
               />
@@ -300,10 +303,10 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
                 <>
                   <path d={cuff} fill={textile(gear.undershirt)} stroke={ink} strokeWidth="1.08" />
                   <path
-                    d="M13 142.7Q29 141.4 46 148.9L35 144.6L26 143.2L32 143.4Q22 141.5 13 142.7Z"
+                    d="M13 145.7Q29 144.4 46 151.9L35 147.6L26 146.2L32 146.4Q22 144.5 13 145.7Z"
                     fill={shade(textile(gear.undershirt), 0.29)}
                   />
-                  <path d="M40 139L38.8 147.3L46 149.8L47 141Z" fill={ink} opacity=".23" />
+                  <path d="M40 142L38.8 150.3L46 152.8L47 144Z" fill={ink} opacity=".23" />
                 </>
               )}
             </g>
@@ -345,7 +348,7 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
             <g transform={padScale}>
               {/* Pull the creases out of the armhole. Their light and dark
                   edges meet on the same fold, even when the cap tilts. */}
-              <path d="M46 107Q53.2 115 52.1 126.4L54.3 122.7L50.3 138L46.8 144L42 125Z" fill={foldShade} />
+              <path d="M46 107Q53.2 115 52.1 126.4L54.3 122.7L50.6 140L46.8 148L42 125Z" fill={foldShade} />
               {!(side && captain > 0) && (
                 <>
                   <path d="M47 134Q52.7 132.3 63.6 125.3L59.5 132.8L47.2 141Z" fill={foldShade} />
@@ -359,7 +362,7 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
               <ShoulderPad kit={kit} sleeves={sleeves} clip={clip} far={!!side} />
               {/* Topstitch on the yoke side of the seam, following the cap's curve. */}
               <path
-                d="M48.5 108.4C53.7 119.6 51.9 131.7 48.85 142.2"
+                d="M48.5 108.4C54 120 52.1 134 48.9 146.2"
                 fill="none"
                 stroke={lightKit ? shade(jersey, 0.43) : tint(jersey, 0.47)}
                 strokeWidth=".55"
@@ -368,10 +371,12 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
             </g>
           </g>
           <path
+            transform="translate(0 3)"
             d={`M47.1 143.7L55 138.1L49.5 151.3L55.6 147.3L49.9 160.3L54.3 157L${51.3 + inset * 0.35} 170Q${48.1 + inset * 0.44} 159 47.1 143.7Z`}
             fill={foldShade}
           />
           <path
+            transform="translate(0 3)"
             d={
               side && captain > 0
                 ? 'M48.25 147.7L53.9 143.5L52.6 147.3L59.3 146.6L48.85 153Z'

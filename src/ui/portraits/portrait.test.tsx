@@ -468,6 +468,17 @@ describe('Sunday Ink portraits', () => {
       expect(centre, `bridge ${bridge}`).toBeLessThan(nostril);
     }
   });
+  it('gives the shoulder cap depth: a domed top and a hem that wraps the arm (the owner, v32)', () => {
+    const svg = renderToStaticMarkup(<Portrait {...art(references[0], 'pro', 200)} />);
+    const top = svg.match(/data-pad="cap"><path d="([^"]+)"/)?.[1];
+    expect(top).toBeDefined();
+    const ys = [...top!.matchAll(/(-?\d+\.?\d*) (-?\d+\.?\d*)/g)].map((m) => +m[2]);
+    // The originals' cap runs about 34 units from its top to the hem; ours
+    // ran 28 under a flat top, a plank with the arm hung under it.
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(33);
+    // The top rises between the seam and the outer edge.
+    expect(Math.min(...ys)).toBeLessThan(ys[0] - 1.5);
+  });
   it('keeps both shoulder caps and their stripe clip inside each uniform SVG', () => {
     for (const role of ['pro', 'college'] as const) {
       const pair = renderToStaticMarkup(
