@@ -229,7 +229,10 @@ export const collarCuts = {
   insert: { depth: 128.3, width: 11.55, bend: 0.55, stripe: [2.3, 8.6] },
 } as const;
 export type CollarCut = keyof typeof collarCuts;
-export function collarEdges(at: number, cut: CollarCut = 'insert') {
+// The crossover is the owner's pick for pro and college jerseys (v35.2); a look
+// with no cut of its own wears it.
+export const COLLAR_DEFAULT: CollarCut = 'cross';
+export function collarEdges(at: number, cut: CollarCut = COLLAR_DEFAULT) {
   const n = Math.max(71, at);
   const { depth, width, bend, stripe } = collarCuts[cut];
   const edge = (offset: number) => {
@@ -332,7 +335,7 @@ export function Jersey({
   sleeves,
   captain = 0,
   base,
-  collarCut = 'insert',
+  collarCut = COLLAR_DEFAULT,
 }: JerseyProps) {
   const { jersey, ink: colour, accent, trim } = kit;
   const textile = (c: GearColor) => (c === 'white' ? '#F1F4F9' : c === 'black' ? '#172131' : colors[c]);
@@ -495,8 +498,20 @@ export function Jersey({
       <g data-layer="collar">
         {/* A tighter shadow at the binding and a wider cast to the right,
             both cut from the exact neckline. */}
-        <path d={band.collar} transform="translate(.65 2.2)" fill={foldShade} />
-        <path d={band.collar} transform="translate(.26 1.1)" fill={shade(jersey, 0.76)} opacity=".56" />
+        {/* The crossover's cast is shorter and lighter: two stacked shadows under
+            its V and a third at the fold read as a dark bib (the owner, v35.2). */}
+        <path
+          d={band.collar}
+          transform={collarCut === 'cross' ? 'translate(.45 1.4)' : 'translate(.65 2.2)'}
+          fill={foldShade}
+          opacity={collarCut === 'cross' ? 0.7 : 1}
+        />
+        <path
+          d={band.collar}
+          transform={collarCut === 'cross' ? 'translate(.18 .65)' : 'translate(.26 1.1)'}
+          fill={shade(jersey, 0.76)}
+          opacity={collarCut === 'cross' ? 0.38 : 0.56}
+        />
         <path
           d={band.collar}
           data-cut={collarCut}
@@ -516,7 +531,7 @@ export function Jersey({
         {collarCut === 'cross' && (
           <>
             {/* A diagonal fold and its cast shadow turn over the other end. */}
-            <path d="M100 124.6L111.5 131.2L108 132.3Z" fill={ink} opacity=".42" />
+            <path d="M100 124.6L109.9 131.15L108 132.3Z" fill={ink} opacity=".22" />
             <path d="M100 124.6L108 132.3L106.5 132.95L98.55 125Z" fill={colour} />
             <path d="M100 124.6L108 132.3" fill="none" stroke={ink} strokeWidth=".66" />
             <path
@@ -620,9 +635,13 @@ function CaptainPatch({
 
 // Keep the shirt and the neck on the same axis. Only the outside of the
 // shoulders gets a cream keyline. The front panel ends inside the ribbing.
+export const COMBINE_LOW = 139;
 export function Combine({ number, stripe, face, neck }: { number: number; stripe: string; face: Face; neck: number }) {
   const n = 100 - neckHalf(face, neck) - 0.4;
-  const band = `M66.5 113L${n} 107.95Q100 132.05 ${200 - n} 107.95L133.5 113Q100 147 66.5 113Z`;
+  // The ribbed band is 6 units deep at the centre, down from 10: it read as a
+  // thick bib (the owner, v35.2). Only its lower edge moves, so the opening at
+  // the neck stays where it was.
+  const band = `M66.5 113L${n} 107.95Q100 132.05 ${200 - n} 107.95L133.5 113Q100 ${COMBINE_LOW} 66.5 113Z`;
   return (
     <>
       <PlayerNeck face={face} neck={neck} />
@@ -647,9 +666,9 @@ export function Combine({ number, stripe, face, neck }: { number: number; stripe
         <path d={band} fill={ink} transform="translate(.35 1.9)" opacity=".65" />
         <path d={band} fill="#10192B" stroke={ink} strokeWidth="1.15" />
         <path d={`M${n} 108 Q100 135 ${200 - n} 108 Q100 132 ${n} 108Z`} fill="#374459" />
-        <path d="M69 113.4Q100 141.6 131 113.4" fill="none" stroke={stripe} strokeWidth="1.55" />
+        <path d="M69 113.4Q100 135.2 131 113.4" fill="none" stroke={stripe} strokeWidth="1.3" />
         <path
-          d="M70 115.9Q100 142.3 130 115.9"
+          d="M70 115.9Q100 134.5 130 115.9"
           fill="none"
           stroke="#BFCEDF"
           opacity=".54"

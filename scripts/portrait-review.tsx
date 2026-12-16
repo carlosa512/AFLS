@@ -2,7 +2,7 @@ import { memo, useEffect, useState } from 'react';
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { Portrait, type Role } from '../src/ui/portraits/Portrait';
 import { portraitPick as pick } from '../src/ui/portraits/face';
-import { names, characters, references, roll, art, armsFor, type Look } from './portrait-looks';
+import { names, characters, references, roll, art, armsFor, schools, type Look } from './portrait-looks';
 
 // A review pass: twenty rolled faces on a page, each marked Good, Bad (with
 // what is wrong) or swapped for a new face. The marks are kept in the browser
@@ -16,29 +16,31 @@ export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women'];
 // The default set: ten men (mostly players) and ten women on staff, every
 // other face. A woman's id starts with W, so a new face in her slot is a woman.
 export const SPLIT = 3;
-// v35 covers all four straight cuts and the seven facial hair choices,
-// plus studs on players and staff. Each ID is an ordinary generated look.
+// v35.2 shows the crossover collar on pro and college players (three in
+// college, light to heavy), the slimmer combine collar on two, home and away
+// captains, a special set, and women on staff. Ordinary generated looks,
+// reproducible by ID.
 export const reviewIds = [
-  'R815869',
-  'W001172',
-  'R645049',
-  'W008502',
-  'R444865',
-  'W380796',
-  'R872391',
-  'W632322',
-  'R085069',
-  'W391160',
-  'R135977',
-  'W486068',
-  'R231745',
-  'W901088',
-  'R369789',
-  'W198752',
-  'R382319',
-  'W492546',
-  'R805083',
-  'W403232',
+  'R583671',
+  'W381121',
+  'R239037',
+  'W742598',
+  'R867411',
+  'W847327',
+  'R495785',
+  'W952056',
+  'R114010',
+  'W161514',
+  'R056571',
+  'W266243',
+  'R370758',
+  'W370972',
+  'R617357',
+  'W475701',
+  'R036273',
+  'W580430',
+  'R245731',
+  'W685159',
 ];
 export const tags = [
   'Colours',
@@ -74,7 +76,9 @@ export function reviewLook(id: string, mode: number): Look {
     ? (['scout', 'medic', 'gm'] as const)[pick(id, 'job', 3)]
     : staff
       ? (['coach', 'scout', 'medic', 'gm'] as const)[pick(id, 'job', 4)]
-      : 'pro';
+      : // One player in six is in college and one at the combine, so a page shows
+        // the college jersey and the combine collar beside the pro ones (v35.2).
+        (['pro', 'pro', 'pro', 'pro', 'college', 'combine'] as const)[pick(id, 'stage', 6)];
   const woman = slotWoman || (mode !== SPLIT && staff && role !== 'coach' && pick(id, 'woman', 3) === 0);
   return roll(
     {
@@ -83,7 +87,8 @@ export function reviewLook(id: string, mode: number): Look {
       role,
       woman,
       club: TEAM_SEEDS[pick(id, 'club', TEAM_SEEDS.length)].abbrev,
-      age: staff ? 30 + pick(id, 'age', 38) : 21 + pick(id, 'age', 14),
+      school: schools[pick(id, 'school', schools.length)],
+      age: staff ? 30 + pick(id, 'age', 38) : role === 'pro' ? 21 + pick(id, 'age', 14) : 20 + pick(id, 'age', 3),
       character: characters[pick(id, 'character', characters.length)],
       number: 1 + pick(id, 'number', 98),
       away: pick(id, 'away', 3) === 0,

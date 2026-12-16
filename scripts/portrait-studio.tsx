@@ -50,13 +50,13 @@ import {
   type Look,
   kitted,
 } from './portrait-looks';
-import type { CollarCut } from '../src/ui/portraits/kits';
+import { COLLAR_DEFAULT, type CollarCut } from '../src/ui/portraits/kits';
 import { staffGarment, type Garment } from '../src/ui/portraits/staff';
 import { originals } from './portrait-originals';
 import { Review, reviewIds, reviewLook, SPLIT } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v35.1';
+const VERSION = 'v35.2';
 const collarNames: Record<CollarCut, string> = {
   classic: 'A · Classic V',
   cross: 'B · Crossover',
@@ -125,7 +125,7 @@ function Studio() {
   const file = useRef<HTMLInputElement>(null);
   const [collarZoom, setCollarZoom] = useState(true);
   const [roleZoom, setRoleZoom] = useState(false);
-  const cut = a.collar ?? 'insert';
+  const cut = a.collar ?? COLLAR_DEFAULT;
   const tops = a.role === 'medic' ? medical : sideline;
   const rolesMenu = a.woman ? staffs : [...allRoles, ...stages.slice(0, 3)];
   const kit = a.role === 'pro' || a.role === 'college';
@@ -263,7 +263,7 @@ function Studio() {
                 key={collar}
                 aria-pressed={active}
                 className={active ? 'current' : ''}
-                onClick={() => edit({ role, collar: collar === 'insert' ? undefined : collar }, true)}
+                onClick={() => edit({ role, collar: collar === COLLAR_DEFAULT ? undefined : collar }, true)}
               >
                 <span className={collarZoom ? 'neckline' : undefined}>
                   <Portrait {...art({ ...a, collar }, role, 460)} />
@@ -622,7 +622,7 @@ function Studio() {
                   {numeric('Base layer', 'base', ['None', 'White', 'Black', 'Club'])}
                   {numeric('Captain', 'captain', ['None', '1 star', '2 stars', '3 stars', '4 stars', 'Gold'])}
                   {choose('Collar', Object.values(collarNames), cutsForKit.indexOf(cut), (i) =>
-                    edit({ collar: cutsForKit[i] === 'insert' ? undefined : cutsForKit[i] }),
+                    edit({ collar: cutsForKit[i] === COLLAR_DEFAULT ? undefined : cutsForKit[i] }),
                   )}
                   {numeric('Sleeves', 'sleeve', ['Bare arms', 'Undershirt', 'Compression'])}
                   {numeric('Arm', 'side', ['Both', 'Right', 'Left'], a.sleeve !== 2)}

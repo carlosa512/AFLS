@@ -2,6 +2,15 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v35.2 · Crossover by default, a slimmer combine collar
+
+The owner picked **B · Crossover** from the four cuts in v35.1 (R247212).
+
+- **Default.** Pro and college jerseys with no cut of their own wear the crossover (`COLLAR_DEFAULT` in `kits.tsx`), in the game and in the studio. A, C and D stay in the Collar menu.
+- **Shadow.** The crossover had two stacked shadows under its V and a third at the diagonal fold, which read as a dark bib. Its cast is now shorter and lighter, and the fold's shadow is softer. The other cuts keep theirs.
+- **Combine.** The ribbed band is 6 units deep at the center, down from 10 (`COMBINE_LOW`). Only its lower edge moved, so the neck opening is where it was; the stripe and stitching moved up inside it.
+- **Review 20** is a new set (`afls-portrait-review-v35.2`). One player in six is in college and one at the combine, so the set shows the crossover on pro and college jerseys, the combine collar on two players, home and away captains, a special set and women on staff. Earlier sets keep their own keys.
+
 ## v35.1 · Collar choices and outfit fit
 
 Open `?look=R247212#collars` to see the same number 17 in Buffalo and Michigan colours. Switch between **Neckline** and **Full portrait**. Select a portrait to try its cut and kit in the editor. The Collar menu also changes the cut directly. The choice carries between college and pro, through Undo, editable JSON and SVG export.
@@ -9,7 +18,7 @@ Open `?look=R247212#collars` to see the same number 17 in Buffalo and Michigan c
 - **A · Classic V** brings the stripe to a continuous point.
 - **B · Crossover** sits a little higher and folds one end over the other.
 - **C · Flat front** has a higher opening, a short straight front and narrow piping.
-- **D · Insert V** keeps the v35 centre panel. It remains the default in the game and for older looks until a cut is chosen.
+- **D · Insert V** keeps the v35 centre panel. It was the default until v35.2.
 
 Open `?look=R247212#roles` or `?look=S1#roles` to compare the four player stages with coach, scout, medic and GM. Each staff role with a choice of clothing has an Outfit menu. The comparison shows both sideline tops and lets a medic switch between scrubs and a polo.
 

@@ -47,7 +47,7 @@ import {
   EAR_JEWEL,
 } from './face';
 import { brows, eyeShapes } from './eyes';
-import { NECK_FLOOR, NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
+import { COLLAR_DEFAULT, collarCuts, NECK_FLOOR, NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
 import { STAFF_NECK, staffFit, staffGarment } from './staff';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
@@ -930,7 +930,8 @@ describe('Sunday Ink portraits', () => {
         const look = { ...collarExample, weight };
         const draw = (a: typeof look) => renderToStaticMarkup(<Portrait {...art(a, role, 320)} />);
         const before = draw(look);
-        expect(before).toEqual(draw({ ...look, collar: 'insert' }));
+        // A look with no cut of its own wears the crossover (the owner, v35.2).
+        expect(before).toEqual(draw({ ...look, collar: 'cross' }));
         const cuts = new Set<string>();
         for (const collar of ['classic', 'cross', 'flat', 'insert'] as const) {
           const svg = draw({ ...look, collar });
@@ -986,8 +987,24 @@ describe('Sunday Ink portraits', () => {
       expect(top).toBeGreaterThan(innerY);
       expect(inside - outside).toBeCloseTo(point - throat);
       expect(point - throat).toBeLessThan(12);
-      expect(throat).toBeGreaterThan(126);
+      // The default crossover sits a little higher than the insert V did (v35.2).
+      expect(throat).toBeCloseTo(collarCuts[COLLAR_DEFAULT].depth);
+      expect(throat).toBeGreaterThan(122);
       expect(point).toBeLessThan(NUMBER.top - 10);
+    }
+  });
+  it('slims the combine collar from its lower edge, keeping the neck opening (the owner, v35.2)', () => {
+    for (const weight of [180, 260, 340]) {
+      const look = { ...references[0], id: 'R56' + weight, weight };
+      const svg = renderToStaticMarkup(<Portrait {...art(look, 'combine', 200)} />);
+      const band = svg.match(
+        /data-layer="compression-collar">(?:<path[^>]*>)??<path d="M66.5 113L[\d.]+ ([\d.]+)Q100 ([\d.]+) [\d.]+ [\d.]+L133.5 113Q100 ([\d.]+) 66.5 113Z"/,
+      )!;
+      const [side, inner, outer] = band.slice(1).map(Number);
+      // Quadratics through the centre line: the depth there is half the controls' gap.
+      const depth = (113 + outer) / 2 - (side + inner) / 2;
+      expect(depth).toBeCloseTo(6, 1);
+      expect(inner).toBe(132.05);
     }
   });
 });
