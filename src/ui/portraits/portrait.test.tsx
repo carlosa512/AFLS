@@ -124,8 +124,8 @@ describe('Sunday Ink portraits', () => {
       expect(art(look, 'pro', 360).face).toMatchObject({ eye: look.eye, shape: look.shape });
     }
   });
-  it('opens with twenty fresh GMs, every other one a woman, some in glasses', () => {
-    const looks = reviewIds.map((id) => reviewLook(id, 4));
+  it('opens with twenty sideline staff, every other one a woman, some in glasses', () => {
+    const looks = reviewIds.map((id) => reviewLook(id, 5));
     expect(looks).toHaveLength(20);
     expect(new Set(reviewIds).size).toBe(20);
     expect(looks.every((a, i) => a.woman === (i % 2 === 1))).toBe(true);
@@ -134,8 +134,31 @@ describe('Sunday Ink portraits', () => {
     expect(revisitCases).toHaveLength(10);
     for (const a of [...strongCases, ...revisitCases]) expect(reviewIds).not.toContain(a.id);
   });
+  // The v36 front office set: the review set is now the sideline's (v37).
+  const OFFICE_IDS = [
+    'R492760',
+    'W847327',
+    'R292579',
+    'W580430',
+    'R207676',
+    'W350218',
+    'R160162',
+    'W419283',
+    'R784858',
+    'W183919',
+    'R579869',
+    'W437327',
+    'R476922',
+    'W864444',
+    'R152243',
+    'W450959',
+    'R120567',
+    'W160162',
+    'R176000',
+    'W476922',
+  ];
   it('shows every GM outfit in the front office review set', () => {
-    const looks = reviewIds.map((id) => reviewLook(id, 4));
+    const looks = OFFICE_IDS.map((id) => reviewLook(id, 4));
     expect(looks.every((l) => l.role === 'gm')).toBe(true);
     expect(looks.filter((l) => l.woman)).toHaveLength(10);
     const worn = new Set(looks.map((l) => staffGarment('gm', l.id, l.garment, l.woman)));
@@ -147,7 +170,29 @@ describe('Sunday Ink portraits', () => {
         .map((l) => tailoring(l.id, true, staffGarment('gm', l.id, l.garment, true)).necklace),
     );
     expect(necklaces).toEqual(new Set([0, 1, 2, 3]));
-    for (const id of ['W847327', 'W580430']) expect(reviewIds).toContain(id);
+    for (const id of ['W847327', 'W580430']) expect(OFFICE_IDS).toContain(id);
+  });
+  it('shows every sideline top and every piece of gear in the review set', () => {
+    const looks = reviewIds.map((id) => reviewLook(id, 5));
+    expect(looks.every((l) => ['coach', 'scout', 'medic'].includes(l.role))).toBe(true);
+    expect(looks.filter((l) => l.woman)).toHaveLength(10);
+    const tops = looks.map((l) => `${l.role}:${staffGarment(l.role as 'coach', l.id, l.garment, l.woman)}`);
+    for (const t of [
+      'coach:jacket',
+      'coach:hoodie',
+      'coach:polo',
+      'coach:tee',
+      'scout:polo',
+      'scout:jacket',
+      'scout:opencollar',
+      'scout:pantsuit',
+      'medic:scrubs',
+      'medic:labcoat',
+      'medic:polo',
+      'medic:jacket',
+    ])
+      expect(tops).toContain(t);
+    expect(looks.some((l) => l.role === 'coach' && l.headset)).toBe(true);
   });
   it('keeps three distinct chin lengths within the shorter jaw on each female head shape', () => {
     for (const a of revisitCases.filter((a) => a.woman)) {

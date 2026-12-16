@@ -13,41 +13,45 @@ const SIZE = 20;
 // A set's marks live under the set's own name, not the studio's version: a
 // revision that keeps the set keeps its marks, and a new set never opens on
 // an older one's faces. Name a new set when reviewIds change.
-const REVIEW_SET = 'v36';
+const REVIEW_SET = 'v37';
 const reviewKey = 'afls-portrait-review-' + REVIEW_SET;
-export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women', 'Front office'];
+export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women', 'Front office', 'Sideline'];
 // The default set: ten men (mostly players) and ten women on staff, every
 // other face. A woman's id starts with W, so a new face in her slot is a woman.
 export const SPLIT = 3;
 // GMs only, every other face a woman: the outfits a front office wears (v36).
 export const OFFICE = 4;
-const alternate = (mode: number) => mode === SPLIT || mode === OFFICE;
-// v36 is the front office: ten men and ten women GMs, every other face,
-// in every outfit (a suit in each cloth with each tie, an open collar, a
-// quarter zip; a woman's suit, a dress and blazer, a dress) and every
-// necklace. W847327 and W580430 were marked Bad in v35.3 for a suit too
-// big on them. Ordinary generated looks, reproducible by ID.
+// Coaches, scouts and medics, every other face a woman (a scout or a medic):
+// the sideline wardrobe and what each top wears around the neck (v37).
+export const SIDELINE = 5;
+const alternate = (mode: number) => mode === SPLIT || mode === OFFICE || mode === SIDELINE;
+// v37 is the sideline: ten men (coaches, scouts and medics) and ten women
+// (scouts and medics), every other face, in every top the game dresses them
+// in (a coach's quarter zip, hoodie, polo and tee; a scout's polo, quarter zip
+// and blazer; a medic's scrubs, lab coat, polo and quarter zip) with what each
+// wears around the neck, a coach with the headset on, and one whose tee keeps
+// it off. Ordinary generated looks, reproducible by ID.
 export const reviewIds = [
-  'R492760',
-  'W847327',
-  'R292579',
-  'W580430',
-  'R207676',
-  'W350218',
-  'R160162',
-  'W419283',
-  'R784858',
-  'W183919',
-  'R579869',
-  'W437327',
-  'R476922',
-  'W864444',
-  'R152243',
-  'W450959',
-  'R120567',
-  'W160162',
-  'R176000',
-  'W476922',
+  'R100000',
+  'W187109',
+  'R274218',
+  'W115838',
+  'R416760',
+  'W131676',
+  'R115838',
+  'W242542',
+  'R305894',
+  'W179190',
+  'R662249',
+  'W733520',
+  'R868522',
+  'W416760',
+  'R242542',
+  'W369246',
+  'R400922',
+  'W670168',
+  'R107919',
+  'W290056',
 ];
 export const tags = [
   'Colours',
@@ -78,18 +82,23 @@ export function reviewLook(id: string, mode: number): Look {
     slotWoman ||
     mode === 1 ||
     mode === OFFICE ||
+    mode === SIDELINE ||
     (mode === 2 && pick(id, 'kind', 10) < 3) ||
     (mode === SPLIT && pick(id, 'kind', 4) === 0);
   const role: Role =
     mode === OFFICE
       ? 'gm'
-      : slotWoman
-        ? (['scout', 'medic', 'gm'] as const)[pick(id, 'job', 3)]
-        : staff
-          ? (['coach', 'scout', 'medic', 'gm'] as const)[pick(id, 'job', 4)]
-          : // One player in six is in college and one at the combine, so a page shows
-            // the college jersey and the combine collar beside the pro ones (v35.2).
-            (['pro', 'pro', 'pro', 'pro', 'college', 'combine'] as const)[pick(id, 'stage', 6)];
+      : mode === SIDELINE
+        ? slotWoman
+          ? (['scout', 'medic'] as const)[pick(id, 'job', 2)]
+          : (['coach', 'scout', 'medic'] as const)[pick(id, 'job', 3)]
+        : slotWoman
+          ? (['scout', 'medic', 'gm'] as const)[pick(id, 'job', 3)]
+          : staff
+            ? (['coach', 'scout', 'medic', 'gm'] as const)[pick(id, 'job', 4)]
+            : // One player in six is in college and one at the combine, so a page shows
+              // the college jersey and the combine collar beside the pro ones (v35.2).
+              (['pro', 'pro', 'pro', 'pro', 'college', 'combine'] as const)[pick(id, 'stage', 6)];
   const woman = slotWoman || (!alternate(mode) && staff && role !== 'coach' && pick(id, 'woman', 3) === 0);
   return roll(
     {
@@ -130,7 +139,7 @@ function read(key: string): Saved | undefined {
   return undefined;
 }
 function load(): Saved {
-  return read(reviewKey) ?? { mode: OFFICE, ids: [...reviewIds], closeUp: false, marks: {} };
+  return read(reviewKey) ?? { mode: SIDELINE, ids: [...reviewIds], closeUp: false, marks: {} };
 }
 
 function download(data: string, name: string) {

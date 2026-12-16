@@ -2,6 +2,18 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v37 · The sideline wardrobe
+
+The owner asked for the same pass on the rest of the staff. Coaches, scouts and medics now wear what the game dresses them in (`staffLook.ts`).
+
+- **Coaches** wear a quarter zip, a hoodie, a club polo, or a tee with a whistle (the strength coach). A tee never wears a headset: the Headset switch is off and grayed out on a tee, and the head isn't straightened for one. A hoodie without a headset wears a whistle too.
+- **Scouts** wear a club polo, a quarter zip or a blazer: the GM's open collar on a man, the fitted suit on a woman, with no tie, pin, pocket square or necklace. Every scout wears a credential on a lanyard.
+- **Medics** wear scrubs, a lab coat over scrubs, a club polo or a quarter zip. A medic in a polo wears a credential, and in anything else a stethoscope.
+- **Around the neck.** One thing at most, chosen by the job and the top, not by a roll (`staffGear` in `staff.tsx`). Off the polo it hangs from behind the neck. Coaches in a polo no longer wear the polo's lanyard.
+- **Saved tops.** The wardrobes grew, so a coach, scout or medic with no saved top may now wear a different one than in v36. A saved top still wins when the person's wardrobe has it; anything else falls back to the person's own, as with a woman scout's suit after switching to a man.
+- **Editor.** The Outfit menu lists the job's wardrobe for the person, and the note under it names what hangs around the neck: Lanyard, Stethoscope or Whistle.
+- **Review 20** is a new set, **Sideline** (`afls-portrait-review-v37`): ten men and ten women covering every coach, scout and medic top, coaches with the headset on, a tee and three people in glasses. The Faces menu keeps the earlier modes, Front office among them.
+
 ## v36 · The GM wardrobe
 
 The owner: not every GM wears a suit. Some women GMs should wear a dress, and the suit looked too big on W847327 and W580430.

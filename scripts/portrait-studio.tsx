@@ -51,13 +51,13 @@ import {
   kitted,
 } from './portrait-looks';
 import { COLLAR_DEFAULT, type CollarCut } from '../src/ui/portraits/kits';
-import { staffGarment, wardrobeFor, type Garment } from '../src/ui/portraits/staff';
+import { staffGarment, staffGear, wardrobeFor, type Garment } from '../src/ui/portraits/staff';
 import { showsSkin, tailorFor, tailoring, TIES, type Tailoring } from '../src/ui/portraits/office';
 import { originals } from './portrait-originals';
-import { OFFICE, Review, reviewIds, reviewLook } from './portrait-review';
+import { Review, reviewIds, reviewLook, SIDELINE } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v36';
+const VERSION = 'v37';
 const collarNames: Record<CollarCut, string> = {
   classic: 'A · Classic V',
   cross: 'B · Crossover',
@@ -78,8 +78,6 @@ const garments: Record<Garment, string> = {
   tee: 'Tee and whistle',
   labcoat: 'Lab coat',
 };
-const sideline: Garment[] = ['jacket', 'polo'];
-const medical: Garment[] = ['scrubs', 'polo'];
 // A GM's choices inside an outfit, in the order of the palettes in office.tsx.
 const SUIT_NAMES = ['Navy', 'Charcoal', 'Grey', 'Black'];
 const cloths: Partial<Record<Garment, string[]>> = {
@@ -95,6 +93,8 @@ const cloths: Partial<Record<Garment, string[]>> = {
   ],
   dress: ['Black', 'Navy', 'Burgundy', 'Emerald', 'Club color'],
 };
+// What a coach, scout or medic wears around the neck, a rule of the job and the top (staffGear).
+const gearNames = { lanyard: 'Lanyard', stethoscope: 'Stethoscope', whistle: 'Whistle' };
 const tieNames = ['None', 'Club stripe', 'Club', 'Navy', 'Burgundy'];
 const necklaces = ['None', 'Chain', 'Pendant', 'Pearls'];
 const pockets = ['None', 'White', 'Club'];
@@ -123,7 +123,7 @@ const lookup = [
   ...eyeCases,
   ...revisitCases,
   ...strongCases,
-  ...reviewIds.map((id) => reviewLook(id, OFFICE)),
+  ...reviewIds.map((id) => reviewLook(id, SIDELINE)),
 ];
 const builds = [
   { height: 69, weight: 180 },
@@ -158,22 +158,23 @@ function Studio() {
   const [roleZoom, setRoleZoom] = useState(false);
   const cut = a.collar ?? COLLAR_DEFAULT;
   const office = a.role === 'gm';
-  const tops = office ? [...new Set(wardrobeFor('gm', a.woman))] : a.role === 'medic' ? medical : sideline;
+  const job = a.role === 'scout' || a.role === 'medic' || a.role === 'coach' || a.role === 'gm' ? a.role : undefined;
+  const tops = job ? [...new Set(wardrobeFor(job, a.woman))] : [];
   const rolesMenu = a.woman ? staffs : [...allRoles, ...stages.slice(0, 3)];
   const kit = a.role === 'pro' || a.role === 'college';
   // Players in uniform may wear eye black or a nose strip; only staff wear glasses.
   const marks = kit ? [0, 1, 2, 3, 4, 5] : [0, 1, 4, 5];
-  const garment =
-    a.role === 'scout' || a.role === 'medic' || a.role === 'coach' || a.role === 'gm'
-      ? staffGarment(a.role, a.id, a.garment, a.woman)
-      : undefined;
+  const garment = job ? staffGarment(job, a.id, a.garment, a.woman) : undefined;
+  // The strength coach's tee wears a whistle and never a headset.
+  const headset = a.role === 'coach' && !!a.headset && garment !== 'tee';
+  const gear = job && garment ? staffGear(job, garment, headset) : 'none';
   // What a GM wears inside the outfit: a saved choice where it fits, else the person's own.
   const own = office && garment ? tailoring(a.id, a.woman, garment) : undefined;
   const trim = office && garment ? tailorFor(a.id, a.woman, garment, a) : undefined;
   const jacketed =
     garment === 'suit' || garment === 'opencollar' || garment === 'pantsuit' || garment === 'blazerdress';
   const wearsGlasses = a.role === 'coach' || staffs.includes(a.role);
-  const showEars = !earsHidden(a) && !(a.role === 'coach' && a.headset);
+  const showEars = !earsHidden(a) && !headset;
   const earrings = showEars && !(a.earring === 3 && hoopsHidden(a.cut)) ? (a.earring ?? 0) : 0;
   const earStud = earrings !== 0 && earrings !== 3;
   const piercing = wearsGlasses ? 0 : piercingFor(a.piercing);
@@ -228,9 +229,10 @@ function Studio() {
     change: (i: number) => void,
     off = false,
     order = items.map((_, i) => i),
+    hint?: string,
   ) {
     return (
-      <label>
+      <label title={hint}>
         <span>{title}</span>
         <select disabled={off} value={idx} onChange={(e) => change(Number(e.target.value))}>
           {order.map((i) => (
@@ -325,7 +327,7 @@ function Studio() {
     );
   }
   function roleGrid(list: Role[]) {
-    // Show both sideline cuts on the same man, retaining his active outfit.
+    // Show the other jobs on the same person, keeping the active outfit; any top a job has may stand in.
     const opposite = (top: Garment | undefined) => (top === 'polo' ? 'jacket' : 'polo');
     const coach =
       a.role === 'scout' ? opposite(garment) : staffGarment('coach', a.id, a.role === 'coach' ? garment : undefined);
@@ -642,7 +644,15 @@ function Studio() {
                   {a.role === 'pro' && <div className="staff">{school}</div>}
                   {a.role === 'coach' && (
                     <div className="staff">
-                      {choose('Headset', ['Off', 'On'], Number(a.headset), (i) => edit({ headset: !!i }))}
+                      {choose(
+                        'Headset',
+                        ['Off', 'On'],
+                        Number(headset),
+                        (i) => edit({ headset: !!i }),
+                        garment === 'tee',
+                        undefined,
+                        garment === 'tee' ? 'No headset with the tee' : undefined,
+                      )}
                     </div>
                   )}
                   <div className="file">
@@ -708,15 +718,7 @@ function Studio() {
                       {jacketed && choose('Pocket square', pockets, trim.pocket, (i) => tailor('pocket', i))}
                     </>
                   ) : (
-                    <span className="note">
-                      {garment === 'scrubs'
-                        ? 'Stethoscope'
-                        : garment === 'polo'
-                          ? 'Team credential'
-                          : garment === 'jacket'
-                            ? 'Quarter zip'
-                            : 'Club tie'}
-                    </span>
+                    gear !== 'none' && <span className="note">{gearNames[gear]}</span>
                   )}
                 </div>
               )}
