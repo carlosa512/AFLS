@@ -48,8 +48,8 @@ import {
 } from './face';
 import { brows, eyeShapes } from './eyes';
 import { COLLAR_DEFAULT, COMBINE_BAND, collarCuts, NECK_FLOOR, NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
-import { STAFF_NECK, staffFit, staffGarment } from './staff';
-import { tailoring } from './office';
+import { STAFF_NECK, staffFit, staffGarment, type Garment } from './staff';
+import { tailoring, type Tailoring } from './office';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
 import { schoolColors } from './schools';
@@ -1046,5 +1046,23 @@ describe('GM wardrobe', () => {
     expect(men.filter((t) => t.pin).length / ids.length).toBeGreaterThan(0.35);
     expect(men.filter((t) => t.pin).length / ids.length).toBeLessThan(0.65);
     expect(new Set(men.map((t) => t.cloth)).size).toBe(4);
+  });
+  it('draws a GM man in each outfit with its own trim', () => {
+    const man = { ...references[0], id: 'R777002', role: 'gm' as const };
+    const svg = (garment: Garment, t: Partial<Tailoring> = {}) =>
+      renderToStaticMarkup(<Portrait {...art({ ...man, garment }, 'gm', 200)} tailoring={t} />);
+    expect(svg('suit', { tie: 3 })).toContain('data-tie="navy"');
+    expect(svg('opencollar')).not.toContain('data-tie=');
+    expect(svg('jacket')).toContain('data-garment="jacket"');
+    expect(svg('suit', { pin: true, pocket: 0 })).toContain('data-trim="pin"');
+    expect(svg('suit', { pin: false, pocket: 0 })).not.toMatch(/data-trim="(pin|pocket)"/);
+    const coatFill = (s: string) => s.match(/<path[^>]*data-part="coat"[^>]*>/)![0].match(/fill="([^"]+)"/)![1];
+    expect(new Set([0, 1, 2, 3].map((cloth) => coatFill(svg('suit', { cloth })))).size).toBe(4);
+  });
+  it("keeps a player's draft suit as it was: club-striped tie, white pocket square, no pin", () => {
+    const svg = renderToStaticMarkup(<Portrait {...art(references[0], 'draft', 200)} />);
+    expect(svg).toContain('data-tie="club"');
+    expect(svg).toContain('data-trim="pocket"');
+    expect(svg).not.toContain('data-trim="pin"');
   });
 });

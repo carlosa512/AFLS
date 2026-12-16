@@ -29,6 +29,7 @@ import {
   type Garment,
 } from './staff';
 import { CoachJacket, Headset } from './sideline';
+import { SUIT_CLOTH, tailoring as tailor, type Tailoring } from './office';
 
 export type Role = Outfit | 'coach' | 'scout' | 'medic' | 'gm';
 export interface PortraitProps {
@@ -54,6 +55,8 @@ export interface PortraitProps {
   headset?: boolean;
   /** A staff member's top; unset, his own pick from his job's wardrobe. */
   garment?: Garment;
+  /** A GM's cloth, tie and jewelry; each unset field is the person's own roll. */
+  tailoring?: Partial<Tailoring>;
 }
 
 // The camera stands back far enough that the tallest man still fits under the
@@ -84,6 +87,7 @@ export function Portrait({
   mouth,
   headset = true,
   garment: worn,
+  tailoring,
 }: PortraitProps) {
   const uid = useId();
   const staff = role === 'coach' || role === 'scout' || role === 'medic' || role === 'gm';
@@ -94,7 +98,7 @@ export function Portrait({
   const expression = mouth ?? expressionFor(identity, character);
   const badge = colors.primary;
   const stripe = colors.secondary;
-  const suit = role === 'gm' ? '#172842' : ['#19283D', '#353943', '#263651', '#393344'][pick(identity, 'tailor', 4)];
+  const suit = ['#19283D', '#353943', '#263651', '#393344'][pick(identity, 'tailor', 4)];
   const padded = role === 'pro' || role === 'college';
   const tall = Math.max(-1, Math.min(1, (height - 74) / (height < 74 ? 9 : 8)));
   const bulk = f.fullness;
@@ -119,7 +123,8 @@ export function Portrait({
   const chin = headOffset + 65 + vertical * (jawBottom(f, staff) - 65);
 
   // Leave room for the shadow under the jaw above the collar.
-  const garment = staff && role !== 'gm' ? staffGarment(role, identity, worn) : undefined;
+  const garment = staff ? staffGarment(role, identity, worn, woman) : undefined;
+  const trim = garment && { ...tailor(identity, woman, garment), ...tailoring };
   const fitAs = garment ? garmentFit[garment] : 'gm';
   const collar = staff || role === 'draft' ? staffFit(fitAs, f, tall, chin) : undefined;
   // A compression shirt opens at y=120. Keep the exposed throat length
@@ -138,6 +143,7 @@ export function Portrait({
       viewBox="0 0 200 200"
       strokeLinejoin="round"
       data-outfit={role}
+      data-garment={garment}
       data-expression={expression}
     >
       <defs>
@@ -186,8 +192,18 @@ export function Portrait({
               />
             ) : role === 'combine' ? (
               <Combine number={number} stripe={stripe} face={f} neck={fit.neck} />
-            ) : collar && (role === 'draft' || role === 'gm') ? (
-              <Suit colors={colors} jacket={suit} woman={woman} open={collar.open} gm={role === 'gm'} />
+            ) : collar && role === 'draft' ? (
+              <Suit colors={colors} jacket={suit} open={collar.open} gm={false} />
+            ) : collar && trim && garmentFit[garment!] === 'gm' ? (
+              <Suit
+                colors={colors}
+                jacket={SUIT_CLOTH[trim.cloth] ?? SUIT_CLOTH[0]}
+                open={collar.open}
+                gm
+                tie={garment === 'suit' ? trim.tie : 0}
+                pin={trim.pin}
+                pocket={trim.pocket}
+              />
             ) : garment === 'jacket' ? (
               <CoachJacket colors={colors} neck={100 - (collar?.neck ?? 33)} />
             ) : (

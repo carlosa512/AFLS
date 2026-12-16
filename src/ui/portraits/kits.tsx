@@ -700,40 +700,68 @@ export function Combine({ number, stripe, face, neck }: { number: number; stripe
   );
 }
 
+// A tie: its blade, stripes for the club's own, a knot. Index 0 is an open
+// collar. The club stripe is the draft-day tie.
+const TIE_INK: Record<'solid' | 'navy' | 'burgundy', (c: TeamColors) => string> = {
+  solid: (c) => c.secondary,
+  navy: () => '#1F2C4A',
+  burgundy: () => '#6A1E2E',
+};
+const TIE_KINDS = ['none', 'club', 'solid', 'navy', 'burgundy'] as const;
+
 export function Suit({
   colors,
   jacket,
-  woman,
   open,
   gm,
+  tie = 1,
+  pin = gm,
+  pocket = 1,
 }: {
   colors: TeamColors;
   jacket: string;
-  woman: boolean;
   open: number;
   gm: boolean;
+  /** 0 an open collar, 1 the club stripe, 2 the club's solid, 3 navy, 4 burgundy. */
+  tie?: number;
+  pin?: boolean;
+  /** 0 none, 1 white, 2 the club's color. */
+  pocket?: number;
 }) {
   const { primary, secondary } = colors;
   const lapel = tint(jacket, 0.14);
   const x = 100 - open;
   // The collar's points stand a little lower, clear of the jaw.
   const fold = dressFold(x);
+  const kind = TIE_KINDS[tie] ?? 'club';
+  const blade = kind === 'club' || kind === 'none' ? primary : TIE_INK[kind](colors);
   return (
     <>
-      <path d={coat + 'L100 145Z'} fill={jacket} stroke={ink} strokeWidth="1.3" />
-      <path d="M71 117L94 127.5H106L129 117L104 210H96Z" fill="#FCFAF3" stroke={ink} />
-      {!woman && (
-        <g stroke={ink} strokeWidth="1.2">
-          <path d="M95 139H105L112 202H88Z" fill={primary} />
-          <path
-            d="M95 154L106 149L107 155L94 161ZM92 174L108 165L109 172L91 181ZM90 194L110 183L111 190L90 201Z"
-            fill={secondary}
-          />
-          <path d="M92 128Q100 126.6 108 128L105 140H95Z" fill={primary} />
-          <path d="M94 129H102L96.6 137Z" fill="white" opacity=".24" stroke="none" />
-        </g>
+      <path data-part="coat" d={coat + 'L100 145Z'} fill={jacket} stroke={ink} strokeWidth="1.3" />
+      {kind === 'none' ? (
+        // Unbuttoned at the throat: the shirt parts in a short V over the
+        // skin, a button below it (the owner, v36).
+        <>
+          <path d="M71 117L92.5 127.5L100 135.5L107.5 127.5L129 117L104 210H96Z" fill="#FCFAF3" stroke={ink} />
+          <path d="M100 135.5V205" stroke="#D9DCE0" strokeWidth=".7" />
+          <circle cx="100.9" cy="147" r=".95" fill="#C9CED6" stroke={ink} strokeWidth=".5" />
+        </>
+      ) : (
+        <>
+          <path d="M71 117L94 127.5H106L129 117L104 210H96Z" fill="#FCFAF3" stroke={ink} />
+          <g data-tie={kind} stroke={ink} strokeWidth="1.2">
+            <path d="M95 139H105L112 202H88Z" fill={blade} />
+            {kind === 'club' && (
+              <path
+                d="M95 154L106 149L107 155L94 161ZM92 174L108 165L109 172L91 181ZM90 194L110 183L111 190L90 201Z"
+                fill={secondary}
+              />
+            )}
+            <path d="M92 128Q100 126.6 108 128L105 140H95Z" fill={blade} />
+            <path d="M94 129H102L96.6 137Z" fill="white" opacity=".24" stroke="none" />
+          </g>
+        </>
       )}
-      {woman && <path d="M100 127L106 135L100 144L94 135Z" fill={secondary} stroke={ink} />}
       {[0, 1].map((side) => (
         <g key={side} transform={side ? mirror : undefined}>
           <path
@@ -752,9 +780,17 @@ export function Suit({
           <path d="M69 114L96 199M48 142L90 193" fill="none" stroke={tint(jacket, 0.48)} strokeWidth=".65" />
         </g>
       ))}
-      <path d="M131 158L139 152L141 155L151 150L152 156Z" fill={rim} />
+      {pocket > 0 && (
+        <path
+          data-trim="pocket"
+          d="M131 158L139 152L141 155L151 150L152 156Z"
+          fill={pocket === 2 ? secondary : rim}
+          stroke={pocket === 2 ? ink : undefined}
+          strokeWidth=".6"
+        />
+      )}
       <path d="M129 158L156 155L154 159L129 161Z" fill={lapel} stroke={ink} />
-      {gm && <path d="M135 126L143 128L141 135L136 137L133 133Z" fill={secondary} stroke={rim} />}
+      {pin && <path data-trim="pin" d="M135 126L143 128L141 135L136 137L133 133Z" fill={secondary} stroke={rim} />}
     </>
   );
 }
