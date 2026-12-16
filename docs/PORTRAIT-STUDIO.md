@@ -2,6 +2,16 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v36 · The GM wardrobe
+
+The owner: not every GM wears a suit. Some women GMs should wear a dress, and the suit looked too big on W847327 and W580430.
+
+- **Men** wear a suit and tie about half the time, an open collar (no tie, the shirt unbuttoned at the throat) a quarter of the time, and a quarter zip the rest. A suit comes in navy, charcoal, grey or black. A tie is the club stripe, the club's color, navy or burgundy.
+- **Women** wear a suit cut for them (a fitted jacket with one button over a cream blouse), a dress with a blazer, a wrap dress, or a quarter zip. The jacket's shoulders end further in and slope more than a man's, and the cream outline follows the narrower cut (`softCoat` and `dressBody` in `office.tsx`). A suit adds burgundy. A dress is black, navy, burgundy, emerald or the club's color.
+- **Details.** Some women wear a chain, a pendant or pearls where the neckline shows skin, in the same metal as their earrings. Some jackets have a lapel pin in the club's color and a pocket square. Each person keeps the same outfit and details every time (`staffGarment`, `tailoring`).
+- **Editor.** A GM's panel has Outfit, Cloth, Tie (suit and tie only), Necklace (an outfit that shows skin), Lapel pin and Pocket square (a jacket only). A choice that matches the person's own roll is saved as unset. A saved choice the outfit can't wear, such as a burgundy suit after switching to a man, falls back to the person's own (`tailorFor`).
+- **Review 20** is a new set, **Front office** (`afls-portrait-review-v36`): ten men and ten women GMs covering every outfit, every cloth's ends and every necklace. W847327 and W580430 are in it, in their new cut. The Faces menu keeps the earlier modes.
+
 ## v35.3 · A slim combine collar
 
 The owner: the combine collar looked a bit too fat sitting on the shirt.

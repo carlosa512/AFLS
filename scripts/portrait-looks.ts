@@ -196,6 +196,12 @@ export interface Look {
   headset: boolean;
   /** A staff member's top; unset, his own pick from his job's wardrobe. */
   garment?: Garment;
+  /** A GM's cloth, tie, necklace, lapel pin and pocket square (`Tailoring`); unset, the person's own. */
+  cloth?: number;
+  tie?: number;
+  necklace?: number;
+  pin?: boolean;
+  pocket?: number;
   collar?: CollarCut;
 }
 // The v17 inputs stay fixed when New face probabilities change.
@@ -539,6 +545,11 @@ export function roll(
   return {
     ...a,
     garment: undefined,
+    cloth: undefined,
+    tie: undefined,
+    necklace: undefined,
+    pin: undefined,
+    pocket: undefined,
     id,
     height,
     weight,
@@ -620,6 +631,7 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
     number: a.number,
     headset: a.headset,
     garment: a.garment,
+    tailoring: { cloth: a.cloth, tie: a.tie, necklace: a.necklace, pin: a.pin, pocket: a.pocket },
     collarCut: a.collar,
     captain: a.captain,
     base: [undefined, '#F8FAFC', '#101827', primary][a.base],

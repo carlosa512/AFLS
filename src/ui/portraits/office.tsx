@@ -64,6 +64,30 @@ export function tailoring(identity: string, woman: boolean, garment: Garment): T
   };
 }
 
+/**
+ * The person's own tailoring with each saved choice laid over it where this
+ * outfit has it: an unset field, or one this outfit can't wear (a burgundy
+ * cloth after a switch to a man, a tie on a dress), stays the person's own.
+ */
+export function tailorFor(
+  identity: string,
+  woman: boolean,
+  garment: Garment,
+  over: Partial<Tailoring> = {},
+): Tailoring {
+  const own = tailoring(identity, woman, garment);
+  const jacketed = JACKETED.includes(garment);
+  const index = (v: number | undefined, n: number, from = 0) =>
+    v !== undefined && Number.isInteger(v) && v >= from && v < n ? v : undefined;
+  return {
+    cloth: index(over.cloth, clothCount(garment, woman)) ?? own.cloth,
+    tie: own.tie > 0 ? (index(over.tie, TIES.length, 1) ?? own.tie) : own.tie,
+    necklace: woman && SKIN.includes(garment) ? (index(over.necklace, 4) ?? own.necklace) : own.necklace,
+    pin: jacketed && typeof over.pin === 'boolean' ? over.pin : own.pin,
+    pocket: jacketed ? (index(over.pocket, 3) ?? own.pocket) : own.pocket,
+  };
+}
+
 /** The outfits that leave skin at the throat, where a necklace can show. */
 export const showsSkin = (garment?: Garment) => !!garment && SKIN.includes(garment);
 
@@ -151,7 +175,13 @@ export function Blazer({
       <path d="M100 172L103 215" fill="none" stroke={ink} strokeWidth="1.1" />
       <circle cx="100.6" cy="172.6" r="1.7" fill={shade(jacket, 0.4)} stroke={ink} strokeWidth=".6" />
       {pocket > 0 && (
-        <path data-trim="pocket" d="M133 156L140 151.5L142 154L150 150L151 155Z" fill={rim} strokeWidth=".6" />
+        <path
+          data-trim="pocket"
+          d="M133 156L140 151.5L142 154L150 150L151 155Z"
+          fill={pocket === 2 ? colors.secondary : rim}
+          stroke={pocket === 2 ? ink : undefined}
+          strokeWidth=".6"
+        />
       )}
       <path d="M131 156.5L153 154L151.5 157.5L131 159.5Z" fill={lapel} stroke={ink} />
       {pin && (

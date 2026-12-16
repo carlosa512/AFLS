@@ -51,12 +51,13 @@ import {
   kitted,
 } from './portrait-looks';
 import { COLLAR_DEFAULT, type CollarCut } from '../src/ui/portraits/kits';
-import { staffGarment, type Garment } from '../src/ui/portraits/staff';
+import { staffGarment, wardrobeFor, type Garment } from '../src/ui/portraits/staff';
+import { showsSkin, tailorFor, tailoring, TIES, type Tailoring } from '../src/ui/portraits/office';
 import { originals } from './portrait-originals';
-import { Review, reviewIds, reviewLook, SPLIT } from './portrait-review';
+import { OFFICE, Review, reviewIds, reviewLook } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v35.3';
+const VERSION = 'v36';
 const collarNames: Record<CollarCut, string> = {
   classic: 'A · Classic V',
   cross: 'B · Crossover',
@@ -76,6 +77,24 @@ const garments: Record<Garment, string> = {
 };
 const sideline: Garment[] = ['jacket', 'polo'];
 const medical: Garment[] = ['scrubs', 'polo'];
+// A GM's choices inside an outfit, in the order of the palettes in office.tsx.
+const SUIT_NAMES = ['Navy', 'Charcoal', 'Grey', 'Black'];
+const cloths: Partial<Record<Garment, string[]>> = {
+  suit: SUIT_NAMES,
+  opencollar: SUIT_NAMES,
+  pantsuit: [...SUIT_NAMES, 'Burgundy'],
+  blazerdress: [
+    'Black on black',
+    'Navy over cream',
+    'Charcoal over burgundy',
+    'Grey over black',
+    'Burgundy over black',
+  ],
+  dress: ['Black', 'Navy', 'Burgundy', 'Emerald', 'Club color'],
+};
+const tieNames = ['None', 'Club stripe', 'Club', 'Navy', 'Burgundy'];
+const necklaces = ['None', 'Chain', 'Pendant', 'Pearls'];
+const pockets = ['None', 'White', 'Club'];
 
 const beards = ['Clean', 'Full beard', 'Goatee', 'Chin strap', 'Moustache', 'Short beard', 'Stubble'];
 const SETS = ['rush', 'blackout', 'classic'] as const;
@@ -101,7 +120,7 @@ const lookup = [
   ...eyeCases,
   ...revisitCases,
   ...strongCases,
-  ...reviewIds.map((id) => reviewLook(id, SPLIT)),
+  ...reviewIds.map((id) => reviewLook(id, OFFICE)),
 ];
 const builds = [
   { height: 69, weight: 180 },
@@ -135,13 +154,21 @@ function Studio() {
   const [collarZoom, setCollarZoom] = useState(true);
   const [roleZoom, setRoleZoom] = useState(false);
   const cut = a.collar ?? COLLAR_DEFAULT;
-  const tops = a.role === 'medic' ? medical : sideline;
+  const office = a.role === 'gm';
+  const tops = office ? [...new Set(wardrobeFor('gm', a.woman))] : a.role === 'medic' ? medical : sideline;
   const rolesMenu = a.woman ? staffs : [...allRoles, ...stages.slice(0, 3)];
   const kit = a.role === 'pro' || a.role === 'college';
   // Players in uniform may wear eye black or a nose strip; only staff wear glasses.
   const marks = kit ? [0, 1, 2, 3, 4, 5] : [0, 1, 4, 5];
   const garment =
-    a.role === 'scout' || a.role === 'medic' || a.role === 'coach' ? staffGarment(a.role, a.id, a.garment) : undefined;
+    a.role === 'scout' || a.role === 'medic' || a.role === 'coach' || a.role === 'gm'
+      ? staffGarment(a.role, a.id, a.garment, a.woman)
+      : undefined;
+  // What a GM wears inside the outfit: a saved choice where it fits, else the person's own.
+  const own = office && garment ? tailoring(a.id, a.woman, garment) : undefined;
+  const trim = office && garment ? tailorFor(a.id, a.woman, garment, a) : undefined;
+  const jacketed =
+    garment === 'suit' || garment === 'opencollar' || garment === 'pantsuit' || garment === 'blazerdress';
   const wearsGlasses = a.role === 'coach' || staffs.includes(a.role);
   const showEars = !earsHidden(a) && !(a.role === 'coach' && a.headset);
   const earrings = showEars && !(a.earring === 3 && hoopsHidden(a.cut)) ? (a.earring ?? 0) : 0;
@@ -162,6 +189,11 @@ function Studio() {
     stache: undefined,
     uniform: undefined,
     garment: undefined,
+    cloth: undefined,
+    tie: undefined,
+    necklace: undefined,
+    pin: undefined,
+    pocket: undefined,
     collar: undefined,
     tape: undefined,
     earring: undefined,
@@ -171,6 +203,10 @@ function Studio() {
     ...b,
     piercing: b.piercing === undefined ? undefined : piercingFor(b.piercing),
   });
+  // A choice equal to the person's own is stored as unset, so it follows the roll.
+  function tailor<K extends keyof Tailoring>(key: K, v: Tailoring[K]) {
+    edit({ [key]: own && v === own[key] ? undefined : v });
+  }
   function edit(patch: Partial<Look>, top = false) {
     const next = { ...a, ...patch };
     const list = next.woman ? womensCuts : cuts;
@@ -372,6 +408,10 @@ function Studio() {
         [b.metal, METALS],
         [b.tape, TAPES],
         [b.beard, beards],
+        [b.cloth, cloths.pantsuit!],
+        [b.tie, TIES],
+        [b.necklace, necklaces],
+        [b.pocket, pockets],
       ] as const) {
         if (value !== undefined && (!Number.isInteger(value) || !list[value])) throw Error();
       }
@@ -381,6 +421,7 @@ function Studio() {
         !Object.hasOwn(names, b.role) ||
         (b.collar !== undefined && !cutsForKit.includes(b.collar)) ||
         (b.garment !== undefined && (typeof b.garment !== 'string' || !Object.hasOwn(garments, b.garment))) ||
+        (b.pin !== undefined && typeof b.pin !== 'boolean') ||
         !Object.hasOwn(hairNames, b.cut) ||
         !Number.isInteger(b.tone) ||
         b.tone < 0 ||
@@ -644,30 +685,36 @@ function Studio() {
                 </div>
               ) : (
                 <div className="staff">
-                  {garment ? (
+                  {garment &&
                     choose(
                       'Outfit',
                       tops.map((g) => garments[g]),
                       tops.indexOf(garment),
                       (i) => edit({ garment: tops[i] }),
-                    )
+                    )}
+                  {trim && own ? (
+                    <>
+                      {cloths[garment!] && choose('Cloth', cloths[garment!]!, trim.cloth, (i) => tailor('cloth', i))}
+                      {garment === 'suit' &&
+                        choose('Tie', tieNames, trim.tie, (i) => tailor('tie', i), false, [1, 2, 3, 4])}
+                      {a.woman &&
+                        showsSkin(garment) &&
+                        choose('Necklace', necklaces, trim.necklace, (i) => tailor('necklace', i))}
+                      {jacketed &&
+                        choose('Lapel pin', ['None', 'Club pin'], Number(trim.pin), (i) => tailor('pin', !!i))}
+                      {jacketed && choose('Pocket square', pockets, trim.pocket, (i) => tailor('pocket', i))}
+                    </>
                   ) : (
-                    <label>
-                      <span>Outfit</span>
-                      <div className="garment">Tailored suit</div>
-                    </label>
-                  )}
-                  <span className="note">
-                    {garment === 'scrubs'
-                      ? 'Stethoscope'
-                      : garment === 'polo'
-                        ? 'Team credential'
-                        : garment === 'jacket'
-                          ? 'Quarter zip'
-                          : a.role === 'gm'
-                            ? 'Lapel pin'
+                    <span className="note">
+                      {garment === 'scrubs'
+                        ? 'Stethoscope'
+                        : garment === 'polo'
+                          ? 'Team credential'
+                          : garment === 'jacket'
+                            ? 'Quarter zip'
                             : 'Club tie'}
-                  </span>
+                    </span>
+                  )}
                 </div>
               )}
               {range('AGE', 'age', 18, 84, '', 'Auto · Light at 35 / Deep at 55')}

@@ -29,7 +29,7 @@ import {
   type Garment,
 } from './staff';
 import { CoachJacket, Headset } from './sideline';
-import { Blazer, cutFor, Dress, Necklace, showsSkin, SUIT_CLOTH, tailoring as tailor, type Tailoring } from './office';
+import { Blazer, cutFor, Dress, Necklace, showsSkin, SUIT_CLOTH, tailorFor, type Tailoring } from './office';
 
 export type Role = Outfit | 'coach' | 'scout' | 'medic' | 'gm';
 export interface PortraitProps {
@@ -124,7 +124,7 @@ export function Portrait({
 
   // Leave room for the shadow under the jaw above the collar.
   const garment = staff ? staffGarment(role, identity, worn, woman) : undefined;
-  const trim = garment && { ...tailor(identity, woman, garment), ...tailoring };
+  const trim = garment && tailorFor(identity, woman, garment, tailoring);
   const fitAs = garment ? garmentFit[garment] : 'gm';
   const collar = staff || role === 'draft' ? staffFit(fitAs, f, tall, chin) : undefined;
   // A compression shirt opens at y=120. Keep the exposed throat length

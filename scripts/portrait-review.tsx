@@ -13,40 +13,41 @@ const SIZE = 20;
 // A set's marks live under the set's own name, not the studio's version: a
 // revision that keeps the set keeps its marks, and a new set never opens on
 // an older one's faces. Name a new set when reviewIds change.
-const REVIEW_SET = 'v35.2';
+const REVIEW_SET = 'v36';
 const reviewKey = 'afls-portrait-review-' + REVIEW_SET;
-// v35.2 first saved its marks under the v35 key; those carry over only if
-// they are this set's.
-const legacyKey = 'afls-portrait-review-v35';
-export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women'];
+export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women', 'Front office'];
 // The default set: ten men (mostly players) and ten women on staff, every
 // other face. A woman's id starts with W, so a new face in her slot is a woman.
 export const SPLIT = 3;
-// v35.2 shows the crossover collar on pro and college players (three in
-// college, light to heavy), the slimmer combine collar on two, home and away
-// captains, a special set, and women on staff. Ordinary generated looks,
-// reproducible by ID.
+// GMs only, every other face a woman: the outfits a front office wears (v36).
+export const OFFICE = 4;
+const alternate = (mode: number) => mode === SPLIT || mode === OFFICE;
+// v36 is the front office: ten men and ten women GMs, every other face,
+// in every outfit (a suit in each cloth with each tie, an open collar, a
+// quarter zip; a woman's suit, a dress and blazer, a dress) and every
+// necklace. W847327 and W580430 were marked Bad in v35.3 for a suit too
+// big on them. Ordinary generated looks, reproducible by ID.
 export const reviewIds = [
-  'R583671',
-  'W381121',
-  'R239037',
-  'W742598',
-  'R867411',
+  'R492760',
   'W847327',
-  'R495785',
-  'W952056',
-  'R114010',
-  'W161514',
-  'R056571',
-  'W266243',
-  'R370758',
-  'W370972',
-  'R617357',
-  'W475701',
-  'R036273',
+  'R292579',
   'W580430',
-  'R245731',
-  'W685159',
+  'R207676',
+  'W350218',
+  'R160162',
+  'W419283',
+  'R784858',
+  'W183919',
+  'R579869',
+  'W437327',
+  'R476922',
+  'W864444',
+  'R152243',
+  'W450959',
+  'R120567',
+  'W160162',
+  'R176000',
+  'W476922',
 ];
 export const tags = [
   'Colours',
@@ -67,7 +68,7 @@ type Mark = { verdict: Verdict; tags: string[]; note: string; look: Look };
 type Saved = { mode: number; ids: string[]; closeUp: boolean; marks: Record<string, Mark> };
 
 const newId = (woman = false) => (woman ? 'W' : 'R') + String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
-const newSet = (mode: number) => Array.from({ length: SIZE }, (_, i) => newId(mode === SPLIT && i % 2 === 1));
+const newSet = (mode: number) => Array.from({ length: SIZE }, (_, i) => newId(alternate(mode) && i % 2 === 1));
 
 // Everything about a face comes from its id, so a mark can be redrawn exactly.
 export function reviewLook(id: string, mode: number): Look {
@@ -76,16 +77,20 @@ export function reviewLook(id: string, mode: number): Look {
   const staff =
     slotWoman ||
     mode === 1 ||
+    mode === OFFICE ||
     (mode === 2 && pick(id, 'kind', 10) < 3) ||
     (mode === SPLIT && pick(id, 'kind', 4) === 0);
-  const role: Role = slotWoman
-    ? (['scout', 'medic', 'gm'] as const)[pick(id, 'job', 3)]
-    : staff
-      ? (['coach', 'scout', 'medic', 'gm'] as const)[pick(id, 'job', 4)]
-      : // One player in six is in college and one at the combine, so a page shows
-        // the college jersey and the combine collar beside the pro ones (v35.2).
-        (['pro', 'pro', 'pro', 'pro', 'college', 'combine'] as const)[pick(id, 'stage', 6)];
-  const woman = slotWoman || (mode !== SPLIT && staff && role !== 'coach' && pick(id, 'woman', 3) === 0);
+  const role: Role =
+    mode === OFFICE
+      ? 'gm'
+      : slotWoman
+        ? (['scout', 'medic', 'gm'] as const)[pick(id, 'job', 3)]
+        : staff
+          ? (['coach', 'scout', 'medic', 'gm'] as const)[pick(id, 'job', 4)]
+          : // One player in six is in college and one at the combine, so a page shows
+            // the college jersey and the combine collar beside the pro ones (v35.2).
+            (['pro', 'pro', 'pro', 'pro', 'college', 'combine'] as const)[pick(id, 'stage', 6)];
+  const woman = slotWoman || (!alternate(mode) && staff && role !== 'coach' && pick(id, 'woman', 3) === 0);
   return roll(
     {
       ...references[0],
@@ -125,9 +130,7 @@ function read(key: string): Saved | undefined {
   return undefined;
 }
 function load(): Saved {
-  const legacy = read(legacyKey);
-  const ours = legacy && Object.keys(legacy.marks).some((id) => reviewIds.includes(id)) ? legacy : undefined;
-  return read(reviewKey) ?? ours ?? { mode: SPLIT, ids: [...reviewIds], closeUp: false, marks: {} };
+  return read(reviewKey) ?? { mode: OFFICE, ids: [...reviewIds], closeUp: false, marks: {} };
 }
 
 function download(data: string, name: string) {

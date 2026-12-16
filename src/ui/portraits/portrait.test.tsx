@@ -49,7 +49,7 @@ import {
 import { brows, eyeShapes } from './eyes';
 import { coat, COLLAR_DEFAULT, COMBINE_BAND, collarCuts, NECK_FLOOR, NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
 import { STAFF_NECK, staffFit, staffGarment, type Garment } from './staff';
-import { dressBody, softCoat, tailoring, type Tailoring } from './office';
+import { dressBody, softCoat, tailorFor, tailoring, type Tailoring } from './office';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
 import { schoolColors } from './schools';
@@ -124,18 +124,30 @@ describe('Sunday Ink portraits', () => {
       expect(art(look, 'pro', 360).face).toMatchObject({ eye: look.eye, shape: look.shape });
     }
   });
-  it('opens with twenty fresh looks including home and away captains and staff in glasses', () => {
-    const looks = reviewIds.map((id) => reviewLook(id, 3));
+  it('opens with twenty fresh GMs, every other one a woman, some in glasses', () => {
+    const looks = reviewIds.map((id) => reviewLook(id, 4));
     expect(looks).toHaveLength(20);
     expect(new Set(reviewIds).size).toBe(20);
     expect(looks.every((a, i) => a.woman === (i % 2 === 1))).toBe(true);
-    expect(looks.some((a) => a.woman && a.specs && a.chin === 2)).toBe(true);
-    for (const away of [true, false]) {
-      expect(looks.some((a) => a.role === 'pro' && a.captain > 0 && a.away === away)).toBe(true);
-    }
+    for (const woman of [true, false]) expect(looks.some((a) => a.woman === woman && a.specs)).toBe(true);
     expect(strongCases).toHaveLength(8);
     expect(revisitCases).toHaveLength(10);
     for (const a of [...strongCases, ...revisitCases]) expect(reviewIds).not.toContain(a.id);
+  });
+  it('shows every GM outfit in the front office review set', () => {
+    const looks = reviewIds.map((id) => reviewLook(id, 4));
+    expect(looks.every((l) => l.role === 'gm')).toBe(true);
+    expect(looks.filter((l) => l.woman)).toHaveLength(10);
+    const worn = new Set(looks.map((l) => staffGarment('gm', l.id, l.garment, l.woman)));
+    expect(worn).toEqual(new Set(['suit', 'opencollar', 'jacket', 'pantsuit', 'blazerdress', 'dress']));
+    // Every necklace, and the owner's two bad marks from v35.3 in their new cut.
+    const necklaces = new Set(
+      looks
+        .filter((l) => l.woman)
+        .map((l) => tailoring(l.id, true, staffGarment('gm', l.id, l.garment, true)).necklace),
+    );
+    expect(necklaces).toEqual(new Set([0, 1, 2, 3]));
+    for (const id of ['W847327', 'W580430']) expect(reviewIds).toContain(id);
   });
   it('keeps three distinct chin lengths within the shorter jaw on each female head shape', () => {
     for (const a of revisitCases.filter((a) => a.woman)) {
@@ -1085,6 +1097,19 @@ describe('GM wardrobe', () => {
           expect(outline).not.toContain(coat);
           expect(svg).toContain(`data-garment="${garment}"`);
         }
+  });
+  it("keeps a saved GM's tailoring only where the outfit has it", () => {
+    const own = tailoring('W777005', true, 'dress');
+    expect(tailorFor('W777005', true, 'dress', { cloth: undefined, necklace: 2 })).toEqual({ ...own, necklace: 2 });
+    // A burgundy suit, a necklace and a tie from someone else's outfit fall back to his own.
+    const his = tailoring('R777006', false, 'suit');
+    expect(tailorFor('R777006', false, 'suit', { cloth: 4, necklace: 3, tie: 9, pocket: -1 })).toEqual(his);
+    expect(tailorFor('W777005', true, 'pantsuit', { tie: 2, pin: true, pocket: 2 })).toMatchObject({
+      tie: 0,
+      pin: true,
+      pocket: 2,
+    });
+    expect(tailorFor('W777005', true, 'dress', { pin: true, pocket: 1 })).toMatchObject({ pin: false, pocket: 0 });
   });
   it('hangs a necklace only where skin shows', () => {
     const look = { ...references[0], id: 'W777004', role: 'gm' as const, woman: true, cut: 'bob' as const };
