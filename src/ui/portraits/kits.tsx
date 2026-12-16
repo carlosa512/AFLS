@@ -203,45 +203,41 @@ const yoke = 'M72 111 Q61 106.7 46 106.7';
 const capTop = 'M46 106.7C37 104.4 24.5 104 16.5 106.4C10.2 108.4 7.4 115 7 124.3L6.6 138.8';
 const capShape = capTop + 'L10.5 141.5Q26 139 46.8 147.75C51 133.4 51.9 119 46 106.7Z';
 
-// The collar band meets the neck: its inner edge starts at the neck's side
-// (`at`) and runs down along it before it turns in to the V, so the neck's
-// turn into the traps sits under the band, as in the originals. Starting wide
-// of the neck, it left the turn in view as a flare (the owner, v33).
-const bandTop = (x: number, from: [number, number], to: [number, number]) =>
-  from[1] + ((x - from[0]) * (to[1] - from[1])) / (to[0] - from[0]);
-// Each end of the band rises toward the shoulder line and rounds off, the
-// piping wrapping it, as on a jersey: a pointed end set low under a wedge of
-// yoke read as a bib pasted on and clipped (the owner, v33.1).
-export const BAND_END = { x: 59.9, top: [61.9, 110.55], cap: [59.5, 110.9], low: 112.9, piping: 0.95 };
-const end = (inset: number, flip: boolean) => {
-  const { x, top, cap, low } = BAND_END;
-  const f = (v: number) => (flip ? 200 - v : v);
-  const t = `${f(top[0] + inset)} ${top[1] + inset * 0.8}`;
-  const c = `${f(cap[0] + inset * 1.5)} ${cap[1] + inset * 0.7}`;
-  const b = `${f(x + inset * 1.5)} ${low + inset * 0.5}`;
-  return { t, c, b };
-};
-function collarEdges(at: number) {
+// The binding follows the sides of the neck, then runs down to a mitred V.
+// Construct the stripes, topstitch and chest from that same opening. A broader
+// neck moves the shoulder ends out without stretching the front insert.
+export function collarEdges(at: number) {
   const n = Math.max(71, at);
-  const y = bandTop(n, [60.8, 112.1], [71, 109.6]);
-  const ay = bandTop(n - 1.9, [61.7, 112.6], [69.1, 110.6]);
-  // A V with a slight bow, as the band always had, from wherever it starts.
-  const cx = n + (100 - n) * 0.3,
-    cy = y + (128.1 - y) * 0.62;
-  const [l, r] = [end(0, false), end(0, true)];
-  const [al, ar] = [end(BAND_END.piping, false), end(BAND_END.piping, true)];
+  const edge = (offset: number) => {
+    const side = n - offset;
+    const y = 107.95 + offset * 0.17;
+    const low = 128.3 + offset;
+    const control = side + (100 - side) * 0.24;
+    const drop = y + (low - y) * 0.55;
+    const left = `Q${control} ${drop} 100 ${low}`;
+    const right = `Q${200 - control} ${drop} 100 ${low}`;
+    return {
+      side,
+      y,
+      across: left + `Q${200 - control} ${drop} ${200 - side} ${y}`,
+      back: right + `Q${control} ${drop} ${side} ${y}`,
+    };
+  };
+  const strip = (inside: number, outside: number) => {
+    const inner = edge(inside),
+      outer = edge(outside);
+    return `M${outer.side} ${outer.y}L${inner.side} ${inner.y}${inner.across}L${200 - outer.side} ${outer.y}${outer.back}Z`;
+  };
+  const stitch = edge(10.15);
   return {
-    collar:
-      `M${l.t}L${n} ${y}Q${cx} ${cy} 100 128.1Q${200 - cx} ${cy} ${200 - n} ${y}` +
-      `L${r.t}Q${r.c} ${r.b}Q137 131.6 100 144.1Q63 131.6 ${l.b}Q${l.c} ${l.t}Z`,
-    accent:
-      `M${al.t}L${n - 1.9} ${ay}Q${cx - 1.2} ${cy + 4.5} 100 131.6Q${201.2 - cx} ${cy + 4.5} ${201.9 - n} ${ay}` +
-      `L${ar.t}Q${ar.c} ${ar.b}Q133.8 127 100 139.4Q66.2 127 ${al.b}Q${al.c} ${al.t}Z`,
-    inner:
-      `M100 131.6Q${201.2 - cx} ${cy + 4.5} ${201.9 - n} ${ay}` +
-      `Q${127.4 - (n - 71) * 0.6} 119.9 117 125.1L120.1 124.2L100 139.4L91.6 128.1Z`,
+    collar: strip(0, 11.55),
+    accent: strip(2.3, 8.6),
+    fold: strip(0, 0.9),
+    seam: `M${stitch.side} ${stitch.y}${stitch.across}`,
+    chest: edge(6),
   };
 }
+
 // One continuous silhouette from sleeve to triceps. Inside the badge most
 // of the outside edge is cropped, so the biceps also need a visible inner
 // contour where the arm separates from the jersey.
@@ -406,7 +402,7 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
         );
       })}
       <path
-        d={`M46 112L58 109L73 111Q85 122 100 130Q115 122 127 111L142 109L154 112L152.9 144Q${152.2 - inset} 173 144 210H56Q${47.8 + inset} 173 47.1 144Z`}
+        d={`M46 112L58 109L${band.chest.side} ${band.chest.y}${band.chest.across}L142 109L154 112L152.9 144Q${152.2 - inset} 173 144 210H56Q${47.8 + inset} 173 47.1 144Z`}
         fill={jersey}
         stroke={ink}
         strokeWidth="1.75"
@@ -462,17 +458,39 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
           />
         </g>
       ))}
-      {base && <path data-gear="base" d="M70 110Q100 129 130 110L100 140Z" fill={base} stroke={ink} strokeWidth=".9" />}
+      {base && (
+        <path
+          data-gear="base"
+          d="M71 110Q100 129 129 110L121 126Q100 136 79 126Z"
+          fill={base}
+          stroke={ink}
+          strokeWidth=".9"
+        />
+      )}
       <g data-layer="collar">
         {/* A tighter shadow at the binding and a wider cast to the right,
             both cut from the exact neckline. */}
-        <path d={band.collar} transform="translate(1.15 4.1)" fill={foldShade} />
-        <path d={band.collar} transform="translate(.48 1.96)" fill={shade(jersey, 0.76)} opacity=".67" />
-        <path d={band.collar} fill={colour} stroke={ink} strokeWidth="1.35" />
+        <path d={band.collar} transform="translate(.65 2.2)" fill={foldShade} />
+        <path d={band.collar} transform="translate(.26 1.1)" fill={shade(jersey, 0.76)} opacity=".56" />
+        <path d={band.collar} fill={colour} stroke={ink} strokeWidth="1.12" />
         <path d={band.accent} fill={accent} />
-        <path d={band.inner} fill={ink} opacity=".23" />
-        <path d="M65 112.3Q70.6 122.4 87.6 130Q69.4 122.8 65 112.3Z" fill="#FFFFFF" opacity=".85" />
-        <path d="M134.6 112.45Q129.7 121.65 112.1 130Q130.7 121.6 134.6 112.45Z" fill="#FFFFFF" opacity=".58" />
+        <path d={band.fold} fill={ink} opacity=".33" />
+        <path d={band.seam} stroke={ink} strokeDasharray=".7 1" strokeWidth=".42" fill="none" opacity=".48" />
+        {/* Stretch insert spanning the mitre, sewn into the centre of the V. */}
+        <path
+          d="M94.45 125.14Q100 125.91 105.55 125.14L104.1 136.97L100 139.3L95.9 136.97Z"
+          fill={jersey}
+          stroke={ink}
+          strokeWidth=".64"
+        />
+        <path d="M95.1 125.7Q100 126.4 104.9 125.7L104.6 127.15Q100 127.68 95.4 127.15Z" fill={foldShade} />
+        <path
+          d="M95.56 126.2L96.64 136.45L100 138.37L103.36 136.45L104.44 126.2"
+          fill="none"
+          stroke={foldLight}
+          strokeWidth=".43"
+          strokeDasharray=".65 .7"
+        />
       </g>
       <NumberPatch number={number} color={colour} edge={trim} font={font} top={fit.numberTop} />
       {captain > 0 && <CaptainPatch years={captain} jersey={jersey} colour={colour} trim={trim} />}

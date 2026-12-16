@@ -2,7 +2,7 @@ import { shade, tint, type TeamColors } from '../color';
 import { ink, portraitPick, rim, type Face } from './face';
 const mirror = 'translate(200 0) scale(-1 1)';
 // The opening is measured to the lowest visible point of skin on each
-// garment. Fit that point to the actual chin, including the beard's overhang.
+// garment. Fit that point to the actual chin, independent of facial hair.
 /** How much further under the chin a staff top sits than before v33.1. */
 export const STAFF_NECK = 6;
 /** How much higher a staff member's head sits in the frame than before v33.1. */
@@ -24,7 +24,7 @@ export function staffFit(role: StaffRole, f: Face, tall: number, chin: number) {
   const { opening, depth } = collars[role];
   const drop =
     depth + (f.woman ? 2 : 0) + (role === 'gm' ? tall * 1.1 - f.fullness * 1.6 : tall * 0.8 - f.fullness * 1.8);
-  const offset = chin + (f.beard === 1 ? 2.6 : 0) + drop - opening;
+  const offset = chin + drop - opening;
   // A straight neck carries its width from the jaw to the collar: about two
   // thirds of the face across, as in the originals. The flare used to add
   // the width at the base (the owner, v33).

@@ -19,6 +19,7 @@ export const tones = [
 ];
 // Espresso was #362331, a purple that read wrong on every cut in review.
 export const hairColors = ['#172137', '#35261F', '#51382F', '#A46332', '#B78344', '#492633'];
+export const straightCuts = ['crew', 'brushback', 'sweep', 'middle'] as const;
 export const cuts = [
   'crop',
   'waves',
@@ -40,6 +41,7 @@ export const cuts = [
   'locfade',
   'burst',
   'textured',
+  ...straightCuts,
 ] as const;
 
 export const womensCuts = [
@@ -78,7 +80,7 @@ const textured: ReadonlySet<Cut> = new Set([
 // Swept straight hair: on the two darkest skins a side part, quiff, swept
 // waves or textured fringe read as a wig (the owner, v22), so they get the
 // textured cuts. A saved look keeps its cut.
-const straight: ReadonlySet<Cut> = new Set(['waves', 'part', 'quiff', 'textured']);
+const straight: ReadonlySet<Cut> = new Set(['waves', 'part', 'quiff', 'textured', ...straightCuts]);
 // Keep braids, twists and locs less frequent on new faces. Saved cuts bypass this choice.
 const plaited = new Set<Cut>(['braids', 'cornrows', 'locs', 'locfade', 'twists']);
 // Short cuts are faded: below this height the cut's own sides are clipped to
@@ -98,6 +100,9 @@ export const FADES: Partial<Record<Cut, number>> = {
   locfade: 49,
   burst: 40,
   textured: 50,
+  crew: 52,
+  brushback: 58,
+  sweep: 59,
 };
 // The newest women's cuts come from a roll of their own in `features`, so no
 // face rolled before them changes its cut.
@@ -180,7 +185,9 @@ export function features(id: string, age: number, weight: number, woman = false,
   const roll = (key: string, n: number) => portraitPick(id, key, n);
   const tone = roll('skin', tones.length);
   const [skin, shadow, light] = tones[tone];
-  const options = cutsFor(tone, woman);
+  // Keep the original pool and random draw intact for existing identities.
+  // A separate draw introduces the four straight cuts on players.
+  const options = cutsFor(tone, woman).filter((c) => !isStraightCut(c));
   const chosen: Cut = options[roll('cut', options.length)];
   // Bald and receding heads belong to older men: past forty a man is more and
   // more likely to be thinning, while a young player only now and then shaves
@@ -209,7 +216,7 @@ export function features(id: string, age: number, weight: number, woman = false,
       : roll('keep', 100) < keep
         ? chosen
         : rest[roll('cut-again', rest.length)];
-  let cut = candidate;
+  let cut: Cut = candidate;
   // One woman in six wears one of the newer cuts (the owner asked for more, v29).
   if (woman && roll('later-cut', 6) === 0) cut = LATER[roll('later-which', LATER.length)];
   // Long straight hair on an older woman read as a wig (the owner, v29): past
@@ -224,6 +231,17 @@ export function features(id: string, age: number, weight: number, woman = false,
   if ((plaited.has(cut) || coily(cut)) && roll('texture', 100) >= keepTexture) {
     const alternatives = rest.filter((c) => !plaited.has(c) && !coily(c));
     cut = alternatives[roll('loose-cut', alternatives.length)];
+  }
+  if (
+    !woman &&
+    !staff &&
+    tone !== 4 &&
+    tone !== 5 &&
+    cut !== 'shaved' &&
+    cut !== 'receding' &&
+    roll('straight-cut', 100) < (tone === 2 || tone === 3 ? 13 : 28)
+  ) {
+    cut = straightCuts[roll('straight-style', straightCuts.length)];
   }
   const hairIndex = plaited.has(cut)
     ? roll('hair', 4) === 3
@@ -293,18 +311,25 @@ export function features(id: string, age: number, weight: number, woman = false,
     brow: woman ? [0, 1, 4, 5][roll('brows', 4)] : roll('brows', 6),
     // What a few players wear on the face (the owner, v33.1), not overboard:
     // eye black as grease, stickers with a cross or one strip across the nose
-    // (TAPES); earrings (EARRINGS); a nose stud or ring, or a brow bar
+    // (TAPES); earrings (EARRINGS); a nose stud or a brow bar
     // (PIERCINGS), never on the staff. Staff wear earrings, a woman often.
     tape: roll('eye-black', TAPES.length),
     earring: earringFor(roll, woman, staff),
+    stud: [0, 0, 0, 1, 2][roll('stud-cut', 5)],
+    studSize: [0, 0, 1, 1, 2][roll('stud-size', 5)],
     metal: roll('metal', METALS.length),
-    piercing: !staff && !woman && roll('piercing', 100) < JEWELRY.piercing ? 1 + roll('piercing-style', 3) : 0,
+    piercing: !staff && !woman && roll('piercing', 100) < JEWELRY.piercing ? [1, 3][roll('piercing-style', 2)] : 0,
   };
 }
 export type Face = ReturnType<typeof features>;
 export const TAPES = ['Grease', 'Crosses', 'Across the nose'] as const;
-export const EARRINGS = ['None', 'Stud', 'Studs', 'Hoops'] as const;
-export const PIERCINGS = ['None', 'Nose stud', 'Nose ring', 'Brow bar'] as const;
+export const EARRINGS = ['None', 'Left stud', 'Both studs', 'Hoops', 'Right stud', 'Double studs'] as const;
+export const STUDS = ['Round', 'Square', 'Diamond cut'] as const;
+export const STUD_SIZES = ['Small', 'Medium', 'Large'] as const;
+// Saved looks use 3 for the brow bar. Retire slot 2 without renumbering it.
+export const PIERCINGS = ['None', 'Nose stud', 'Brow bar'] as const;
+export const piercingIds = [0, 1, 3] as const;
+export const piercingFor = (value?: number) => piercingIds.find((id) => id === value) ?? 0;
 export const METALS = ['Silver', 'Gold', 'Diamond'] as const;
 // Out of 100: players, men on the staff and women who wear earrings, and the
 // players with a nose or brow piercing.
@@ -314,7 +339,7 @@ function earringFor(roll: (key: string, n: number) => number, woman: boolean, st
   if (roll('earring', 100) >= chance) return 0;
   // A man on the staff keeps to a stud; a player wears one stud, a pair or hoops.
   if (woman) return [2, 2, 3][roll('earring-style', 3)];
-  return staff ? [1, 2][roll('earring-style', 2)] : [1, 1, 2, 2, 2, 3][roll('earring-style', 6)];
+  return staff ? [1, 2][roll('earring-style', 2)] : [1, 4, 2, 2, 2, 3, 5][roll('earring-style', 7)];
 }
 
 // Keep cool highlights in the ink, warm glints in the browns.
@@ -337,9 +362,10 @@ const layered = (f: Pick<Face, 'woman' | 'cut'>) => layeredCuts.includes(f.cut) 
 // Cuts whose hair hangs over the ears and down the sides of the face.
 const framing = (f: Pick<Face, 'woman' | 'cut'>) =>
   ['natural', 'bob', 'long', 'lob', 'fringe', 'curtain'].includes(f.cut) || wavyBob(f);
-// Hair that hangs over the ears hides whatever is in them: a hoop below locs
-// floated in the hair.
-export const earsHidden = (f: Pick<Face, 'woman' | 'cut'>) => framing(f) || f.cut === 'locs' || f.cut === 'braids';
+// Locs and plaits sit behind the lobe. A stud shows, but a hanging hoop
+// would cross the hair. Face-framing cuts cover the whole ear.
+export const earsHidden = framing;
+export const hoopsHidden = (cut: Cut) => cut === 'locs' || cut === 'braids';
 const WAVY_FRONT =
   'M60 98Q54 90 57 80Q51 70 56 60Q52 44 62 33Q70 18 90 15Q110 10 126 19Q140 28 142 46Q148 58 143 70Q148 82 141 92Q138 97 134 99Q137 90 134 84Q139 72 133 62Q134 50 125 43Q118 36 110 34Q100 45 86 47Q76 49 71 58Q66 66 69 76Q64 84 67 92Z';
 const WAVY_BACK =
@@ -421,6 +447,45 @@ export function BackHair({ face: f }: { face: Face }) {
   );
 }
 
+// Keep the locks, shadow and broken highlights together. The temple points
+// use the same ear line as the older cuts, even on a wide head.
+type StraightCut = (typeof straightCuts)[number];
+const isStraightCut = (cut: Cut): cut is StraightCut => straightCuts.some((c) => c === cut);
+const smoothHair = {
+  crew: {
+    shape:
+      'M69.1 63L66.4 40Q66 30 74 25L72.8 24.5L82 20.3L80.7 19.5Q89 16 99 17L98 16Q110 15.7 117 19.6L116 18Q132 24 133.7 37L130.9 63L126.7 47L123.7 41L117.4 37.7L111.8 37L112.7 36.3Q102 37.4 96.6 36.2L97.5 37L84.2 36.5L77.4 39.6L73.1 47Z',
+    shade:
+      'M68 36L75 33L73 37L79 34L74.1 42L69.3 56ZM121.3 27.8L128 33L126.6 30.1L132 36L130.8 56L124 39L115 34.4L121 34Z',
+    light:
+      'M70.5 33L77.8 26.1L77 28.1L86.5 22.7L83.6 26.2L92.7 22.8L90.1 25.3L102 22.2L98 25.1L104.4 24.4L91.4 28.3L92.7 26.4L81 31L83 28Z M108 22.4L116 24.2L114 24.8L119.8 27L111.6 25.8Z M87.8 32L95.4 29.4L93 31Z',
+  },
+  brushback: {
+    shape:
+      'M69.2 63L65.8 42Q62 32 69 25L65 26Q69.8 17.9 82.2 17.5L78.4 16.2Q87 11.2 97.4 13.2Q108 9.2 120 15.8L117.4 15.8Q132 17.4 134.4 31.6L132 29Q135.2 36.4 133.3 44L130.8 63L126.6 49L120.6 37.3L110.9 34L111.9 35.4L102.4 33.4L97.4 34L99 32.8Q90 32.7 80.3 37.1L74 48Z',
+    shade:
+      'M69 56L67 38Q73 39 79 32L75 40L80 36Z M77 34Q85 20 93 18Q87 22 85.1 28L88 26L83 32Z M100 30Q103.1 19 99.8 16Q106 19 104 30Z M109 16Q123 24 124 36L126 34L131 39L130.8 56L122 36L115 30L118 30.7Q116 22 109 16Z',
+    light:
+      'M67 33Q69 23 83.6 20Q76 24 75.3 27L81.1 24Q75.7 27.9 72.6 33L73 30Z M81.5 27.6Q87 16.7 96 16Q90.9 18.3 89.7 22L92 21L86.7 25.4L87.4 23Z M92 27.4Q96.1 21.4 96.4 17.4Q98 20.4 96.8 25L95.3 24.2Z M104 15.4Q111.2 17 114.5 26.5L110 21.6L111 25.2Q109 18.6 104 15.4Z M121 20Q130 23.6 131 31L128.8 28L129.3 30Z',
+  },
+  sweep: {
+    shape:
+      'M69.1 64L65 47L61 51Q62 41 66 34L61.7 36Q63.8 25 77 19L73 18.6Q92 9 109 15Q119.6 11 130 23L128.1 22.7Q138 31 135.7 46L133 42L130.7 63L126.7 51.5L123.6 54L124 46Q122 40 116.7 36Q108 46 93 47.8L98.2 43.8Q87.3 49 78 48L82.4 45.2Q75.1 47.4 71.7 55L71 52Z',
+    shade:
+      'M65 45Q71 36 84 33L77 38Q96 34 111 21Q105 33 81 41L84 41Q72 44 69 58Z M89 46Q109 37 116 23Q116.7 29 111 35L116 32Q110 40 98 44.8L103 40.6Z M121.5 28.3Q133 34 133 40.6L130.7 58L127 46L125.4 49Q125.9 40 120 34L124 36Z',
+    light:
+      'M66.8 32Q73 20 96 18Q85 20.7 78 27.4L84 25.1L71 33.4L73 30.5Z M75 35.2Q88 23 106 19Q94.3 24.5 92 28L101 24Q90 31 84 32.8L87.2 29.6Z M94 36.8L106 28.6L103 32Z M114.1 18.6Q127 19 132.7 33L126 26.4L127.2 29.6Z',
+  },
+  middle: {
+    shape:
+      'M69 67Q65 61 65.6 55L61.8 60Q59.8 52 62.9 41L60.5 44.6Q58 31 71 21L68.4 21.1Q81.5 9.7 98.5 16.6Q109 10.3 122 15.1L118 15.8Q138 19 140 41L136 37.3Q139.7 51 136 60L133.2 54Q134 61 130.8 67L127.2 53.8L128 57Q120 55 113.1 43L115.2 48.4Q105.4 43 99.4 33.4Q96 43 82.5 50.4L85.4 44.8Q81.6 52.6 72.2 57L74.8 51Z',
+    shade:
+      'M65 51Q74.4 29.5 94 23Q81 31 78 41L83 36L76 48L78 47Q73 50.6 69 61L68 52L66 55Z M83.8 45Q96.3 30.3 97.6 17.3Q102 33 88 42L91 37.7Z M101 18Q102 31 117 42L113 35L125.8 47L120 39L130 50L132 58L131.8 47L134.8 54L132 37.7L122 32.6L127 38Q110 29 101 18Z',
+    light:
+      'M64 39Q69.6 20.6 88 18.2Q76.7 21.8 73 30.3L77.7 26.8L68.4 38.7L69.8 32.3Z M73.6 42Q80.2 25.1 95.9 20Q88.6 25.3 84.5 33.4L85.2 29.9Z M103.8 19.8Q116 17.2 128 28.4L123 26.5L130 34.1L117.5 25.6L118.4 27.8Z M107 24.5L118 31.6L112.8 29.6Z M132 32L136 43L133.2 39.7Z',
+  },
+};
+
 function Hair({
   face: f,
   outline = false,
@@ -439,6 +504,10 @@ function Hair({
   const bob =
     'M65 102C52 97 53 75 58 53Q65 13 100 14Q136 11 140 50L144 83Q144 98 132 102L134 85L131 79L132 68L121 51L117 31Q84 43 61 80Q59 95 65 102Z';
   const styles = {
+    crew: smoothHair.crew.shape,
+    brushback: smoothHair.brushback.shape,
+    sweep: smoothHair.sweep.shape,
+    middle: smoothHair.middle.shape,
     bob,
     long: 'M52 123C63 94 41 48 72 24C81 16 97 13 105 17C135 10 148 41 144 79Q142 111 150 125Q139 120 136 106L136 113Q125 100 132 80Q137 55 107 35L111 41Q104 36 100 33Q95 42 77 50L81 45Q66 55 68 79Q74 93 65 111L65 103Q62 119 52 123Z',
     // Soft, piecey bangs that rest above the brows, longer toward the temples:
@@ -503,7 +572,7 @@ function Hair({
   return (
     <g strokeLinejoin="round">
       <path d={d} stroke={ink} strokeWidth="1.1" fill={f.hair} />
-      {straight.has(f.cut) && !f.woman && f.cut !== 'textured' && (
+      {(f.cut === 'part' || f.cut === 'quiff' || f.cut === 'waves') && !f.woman && (
         <g fill={shade(f.hair, 0.54)}>
           {f.cut === 'waves' ? (
             <path d="M67 36Q66 44 69.5 52Q71.6 37.8 88 33Q73 39 69.5 58Z M77 45L80 40Q89 37 100 32L95 36Q111 31 112 25Q112 36 91 42L96 39Q83 39 77 45Z M109 44Q115 34 111 33L117 31Q126 32 130 43Q124 36 120 37L125 43L117 37L115 36Z M126 37Q133 44 132 52L130 59L127 46L129 48Z" />
@@ -514,7 +583,12 @@ function Hair({
           )}
         </g>
       )}
-      {f.cut === 'locs' ? (
+      {isStraightCut(f.cut) ? (
+        <>
+          <path fill={shade(f.hair, 0.48)} d={smoothHair[f.cut].shade} />
+          <path fill={hi} d={smoothHair[f.cut].light} />
+        </>
+      ) : f.cut === 'locs' ? (
         <Locs hair={f.hair} />
       ) : f.cut === 'bun' ? (
         <path
@@ -689,7 +763,7 @@ function Lips({ f, mouth }: { f: Face; mouth: Mouth }) {
 // pencil line, too small for the face (v31).
 function Mustache({ hair, aged, trim }: { hair: string; aged: boolean; trim: boolean }) {
   return (
-    <g>
+    <g transform={aged ? 'translate(0 -0.85)' : trim ? 'translate(0 -0.65)' : undefined}>
       {[0, 1].map((side) => (
         <g key={side} transform={side ? 'translate(200 0) scale(-1 1)' : undefined}>
           {trim ? (
@@ -1101,6 +1175,9 @@ export function settledWidth(f: Face) {
 // Past `from`, keep only part of the width.
 const taperPast = (from: number, give: number, width: number) => width - give * Math.max(0, width - from);
 
+// Give the beard its own silhouette while keeping a long chin clear of the collar.
+export const fullBeardBottom = (bottom: number, shape: number) => Math.min(113.9, bottom + (shape === 0 ? 2.85 : 2.1));
+
 // Trace the cheek into the jaw, then round the chin. The same landmarks
 // set the beard silhouette, including its extra depth under the chin.
 function outline(
@@ -1119,7 +1196,7 @@ function outline(
     turn += 0.85;
     taper += 0.9;
     chinWidth += 1.1;
-    bottom += shape === 0 ? 3.75 : 2.6;
+    bottom = fullBeardBottom(bottom, shape);
   }
   // Let the jaw on a long face fall past the mouth before rounding
   // into the chin. The beard follows that taper all the way down.
@@ -1201,9 +1278,11 @@ export const EAR_JEWEL = {
 };
 export function lobeSpot(f: Face, staff: boolean, tuck: number, lift: number, hoop = false) {
   const { inset, clear, low } = hoop ? EAR_JEWEL.hoop : EAR_JEWEL.stud;
+  const extra = hoop ? 0 : Math.max(0, studRadius(f) - 0.94);
   for (let y = low; y >= EAR_JEWEL.high; y -= 0.1) {
-    const out = lobeX(y) + inset;
-    if (cheekEdge(f, staff, y + lift + 1) - tuck - clear >= out) return { x: +out.toFixed(2), y: +y.toFixed(2) };
+    const out = lobeX(y) + inset + extra;
+    if (cheekEdge(f, staff, y + lift + 1) - tuck - clear - extra >= out)
+      return { x: +out.toFixed(2), y: +y.toFixed(2) };
   }
   return { x: lobeX(EAR_JEWEL.high) + inset, y: EAR_JEWEL.high };
 }
@@ -1257,9 +1336,6 @@ export function jawBottom(f: Face, staff: boolean) {
   if (f.woman) return 105.35 + 1.18 * f.chin + [0.52, 0, -0.12, -1.15, -0.65][f.shape];
 
   const chin = CHIN_STEP[f.chin + 1] ?? f.chin * 2;
-  // A chin strap traces the jaw, so a long one under it read sour (the owner's
-  // "grouch", v24): it takes a little off the chin, as the full beard does.
-  const beard = f.beard === 1 ? 0.88 : f.beard === 3 ? 0.37 : 0;
   // A staff face sits a little longer, but not on top of the longest chin.
   const sit = staff ? (f.chin >= 1 ? 0.24 : 0.54) : 0;
   // The long head with the longest chin stacked both: on a heavy man it read as
@@ -1267,7 +1343,7 @@ export function jawBottom(f: Face, staff: boolean) {
   // A staff face already gives back some of its extra length on that chin.
   const stacked = !staff && f.shape === 0 && f.chin === 1 ? LONG_LONG : 0;
   // A round head lost too much: with a short chin it left a short jaw over a long neck.
-  return 106.75 + chin + sit - beard - stacked + [3.51, 0.67, 0.23, -1.95, -0.85][f.shape];
+  return 106.75 + chin + sit - stacked + [3.51, 0.67, 0.23, -1.95, -0.85][f.shape];
 }
 
 // A symmetrical outline from its left half: the start, then lines [x, y] and
@@ -1412,10 +1488,11 @@ const crownScale: Partial<Record<Cut, number>> = {
   textured: 0.92,
   taper: 0.93,
   braids: 0.94,
-  locs: 1,
+  locs: 0.99,
   fade: 0.94,
   receding: 0.98,
-  crop: 0.95,
+  crop: 0.94,
+  brushback: 0.915,
 };
 export function hairFrame(f: Pick<Face, 'woman' | 'cut'>) {
   const k = crownScale[f.cut] ?? (f.woman ? 0.97 : 0.94);
@@ -1448,19 +1525,40 @@ const EYE_BLACK = {
 // cheek's sheen shows only on the lit side.
 const BLACK = mix(ink, '#5B6170', 0.2);
 const SHEEN = { fill: 'none', stroke: '#FFFFFF', strokeWidth: 0.5, strokeLinecap: 'round' as const, opacity: 0.22 };
-// In the nose's frame. A stud sits on the wing of the nostril, a ring goes
-// through the wing and round its rim: on the edge, either read as stuck on.
-const NOSE_JEWEL = { stud: [104.85, 76.75], ring: 'M105 78.34A1.05 1.05 0 1 1 105.08 80.11' };
-
-// Jewelry catches one glint; ink under it keeps a small piece readable on any skin.
+// These are radii in face coordinates. The small round stud is the original
+// size for saved looks. Nose pins and secondary lobe studs stay smaller.
+const studRadius = (f: Face) => [f.woman ? 0.6 : 0.68, 0.96, 1.26][f.studSize];
 const METAL_FILL = ['#D9DFE7', '#E2B24A', '#F3FAFF'];
-function Stud({ x, y, r, metal }: { x: number; y: number; r: number; metal: number }) {
+const METAL_SHADE = ['#6B819B', '#A56320', '#89BBD6'];
+function Stud({ x, y, r, metal, cut = 0 }: { x: number; y: number; r: number; metal: number; cut?: number }) {
+  const fill = METAL_FILL[metal];
+  const dark = METAL_SHADE[metal];
+  if (cut === 0)
+    return (
+      <g data-jewel="stud">
+        <circle cx={x} cy={y} r={r + 0.3} fill={ink} />
+        <circle cx={x} cy={y} r={r} fill={dark} />
+        <circle cx={x - r * 0.09} cy={y - r * 0.12} r={r * 0.85} fill={fill} />
+        <circle cx={x - r * 0.34} cy={y - r * 0.38} r={r * 0.34} fill="#FFFFFF" />
+      </g>
+    );
   return (
-    <g data-jewel="stud">
-      <circle cx={x} cy={y} r={r + 0.32} fill={ink} />
-      <circle cx={x} cy={y} r={r} fill={METAL_FILL[metal]} />
-      <circle cx={x - r * 0.35} cy={y - r * 0.35} r={r * 0.36} fill="#FFFFFF" opacity={metal === 2 ? 1 : 0.8} />
+    <g data-jewel="stud" transform={`translate(${x} ${y}) scale(${r}) rotate(${cut === 2 ? 45 : 0})`}>
+      <rect x="-1" y="-1" width="2" height="2" rx=".23" stroke={ink} strokeWidth={0.55 / r} fill={dark} />
+      <path d="M-.92 -.92H.92L.5 -.48L-.43 .52L-.92 .92Z" fill="#fff" />
+      <path d="M-.92 -.92L.92 .92H-.92L-.45 .45H.45L.92 -.92Z" fill={fill} />
+      <rect x="-.5" y="-.5" width="1" height="1" fill={fill} />
     </g>
+  );
+}
+function EarStuds({ face: f, x, y }: { face: Face; x: number; y: number }) {
+  const r = studRadius(f);
+  const upper = y - r - 1.58;
+  return (
+    <>
+      <Stud x={x} y={y} r={r} metal={f.metal} cut={f.stud} />
+      {f.earring === 5 && <Stud x={lobeX(upper) + 1.35} y={upper} r={0.59} metal={f.metal} />}
+    </>
   );
 }
 function Hoop({ d, metal }: { d: string; metal: number }) {
@@ -1489,20 +1587,17 @@ export function FaceArt({
   // A woman's firm, level mouth in her red read as a pout (the owner's
   // "mouth?", v31): she keeps her calm one.
   const mouth = f.woman && asked === 'focused' ? 'calm' : asked;
-  // Keep the corners under a moustache and soften the stretched smile
-  // that a wide, full mouth used to produce.
+  // Anchor the mouth to the face. Facial hair can cover its corners,
+  // but changing the cut must leave the clean-shaven landmarks intact.
   const raised = mouth === 'wry' || mouth === 'smile';
   // A heavy or round man's mouth widens with his cheeks: on a broad face the
   // same mouth read small and pursed (the owner, v31).
   const broad = f.woman ? 1 : 1 + Math.max(0, f.fullness) * 0.07 + (f.shape === 3 ? 0.03 : 0);
   const mustache = [1, 2, 4, 5].includes(beard);
-  const mouthWidth =
-    (mustache ? 0.93 : 0.98) *
-    broad *
-    (raised ? [0.925, 1, beard === 1 || beard === 5 ? 1.01 : 1.057][f.lips] : [0.89, 1, 1.09][f.lips]);
+  const mouthWidth = 0.98 * broad * (raised ? [0.925, 1, 1.057][f.lips] : [0.89, 1, 1.09][f.lips]);
   // A woman's thinnest lips read as no lips at all (the owner, v24).
   const mouthHeight = Math.max(f.woman ? 0.88 : 0, (raised ? [0.82, 0.95, 1.06] : [0.75, 1, 1.21])[f.volume]);
-  const mouthY = beard === 4 && f.age > 45 && f.stache === 0 ? 90.41 : mustache ? 90.1 : f.woman ? 88.56 : 89.08;
+  const mouthY = f.woman ? 88.56 : 89.08;
   // The lower lip's lowest point, before the mouth is scaled about y 90.
   const lowerLip =
     mouth === 'grin' ? 94.75 : mouth === 'wry' ? 94.12 : mouth === 'smile' ? 94.14 : f.woman ? 95.75 : 94.3;
@@ -1530,7 +1625,7 @@ export function FaceArt({
   const sideburn = f.cut === 'shaved' || beard === 1 ? 67 : 60;
   // Shorter jaws also bring the features up. Keep eye-to-mouth spacing
   // stable and carry the cheek shadow, marks and glasses with the eyes.
-  const lift = (bottom - 106) * 0.23 - 1.46 - (f.shape === 0 && f.beard === 2 ? 0.82 : 0);
+  const lift = (bottom - 106) * 0.23 - 1.46;
   const lobe = lobeSpot(f, staff, tuck, lift, f.earring === 3);
   // Leave a gap between the lower lip shadow and the chin highlight even
   // when a short jaw and full lips coincide.
@@ -1539,7 +1634,7 @@ export function FaceArt({
   // A player's eyes sit a little higher than the lift alone puts them: with
   // the shorter chins the mouth crowded the eyes (the owner, v28). The shadow
   // down the far side follows the socket up.
-  const raise = f.woman ? 0.45 : f.shape === 0 && f.beard === 1 ? 0 : EYE_RAISE;
+  const raise = f.woman ? 0.45 : EYE_RAISE;
   const planes = cheekPlanes(f, eye, profile, turn, bottom, lift, raise);
   const mid = (bottom + turn) / 2 - 1;
   const edge =
@@ -1556,7 +1651,7 @@ export function FaceArt({
     beard === 1
       ? outline(crown, profile, turn, taper, bottom, f.shape, true)
       : longGoatee
-        ? outline(crown, profile, turn, taper, bottom + 2.35, f.shape)
+        ? outline(crown, profile, turn, taper, bottom + 1.85, f.shape)
         : '';
   const fade = FADES[f.cut];
   const maneLight = mix(beardTone, hair === hairColors[0] || isGrey(hair) ? '#C6D3DE' : '#EFBB92', 0.27);
@@ -1634,7 +1729,7 @@ export function FaceArt({
       <path
         d={head}
         fill={mix(shadow, ink, f.woman ? 0.64 : 0.84)}
-        transform={`translate(100 ${beard === 1 ? 4.2 : f.woman ? 2.95 : 3.65}) scale(.925 1) translate(-100 0)`}
+        transform={`translate(100 ${f.woman ? 2.95 : 3.65}) scale(.925 1) translate(-100 0)`}
       />
       {!framing(f) && f.cut !== 'locs' && f.cut !== 'braids' && (
         <path
@@ -1668,10 +1763,12 @@ export function FaceArt({
           {f.earring > 0 &&
             !earsHidden(f) &&
             (f.earring !== 1 || side === 1) &&
+            (f.earring !== 4 || side === 0) &&
+            (f.earring !== 3 || !hoopsHidden(f.cut)) &&
             (f.earring === 3 ? (
               <Hoop d={hoopPath(lobe.x, lobe.y, 1.6)} metal={f.metal} />
             ) : (
-              <Stud x={lobe.x} y={lobe.y} r={f.woman ? 0.6 : 0.68} metal={f.metal} />
+              <EarStuds face={f} {...lobe} />
             ))}
         </g>
       ))}
@@ -1716,7 +1813,7 @@ export function FaceArt({
             data-lines="light"
             d={
               (f.age < 55 ? 'M86 44Q100 42 114 44' : '') +
-              (!f.woman && f.age >= 48 && beard !== 4 ? ' M88 82Q84 85 83 91M112 82Q116 85 117 91' : '')
+              (!f.woman && f.age >= 48 ? ' M88 82Q84 85 83 91M112 82Q116 85 117 91' : '')
             }
             fill="none"
             stroke={shadow}
@@ -1828,7 +1925,7 @@ export function FaceArt({
           <Hair face={f} />
         </g>
       </g>
-      <g transform={`translate(0 ${lift})`}>
+      <g data-layer="features" transform={`translate(0 ${lift})`}>
         {f.woman && f.age >= 35 && (
           <path
             transform={`translate(100 ${mouthY}) scale(${mouthWidth} 1) translate(-100 -90)`}
@@ -1838,23 +1935,37 @@ export function FaceArt({
           />
         )}
         {f.detail === 1 && (
-          <g fill={mix(shadow, ink, 0.32)} opacity=".87">
-            {[0, 1].map((i) => (
-              <g key={i} transform={i ? 'translate(200 0) scale(-1 1)' : undefined}>
-                <circle cx="77" cy="74" r=".6" />
-                <circle cx="80" cy="72" r=".5" />
-                <circle cx="84" cy="75" r=".65" />
-                <circle cx="89" cy="73" r=".7" />
-                <circle cx="81" cy="78" r=".5" />
-                <circle cx="87" cy="77" r=".48" />
-                <circle cx="86" cy="73" r=".57" />
-                <circle cx="93" cy="74.5" r=".7" />
-                <circle cx="82.5" cy="76" r=".44" />
-              </g>
+          <g fill={mix(shadow, ink, 0.36)}>
+            {/* Break the symmetry across the bridge, with the densest marks
+                just over the cheekbones. */}
+            {[
+              [77, 74, 0.5],
+              [80, 72.4, 0.42],
+              [84.7, 75.2, 0.61],
+              [89.3, 73, 0.64],
+              [81.1, 78, 0.5],
+              [87, 77, 0.48],
+              [85.6, 73.4, 0.4],
+              [92.6, 75.1, 0.58],
+              [82.6, 75.8, 0.35],
+              [96, 74.2, 0.42],
+              [99.8, 73.2, 0.32],
+              [103.1, 75, 0.37],
+              [106.9, 74.1, 0.57],
+              [110, 76.2, 0.39],
+              [112, 73.8, 0.52],
+              [116.3, 74.7, 0.6],
+              [118.5, 72.4, 0.38],
+              [114.7, 77.1, 0.45],
+              [120.3, 76.1, 0.63],
+              [122.9, 73.8, 0.43],
+              [118.2, 78.6, 0.34],
+            ].map(([cx, cy, r], i) => (
+              <circle key={i} cx={cx} cy={cy} r={r} opacity={i % 3 === 0 ? 0.58 : 0.86} />
             ))}
           </g>
         )}
-        <g transform={`translate(0 ${-raise})`}>
+        <g data-layer="eyes" transform={`translate(0 ${-raise})`}>
           <Eyes face={f} mouth={asked} uid={uid} eye={eye} bar={!staff && f.piercing === 3} />
         </g>
         <Nose face={f} />
@@ -1913,26 +2024,22 @@ export function FaceArt({
             })()}
           </g>
         )}
-        {!staff && (f.piercing === 1 || f.piercing === 2) && (
+        {!staff && f.piercing === 1 && (
           <g data-jewel="nose" transform={noseFrame(f)}>
-            {f.piercing === 1 ? (
-              <Stud x={NOSE_JEWEL.stud[0]} y={NOSE_JEWEL.stud[1]} r={0.5} metal={f.metal} />
-            ) : (
-              <Hoop d={NOSE_JEWEL.ring} metal={f.metal} />
-            )}
+            <Stud x={104.85} y={76.75} r={[0.5, 0.63, 0.78][f.studSize]} metal={f.metal} />
           </g>
         )}
         {padded && f.detail === 3 && (
-          <path
-            data-gear="nose-strip"
-            d="M95.4 71L100 69.2L104.6 71L105.5 74.6L100 73.1L94.5 74.6Z"
-            fill={rim}
-            stroke={ink}
-            strokeWidth=".55"
-          />
-        )}
-        {padded && f.detail === 3 && (
-          <path d="M100 69.55L104.42 71.15L105.14 74.18L100 72.8Z" fill={ink} opacity=".32" />
+          <g data-gear="nose-strip">
+            <path
+              d="M94.64 72.45Q94.55 71.18 95.62 70.98L99 69.95Q100 69.58 101 69.95L104.38 70.98Q105.45 71.18 105.36 72.45L105.15 73.68Q105 74.62 104 74.26L100.72 73.35Q100 73.14 99.28 73.35L96 74.26Q95 74.62 94.85 73.68Z"
+              fill={rim}
+              stroke={ink}
+              strokeWidth=".49"
+            />
+            <path d="M101.04 70.24L104.66 71.36L104.84 74.19L101.98 73.34Z" fill={ink} opacity=".24" />
+            <path d="M95.8 72.36Q100 70.65 104.24 72.36" fill="none" stroke={ink} opacity=".33" strokeWidth=".35" />
+          </g>
         )}
         {f.detail === 4 && (
           <g data-mark="scar" transform={`translate(0 ${-raise})`}>

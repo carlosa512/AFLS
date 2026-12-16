@@ -68,7 +68,7 @@ export function Headset({ face: f }: { face: Face }) {
       ? 24.5
       : f.cut === 'receding'
         ? 19.26
-        : ['fade', 'buzz', 'taper'].includes(f.cut)
+        : ['fade', 'buzz', 'taper', 'crew'].includes(f.cut)
           ? 20
           : ['twists', 'fro', 'locfade', 'burst'].includes(f.cut)
             ? 14.6

@@ -2,6 +2,15 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v35 · Jersey V, straight hair and facial hair comparisons
+
+Open `#facial-hair` to compare the seven facial hair options and four new cuts on the current man. Selecting a portrait changes only that setting and opens Hair. The studio still opens on S1. **Review 20** starts with 20 new IDs covering all four cuts and all seven facial hair settings. Feedback is saved under `afls-portrait-review-v35`. Earlier review sets keep their own keys.
+
+- **Jerseys.** The narrower V has a short insert at the centre front. The trim, stitching and shirt opening follow the same curve from the neck to the chest. The ends still track the two-stage turn at the base of the neck.
+- **Facial hair.** Jaw height, eyes, mouth, ears and collar placement come from the clean face. Full beards and long goatees add a separate outline. Compare S1 with a chin strap, a full beard and a clean shave.
+- **Hair.** The crew cut, brushed back style, side-swept fringe and centre part have distinct outlines, shadows and highlights. Each is selectable in the editor and can appear on generated players.
+- **Details.** Choose single, paired or double studs, with three shapes and three sizes. The size control also fits nose studs. Older looks default to small round studs. The retired nose ring loads as no piercing. A brow bar keeps its existing ID. Face details and jewelry are in the Details tab, with glasses still in Face.
+
 ## v34: collar, necks, head size and details
 
 The owner on v33.1 (R356008 at 315 lb and 6′6″, R185016 and R001946 light): the collar did not read as a jersey collar and clipped or sat off the pads, thin necks looked skinny, and the heavy tall man's head was massive. The faces were good; add details some players wear (eye black, earrings, nose and brow piercings), not overboard, with earrings fine on staff.

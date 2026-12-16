@@ -10,6 +10,7 @@ import {
   faceWidth,
   features,
   portraitPick,
+  piercingFor,
   eyeSpacing,
   greyed,
   greyStage,
@@ -88,6 +89,10 @@ export const hairNames: Record<Cut, string> = {
   locfade: 'Short locs fade',
   burst: 'Burst fade',
   textured: 'Textured crop',
+  crew: 'Crew cut',
+  brushback: 'Brushed back',
+  sweep: 'Side-swept fringe',
+  middle: 'Centre part',
   bob: 'Side-swept bob',
   bun: 'Bun',
   natural: 'Natural curls',
@@ -169,6 +174,8 @@ export interface Look {
   // (PIERCINGS) and their metal (METALS); a look saved before v34 wears none.
   tape?: number;
   earring?: number;
+  stud?: number;
+  studSize?: number;
   piercing?: number;
   metal?: number;
   // 0 none, else a frame style (frameStyles); only staff wear them.
@@ -564,6 +571,8 @@ export function roll(
     frame: f.frame,
     tape: f.tape,
     earring: f.earring,
+    stud: f.stud,
+    studSize: f.studSize,
     piercing: f.piercing,
     metal: f.metal,
     mouth: 0,
@@ -625,13 +634,15 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
       cut: a.cut,
       iris: irises[a.iris],
       beard: a.woman ? 0 : a.beard,
-      ...(a.stache === undefined ? {} : { stache: a.stache }),
+      stache: a.stache ?? 0,
       glasses: a.specs,
       frame: a.frame,
       detail: a.detail,
       tape: a.tape ?? 0,
       earring: a.earring ?? 0,
-      piercing: a.piercing ?? 0,
+      stud: a.stud ?? 0,
+      studSize: a.studSize ?? 0,
+      piercing: piercingFor(a.piercing),
       metal: a.metal ?? 0,
       chin: a.chin - 1,
       cheek: a.cheek - 1,

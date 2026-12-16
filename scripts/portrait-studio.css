@@ -282,6 +282,30 @@ h2 {
   padding: 5px 5px 7px;
   font-size: 12px;
 }
+.compare-link {
+  align-self: center;
+  grid-column: 1/-1;
+  font-size: 14px;
+}
+#facial-hair {
+  scroll-margin-top: 16px;
+}
+.grooming button {
+  align-self: start;
+  letter-spacing: 0.4px;
+}
+.headshot {
+  display: block;
+  aspect-ratio: 1 / 1.08;
+  overflow: hidden;
+  border-radius: 3px;
+  margin: 0 auto 8px;
+}
+.headshot svg {
+  max-width: none;
+  width: 192%;
+  margin: -15% 0 0 -46%;
+}
 #references {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 386px), 1fr));
   scroll-margin-top: 72px;

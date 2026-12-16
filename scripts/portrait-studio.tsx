@@ -5,6 +5,7 @@ import { Portrait, type Role } from '../src/ui/portraits/Portrait';
 import { eyeShapes, eyeTilts, brows, eyeSpacing } from '../src/ui/portraits/eyes';
 import {
   cuts,
+  straightCuts,
   womensCuts,
   type Cut,
   greyings,
@@ -12,6 +13,11 @@ import {
   TAPES,
   EARRINGS,
   PIERCINGS,
+  piercingIds,
+  piercingFor,
+  STUDS,
+  STUD_SIZES,
+  hoopsHidden,
   METALS,
   earsHidden,
 } from '../src/ui/portraits/face';
@@ -48,7 +54,8 @@ import { originals } from './portrait-originals';
 import { Review, reviewIds, reviewLook, SPLIT } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v34';
+const VERSION = 'v35';
+const beards = ['Clean', 'Full beard', 'Goatee', 'Chin strap', 'Moustache', 'Short beard', 'Stubble'];
 const SETS = ['rush', 'blackout', 'classic'] as const;
 
 function save(data: string, name: string, type: string) {
@@ -110,15 +117,33 @@ function Studio() {
   const garment =
     a.role === 'scout' || a.role === 'medic' || a.role === 'coach' ? staffGarment(a.role, a.id, a.garment) : undefined;
   const wearsGlasses = a.role === 'coach' || staffs.includes(a.role);
+  const showEars = !earsHidden(a) && !(a.role === 'coach' && a.headset);
+  const earrings = showEars && !(a.earring === 3 && hoopsHidden(a.cut)) ? (a.earring ?? 0) : 0;
+  const earStud = earrings !== 0 && earrings !== 3;
+  const piercing = wearsGlasses ? 0 : piercingFor(a.piercing);
   const styles: readonly Cut[] = a.woman ? womensCuts : cuts;
   const edited = lookup.find((row) => row.id === a.id);
-  const isEdited = edited && Object.keys(edited).some((k) => a[k as keyof Look] !== edited[k as keyof Look]);
+  // A saved sample can predate the jewelry controls. Include newly added fields
+  // so a stud-only edit is visible in its label.
+  const isEdited =
+    edited && Object.keys({ ...edited, ...a }).some((k) => a[k as keyof Look] !== edited[k as keyof Look]);
   const original = originals[a.id];
   const sliderStart = useRef<Look | null>(null);
   // A sample, a saved look or a review face is a whole look: merged over the
   // face on screen, it kept that face's moustache or uniform (the owner's
   // coach, v31).
-  const whole = (b: Look): Partial<Look> => ({ stache: undefined, uniform: undefined, garment: undefined, ...b });
+  const whole = (b: Look): Partial<Look> => ({
+    stache: undefined,
+    uniform: undefined,
+    garment: undefined,
+    tape: undefined,
+    earring: undefined,
+    metal: undefined,
+    stud: undefined,
+    studSize: undefined,
+    ...b,
+    piercing: b.piercing === undefined ? undefined : piercingFor(b.piercing),
+  });
   function edit(patch: Partial<Look>, top = false) {
     const next = { ...a, ...patch };
     const list = next.woman ? womensCuts : cuts;
@@ -252,6 +277,16 @@ function Studio() {
   async function load(f: File) {
     try {
       const b = { ...proportions, eye: 1, tilt: 2, nose: 1, lips: 1, grey: 0, frame: 0, ...JSON.parse(await f.text()) };
+      for (const [value, list] of [
+        [b.earring, EARRINGS],
+        [b.stud, STUDS],
+        [b.studSize, STUD_SIZES],
+        [b.metal, METALS],
+        [b.tape, TAPES],
+        [b.beard, beards],
+      ] as const) {
+        if (value !== undefined && (!Number.isInteger(value) || !list[value])) throw Error();
+      }
       if (typeof b.specs === 'boolean') b.specs = Number(b.specs);
       if (
         !Object.entries(references[0]).every(([k, v]) => typeof b[k] === typeof v) ||
@@ -413,16 +448,6 @@ function Studio() {
                     edit({ character: characters[i], mouth: 0 }),
                   )}
                   {numeric('Expression', 'mouth', mouths)}
-                  {choose(
-                    'Details',
-                    marks.map((m) => details[m]),
-                    Math.max(0, marks.indexOf(a.detail)),
-                    (i) => edit({ detail: marks[i] }),
-                  )}
-                  {numeric('Eye black', 'tape', [...TAPES], a.detail !== 2)}
-                  {numeric('Earrings', 'earring', [...EARRINGS], earsHidden(a))}
-                  {numeric('Piercing', 'piercing', [...PIERCINGS], wearsGlasses)}
-                  {numeric('Metal', 'metal', [...METALS], !a.earring && !(a.piercing && !wearsGlasses))}
                   {numeric('Glasses', 'specs', frameStyles, !wearsGlasses)}
                   {numeric('Frame colour', 'frame', ['Black', 'Tortoise', 'Gold', 'Silver'], !wearsGlasses || !a.specs)}
                 </div>
@@ -436,20 +461,40 @@ function Studio() {
                   )}
                   {numeric('Hair colour', 'hair', ['Ink', 'Espresso', 'Brown', 'Copper', 'Blond', 'Mahogany'])}
                   {numeric('Greying', 'grey', greyings)}
-                  {!a.woman &&
-                    numeric('Facial hair', 'beard', [
-                      'Clean',
-                      'Full beard',
-                      'Goatee',
-                      'Chin strap',
-                      'Moustache',
-                      'Short beard',
-                      'Stubble',
-                    ])}
+                  {!a.woman && numeric('Facial hair', 'beard', beards)}
                   {!a.woman && a.beard === 4 && numeric('Moustache', 'stache', ['Full', 'Trimmed', 'With stubble'])}
+                  {!a.woman && (
+                    <a className="compare-link" href="#facial-hair">
+                      Compare hair and beards ↓
+                    </a>
+                  )}
                 </div>
               ) : (
                 <>
+                  <div className="panel">
+                    {choose(
+                      'Face detail',
+                      marks.map((m) => details[m]),
+                      Math.max(0, marks.indexOf(a.detail)),
+                      (i) => edit({ detail: marks[i] }),
+                    )}
+                    {kit && numeric('Eye black', 'tape', [...TAPES], a.detail !== 2)}
+                    {choose(
+                      'Earrings',
+                      EARRINGS,
+                      earrings,
+                      (earring) => edit({ earring }),
+                      !showEars,
+                      hoopsHidden(a.cut) ? [0, 1, 4, 2, 5] : [0, 1, 4, 2, 5, 3],
+                    )}
+                    {!wearsGlasses &&
+                      choose('Piercing', PIERCINGS, piercingIds.indexOf(piercing), (i) =>
+                        edit({ piercing: piercingIds[i] }),
+                      )}
+                    {numeric('Stud shape', 'stud', [...STUDS], !earStud)}
+                    {numeric('Stud size', 'studSize', [...STUD_SIZES], !earStud && piercing !== 1)}
+                    {numeric('Metal', 'metal', [...METALS], !earrings && !piercing)}
+                  </div>
                   {range('WEIGHT', 'weight', 160, 360, ' lb')}
                   {range('HEIGHT', 'height', 65, 82, ' in', heightLabel(a.height))}
                   <label className="lock">
@@ -553,6 +598,46 @@ function Studio() {
               </div>
             </div>
           </div>
+          {!a.woman && (
+            <section id="facial-hair">
+              <h2>Same face &nbsp; / &nbsp; Facial hair</h2>
+              <div className="grid grooming" style={cols(beards.length)}>
+                {beards.map((name, beard) => (
+                  <button
+                    key={name}
+                    aria-pressed={a.beard === beard}
+                    className={a.beard === beard ? 'current' : ''}
+                    onClick={() => {
+                      setTab(2);
+                      edit({ beard }, true);
+                    }}
+                  >
+                    <span className="headshot">
+                      <Portrait {...art({ ...a, beard }, a.role, 320)} />
+                    </span>
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <h2>Same face &nbsp; / &nbsp; Straight hair</h2>
+              <div className="grid grooming" id="straight-hair" style={cols(straightCuts.length)}>
+                {straightCuts.map((cut) => (
+                  <button
+                    key={cut}
+                    aria-pressed={a.cut === cut}
+                    className={a.cut === cut ? 'current' : ''}
+                    onClick={() => {
+                      setTab(2);
+                      edit({ cut }, true);
+                    }}
+                  >
+                    <Portrait {...art({ ...a, cut }, a.role, 245)} />
+                    {hairNames[cut]}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
           <h2>Same person &nbsp; / &nbsp; Eligible roles</h2>
           <section id="roles">{roleGrid(roles)}</section>
           <section id="build">
