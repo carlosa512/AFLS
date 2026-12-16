@@ -40,6 +40,7 @@ import {
   fitCases,
   contourCases,
   collarCases,
+  collarExample,
   eyeCases,
   strongCases,
   revisitCases,
@@ -49,12 +50,24 @@ import {
   type Look,
   kitted,
 } from './portrait-looks';
-import { staffGarment } from '../src/ui/portraits/staff';
+import type { CollarCut } from '../src/ui/portraits/kits';
+import { staffGarment, type Garment } from '../src/ui/portraits/staff';
 import { originals } from './portrait-originals';
 import { Review, reviewIds, reviewLook, SPLIT } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v35';
+const VERSION = 'v35.1';
+const collarNames: Record<CollarCut, string> = {
+  classic: 'A · Classic V',
+  cross: 'B · Crossover',
+  flat: 'C · Flat front',
+  insert: 'D · Insert V',
+};
+const cutsForKit = Object.keys(collarNames) as CollarCut[];
+const garments = { jacket: 'Quarter zip', polo: 'Club polo', scrubs: 'Scrubs' };
+const sideline: Garment[] = ['jacket', 'polo'];
+const medical: Garment[] = ['scrubs', 'polo'];
+
 const beards = ['Clean', 'Full beard', 'Goatee', 'Chin strap', 'Moustache', 'Short beard', 'Stubble'];
 const SETS = ['rush', 'blackout', 'classic'] as const;
 
@@ -75,6 +88,7 @@ const lookup = [
   ...fitCases,
   ...contourCases,
   ...collarCases,
+  collarExample,
   ...eyeCases,
   ...revisitCases,
   ...strongCases,
@@ -109,7 +123,10 @@ function Studio() {
   const [view, setView] = useState(startView === 'review' ? 1 : 0);
   const history = useRef<Look[]>([]);
   const file = useRef<HTMLInputElement>(null);
-  const roles = a.woman ? staffs : allRoles;
+  const [collarZoom, setCollarZoom] = useState(true);
+  const [roleZoom, setRoleZoom] = useState(false);
+  const cut = a.collar ?? 'insert';
+  const tops = a.role === 'medic' ? medical : sideline;
   const rolesMenu = a.woman ? staffs : [...allRoles, ...stages.slice(0, 3)];
   const kit = a.role === 'pro' || a.role === 'college';
   // Players in uniform may wear eye black or a nose strip; only staff wear glasses.
@@ -136,6 +153,7 @@ function Studio() {
     stache: undefined,
     uniform: undefined,
     garment: undefined,
+    collar: undefined,
     tape: undefined,
     earring: undefined,
     metal: undefined,
@@ -214,15 +232,76 @@ function Studio() {
       </div>
     );
   }
-  function roleGrid(list: Role[]) {
+  function framing(zoom: boolean, change: (enabled: boolean) => void) {
     return (
-      <div className="grid" style={cols(list.length)}>
-        {list.map((r) => (
-          <button key={r} className={a.role === r ? 'current' : ''} onClick={() => edit({ role: r }, true)}>
-            <Portrait {...art(a, r, 165)} />
-            {names[r]}
+      <div className="views">
+        {['Full portrait', 'Neckline'].map((label, i) => (
+          <button
+            key={label}
+            aria-pressed={zoom === !!i}
+            className={zoom === !!i ? 'on' : ''}
+            onClick={() => change(!!i)}
+          >
+            {label}
           </button>
         ))}
+      </div>
+    );
+  }
+  function collarGrid(role: 'pro' | 'college') {
+    const team = role === 'pro' ? clubs[TEAM_SEEDS.findIndex((t) => t.abbrev === a.club)] : a.school;
+    return (
+      <>
+        <div className="lineup-label">
+          {team} · {names[role]}
+        </div>
+        <div className="grid compare" style={cols(cutsForKit.length)}>
+          {cutsForKit.map((collar) => {
+            const active = a.role === role && collar === cut;
+            return (
+              <button
+                key={collar}
+                aria-pressed={active}
+                className={active ? 'current' : ''}
+                onClick={() => edit({ role, collar: collar === 'insert' ? undefined : collar }, true)}
+              >
+                <span className={collarZoom ? 'neckline' : undefined}>
+                  <Portrait {...art({ ...a, collar }, role, 460)} />
+                </span>
+                {collarNames[collar]}
+              </button>
+            );
+          })}
+        </div>
+      </>
+    );
+  }
+  function roleGrid(list: Role[]) {
+    // Show both sideline cuts on the same man, retaining his active outfit.
+    const opposite = (top: Garment | undefined) => (top === 'polo' ? 'jacket' : 'polo');
+    const coach =
+      a.role === 'scout' ? opposite(garment) : staffGarment('coach', a.id, a.role === 'coach' ? garment : undefined);
+    const outfits: Partial<Record<Role, Garment>> = { coach, scout: opposite(coach), medic: 'scrubs' };
+    return (
+      <div className="grid compare" style={cols(list.length)}>
+        {list.map((role) => {
+          const top = role === a.role ? garment : outfits[role];
+          const patch = { role, garment: top };
+          return (
+            <button
+              key={role}
+              className={a.role === role ? 'current' : ''}
+              aria-pressed={a.role === role}
+              onClick={() => edit(patch, true)}
+            >
+              <span className={roleZoom ? 'neckline' : undefined}>
+                <Portrait {...art({ ...a, ...patch }, role, 460)} />
+              </span>
+              {names[role]}
+              {top && ' · ' + garments[top]}
+            </button>
+          );
+        })}
       </div>
     );
   }
@@ -291,6 +370,8 @@ function Studio() {
       if (
         !Object.entries(references[0]).every(([k, v]) => typeof b[k] === typeof v) ||
         !Object.hasOwn(names, b.role) ||
+        (b.collar !== undefined && !cutsForKit.includes(b.collar)) ||
+        (b.garment !== undefined && (typeof b.garment !== 'string' || !Object.hasOwn(garments, b.garment))) ||
         !Object.hasOwn(hairNames, b.cut) ||
         !Number.isInteger(b.tone) ||
         b.tone < 0 ||
@@ -387,7 +468,11 @@ function Studio() {
                   {heightLabel(a.height)} · {a.weight} lb
                 </a>
               </div>
-              <a href="#references">Compare archive portraits ↓</a>
+              <div className="jump">
+                {!a.woman && <a href="#collars">Compare collars ↓</a>}
+                <a href="#roles">Compare roles ↓</a>
+                <a href="#references">Compare archive portraits ↓</a>
+              </div>
               <div className="status" role="status">
                 {status}
               </div>
@@ -536,9 +621,10 @@ function Studio() {
                   )}
                   {numeric('Base layer', 'base', ['None', 'White', 'Black', 'Club'])}
                   {numeric('Captain', 'captain', ['None', '1 star', '2 stars', '3 stars', '4 stars', 'Gold'])}
-                  <div style={{ gridColumn: 'span 2' }}>
-                    {numeric('Sleeves', 'sleeve', ['Bare arms', 'Undershirt', 'Compression'])}
-                  </div>
+                  {choose('Collar', Object.values(collarNames), cutsForKit.indexOf(cut), (i) =>
+                    edit({ collar: cutsForKit[i] === 'insert' ? undefined : cutsForKit[i] }),
+                  )}
+                  {numeric('Sleeves', 'sleeve', ['Bare arms', 'Undershirt', 'Compression'])}
                   {numeric('Arm', 'side', ['Both', 'Right', 'Left'], a.sleeve !== 2)}
                   {numeric('Colour', 'color', ['White', 'Black', 'Club', 'Accent'], a.sleeve === 0)}
                 </div>
@@ -547,20 +633,21 @@ function Studio() {
                   {numeric('Combine #', 'number', options)}
                   <span className="note">Compression shirt</span>
                 </div>
-              ) : a.role === 'coach' ? null : (
+              ) : (
                 <div className="staff">
-                  <label>
-                    <span>Outfit</span>
-                    <div className="garment">
-                      {garment === 'scrubs'
-                        ? 'Scrubs'
-                        : garment === 'polo'
-                          ? 'Club polo'
-                          : garment === 'jacket'
-                            ? 'Team jacket'
-                            : 'Tailored suit'}
-                    </div>
-                  </label>
+                  {garment ? (
+                    choose(
+                      'Outfit',
+                      tops.map((g) => garments[g]),
+                      tops.indexOf(garment),
+                      (i) => edit({ garment: tops[i] }),
+                    )
+                  ) : (
+                    <label>
+                      <span>Outfit</span>
+                      <div className="garment">Tailored suit</div>
+                    </label>
+                  )}
                   <span className="note">
                     {garment === 'scrubs'
                       ? 'Stethoscope'
@@ -598,6 +685,25 @@ function Studio() {
               </div>
             </div>
           </div>
+          {!a.woman && (
+            <section id="collars" aria-label="Jersey collars">
+              <div className="lineup-heading">
+                <h2>Jersey collars &nbsp; / &nbsp; {a.id}</h2>
+                {framing(collarZoom, setCollarZoom)}
+              </div>
+              <p className="note">Choose a portrait to try its collar and kit in the editor. D is the v35 collar.</p>
+              {collarGrid('pro')}
+              {collarGrid('college')}
+            </section>
+          )}
+          <section id="roles" aria-label="Role comparison">
+            <div className="lineup-heading">
+              <h2>Same person &nbsp; / &nbsp; {a.id}</h2>
+              {framing(roleZoom, setRoleZoom)}
+            </div>
+            {!a.woman && roleGrid(stages)}
+            {roleGrid(a.woman ? staffs : allRoles.slice(1))}
+          </section>
           {!a.woman && (
             <section id="facial-hair">
               <h2>Same face &nbsp; / &nbsp; Facial hair</h2>
@@ -638,8 +744,6 @@ function Studio() {
               </div>
             </section>
           )}
-          <h2>Same person &nbsp; / &nbsp; Eligible roles</h2>
-          <section id="roles">{roleGrid(roles)}</section>
           <section id="build">
             {(kit || a.role === 'gm') && (
               <>
@@ -676,12 +780,6 @@ function Studio() {
               Generate 10 more
             </button>
           </section>
-          {!a.woman && (
-            <>
-              <h2>Draft class &nbsp; / &nbsp; {a.school}</h2>
-              {roleGrid(stages)}
-            </>
-          )}
           <h2 id="review">Revisited &nbsp; / &nbsp; v27 feedback</h2>
           <div className="grid" id="revisit-cases" style={cols(5)}>
             {revisitCases.map((b) => preset(b, 170))}
@@ -695,8 +793,8 @@ function Studio() {
             {eyeCases.map((b) => preset(b, 185, true))}
           </div>
           <h2>Chin and collar</h2>
-          <div className="grid" id="collar-cases" style={cols(collarCases.length)}>
-            {collarCases.map((b) => preset(b, 220, true))}
+          <div className="grid" id="collar-cases" style={cols(collarCases.length + 1)}>
+            {[collarExample, ...collarCases].map((b) => preset(b, 220, true))}
           </div>
           <h2>Player proportions</h2>
           <div className="grid" id="contour-cases" style={cols(contourCases.length)}>

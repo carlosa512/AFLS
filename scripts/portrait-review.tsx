@@ -10,8 +10,8 @@ import { names, characters, references, roll, art, armsFor, type Look } from './
 // rolls tuned toward the faces marked Good.
 
 const SIZE = 20;
-// Each build starts a fresh set; an older build's marks stay under its own key.
-const reviewKey = (version: string) => 'afls-portrait-review-' + version;
+// Keep the same review set and its notes across minor revisions.
+const reviewKey = (version: string) => 'afls-portrait-review-' + version.split('.')[0];
 export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women'];
 // The default set: ten men (mostly players) and ten women on staff, every
 // other face. A woman's id starts with W, so a new face in her slot is a woman.

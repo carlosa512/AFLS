@@ -10,14 +10,24 @@ import {
   jawBottom,
   profileHeight,
   ink,
+  rim,
   HEAD_SIZE,
   keepsScar,
   settledWidth,
   type Face,
 } from './face';
-import { Combine, Jersey, Neck, Suit, uniformFit } from './kits';
+import { Combine, Jersey, PlayerOutline, Suit, uniformFit, type CollarCut } from './kits';
 import { expressionFor, type Mouth, type Outfit } from './look';
-import { garmentFit, staffGarment, StaffNeck, staffFit, StaffTop, STAFF_RISE, type Garment } from './staff';
+import {
+  garmentFit,
+  staffGarment,
+  StaffNeck,
+  staffFit,
+  StaffOutline,
+  StaffTop,
+  STAFF_RISE,
+  type Garment,
+} from './staff';
 import { CoachJacket, Headset } from './sideline';
 
 export type Role = Outfit | 'coach' | 'scout' | 'medic' | 'gm';
@@ -35,6 +45,7 @@ export interface PortraitProps {
   gear?: Gear;
   captain?: number;
   base?: string;
+  collarCut?: CollarCut;
   kit?: Kit;
   font?: NumberFont;
   sleeves?: SleeveStyle;
@@ -65,6 +76,7 @@ export function Portrait({
   gear,
   captain,
   base,
+  collarCut,
   kit,
   font,
   sleeves,
@@ -74,8 +86,8 @@ export function Portrait({
   garment: worn,
 }: PortraitProps) {
   const uid = useId();
-  const onStaff = role === 'coach' || role === 'scout' || role === 'medic' || role === 'gm';
-  const rolled = features(identity, age, weight, woman, onStaff);
+  const staff = role === 'coach' || role === 'scout' || role === 'medic' || role === 'gm';
+  const rolled = features(identity, age, weight, woman, staff);
   if (rolled.detail === 4 && !keepsScar(identity, role)) rolled.detail = 0;
   const given = { ...rolled, ...face };
   const f = { ...given, width: settledWidth(given) };
@@ -84,7 +96,6 @@ export function Portrait({
   const stripe = colors.secondary;
   const suit = role === 'gm' ? '#172842' : ['#19283D', '#353943', '#263651', '#393344'][pick(identity, 'tailor', 4)];
   const padded = role === 'pro' || role === 'college';
-  const staff = role === 'coach' || role === 'scout' || role === 'medic' || role === 'gm';
   const tall = Math.max(-1, Math.min(1, (height - 74) / (height < 74 ? 9 : 8)));
   const bulk = f.fullness;
   const fit = uniformFit(tall, bulk);
@@ -106,12 +117,17 @@ export function Portrait({
   const angle = role === 'coach' && headset ? 0 : [-0.84, -0.45, 0, 0, 0.48, 0.92][pick(identity, 'head-angle', 6)];
   const headFrame = `translate(100 ${headOffset + 65}) rotate(${angle}) scale(${horizontal} ${vertical}) translate(-100 -65)`;
   const chin = headOffset + 65 + vertical * (jawBottom(f, staff) - 65);
-  const rise = padded ? fit.rise : 7 - bulk * 2 - tall * 1.65;
+
   // Leave room for the shadow under the jaw above the collar.
   const garment = staff && role !== 'gm' ? staffGarment(role, identity, worn) : undefined;
   const fitAs = garment ? garmentFit[garment] : 'gm';
-  const collar = staff ? staffFit(fitAs, f, tall, chin) : undefined;
-  const bodyOffset = collar?.offset ?? Math.max(rise, chin + headScale * 3.3 - (padded ? 117 : 116));
+  const collar = staff || role === 'draft' ? staffFit(fitAs, f, tall, chin) : undefined;
+  // A compression shirt opens at y=120. Keep the exposed throat length
+  // relative to the actual chin, as we do with dress shirts.
+  const bodyOffset =
+    collar?.offset ??
+    (padded ? Math.max(fit.rise, chin + headScale * 3.3 - 117) : chin + 19 + tall * 1.2 - bulk * 1.25 - 120);
+  const bodyFrame = `translate(0 ${bodyOffset}) translate(100 0) scale(${scale} 1) translate(-100 0)`;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -136,6 +152,15 @@ export function Portrait({
             everyone: a short man stands smaller and lower in the frame, a tall
             one fills it. Growing only his head read as a cartoon (the owner, v23). */}
         <g data-layer="person" transform={stature(tall)}>
+          {/* Keep the outer keyline behind hanging hair. Only skin and fabric
+              should overlap the hair at the sides of the neck. */}
+          <g data-layer="outline" transform={bodyFrame} stroke={rim} strokeWidth="4" strokeLinecap="round" fill="none">
+            {collar ? (
+              <StaffOutline role={fitAs} neck={collar.neck} open={collar.open} />
+            ) : (
+              <PlayerOutline face={f} fit={fit} padded={padded} />
+            )}
+          </g>
           <g transform={headFrame}>
             <g transform={'translate(100 0) scale(' + f.width + ' 1) translate(-100 0)'}>
               <g transform={hairFrame(f)}>
@@ -143,33 +168,31 @@ export function Portrait({
               </g>
             </g>
           </g>
-          <g transform={'translate(0 ' + bodyOffset + ')'}>
-            {!staff && !padded && <Neck face={f} tall={tall} />}
-            <g transform={'translate(100 0) scale(' + scale + ' 1) translate(-100 0)'}>
-              {staff && collar && <StaffNeck face={f} role={fitAs} neck={collar.neck} open={collar.open} />}
-              {padded ? (
-                <Jersey
-                  face={f}
-                  fit={fit}
-                  colors={colors}
-                  kit={kit ?? kitFor(colors)}
-                  number={number}
-                  gear={gear}
-                  captain={captain}
-                  base={base}
-                  font={role === 'college' ? 'standard' : font}
-                  sleeves={sleeves}
-                />
-              ) : role === 'combine' ? (
-                <Combine number={number} stripe={stripe} />
-              ) : role === 'draft' || role === 'gm' ? (
-                <Suit colors={colors} jacket={suit} woman={woman} gmNeck={role === 'gm' ? collar?.open : undefined} />
-              ) : garment === 'jacket' ? (
-                <CoachJacket colors={colors} neck={100 - (collar?.neck ?? 33)} />
-              ) : (
-                garment && <StaffTop garment={garment} colors={colors} neck={100 - (collar?.neck ?? 29)} />
-              )}
-            </g>
+          <g transform={bodyFrame}>
+            {collar && <StaffNeck face={f} role={fitAs} neck={collar.neck} open={collar.open} />}
+            {padded ? (
+              <Jersey
+                face={f}
+                fit={fit}
+                colors={colors}
+                kit={kit ?? kitFor(colors)}
+                number={number}
+                gear={gear}
+                captain={captain}
+                base={base}
+                collarCut={collarCut}
+                font={role === 'college' ? 'standard' : font}
+                sleeves={sleeves}
+              />
+            ) : role === 'combine' ? (
+              <Combine number={number} stripe={stripe} face={f} neck={fit.neck} />
+            ) : collar && (role === 'draft' || role === 'gm') ? (
+              <Suit colors={colors} jacket={suit} woman={woman} open={collar.open} gm={role === 'gm'} />
+            ) : garment === 'jacket' ? (
+              <CoachJacket colors={colors} neck={100 - (collar?.neck ?? 33)} />
+            ) : (
+              garment && <StaffTop garment={garment} colors={colors} neck={100 - (collar?.neck ?? 29)} />
+            )}
           </g>
           <g transform={headFrame}>
             <FaceArt staff={staff} face={f} mouth={expression} uid={uid} padded={padded && !woman} />

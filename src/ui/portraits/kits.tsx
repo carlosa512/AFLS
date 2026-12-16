@@ -90,27 +90,6 @@ function NumberPatch({
 }
 
 const mirror = 'translate(200 0) scale(-1 1)';
-export function Neck({ face: f, tall = 0 }: { face: Face; tall?: number }) {
-  const d = 'M75 73Q75 106 72 111L62 132L100 144L138 132L128 111Q125 106 125 73Z';
-  return (
-    <g
-      transform={
-        'translate(100 0) scale(' + ((f.woman ? 0.8 : 1) + 0.09 * f.fullness - tall * 0.038) + ' 1) translate(-100 0)'
-      }
-    >
-      <path d={d} stroke={rim} strokeWidth="4" fill={f.skin} />
-      <path d={d} stroke={ink} strokeWidth="1.3" fill={f.skin} />
-      <path d="M75 97L82 107L104 127L128 110L124 93Z" fill={f.shadow} />
-      <path
-        d="M75 98L81 111L90 119L85 109ZM125 98L119 111L110 119L115 109Z"
-        fill={ink}
-        opacity={0.045 + f.fullness * 0.07}
-      />
-      <path d="M74 100L84 120L73 112Z" fill={f.light} />
-    </g>
-  );
-}
-
 // Frame a helmet-free head against the width of the pads. The lighter
 // builds still fill the uniform. Stature mostly changes the eye line.
 export function uniformFit(tall: number, bulk: number) {
@@ -168,7 +147,7 @@ export function playerNeckPath(left: number, right: number) {
 export const NECK_FLOOR = 21.3;
 const neckHalf = (f: Face, neck: number) =>
   Math.max(NECK_FLOOR, neck + (f.width - 1) * 12 + [3.34, 0.89, -0.84, 0.58, 0.95][f.shape]);
-function PlayerNeck({ face: f, neck }: { face: Face; neck: number }) {
+function PlayerNeck({ face: f, neck, base }: { face: Face; neck: number; base?: string }) {
   // Turn out into the traps only at the collar. Both ends of the neck
   // share the jersey's coordinate system, including the body scale.
   const clip = useId();
@@ -178,7 +157,6 @@ function PlayerNeck({ face: f, neck }: { face: Face; neck: number }) {
   const d = playerNeckPath(left, right);
   return (
     <g data-neck="player">
-      <path d={d} fill={f.skin} stroke={rim} strokeWidth="3.6" />
       <path d={d} fill={f.skin} stroke={ink} strokeWidth="1.05" />
       <defs>
         <clipPath id={clip}>
@@ -189,6 +167,9 @@ function PlayerNeck({ face: f, neck }: { face: Face; neck: number }) {
         <path d={`M${left - 2} 86V96L${left + 3.3} 100L105.4 125.5L135 111V82Z`} fill={f.shadow} />
         <path d={`M${left} 100Q${left + 0.9} 109 87 121L69 112Z`} fill={f.light} />
         <path d={`M${right - 0.8} 98Q${right - 1.75} 106 113 115L132 108Z`} fill={ink} opacity=".12" />
+        {base && (
+          <path data-gear="base" d="M69 107Q100 131 131 107V146H69Z" fill={base} stroke={ink} strokeWidth=".9" />
+        )}
       </g>
     </g>
   );
@@ -197,30 +178,75 @@ function PlayerNeck({ face: f, neck }: { face: Face; neck: number }) {
 // A single low contour over the collarbone and sleeve. Split at the
 // seam so only the outer section has to stretch with the pad width.
 const yoke = 'M72 111 Q61 106.7 46 106.7';
+const shoulders = 'M73 111Q59 120 27 129Q11 134 8 152L0 215H200L192 152Q189 134 173 129Q141 120 127 111';
+export const coat =
+  'M70 110L63 115Q54 121 27 129Q11 134 8 152L0 215H200L192 152Q189 134 173 129Q146 121 137 115L130 110';
+export const dressFold = (x: number) => `M70 110L${x - 1.5} 108.6`;
+const padSlope = (slope: number) => `translate(72 0) matrix(1 ${slope} 0 1 0 0) translate(-72 0)`;
+
+export function PlayerOutline({
+  face,
+  fit,
+  padded,
+}: {
+  face: Face;
+  fit: ReturnType<typeof uniformFit>;
+  padded: boolean;
+}) {
+  const w = neckHalf(face, fit.neck);
+  const n = 100 - w - 0.4;
+  const slope = padSlope(fit.slope);
+  return (
+    <>
+      <path d={playerNeckPath(100 - w, 100 + w)} strokeWidth="3.6" />
+      {padded ? (
+        <>
+          <path d={yoke} transform={slope} />
+          <path d={yoke} transform={mirror + ' ' + slope} />
+        </>
+      ) : (
+        <>
+          <path d={shoulders} />
+          <path d={`M${n} 107.95L66.5 113M${200 - n} 107.95L133.5 113`} />
+        </>
+      )}
+    </>
+  );
+}
+
 // The cap domes over the shoulder and rounds down to a hem that wraps the
 // arm: a flat top with a tight corner and a short sleeve read as a plank with
 // the arm hung under it, the shoulders paper thin (the owner, v32).
 const capTop = 'M46 106.7C37 104.4 24.5 104 16.5 106.4C10.2 108.4 7.4 115 7 124.3L6.6 138.8';
 const capShape = capTop + 'L10.5 141.5Q26 139 46.8 147.75C51 133.4 51.9 119 46 106.7Z';
 
-// The binding follows the sides of the neck, then runs down to a mitred V.
-// Construct the stripes, topstitch and chest from that same opening. A broader
-// neck moves the shoulder ends out without stretching the front insert.
-export function collarEdges(at: number) {
+// Each binding is a nest of edges. The jersey starts halfway through the
+// binding so even a narrow cut covers the join at both shoulders.
+export const collarCuts = {
+  classic: { depth: 126.8, width: 13.1, bend: 0.59, stripe: [2.5, 10.1] },
+  cross: { depth: 124.6, width: 11.4, bend: 0.68, stripe: [1.4, 8.6] },
+  flat: { depth: 122.4, width: 9.8, bend: 0.63, stripe: [5.7, 8.5] },
+  insert: { depth: 128.3, width: 11.55, bend: 0.55, stripe: [2.3, 8.6] },
+} as const;
+export type CollarCut = keyof typeof collarCuts;
+export function collarEdges(at: number, cut: CollarCut = 'insert') {
   const n = Math.max(71, at);
+  const { depth, width, bend, stripe } = collarCuts[cut];
   const edge = (offset: number) => {
     const side = n - offset;
     const y = 107.95 + offset * 0.17;
-    const low = 128.3 + offset;
-    const control = side + (100 - side) * 0.24;
-    const drop = y + (low - y) * 0.55;
-    const left = `Q${control} ${drop} 100 ${low}`;
-    const right = `Q${200 - control} ${drop} 100 ${low}`;
+    const low = depth + offset;
+    // The flat collar has a short horizontal section between bevelled ends.
+    const span = cut === 'flat' ? 7.8 + offset * 0.32 : 0;
+    const control = side + (100 - span - side) * (cut === 'cross' ? 0.32 : 0.24);
+    const drop = y + (low - y) * bend;
+    const left = `Q${control} ${drop} ${100 - span} ${low}`;
+    const right = `Q${200 - control} ${drop} ${100 + span} ${low}`;
     return {
       side,
       y,
-      across: left + `Q${200 - control} ${drop} ${200 - side} ${y}`,
-      back: right + `Q${control} ${drop} ${side} ${y}`,
+      across: left + (span ? 'H' + (100 + span) : '') + `Q${200 - control} ${drop} ${200 - side} ${y}`,
+      back: right + (span ? 'H' + (100 - span) : '') + `Q${control} ${drop} ${side} ${y}`,
     };
   };
   const strip = (inside: number, outside: number) => {
@@ -228,13 +254,13 @@ export function collarEdges(at: number) {
       outer = edge(outside);
     return `M${outer.side} ${outer.y}L${inner.side} ${inner.y}${inner.across}L${200 - outer.side} ${outer.y}${outer.back}Z`;
   };
-  const stitch = edge(10.15);
+  const stitch = edge(width - 1.4);
   return {
-    collar: strip(0, 11.55),
-    accent: strip(2.3, 8.6),
+    collar: strip(0, width),
+    accent: strip(stripe[0], stripe[1]),
     fold: strip(0, 0.9),
     seam: `M${stitch.side} ${stitch.y}${stitch.across}`,
-    chest: edge(6),
+    chest: edge(width / 2),
   };
 }
 
@@ -293,8 +319,21 @@ interface JerseyProps {
   sleeves?: SleeveStyle;
   captain?: number;
   base?: string;
+  collarCut?: CollarCut;
 }
-export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves, captain = 0, base }: JerseyProps) {
+export function Jersey({
+  face: f,
+  fit,
+  colors,
+  kit,
+  number,
+  gear,
+  font,
+  sleeves,
+  captain = 0,
+  base,
+  collarCut = 'insert',
+}: JerseyProps) {
   const { jersey, ink: colour, accent, trim } = kit;
   const textile = (c: GearColor) => (c === 'white' ? '#F1F4F9' : c === 'black' ? '#172131' : colors[c]);
   const clip = useId();
@@ -309,11 +348,11 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
   const armhole = `M46.1 144Q${belly - 3.7} 151 ${belly - 1.3} 157
     C${belly + 1.7} 164 ${belly} 172 ${belly - 5.2} 185L55 203L54 147Z`;
   // Pivot at the neck so the pad always meets the collar.
-  const slope = `translate(72 0) matrix(1 ${fit.slope} 0 1 0 0) translate(-72 0)`;
+  const slope = padSlope(fit.slope);
   const armScale = `translate(46 0) scale(${armWidth} 1) translate(-46 0)`;
   const padScale = `translate(46 0) scale(${padWidth} 1) translate(-46 0)`;
   const armClip = useId();
-  const band = collarEdges(100 - neckHalf(f, fit.neck) - 0.4);
+  const band = collarEdges(100 - neckHalf(f, fit.neck) - 0.4, collarCut);
   return (
     <>
       <defs>
@@ -325,12 +364,7 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
           <path d={capShape} />
         </clipPath>
       </defs>
-      {/* Lay the cream outline behind the neck so it stops at the collar. */}
-      <g stroke={rim} strokeWidth="4" strokeLinecap="round" fill="none">
-        <path d={yoke} transform={slope} />
-        <path d={yoke} transform={mirror + ' ' + slope} />
-      </g>
-      <PlayerNeck face={f} neck={fit.neck} />
+      <PlayerNeck face={f} neck={fit.neck} base={base} />
       {[0, 1].map((side) => {
         const sleeve = gear?.sleeve;
         const covered =
@@ -458,39 +492,68 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
           />
         </g>
       ))}
-      {base && (
-        <path
-          data-gear="base"
-          d="M71 110Q100 129 129 110L121 126Q100 136 79 126Z"
-          fill={base}
-          stroke={ink}
-          strokeWidth=".9"
-        />
-      )}
       <g data-layer="collar">
         {/* A tighter shadow at the binding and a wider cast to the right,
             both cut from the exact neckline. */}
         <path d={band.collar} transform="translate(.65 2.2)" fill={foldShade} />
         <path d={band.collar} transform="translate(.26 1.1)" fill={shade(jersey, 0.76)} opacity=".56" />
-        <path d={band.collar} fill={colour} stroke={ink} strokeWidth="1.12" />
-        <path d={band.accent} fill={accent} />
+        <path
+          d={band.collar}
+          data-cut={collarCut}
+          fill={collarCut === 'flat' ? jersey : colour}
+          stroke={ink}
+          strokeWidth="1.12"
+        />
+        <path d={band.accent} fill={collarCut === 'flat' ? colour : accent} />
         <path d={band.fold} fill={ink} opacity=".33" />
         <path d={band.seam} stroke={ink} strokeDasharray=".7 1" strokeWidth=".42" fill="none" opacity=".48" />
-        {/* Stretch insert spanning the mitre, sewn into the centre of the V. */}
-        <path
-          d="M94.45 125.14Q100 125.91 105.55 125.14L104.1 136.97L100 139.3L95.9 136.97Z"
-          fill={jersey}
-          stroke={ink}
-          strokeWidth=".64"
-        />
-        <path d="M95.1 125.7Q100 126.4 104.9 125.7L104.6 127.15Q100 127.68 95.4 127.15Z" fill={foldShade} />
-        <path
-          d="M95.56 126.2L96.64 136.45L100 138.37L103.36 136.45L104.44 126.2"
-          fill="none"
-          stroke={foldLight}
-          strokeWidth=".43"
-          strokeDasharray=".65 .7"
-        />
+        {collarCut === 'classic' && (
+          <>
+            <path d="M100 127L101.7 138.5L100 139.4Z" fill={ink} opacity=".2" />
+            <path d="M99.65 128V138" stroke="#fff" strokeWidth=".4" opacity=".4" />
+          </>
+        )}
+        {collarCut === 'cross' && (
+          <>
+            {/* A diagonal fold and its cast shadow turn over the other end. */}
+            <path d="M100 124.6L111.5 131.2L108 132.3Z" fill={ink} opacity=".42" />
+            <path d="M100 124.6L108 132.3L106.5 132.95L98.55 125Z" fill={colour} />
+            <path d="M100 124.6L108 132.3" fill="none" stroke={ink} strokeWidth=".66" />
+            <path
+              d="M98.25 125.45L105.9 132.95"
+              fill="none"
+              stroke={ink}
+              opacity=".52"
+              strokeDasharray=".7 .8"
+              strokeWidth=".4"
+            />
+          </>
+        )}
+        {collarCut === 'flat' && (
+          <>
+            <path d="M92.2 122.6H107.8L101.7 127H98.3Z" fill={foldShade} />
+            <path d="M92.2 122.6L89.1 132M107.8 122.6L110.9 132" stroke={ink} opacity=".6" strokeWidth=".57" />
+          </>
+        )}
+        {collarCut === 'insert' && (
+          <>
+            {/* Stretch insert spanning the mitre, sewn into the centre of the V. */}
+            <path
+              d="M94.45 125.14Q100 125.91 105.55 125.14L104.1 136.97L100 139.3L95.9 136.97Z"
+              fill={jersey}
+              stroke={ink}
+              strokeWidth=".64"
+            />
+            <path d="M95.1 125.7Q100 126.4 104.9 125.7L104.6 127.15Q100 127.68 95.4 127.15Z" fill={foldShade} />
+            <path
+              d="M95.56 126.2L96.64 136.45L100 138.37L103.36 136.45L104.44 126.2"
+              fill="none"
+              stroke={foldLight}
+              strokeWidth=".43"
+              strokeDasharray=".65 .7"
+            />
+          </>
+        )}
       </g>
       <NumberPatch number={number} color={colour} edge={trim} font={font} top={fit.numberTop} />
       {captain > 0 && <CaptainPatch years={captain} jersey={jersey} colour={colour} trim={trim} />}
@@ -555,14 +618,15 @@ function CaptainPatch({
   );
 }
 
-export const shoulders =
-  'M73 111Q59 120 27 129Q11 134 8 152L0 215H200L192 152Q189 134 173 129Q141 120 127 111L100 136Z';
-
-export function Combine({ number, stripe }: { number: number; stripe: string }) {
+// Keep the shirt and the neck on the same axis. Only the outside of the
+// shoulders gets a cream keyline. The front panel ends inside the ribbing.
+export function Combine({ number, stripe, face, neck }: { number: number; stripe: string; face: Face; neck: number }) {
+  const n = 100 - neckHalf(face, neck) - 0.4;
+  const band = `M66.5 113L${n} 107.95Q100 132.05 ${200 - n} 107.95L133.5 113Q100 147 66.5 113Z`;
   return (
     <>
-      <path d={shoulders} fill="#253346" stroke={rim} strokeWidth="3.6" />
-      <path d={shoulders} fill="#202C3C" stroke={ink} strokeWidth="1.5" />
+      <PlayerNeck face={face} neck={neck} />
+      <path d={shoulders + 'Q100 139 73 111Z'} fill="#202C3C" stroke={ink} strokeWidth="1.5" />
       {[0, 1].map((side) => (
         <g key={side} transform={side ? mirror : undefined}>
           <path d="M72 112Q38 131 36 169L28 155L10 155Q14 134 29 129L60 118Z" fill="#40516A" />
@@ -579,9 +643,20 @@ export function Combine({ number, stripe }: { number: number; stripe: string }) 
           <path d="M36 158L45 174L45 161L54 183L81 191L56 190L70 198L38 196Z" fill="#121F2F" />
         </g>
       ))}
-      <path d="M68 114L73 108Q100 132 127 108L132 114Q100 150 68 114Z" fill="#10192B" stroke={ink} />
-      <path d="M71 114Q100 145 129 114" fill="none" stroke={stripe} strokeWidth="1.6" />
-      <path d="M94 138H106L103 143L100 141L97 143Z" fill={stripe} />
+      <g data-layer="compression-collar">
+        <path d={band} fill={ink} transform="translate(.35 1.9)" opacity=".65" />
+        <path d={band} fill="#10192B" stroke={ink} strokeWidth="1.15" />
+        <path d={`M${n} 108 Q100 135 ${200 - n} 108 Q100 132 ${n} 108Z`} fill="#374459" />
+        <path d="M69 113.4Q100 141.6 131 113.4" fill="none" stroke={stripe} strokeWidth="1.55" />
+        <path
+          d="M70 115.9Q100 142.3 130 115.9"
+          fill="none"
+          stroke="#BFCEDF"
+          opacity=".54"
+          strokeWidth=".42"
+          strokeDasharray=".8 1.1"
+        />
+      </g>
       <NumberPatch number={number} color="#F8FAFD" small />
     </>
   );
@@ -591,70 +666,46 @@ export function Suit({
   colors,
   jacket,
   woman,
-  gmNeck,
+  open,
+  gm,
 }: {
   colors: TeamColors;
   jacket: string;
   woman: boolean;
-  gmNeck?: number;
+  open: number;
+  gm: boolean;
 }) {
   const { primary, secondary } = colors;
   const lapel = tint(jacket, 0.14);
-  const gm = gmNeck !== undefined;
-  const x = 100 - (gmNeck ?? 0);
+  const x = 100 - open;
   // The collar's points stand a little lower, clear of the jaw.
-  const fold = `M70 110L${x - 1.5} 108.6`;
-  // Keep the inner edge behind the shirt so its cream rim stays hidden.
-  const coat = gm
-    ? 'M70 110L63 115Q54 121 27 129Q11 134 8 152L0 215H200L192 152Q189 134 173 129Q146 121 137 115L130 110L100 150Z'
-    : shoulders;
+  const fold = dressFold(x);
   return (
     <>
-      {gm &&
-        [0, 1].map((side) => (
-          <path key={side} transform={side ? mirror : undefined} d={fold} stroke={rim} strokeWidth="4" fill="none" />
-        ))}
-      <path d={coat} fill={jacket} stroke={rim} strokeWidth="4" />
-      <path d={coat} fill={jacket} stroke={ink} strokeWidth="1.3" />
-      <path
-        d={gm ? 'M71 117L94 127.5H106L129 117L104 210H96Z' : 'M71 112L100 135L129 112L104 210H96Z'}
-        fill="#FCFAF3"
-        stroke={ink}
-      />
+      <path d={coat + 'L100 145Z'} fill={jacket} stroke={ink} strokeWidth="1.3" />
+      <path d="M71 117L94 127.5H106L129 117L104 210H96Z" fill="#FCFAF3" stroke={ink} />
       {!woman && (
         <g stroke={ink} strokeWidth="1.2">
-          <path d={gm ? 'M95 139H105L112 202H88Z' : 'M95 148H105L112 202H88Z'} fill={primary} />
+          <path d="M95 139H105L112 202H88Z" fill={primary} />
           <path
             d="M95 154L106 149L107 155L94 161ZM92 174L108 165L109 172L91 181ZM90 194L110 183L111 190L90 201Z"
             fill={secondary}
           />
-          <path
-            d={gm ? 'M92 128Q100 126.6 108 128L105 140H95Z' : 'M90 137L100 135L110 137L105 149H95Z'}
-            fill={primary}
-          />
-          <path d={gm ? 'M94 129H102L96.6 137Z' : 'M94 139L103 137L97 146Z'} fill="white" opacity=".24" stroke="none" />
+          <path d="M92 128Q100 126.6 108 128L105 140H95Z" fill={primary} />
+          <path d="M94 129H102L96.6 137Z" fill="white" opacity=".24" stroke="none" />
         </g>
       )}
-      {woman && (
-        <path
-          transform={gm ? 'translate(0 -7)' : undefined}
-          d="M100 134L106 142L100 151L94 142Z"
-          fill={secondary}
-          stroke={ink}
-        />
-      )}
+      {woman && <path d="M100 127L106 135L100 144L94 135Z" fill={secondary} stroke={ink} />}
       {[0, 1].map((side) => (
         <g key={side} transform={side ? mirror : undefined}>
           <path
-            d={gm ? fold + ` Q${x + 1} 118.5 95 127.6 L87.5 142 L68 123Z` : 'M70 109L100 135L88 148L68 123Z'}
+            d={fold + ` Q${x + 1} 118.5 95 127.6 L87.5 142 L68 123Z`}
             fill="#F9FBFF"
             stroke={ink}
             strokeWidth="1.3"
           />
-          {gm && (
-            <path d={`M71.6 110L${x - 1.85} 109.55Q${x + 0.1} 117.6 88.5 124Q81.5 119 71.6 110Z`} fill="#B7C7D6" />
-          )}
-          <path d={gm ? 'M71 116L86 141L79 136L92 180Z' : 'M71 116L89 146L78 139L92 180Z'} fill="#CBD4DC" />
+          <path d={`M71.6 110L${x - 1.85} 109.55Q${x + 0.1} 117.6 88.5 124Q81.5 119 71.6 110Z`} fill="#B7C7D6" />
+          <path d="M71 116L86 141L79 136L92 180Z" fill="#CBD4DC" />
           <path d="M66 115L22 133L41 130L31 136L63 125Z" fill={lapel} />
           <path d="M36 133L24 142L35 157L31 143L48 161L42 147L70 185Z" fill={shade(jacket, 0.65)} />
           <path d="M70 110L43 130L54 135L44 141L95 204L99 204Z" fill={lapel} stroke={ink} strokeWidth="1.6" />

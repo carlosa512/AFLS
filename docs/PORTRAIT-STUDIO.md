@@ -2,6 +2,19 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v35.1 · Collar choices and outfit fit
+
+Open `?look=R247212#collars` to see the same number 17 in Buffalo and Michigan colours. Switch between **Neckline** and **Full portrait**. Select a portrait to try its cut and kit in the editor. The Collar menu also changes the cut directly. The choice carries between college and pro, through Undo, editable JSON and SVG export.
+
+- **A · Classic V** brings the stripe to a continuous point.
+- **B · Crossover** sits a little higher and folds one end over the other.
+- **C · Flat front** has a higher opening, a short straight front and narrow piping.
+- **D · Insert V** keeps the v35 centre panel. It remains the default in the game and for older looks until a cut is chosen.
+
+Open `?look=R247212#roles` or `?look=S1#roles` to compare the four player stages with coach, scout, medic and GM. Each staff role with a choice of clothing has an Outfit menu. The comparison shows both sideline tops and lets a medic switch between scrubs and a polo.
+
+The neck and clothing share a body transform. The cream outline sits behind the hair, and the skin shading is clipped to the neck. Draft and GM suits share the fitted shirt. The combine shirt meets the player neck at its ribbed edge. The polo, quarter zip and scrubs each use one neckline. The v35 review IDs and browser marks are retained for this pass.
+
 ## v35 · Jersey V, straight hair and facial hair comparisons
 
 Open `#facial-hair` to compare the seven facial hair options and four new cuts on the current man. Selecting a portrait changes only that setting and opens Hair. The studio still opens on S1. **Review 20** starts with 20 new IDs covering all four cuts and all seven facial hair settings. Feedback is saved under `afls-portrait-review-v35`. Earlier review sets keep their own keys.

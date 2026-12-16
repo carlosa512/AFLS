@@ -1,3 +1,4 @@
+import type { CollarCut } from '../src/ui/portraits/kits';
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { ORIGINS } from '../src/engine/data/origins';
 import type { Role, PortraitProps } from '../src/ui/portraits/Portrait';
@@ -195,6 +196,7 @@ export interface Look {
   headset: boolean;
   /** A staff member's top; unset, his own pick from his job's wardrobe. */
   garment?: Garment;
+  collar?: CollarCut;
 }
 // The v17 inputs stay fixed when New face probabilities change.
 export const proportions = { breadth: 1, browHeight: 1, bridge: 1, volume: 1 };
@@ -578,6 +580,15 @@ export function roll(
     mouth: 0,
   };
 }
+// The Michigan #17 used to compare the jersey and compression shirt.
+export const collarExample: Look = {
+  ...roll({ ...samples[0], role: 'college' }, false, 'R247212'),
+  earring: 2,
+  stud: 2,
+  studSize: 1,
+  metal: 2,
+};
+
 export function art(a: Look, role: Role, size: number): PortraitProps {
   const club = TEAM_SEEDS.find((t) => t.abbrev === a.club) ?? TEAM_SEEDS[0];
   const [primary, secondary] = club.colors;
@@ -609,6 +620,7 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
     number: a.number,
     headset: a.headset,
     garment: a.garment,
+    collarCut: a.collar,
     captain: a.captain,
     base: [undefined, '#F8FAFC', '#101827', primary][a.base],
     gear:

@@ -2,6 +2,7 @@ import {
   armsFor,
   art,
   collarCases,
+  collarExample,
   eyeCases,
   contourCases,
   fitCases,
@@ -914,6 +915,62 @@ describe('Sunday Ink portraits', () => {
         styles.add(svg);
       }
     expect(styles.size).toBe(9);
+  });
+  it('fits four distinct collars on Michigan and Buffalo without changing the player', () => {
+    expect(collarExample).toMatchObject({
+      id: 'R247212',
+      school: 'Michigan',
+      club: 'BUF',
+      height: 77,
+      weight: 191,
+      number: 17,
+    });
+    for (const role of ['pro', 'college'] as const) {
+      for (const weight of [160, 191, 360]) {
+        const look = { ...collarExample, weight };
+        const draw = (a: typeof look) => renderToStaticMarkup(<Portrait {...art(a, role, 320)} />);
+        const before = draw(look);
+        expect(before).toEqual(draw({ ...look, collar: 'insert' }));
+        const cuts = new Set<string>();
+        for (const collar of ['classic', 'cross', 'flat', 'insert'] as const) {
+          const svg = draw({ ...look, collar });
+          const [body, rest] = svg.split('data-layer="collar">');
+          const [binding, ...below] = rest.split('</g>');
+          const edges = [...binding.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]);
+          expect(binding).toContain(`data-cut="${collar}"`);
+          expect(edges.slice(0, 2)).toEqual([edges[2], edges[2]]);
+          cuts.add(edges[2]);
+          // Only the chest edge (sewn into the binding) and the binding itself can move.
+          expect(body.split('data-neck="player">')[0]).toBe(before.split('data-neck="player">')[0]);
+          expect(before.endsWith(below.join('</g>'))).toBe(true);
+        }
+        expect(cuts.size).toBe(4);
+      }
+    }
+  });
+  it('draws the neck and shoulder outline behind the hair in the same frame as each outfit', () => {
+    for (const role of ['college', 'combine', 'draft', 'pro', 'coach', 'scout', 'medic', 'gm'] as const) {
+      for (const look of [
+        collarExample,
+        samples[0],
+        ...(['medic', 'gm', 'scout'].includes(role) ? [samples[3]] : []),
+      ]) {
+        const svg = renderToStaticMarkup(<Portrait {...art(look, role, 320)} />);
+        const outline = svg.match(/data-layer="outline" transform="([^"]+)"[^>]*><path d="([^"]+)"/)!;
+        const neck = svg.match(/(?:data-neck="player"|data-layer="staff-neck")[^>]*><path d="([^"]+)"/)!;
+        expect(outline[2]).toBe(neck[1]);
+        expect(svg.indexOf(outline[0])).toBeLessThan(svg.indexOf(neck[0]));
+        expect(svg.split('transform="' + outline[1] + '"')).toHaveLength(3);
+        const skin = svg.slice(svg.indexOf(neck[0])).split('</clipPath>')[0];
+        expect(skin).toContain('<clipPath');
+        expect(skin).toContain('<path d="' + neck[1] + '"></path>');
+        expect(skin).not.toContain('stroke="#FFF2D9"');
+        if (role === 'combine') {
+          expect(svg).toContain('data-layer="compression-collar"');
+          expect(svg).not.toContain('L100 136Z');
+        }
+      }
+    }
   });
   it('keeps a thin player’s neck broad and runs the binding from the shoulder seam into a shallow V', () => {
     for (const weight of [160, 175, 190]) {
