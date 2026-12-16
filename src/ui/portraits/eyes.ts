@@ -121,6 +121,7 @@ export const eyeShapes = drawings.map((d) => d.name);
 // Close, medium, wide, then closer: a rarer, slightly close-set pair for
 // flavor, kept last so saved looks keep their spacing (the owner, v29).
 export const eyeSpacing = [14.02, 14.42, 14.85, 13.35];
+export const EYES_IN = 1.4;
 export const eyeTilts = [-3.5, 0, 2.5, 5, 7.5];
 export const brows = ['Arched', 'Level', 'Angled', 'Heavy', 'Straight', 'Peaked'];
 
@@ -145,9 +146,13 @@ export function eyeGeometry(f: EyeLook) {
   const raw = d.lift * open;
   const lift = round(Math.min(radius - irisY - 0.73, f.woman || raw <= 1.46 ? raw : Math.max(1.46, raw * 0.93)));
   const lower = round(d.lower * (1 + (open - 1) * 0.4));
+  // A man's eyes sat a quarter wider apart than the originals' for the same
+  // eye (the gap between them against the eye's width, measured on the owner's
+  // originals, v32): set apart they read anime. They come in by EYES_IN.
+  const closer = f.woman ? 0 : EYES_IN;
   const distance = Math.min(
     f.cut === 'shaved' ? 14.72 : 15.05,
-    Math.max(half * 2 + 0.3, f.spacing + (f.woman ? 0.2 : 0)),
+    Math.max(half * 2 + 0.3 - closer, f.spacing + (f.woman ? 0.2 : -closer)),
   );
 
   // Four cubic control points per lid. Vertical controls are fractions of

@@ -25,6 +25,21 @@ The owner on v31: five Review 20 faces marked bad and eight meh, all women. Big 
 
   The browser key is `afls-portrait-review-v32`.
 
+## v32, second pass: real proportions, a gray cap, uniform variety
+
+The owner before reviewing the v32 20: three player faces (R001125, R637558, R446019) had eyes too large or set too far apart, which reads anime, and R001125's head was an eggplant, "a Hey Arnold character" beside the realism the rest has. Very old hair (R968657 at 84) was too white. Then: "these all still do not read as real people." Jerseys still showed small gaps, and uniforms should vary a little, as the game's staff outfits do.
+
+Every change below was measured on the owner's originals, normalized by eye span or face width.
+
+- **Eyes closer.** A man's gap between the eyes was 1.78 eye widths against the originals' 1.46. His eyes now come in by `EYES_IN` (1.4 units), to about 1.48. Women's spacing already matched.
+- **A compact, broader face.** The v30 change to longer heads (`HEAD_LENGTH` 1.07) went the wrong way. It compared frame size, not proportion. In the originals the nose sits 0.21 of the face's width below the eye line, the mouth 0.35 and the chin 0.63. Ours were 0.28, 0.44 and 0.75. `HEAD_LENGTH` is now 0.95. A man's face is 4% wider (`FACE_WIDE`), and the whole head is 4% larger (`HEAD_SIZE`), so it keeps its size on the shoulders. The neck and collar still meet the chin (`drop` in `Portrait.tsx`). Measured now: nose 0.225, mouth 0.373, chin 0.655.
+- **The jaw narrows to the chin.** The originals' men narrow from the cheekbone down. Ours held their width to the mouth, which made a box or an eggplant. The jaw's angle sits higher (`JAW_RISE`) and the cheek comes in a little (`CHEEK_IN`).
+- **The nose tip** no longer drops (v28's `NOSE_STRETCH`). On the compact face it already sits halfway from the eyes to the mouth.
+- **Gray stops at mid gray.** Gray hair is a steel gray (`#8A8E96`) at its last stage and never lighter. Salt and pepper on dark hair is a darker steel. Eye whites are a warm off-white that takes a little of the skin.
+- **Gaps.** A test filled the background with magenta on 32 portraits and looked for any pocket the fill reached inside a jersey, collar or face. It found none. The only pockets are slivers of background between the arm and the edge of the badge, one pixel where an ear meets the head, and natural ones (between locs and the neck, inside the coach's microphone boom).
+- **Uniform variety.** Generated players wear what the game gives them on their arms for a position on a 53-man roster (`ownGear` in `playerGear.ts`, through `armsFor`): linemen rarely wear sleeves, receivers often do. Only what shows above the elbow is drawn, a sleeve or an undershirt's cuff. The editor's generated faces also get their own number and collar layer, keeping the set the editor shows. Staff pick a top from their job's wardrobe, like the game's staff (`staffGarment` in `staff.tsx`): a coach mostly in his jacket and now and then a polo, a scout mostly in a polo and now and then a jacket, a medic in scrubs or a polo. Each top keeps the collar it was fitted with. The samples keep the tops they were drawn in (`Look.garment`).
+- **Review 20.** The IDs and the browser key (`afls-portrait-review-v32`) are unchanged, so marks already made still load. Faces and clothes have changed.
+
 ## v31: narrower wide heads and firmer eyes
 
 The owner on five v30 editor rolls: two heads too wide (R433435, R447829), one far too large and boxy, "a skin sheet over a massive skull" (R719531), eyes too large and cartoonish (R934022), and eyes too tilted for the face (R194399). Overall, men's eyes still read a little soft.

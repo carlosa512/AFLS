@@ -1,4 +1,5 @@
 import {
+  armsFor,
   art,
   collarCases,
   eyeCases,
@@ -28,6 +29,8 @@ import {
   irises,
   rolledIris,
   greyStage,
+  CHEEK_IN,
+  FACE_WIDE,
   greyed,
   greys,
   hairColors,
@@ -37,9 +40,9 @@ import {
   settledWidth,
   sideWidth,
 } from './face';
-import { brows, eyeShapes } from './eyes';
+import { brows, eyeShapes, EYES_IN } from './eyes';
 import { NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
-import { staffFit } from './staff';
+import { staffFit, staffGarment } from './staff';
 import { expressionFor, outfitFor } from './look';
 import { ORIGINS } from '../../engine/data/origins';
 import { schoolColors } from './schools';
@@ -247,19 +250,22 @@ describe('Sunday Ink portraits', () => {
             expect(irisY).toBeGreaterThan(-lift);
             expect(irisY).toBeLessThan(lower);
             expect(distance + half).toBeLessThan(22);
-            expect(distance - half).toBeGreaterThanOrEqual(half);
+            // A man's eyes sit up to EYES_IN closer than a full eye apart, as
+            // the originals' do (the owner, v32).
+            expect(distance - half).toBeGreaterThanOrEqual(half - (woman ? 0 : EYES_IN));
           }
   });
   it('keeps the spacings distinct without moving a pupil inside its socket', () => {
     for (const woman of [false, true])
       for (const eye of eyeShapes.keys()) {
         const sockets = eyeSpacing.map((spacing) => eyeGeometry({ eye, spacing, woman, cut: woman ? 'bob' : 'burst' }));
-        expect(sockets[0].distance).toBeGreaterThanOrEqual(14);
+        const closer = woman ? 0 : EYES_IN;
+        expect(sockets[0].distance).toBeGreaterThanOrEqual(14 - closer);
         expect(sockets[0].distance).toBeLessThan(sockets[1].distance);
         expect(sockets[1].distance).toBeLessThan(sockets[2].distance);
         // The rare closer pair sits inside the close one, still a socket apart.
         expect(sockets[3].distance).toBeLessThanOrEqual(sockets[0].distance);
-        expect(sockets[3].distance).toBeGreaterThanOrEqual(2 * sockets[3].half + 0.3);
+        expect(sockets[3].distance).toBeGreaterThanOrEqual(2 * sockets[3].half + 0.3 - closer);
         expect(new Set(sockets.map((x) => x.aperture)).size).toBe(1);
         expect(new Set(sockets.map((x) => x.irisY)).size).toBe(1);
       }
@@ -374,8 +380,9 @@ describe('Sunday Ink portraits', () => {
       const widths = [0, 1, 2].map((jaw) => {
         const { face } = art({ ...player, weight, jaw }, 'pro', 320);
         const profile = jawProfile({ ...features(player.id, player.age, weight), ...face });
-        // The skull has a half width of 31 at the top of the cheek.
-        expect(profile.cheek).toBeGreaterThan(30);
+        // The skull has a half width of 31 at the top of the cheek, and the
+        // cheek turns in from there toward the jaw (the owner's originals, v32).
+        expect(profile.cheek).toBeGreaterThan(30 - CHEEK_IN);
         expect(profile.corner).toBeGreaterThan(22);
         expect(profile.chinWidth).toBeGreaterThan(10.75);
         expect(profile.chinWidth).toBeLessThan(profile.corner);
@@ -409,8 +416,9 @@ describe('Sunday Ink portraits', () => {
     for (let i = 0; i < 600; i++) {
       const f = features('W' + i, 24 + (i % 30), 190 + (i % 8) * 22, false);
       const width = settledWidth(f);
-      expect(width).toBeLessThan(1.01);
-      expect(width * sideWidth(jawProfile(f))).toBeLessThan(32.8);
+      // FACE_WIDE: beside the originals a man's face ran narrow for its length (v32).
+      expect(width).toBeLessThan(1.01 * FACE_WIDE);
+      expect(width * sideWidth(jawProfile(f))).toBeLessThan(32.8 * FACE_WIDE);
       if (f.eyeSize > 1) expect(f.open).toBeLessThanOrEqual(1);
       if (f.tilt >= 3) expect(f.liner).toBeLessThanOrEqual(1);
     }
@@ -542,6 +550,28 @@ describe('Sunday Ink portraits', () => {
         expect(shown).toBeGreaterThan(0.6);
       }
   });
+  it("dresses staff from their job's wardrobe and players' arms at the game's rates, keeping the samples' tops", () => {
+    // Like the game's staff, one scout isn't every scout (the owner, v32).
+    const ids = Array.from({ length: 200 }, (_, i) => 'R' + String(100000 + i * 7919));
+    for (const role of ['coach', 'scout', 'medic'] as const) {
+      const worn = new Set(ids.map((id) => staffGarment(role, id)));
+      expect(worn.size).toBe(2);
+      expect(staffGarment(role, ids[0], role === 'medic' ? 'scrubs' : 'jacket')).toBe(
+        role === 'medic' ? 'scrubs' : 'jacket',
+      );
+    }
+    // A top his job doesn't wear is not kept.
+    expect(staffGarment('scout', ids[0], 'scrubs')).not.toBe('scrubs');
+    const svg = renderToStaticMarkup(<Portrait {...art(references.find((r) => r.id === 'S3')!, 'coach', 200)} />);
+    expect(art(references.find((r) => r.id === 'S3')!, 'coach', 200).garment).toBe('jacket');
+    expect(svg).toContain('data-layer="staff-neck"');
+    const arms = ids.map(armsFor);
+    const share = (n: number) => arms.filter((a) => a.sleeve === n).length / arms.length;
+    expect(share(0)).toBeGreaterThan(0.4);
+    expect(share(1)).toBeGreaterThan(0.05);
+    expect(share(2)).toBeGreaterThan(0.1);
+    expect(arms.every((a) => a.side >= 0 && a.color >= 0)).toBe(true);
+  });
   it('opens a GM collar past the neck, more for a woman, and leaves other staff collars at the neck', () => {
     for (const woman of [false, true]) {
       const face = features('R889656', 40, 200, woman);
@@ -642,8 +672,13 @@ describe('Sunday Ink portraits', () => {
     for (const color of hairColors) {
       expect(greyed(color, 0)).toBe(color);
       for (const stage of [1, 2, 3]) expect(greys).toContain(greyed(color, stage));
-      expect(new Set([1, 2, 3].map((stage) => greyed(color, stage))).size).toBe(3);
+      // Salt and pepper, then a mid steel the oldest never pass: silver and
+      // white read pale (the owner, v32).
+      expect(greyed(color, 2)).toBe(greys[1]);
+      expect(greyed(color, 3)).toBe(greys[1]);
     }
+    expect(greyed(hairColors[0], 1)).toBe(greys[0]);
+    expect(greys).toHaveLength(2);
   });
   it('shows height through the camera: a short man stands smaller in the frame than a tall one', () => {
     const scale = (height: number) =>

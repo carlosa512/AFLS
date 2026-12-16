@@ -1,6 +1,7 @@
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { ORIGINS } from '../src/engine/data/origins';
 import type { Role, PortraitProps } from '../src/ui/portraits/Portrait';
+import type { Garment } from '../src/ui/portraits/staff';
 import {
   irises,
   hairColors,
@@ -20,6 +21,8 @@ import { schoolColors } from '../src/ui/portraits/schools';
 import { kitFor } from '../src/ui/color';
 import { dressedIn } from '../src/ui/uniform';
 import { UNIFORMS } from '../src/engine/data/uniforms';
+import { ownGear } from '../src/ui/playerGear';
+import type { Position } from '../src/engine/types';
 import favorites from '../docs/portrait-review/v27/favorites.json';
 import revisited from '../docs/portrait-review/v27/revisited.json';
 import C1 from '../docs/portrait-review/C1.json';
@@ -177,6 +180,8 @@ export interface Look {
   character: string;
   mouth: number;
   headset: boolean;
+  /** A staff member's top; unset, his own pick from his job's wardrobe. */
+  garment?: Garment;
 }
 // The v17 inputs stay fixed when New face probabilities change.
 export const proportions = { breadth: 1, browHeight: 1, bridge: 1, volume: 1 };
@@ -240,17 +245,13 @@ const base: Look = {
   mouth: 1,
   headset: true,
 };
-const sample = (id: string, club: string, changes: Partial<Look>): Look => ({
-  ...base,
-  id,
-  club,
-  base: 0,
-  sleeve: 0,
-  spacing: 1,
-  chin: 1,
-  brow: 0,
-  ...changes,
-});
+// The samples keep the tops they were drawn to: a coach's jacket, a scout's
+// polo, a medic's scrubs (generated staff pick from a wardrobe).
+const tops = { coach: 'jacket', scout: 'polo', medic: 'scrubs' } as const;
+const sample = (id: string, club: string, changes: Partial<Look>): Look => {
+  const look: Look = { ...base, id, club, base: 0, sleeve: 0, spacing: 1, chin: 1, brow: 0, ...changes };
+  return look.role in tops ? { ...look, garment: tops[look.role as keyof typeof tops] } : look;
+};
 const staff = (id: string, club: string, changes: Partial<Look>) =>
   sample(id, club, { woman: true, role: 'scout', tone: 2, shape: 1, hair: 2, age: 41, weight: 190, ...changes });
 export const references: Look[] = [
@@ -356,6 +357,44 @@ export const samples: Look[] = [
   sample('S6', 'SF', { role: 'gm', age: 52, specs: 1, cut: 'part', hair: 2, shape: 4 }),
   sample('S7', 'BUF', { number: 86, cut: 'curls', tone: 3, beard: 2 }),
 ];
+// A generated player dresses the way the game dresses him: the gear on his arms
+// at the game's rates for a position on a 53-man roster (`playerGear.ts`), so
+// linemen rarely wear sleeves and receivers often do. Only what shows above the
+// elbow is drawn: a sleeve that covers the upper arm or an undershirt's cuff.
+const ROSTER: [Position, number][] = [
+  ['QB', 3],
+  ['RB', 4],
+  ['WR', 6],
+  ['TE', 3],
+  ['OL', 9],
+  ['DT', 5],
+  ['EDGE', 5],
+  ['LB', 6],
+  ['CB', 6],
+  ['S', 4],
+  ['K', 1],
+  ['P', 1],
+];
+const SPOTS = ROSTER.flatMap(([position, n]) => Array.from({ length: n }, () => position));
+const GEAR_COLORS = ['white', 'black', 'primary', 'secondary'] as const;
+export function armsFor(id: string): Pick<Look, 'sleeve' | 'side' | 'color'> {
+  const gear = ownGear({
+    id: Number(id.replace(/\D/g, '')) || 0,
+    position: SPOTS[portraitPick(id, 'spot', SPOTS.length)],
+  });
+  const s = gear.sleeve;
+  if (s && ['full', 'half', 'threeQuarter', 'padded'].includes(s.length))
+    return { sleeve: 2, side: ['both', 'right', 'left'].indexOf(s.side), color: GEAR_COLORS.indexOf(s.color) };
+  if (gear.undershirt) return { sleeve: 1, side: 0, color: GEAR_COLORS.indexOf(gear.undershirt) };
+  return { sleeve: 0, side: 0, color: 0 };
+}
+
+/** A generated player's own number, collar layer and arms; the set stays the one the editor shows. */
+export const kitted = (a: Look, id: string): Look =>
+  stages.includes(a.role)
+    ? { ...a, ...armsFor(id), number: 1 + portraitPick(id, 'number', 98), base: portraitPick(id, 'base', 4) }
+    : a;
+
 export function roll(
   a: Look,
   keepBuild = false,
@@ -443,6 +482,7 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
     mouth: a.mouth ? (mouths[a.mouth].toLowerCase() as Mouth) : undefined,
     number: a.number,
     headset: a.headset,
+    garment: a.garment,
     captain: a.captain,
     base: [undefined, '#F8FAFC', '#101827', primary][a.base],
     gear:

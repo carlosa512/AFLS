@@ -1,5 +1,5 @@
 import { shade, tint, type TeamColors } from '../color';
-import { ink, rim, type Face } from './face';
+import { ink, portraitPick, rim, type Face } from './face';
 const mirror = 'translate(200 0) scale(-1 1)';
 // The opening is measured to the lowest visible point of skin on each
 // garment. Fit that point to the actual chin, including the beard's overhang.
@@ -80,8 +80,24 @@ export function StaffNeck({
   );
 }
 
-export function StaffTop({ role, colors }: { role: 'scout' | 'medic'; colors: TeamColors }) {
-  return role === 'medic' ? <Scrubs /> : <Polo colors={colors} />;
+// Like the game's staff (`staffLook.ts`), each person wears his own pick from
+// his job's wardrobe, so one scout isn't every scout (the owner, v32). Each
+// garment keeps the collar it was fitted with.
+export type Garment = 'polo' | 'scrubs' | 'jacket';
+const WARDROBE: Record<'coach' | 'scout' | 'medic', Garment[]> = {
+  coach: ['jacket', 'jacket', 'jacket', 'polo'],
+  scout: ['polo', 'polo', 'polo', 'jacket'],
+  medic: ['scrubs', 'scrubs', 'polo'],
+};
+export const garmentFit = { polo: 'scout', scrubs: 'medic', jacket: 'coach' } as const;
+/** What he wears: `worn` if his job wears it (a top kept on a saved look), else his own pick. */
+export function staffGarment(role: 'coach' | 'scout' | 'medic', identity: string, worn?: Garment): Garment {
+  const wardrobe = WARDROBE[role];
+  return worn && wardrobe.includes(worn) ? worn : wardrobe[portraitPick(identity, 'wardrobe', wardrobe.length)];
+}
+
+export function StaffTop({ garment, colors }: { garment: 'polo' | 'scrubs'; colors: TeamColors }) {
+  return garment === 'scrubs' ? <Scrubs /> : <Polo colors={colors} />;
 }
 
 const shoulder =

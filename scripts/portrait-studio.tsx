@@ -30,6 +30,7 @@ import {
   roll,
   art,
   type Look,
+  kitted,
 } from './portrait-looks';
 import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
@@ -549,7 +550,7 @@ function Studio() {
           <section>
             <h2>Generated faces &nbsp; / &nbsp; {names[a.role]}</h2>
             <div className="grid" id="generated">
-              {batch.map((id) => preset(roll(a, keepBuild, id), 170, true))}
+              {batch.map((id) => preset(roll(kitted(a, id), keepBuild, id), 170, true))}
             </div>
             <button className="batch" onClick={() => nextBatch(makeBatch())}>
               Generate 10 more

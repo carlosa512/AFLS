@@ -9,14 +9,16 @@ import {
   hairFrame,
   jawBottom,
   ink,
+  FITTED_LENGTH,
   HEAD_LENGTH,
+  HEAD_SIZE,
   keepsScar,
   settledWidth,
   type Face,
 } from './face';
 import { Combine, Jersey, Neck, Suit, uniformFit } from './kits';
 import { expressionFor, type Mouth, type Outfit } from './look';
-import { StaffNeck, staffFit, StaffTop } from './staff';
+import { garmentFit, staffGarment, StaffNeck, staffFit, StaffTop, type Garment } from './staff';
 import { CoachJacket, Headset } from './sideline';
 
 export type Role = Outfit | 'coach' | 'scout' | 'medic' | 'gm';
@@ -40,6 +42,8 @@ export interface PortraitProps {
   face?: Partial<Face>;
   mouth?: Mouth;
   headset?: boolean;
+  /** A staff member's top; unset, his own pick from his job's wardrobe. */
+  garment?: Garment;
 }
 
 // The camera stands back far enough that the tallest man still fits under the
@@ -68,6 +72,7 @@ export function Portrait({
   face,
   mouth,
   headset = true,
+  garment: worn,
 }: PortraitProps) {
   const uid = useId();
   const rolled = features(identity, age, weight, woman);
@@ -89,8 +94,13 @@ export function Portrait({
       ? fit.shoulders
       : 1 + bulk * (bulk > 0 ? 0.05 : 0.03) - tall * 0.008;
   // A man on the staff read large-headed over a collar (the owner, v24).
-  const headScale = padded ? fit.head : (staff ? (woman ? 1.012 : 1.022) : 1) - tall * 0.009;
-  const headOffset = staff ? (woman ? 7.7 : 5.5) - tall * 1.35 : padded ? fit.offset : 2.5 - tall * 2.8;
+  const fitted = padded ? fit.head : (staff ? (woman ? 1.012 : 1.022) : 1) - tall * 0.009;
+  const headScale = fitted * HEAD_SIZE;
+  // Necks and collars were fitted to a head 7% longer from the eye line (v30):
+  // the broader, shorter head keeps its chin there and sits lower instead of
+  // lifting off the neck (v32).
+  const drop = (fitted * FITTED_LENGTH - headScale * HEAD_LENGTH) * (jawBottom(f, staff) - 65);
+  const headOffset = drop + (staff ? (woman ? 7.7 : 5.5) - tall * 1.35 : padded ? fit.offset : 2.5 - tall * 2.8);
   const headFrame =
     'translate(100 ' +
     (headOffset + 65) +
@@ -102,7 +112,9 @@ export function Portrait({
   const chin = headOffset + 65 + headScale * HEAD_LENGTH * (jawBottom(f, staff) - 65);
   const rise = padded ? fit.rise : 7 - bulk * 2 - tall * 1.65;
   // Leave room for the shadow under the jaw above the collar.
-  const collar = staff ? staffFit(role, f, tall, chin) : undefined;
+  const garment = staff && role !== 'gm' ? staffGarment(role, identity, worn) : undefined;
+  const fitAs = garment ? garmentFit[garment] : 'gm';
+  const collar = staff ? staffFit(fitAs, f, tall, chin) : undefined;
   const bodyOffset = collar?.offset ?? Math.max(rise, chin + headScale * 3.3 - (padded ? 115 : 116));
   return (
     <svg
@@ -138,7 +150,7 @@ export function Portrait({
           <g transform={'translate(0 ' + bodyOffset + ')'}>
             {!staff && !padded && <Neck face={f} tall={tall} />}
             <g transform={'translate(100 0) scale(' + scale + ' 1) translate(-100 0)'}>
-              {staff && collar && <StaffNeck face={f} role={role} neck={collar.neck} open={collar.open} />}
+              {staff && collar && <StaffNeck face={f} role={fitAs} neck={collar.neck} open={collar.open} />}
               {padded ? (
                 <Jersey
                   face={f}
@@ -156,10 +168,10 @@ export function Portrait({
                 <Combine number={number} stripe={stripe} />
               ) : role === 'draft' || role === 'gm' ? (
                 <Suit colors={colors} jacket={suit} woman={woman} gmNeck={role === 'gm' ? collar?.open : undefined} />
-              ) : role === 'coach' ? (
+              ) : garment === 'jacket' ? (
                 <CoachJacket colors={colors} />
               ) : (
-                <StaffTop role={role} colors={colors} />
+                garment && <StaffTop garment={garment} colors={colors} />
               )}
             </g>
           </g>

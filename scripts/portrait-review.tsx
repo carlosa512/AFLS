@@ -2,7 +2,7 @@ import { memo, useEffect, useState } from 'react';
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { Portrait, type Role } from '../src/ui/portraits/Portrait';
 import { portraitPick as pick } from '../src/ui/portraits/face';
-import { names, characters, references, roll, art, type Look } from './portrait-looks';
+import { names, characters, references, roll, art, armsFor, type Look } from './portrait-looks';
 
 // A review pass: twenty rolled faces on a page, each marked Good, Bad (with
 // what is wrong) or swapped for a new face. The marks are kept in the browser
@@ -82,10 +82,9 @@ export function reviewLook(id: string, mode: number): Look {
       uniform: ([undefined, undefined, undefined, undefined, undefined, 'rush', 'classic', 'blackout'] as const)[
         pick(id, 'uniform', 8)
       ],
-      sleeve: pick(id, 'sleeve', 3),
+      // His arms as the game dresses him for a position (playerGear.ts).
+      ...armsFor(id),
       base: pick(id, 'base', 4),
-      color: pick(id, 'color', 4),
-      side: pick(id, 'side', 3),
       captain: pick(id, 'captain', 8) === 0 ? 1 + pick(id, 'stars', 5) : 0,
       headset: role === 'coach' && pick(id, 'headset', 2) === 0,
       grey: 0,

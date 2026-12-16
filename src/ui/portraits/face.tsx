@@ -121,7 +121,7 @@ export function rolledIris(tone: number, index: number) {
 // chance salt and pepper in the 50s, grey from the late 50s and white from
 // the mid 60s. About one in seven never greys. Each step is a clear change of
 // colour rather than a slow fade.
-export const greyings = ['Auto', 'None', 'Salt & pepper', 'Grey', 'White'];
+export const greyings = ['Auto', 'None', 'Salt & pepper', 'Grey'];
 export function greyStage(id: string, age: number) {
   const g = pick(id, 'grey', 10007) % 100;
   if (g >= 86) return 0;
@@ -130,14 +130,14 @@ export function greyStage(id: string, age: number) {
   return age >= 50 + g * 0.12 ? 1 : 0;
 }
 // Each step is a clean colour of its own: brown blended toward grey read
-// washed out (the owner, v23). Salt and pepper is a dark steel on dark hair
-// and a lighter one on blond or red, then silver, then white.
-export const greys = ['#53575F', '#8A8E96', '#A3A7AF', '#DDDFE3'];
+// washed out (the owner, v23). Salt and pepper is a dark steel on dark hair;
+// grey is a mid steel, the original coach's, and goes no further: silver and
+// white read pale on the oldest faces (the owner, v32).
+export const greys = ['#53575F', '#8A8E96'];
 const lightHair = (color: string) => color === hairColors[3] || color === hairColors[4];
 export function greyed(color: string, stage: number) {
   if (stage <= 0) return color;
-  if (stage === 1) return lightHair(color) ? greys[1] : greys[0];
-  return stage === 2 ? greys[2] : greys[3];
+  return stage === 1 && !lightHair(color) ? greys[0] : greys[1];
 }
 export const isGrey = (hair: string) => greys.includes(hair);
 // The low bits of the FNV hash repeat on neighbouring roster IDs. Mix
@@ -690,6 +690,9 @@ function Eyes({
     (f.eye === 4 ? 0.76 : f.eye === 2 ? -0.18 : 0);
   const eyeScale = f.eye === 2 ? Math.min(1, f.eyeSize) : f.eyeSize;
   const crease = mix(shadow, ink, 0.44);
+  // The originals' whites are a warm off-white a little into the skin's tone:
+  // a bright white glowed on dark skin and read anime (the owner, v32).
+  const sclera = mix('#EDE2D3', f.skin, 0.12);
   const browTransform = (side: number) =>
     `translate(0 ${browY}) rotate(${mouth === 'wry' && side ? -1.5 : browAngle} 85 57)`;
   const duct = 85.35 + half * eyeScale;
@@ -721,7 +724,7 @@ function Eyes({
                 men's eyes read soft beside them (the owner, v30). */}
             <path d={fold} fill={crease} opacity={(f.eye === 3 ? 0.62 : 0.36) + (f.woman ? 0 : 0.12)} />
             <path d={lash} fill={ink} />
-            <path d={aperture} fill="#FFF4E4" />
+            <path d={aperture} fill={sclera} />
             <g clipPath={'url(#' + uid + 'eye)'} data-iris="">
               <g transform={`translate(0 ${irisY}) scale(${radius / 2.65})`}>
                 <circle r="2.65" fill={iris} stroke={ink} strokeWidth={f.woman ? 0.45 : 0.62} />
@@ -978,16 +981,17 @@ export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
     // cheeks, weight and a tapered face stacked into a bulge under the
     // cheekbone, a skin sheet over a big skull (the owner, v30): it stops
     // 1.4 past the cheekbone.
-    cheek: Math.min(
-      bone + 1.4,
-      bone +
-        0.05 +
-        cheek * 0.65 +
-        fullness * 0.6 +
-        Math.max(0, fullness) * 0.8 +
-        (tapered ? 1.55 : 0) +
-        (round ? 0.9 : 0),
-    ),
+    cheek:
+      Math.min(
+        bone + 1.4,
+        bone +
+          0.05 +
+          cheek * 0.65 +
+          fullness * 0.6 +
+          Math.max(0, fullness) * 0.8 +
+          (tapered ? 1.55 : 0) +
+          (round ? 0.9 : 0),
+      ) - CHEEK_IN,
     // A round man's jaw is full and wide (a narrow one under round cheeks
     // read as a light bulb), and a heavy man's jaw widens a little with his neck.
     // A fuller cheek carries the jaw's corner out with it.
@@ -1033,11 +1037,16 @@ export function sideWidth(p: { bone: number; cheek: number; corner: number }) {
 // past WIDEST his face down the sides does.
 const CROWN = 0.985;
 const WIDEST = 32;
+// Beside the originals, a man's face ran long and narrow: from the eye line his
+// nose, mouth and chin sat a fifth lower for the face's width (measured on the
+// owner's originals, v32). His head is a little broader and no longer
+// stretched (HEAD_LENGTH), and its jaw narrows to the chin (JAW_RISE).
+export const FACE_WIDE = 1.04;
 export function settledWidth(f: Face) {
   if (f.woman) return f.width;
   const crown = taperPast(CROWN, 0.6, f.width);
   const w = crown * sideWidth(jawProfile(f));
-  return w <= WIDEST ? crown : (crown * taperPast(WIDEST, 0.75, w)) / w;
+  return FACE_WIDE * (w <= WIDEST ? crown : (crown * taperPast(WIDEST, 0.75, w)) / w);
 }
 
 // Past `from`, keep only part of the width.
@@ -1070,15 +1079,19 @@ function maleHead(
 // The full beard adds its own outline below the jaw.
 const CHIN_STEP = [-1.05, 0, 0.72];
 export const EYE_RAISE = 1.2;
-// The originals' heads ran longer for their width: eye line to chin about a
-// tenth longer, the crown a little higher. Portrait stretches the head from the
-// eye line, and FaceArt keeps the eyes, brows, glasses and lips their own
-// shape inside it, so only the skull, jaw and hair grow (the owner, v29).
-export const HEAD_LENGTH = 1.07;
+export const JAW_RISE = 5;
+export const CHEEK_IN = 2.5;
+// Portrait scales the head from the eye line by HEAD_LENGTH, and FaceArt keeps
+// the eyes, brows, glasses and lips their own shape inside it. v30 stretched it
+// 7% (the originals' eye-to-chin looked longer), but against the face's width
+// the originals' nose, mouth and chin sit higher than ours: their faces are
+// broad and compact, ours ran long (measured on the owner's originals, v32).
+export const HEAD_LENGTH = 0.95;
+export const FITTED_LENGTH = 1.07;
+// The compact head keeps the area of the long one: shortened, it read small on
+// the shoulders beside the originals (v32).
+export const HEAD_SIZE = 1.04;
 const UNSTRETCH = `translate(0 65) scale(1 ${+(1 / HEAD_LENGTH).toFixed(5)}) translate(0 -65)`;
-// The originals' nose tip sat about halfway from the eyes to the mouth: the
-// bridge keeps its top and the tip comes down 0.8 (the owner, v28).
-const NOSE_STRETCH = 1 + 0.8 / 23;
 export function jawBottom(f: Face, staff: boolean) {
   // On a long setting the visible chin used to run 18 units below the
   // lip before the cast shadow. Shorten the jaw itself and keep the lip fixed.
@@ -1256,9 +1269,12 @@ export function FaceArt({
   const { bone, cheek, corner, chinWidth } = profile;
   const bottom = jawBottom(f, staff);
   const squared = f.shape === 4;
+  // The originals' men narrow from the cheekbone all the way to the chin, the
+  // jaw's angle up under the ear; ours held their width to the mouth and turned
+  // low, a box or an eggplant (measured on the owner's originals, v32).
   const turn = f.woman
     ? [94.5, 94, 93.5, 94.5, 96.1][f.shape]
-    : Math.min(bottom - 8, [96.3, 95.6, 94.28, 95.65, 96.45][f.shape] + (staff ? 1.35 : 0));
+    : Math.min(bottom - 8, [96.3, 95.6, 94.28, 95.65, 96.45][f.shape] + (staff ? 1.35 : 0)) - JAW_RISE;
   const slope = squared ? 0.48 : f.shape === 2 ? 0.5 : f.shape === 3 ? 0.58 : 0.55;
   const taper = slope * corner + (1 - slope) * chinWidth;
   // Ears sat about two units further out than the originals' on a player.
@@ -1604,9 +1620,9 @@ export function FaceArt({
         <g transform={(raise ? `translate(0 ${-raise}) ` : '') + UNSTRETCH}>
           <Eyes face={f} mouth={asked} uid={uid} eye={eye} />
         </g>
-        <g transform={raise ? `translate(0 61) scale(1 ${NOSE_STRETCH}) translate(0 -61)` : undefined}>
-          <Nose face={f} />
-        </g>
+        {/* v28 dropped a player's nose tip 0.8 to sit halfway from the eyes to
+            the mouth; on the compact face it sits there without it (v32). */}
+        <Nose face={f} />
         {padded && f.detail === 2 && (
           <path
             data-gear="eye-black"
