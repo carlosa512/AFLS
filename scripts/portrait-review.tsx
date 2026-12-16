@@ -9,45 +9,54 @@ import { names, characters, references, roll, art, armsFor, type Look } from './
 // and saved as JSON with every look in full, so a set can be read back and the
 // rolls tuned toward the faces marked Good.
 
-const SIZE = 20,
-  PAGE = 20;
+const SIZE = 20;
 // Each build starts a fresh set; an older build's marks stay under its own key.
 const reviewKey = (version: string) => 'afls-portrait-review-' + version;
 export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women'];
 // The default set: ten men (mostly players) and ten women on staff, every
 // other face. A woman's id starts with W, so a new face in her slot is a woman.
-const SPLIT = 3;
-// Everyone starts on the same v32 portraits: home and away captains, the
-// builds v31's marks found heavy (332 lb, 311 lb at 6'6", a round face at 289
-// lb), a trimmed moustache, a long nose under a thin brow, the open eye, a
-// coach and an older medic, and women with a puff, older, in glasses and
-// across ages. New 20 still rolls fresh IDs.
+export const SPLIT = 3;
+// v33 pairs bare and sleeved players across builds with staff in varied
+// cuts and frames. These are ordinary generated looks, reproducible by ID.
 export const reviewIds = [
-  'R903601',
-  'W386218',
-  'R171612',
-  'W225216',
-  'R272815',
-  'W755667',
-  'R433553',
-  'W618514',
-  'R918583',
-  'W046662',
-  'R230689',
-  'W214617',
-  'R736154',
-  'W569005',
-  'R330254',
-  'W811050',
-  'R430823',
-  'W894809',
-  'R674447',
-  'W765061',
+  'R389961',
+  'W286424',
+  'R354373',
+  'W304148',
+  'R316671',
+  'W377802',
+  'R440977',
+  'W292192',
+  'R434299',
+  'W560914',
+  'R369101',
+  'W373560',
+  'R451407',
+  'W538704',
+  'R315229',
+  'W467598',
+  'R525299',
+  'W505608',
+  'R346155',
+  'W264864',
 ];
-export const tags = ['Colours', 'Head shape', 'Eyes', 'Hair', 'Chin / jaw', 'Beard', 'Body', 'Expression', 'Other'];
+export const tags = [
+  'Colours',
+  'Head shape',
+  'Eyes',
+  'Nose',
+  'Mouth',
+  'Hair',
+  'Chin / jaw',
+  'Beard',
+  'Body',
+  'Arms',
+  'Expression',
+  'Other',
+];
 type Verdict = 'good' | 'bad' | 'meh';
 type Mark = { verdict: Verdict; tags: string[]; note: string; look: Look };
-type Saved = { mode: number; ids: string[]; page: number; marks: Record<string, Mark> };
+type Saved = { mode: number; ids: string[]; closeUp: boolean; marks: Record<string, Mark> };
 
 const newId = (woman = false) => (woman ? 'W' : 'R') + String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
 const newSet = (mode: number) => Array.from({ length: SIZE }, (_, i) => newId(mode === SPLIT && i % 2 === 1));
@@ -102,7 +111,7 @@ function load(key: string): Saved {
   } catch {
     // Nothing saved yet, or storage is blocked: start a fresh set.
   }
-  return { mode: SPLIT, ids: [...reviewIds], page: 0, marks: {} };
+  return { mode: SPLIT, ids: [...reviewIds], closeUp: false, marks: {} };
 }
 
 function download(data: string, name: string) {
@@ -119,7 +128,7 @@ export function Review({ version, onOpen }: { version: string; onOpen: (look: Lo
   const key = reviewKey(version);
   const [state, setState] = useState<Saved>(() => load(key));
   const [status, notify] = useState('');
-  const { mode, ids, page, marks } = state;
+  const { mode, ids, closeUp, marks } = state;
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(state));
@@ -129,7 +138,6 @@ export function Review({ version, onOpen }: { version: string; onOpen: (look: Lo
   }, [key, state]);
   const update = (patch: Partial<Saved>) => setState((s) => ({ ...s, ...patch }));
   const looks = ids.map((id) => reviewLook(id, mode));
-  const shown = looks.slice(page * PAGE, page * PAGE + PAGE);
   const inSet = ids.map((id) => marks[id]?.verdict);
   const count = (v: Verdict) => inSet.filter((x) => x === v).length;
   const logged = Object.values(marks);
@@ -182,11 +190,6 @@ export function Review({ version, onOpen }: { version: string; onOpen: (look: Lo
       notify('Clipboard blocked. Saved the marks as JSON.');
     }
   }
-  function turn(to: number) {
-    update({ page: to });
-    window.scrollTo(0, 0);
-  }
-
   return (
     <section className="review">
       <div className="review-bar">
@@ -194,7 +197,7 @@ export function Review({ version, onOpen }: { version: string; onOpen: (look: Lo
           <span>Faces</span>
           <select
             value={mode}
-            onChange={(e) => update({ mode: Number(e.target.value), ids: newSet(Number(e.target.value)), page: 0 })}
+            onChange={(e) => update({ mode: Number(e.target.value), ids: newSet(Number(e.target.value)) })}
           >
             {modes.map((m, i) => (
               <option key={m} value={i}>
@@ -208,7 +211,7 @@ export function Review({ version, onOpen }: { version: string; onOpen: (look: Lo
           {SIZE - count('good') - count('bad')} to mark
           <small>{logged.length} marked in all</small>
         </div>
-        <button onClick={() => update({ ids: newSet(mode), page: 0 })}>New {SIZE}</button>
+        <button onClick={() => update({ ids: newSet(mode) })}>New {SIZE}</button>
         <button onClick={copy}>Copy marks</button>
         <button
           className="solid"
@@ -221,18 +224,32 @@ export function Review({ version, onOpen }: { version: string; onOpen: (look: Lo
       <div className="status" role="status">
         {status}
       </div>
-      <Pager page={page} turn={turn} />
-      <div className="cards">
-        {shown.map((look) => {
+      <div className="views framing" role="group" aria-label="Review framing">
+        {['Full portrait', 'Face close-up'].map((label, index) => (
+          <button key={label} aria-pressed={closeUp === !!index} onClick={() => update({ closeUp: !!index })}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className={closeUp ? 'cards close-up' : 'cards'}>
+        {looks.map((look) => {
           const m = marks[look.id];
           return (
             <article key={look.id} className={'card ' + (m?.verdict ?? '')}>
-              <button className="face" title="Open in the editor" onClick={() => onOpen(look)}>
+              <button
+                className="face"
+                aria-label={`Edit ${look.id}`}
+                title="Open in the editor"
+                onClick={() => onOpen(look)}
+              >
                 <Face look={look} />
               </button>
               <div className="who">
-                {look.id} · {names[look.role]}
-                {look.woman ? ' (W)' : ''} · {look.age} · {look.club}
+                <strong>
+                  {look.id} · {look.club}
+                </strong>
+                {names[look.role]}
+                {look.woman ? ' (W)' : ''} · {look.age}
               </div>
               <div className="verdict">
                 <button aria-pressed={m?.verdict === 'good'} className="good" onClick={() => mark(look, 'good')}>
@@ -262,7 +279,6 @@ export function Review({ version, onOpen }: { version: string; onOpen: (look: Lo
           );
         })}
       </div>
-      <Pager page={page} turn={turn} />
       <button
         className="clear"
         disabled={!logged.length}
@@ -273,17 +289,5 @@ export function Review({ version, onOpen }: { version: string; onOpen: (look: Lo
         Clear marks
       </button>
     </section>
-  );
-}
-
-function Pager({ page, turn }: { page: number; turn: (to: number) => void }) {
-  return (
-    <nav className="pager">
-      {Array.from({ length: SIZE / PAGE }, (_, i) => (
-        <button key={i} className={i === page ? 'on' : ''} onClick={() => turn(i)}>
-          {i * PAGE + 1}–{i * PAGE + PAGE}
-        </button>
-      ))}
-    </nav>
   );
 }

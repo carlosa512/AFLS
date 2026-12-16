@@ -8,9 +8,8 @@ import {
   features,
   hairFrame,
   jawBottom,
+  profileHeight,
   ink,
-  FITTED_LENGTH,
-  HEAD_LENGTH,
   HEAD_SIZE,
   keepsScar,
   settledWidth,
@@ -96,26 +95,21 @@ export function Portrait({
   // A man on the staff read large-headed over a collar (the owner, v24).
   const fitted = padded ? fit.head : (staff ? (woman ? 1.012 : 1.022) : 1) - tall * 0.009;
   const headScale = fitted * HEAD_SIZE;
-  // Necks and collars were fitted to a head 7% longer from the eye line (v30):
-  // the broader, shorter head keeps its chin there and sits lower instead of
-  // lifting off the neck (v32).
-  const drop = (fitted * FITTED_LENGTH - headScale * HEAD_LENGTH) * (jawBottom(f, staff) - 65);
-  const headOffset = drop + (staff ? (woman ? 7.7 : 5.5) - tall * 1.35 : padded ? fit.offset : 2.5 - tall * 2.8);
-  const headFrame =
-    'translate(100 ' +
-    (headOffset + 65) +
-    ') scale(' +
-    headScale +
-    ' ' +
-    headScale * HEAD_LENGTH +
-    ') translate(-100 -65)';
-  const chin = headOffset + 65 + headScale * HEAD_LENGTH * (jawBottom(f, staff) - 65);
+  const vertical = headScale * profileHeight(f);
+  // Frame at the eye line. Shortening the entire face and dropping it to the
+  // collar compressed the forehead and put every chin at the same height.
+  const headOffset = staff ? (woman ? 6.6 : 5) - tall * 1.35 : padded ? fit.offset : 2.5 - tall * 2.8;
+  // Keep the hair, ears and equipment on one axis as the head tips.
+  const horizontal = headScale * (!woman && f.shape === 0 ? 1.023 : 1);
+  const angle = role === 'coach' && headset ? 0 : [-0.84, -0.45, 0, 0, 0.48, 0.92][pick(identity, 'head-angle', 6)];
+  const headFrame = `translate(100 ${headOffset + 65}) rotate(${angle}) scale(${horizontal} ${vertical}) translate(-100 -65)`;
+  const chin = headOffset + 65 + vertical * (jawBottom(f, staff) - 65);
   const rise = padded ? fit.rise : 7 - bulk * 2 - tall * 1.65;
   // Leave room for the shadow under the jaw above the collar.
   const garment = staff && role !== 'gm' ? staffGarment(role, identity, worn) : undefined;
   const fitAs = garment ? garmentFit[garment] : 'gm';
   const collar = staff ? staffFit(fitAs, f, tall, chin) : undefined;
-  const bodyOffset = collar?.offset ?? Math.max(rise, chin + headScale * 3.3 - (padded ? 115 : 116));
+  const bodyOffset = collar?.offset ?? Math.max(rise, chin + headScale * 3.3 - (padded ? 117 : 116));
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -180,9 +174,7 @@ export function Portrait({
           </g>
           {role === 'coach' && headset && (
             <g transform={headFrame}>
-              <g transform="translate(0 -5.5)">
-                <Headset />
-              </g>
+              <Headset face={f} />
             </g>
           )}
         </g>

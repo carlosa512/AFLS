@@ -282,6 +282,25 @@ h2 {
   padding: 5px 5px 7px;
   font-size: 12px;
 }
+#references {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 386px), 1fr));
+  scroll-margin-top: 72px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+  max-width: 480px;
+  margin: auto auto 6px;
+}
+.pair img,
+.pair svg {
+  width: 100%;
+  height: auto;
+  border-radius: 50%;
+  margin: auto;
+}
 .file {
   margin-top: 20px;
   grid-template-columns: 1fr 1fr 1fr;
@@ -421,7 +440,7 @@ footer {
   letter-spacing: 1px;
 }
 .views .on,
-.pager .on,
+.framing [aria-pressed='true'],
 .verdict [aria-pressed='true'],
 .why [aria-pressed='true'] {
   color: var(--field);
@@ -429,7 +448,7 @@ footer {
 }
 .review-bar {
   display: grid;
-  grid-template-columns: 150px 1fr auto auto auto;
+  grid-template-columns: 188px 1fr auto auto auto;
   gap: 10px;
   align-items: end;
 }
@@ -448,17 +467,17 @@ b.good {
 b.bad {
   color: var(--red);
 }
-.pager {
+.framing {
   justify-content: center;
-  gap: 6px;
-  border: none;
-  margin: 10px auto 14px;
+  margin: 0 auto 16px;
 }
-.pager button {
-  width: auto;
-  min-width: 90px;
-  border: 1.4px solid var(--ink);
-  border-radius: 4px;
+.close-up .face {
+  overflow: hidden;
+  border-radius: 50%;
+}
+.close-up .face svg {
+  transform-origin: 50% 36%;
+  transform: translateY(14%) scale(1.65);
 }
 .cards {
   display: grid;
@@ -490,6 +509,13 @@ b.bad {
   border: none;
   background: none;
   min-height: 0;
+}
+.card .face svg {
+  width: 100%;
+}
+.who strong {
+  display: block;
+  font-size: 12px;
 }
 .who {
   font: 600 11px/1.4 var(--mono);

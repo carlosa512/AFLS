@@ -59,6 +59,7 @@ export function LongHair({ face: f }: { face: Face }) {
           </g>
         ))}
         <path d={trace.backSil} fill={f.hair} stroke={rim} strokeWidth="3.6" />
+        <path d="M61 56L68 43H132L139 56L136 91L130 112L122 100H78L70 112L64 91Z" fill={edge} />
         <path d={trace.backSil} fill={f.hair} stroke={ink} strokeWidth="1" />
         {[0, 1].map((side) => (
           <g key={side} transform={side ? mirror : undefined}>

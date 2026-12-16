@@ -9,14 +9,14 @@ const drawings = [
     name: 'Narrow',
     half: 6.42,
     radius: 2.84,
-    lift: 1.67,
-    lower: 1.84,
-    outer: 0.05,
+    lift: 1.96,
+    lower: 1.75,
+    outer: -0.01,
     inner: 0.54,
-    peak: -1.1,
+    peak: -0.66,
     trough: 0.55,
-    upper: [-4.7, 0.54, -3.45, 1.35, 4.51, 0.37],
-    bottom: [4.92, 0.14, 3.58, -2.59, -4.25, 0.62],
+    upper: [-4.86, 0.74, -3.22, 1.92, 4.68, 0.38],
+    bottom: [4.63, 0.41, 3.17, -2.72, -4.26, 0.72],
     weight: 1.43,
     tail: 1.93,
     flick: 0.1,
@@ -27,13 +27,13 @@ const drawings = [
     name: 'Almond',
     half: 6.61,
     radius: 2.91,
-    lift: 1.98,
+    lift: 2.19,
     lower: 1.98,
-    outer: 0,
-    inner: 0.62,
+    outer: -0.14,
+    inner: 0.86,
     peak: -0.51,
     trough: 0.42,
-    upper: [-4.26, 0.8, -2.93, 2.13, 4.95, 0.52],
+    upper: [-4.56, 0.69, -3.03, 1.67, 4.58, 0.4],
     bottom: [5.19, 0.19, 2.91, -2.73, -4.99, 0.59],
     weight: 1.36,
     tail: 2.02,
@@ -45,8 +45,8 @@ const drawings = [
     name: 'Open',
     half: 6.18,
     radius: 2.85,
-    lift: 2.04,
-    lower: 1.96,
+    lift: 2.29,
+    lower: 2.16,
     outer: 0.55,
     inner: 0.76,
     peak: -0.35,
@@ -63,8 +63,8 @@ const drawings = [
     name: 'Hooded',
     half: 6.35,
     radius: 2.87,
-    lift: 1.63,
-    lower: 2.02,
+    lift: 1.66,
+    lower: 1.85,
     outer: 0.24,
     inner: 0.65,
     peak: -1.65,
@@ -83,11 +83,11 @@ const drawings = [
     radius: 2.82,
     lift: 1.79,
     lower: 1.72,
-    outer: 0.12,
-    inner: 0.51,
+    outer: -0.54,
+    inner: 0.86,
     peak: -1.82,
     trough: 0.03,
-    upper: [-5.21, 0.5, -3.18, 0.96, 4.63, 0.32],
+    upper: [-5.96, 0.75, -3.18, 0.16, 4.63, 0.16],
     bottom: [4.27, 0.58, 2.27, -2.97, -4.46, 0.86],
     weight: 1.52,
     tail: 1.59,
@@ -101,9 +101,9 @@ const drawings = [
     // owner, v29).
     half: 6.22,
     radius: 2.74,
-    lift: 1.54,
+    lift: 1.57,
     lower: 1.78,
-    outer: 0.96,
+    outer: 1.12,
     inner: 0.46,
     peak: 0.51,
     trough: -0.72,
@@ -121,7 +121,6 @@ export const eyeShapes = drawings.map((d) => d.name);
 // Close, medium, wide, then closer: a rarer, slightly close-set pair for
 // flavor, kept last so saved looks keep their spacing (the owner, v29).
 export const eyeSpacing = [14.02, 14.42, 14.85, 13.35];
-export const EYES_IN = 1.4;
 export const eyeTilts = [-3.5, 0, 2.5, 5, 7.5];
 export const brows = ['Arched', 'Level', 'Angled', 'Heavy', 'Straight', 'Peaked'];
 
@@ -131,6 +130,8 @@ export interface EyeLook {
   cut: string;
   woman: boolean;
   open?: number;
+  bone?: number;
+  eyeSize?: number;
   liner?: number;
 }
 
@@ -146,14 +147,11 @@ export function eyeGeometry(f: EyeLook) {
   const raw = d.lift * open;
   const lift = round(Math.min(radius - irisY - 0.73, f.woman || raw <= 1.46 ? raw : Math.max(1.46, raw * 0.93)));
   const lower = round(d.lower * (1 + (open - 1) * 0.4));
-  // A man's eyes sat a quarter wider apart than the originals' for the same
-  // eye (the gap between them against the eye's width, measured on the owner's
-  // originals, v32): set apart they read anime. They come in by EYES_IN.
-  const closer = f.woman ? 0 : EYES_IN;
-  const distance = Math.min(
-    f.cut === 'shaved' ? 14.72 : 15.05,
-    Math.max(half * 2 + 0.3 - closer, f.spacing + (f.woman ? 0.2 : -closer)),
-  );
+  // Follow cheek width a little. Keep both eyes level and make the
+  // difference between shapes come from the lids, not iris size.
+  const distance = f.spacing - 0.42 + (f.woman ? 0.06 : 0) + ((f.bone ?? 32) - 32) * 0.21;
+  const scale = Math.min(f.eye === 2 ? 1 : 1.035, f.eyeSize ?? 1);
+  const height = scale * Math.min(0.97, 3.86 / (lift + lower));
 
   // Four cubic control points per lid. Vertical controls are fractions of
   // the local rise, so a squint keeps the shape at both corners.
@@ -167,19 +165,30 @@ export function eyeGeometry(f: EyeLook) {
   // Ink the outer third firmly and end in a hairline at the tear duct.
   // The separate lash flick on a woman's profile replaces the outer tip.
   const liner = f.liner ?? 1;
-  // A man's lid line is a little heavier: beside the originals his eyes read
-  // soft (the owner, v30).
-  // The lightest lids and shortest wings left a man's eye round and plain, a
-  // cartoon's beside the originals' winged lids (the owner, v31).
-  const w = (f.woman ? d.weight * 0.87 : Math.max(1.3, d.weight) * 1.1) * liner;
-  const tip = round(-half - (f.woman ? 0.72 : Math.max(1.8, d.tail)));
+  const w = d.weight * (f.woman ? 0.93 : 0.95) * liner;
+  const tip = round(-half - (f.woman ? 0.72 : d.tail));
   const lid = `${top} L${round(half + 0.53)} ${round(inner - 0.04)}
-    C${e} ${round(rise(inner, ey) - w * 0.48)} ${c} ${round(-lift - w * 0.91)} ${peak} ${round(-lift - w)}
-    C${b} ${round(-lift - w * 1.08)} ${round(a - 0.35)} ${round(rise(outer, ay) - w * 0.96)} ${tip} ${round(outer - d.flick)}
+    C${e} ${round(rise(inner, ey) - w * 0.36)} ${c} ${round(-lift - w * 0.91)} ${peak} ${round(-lift - w)}
+    C${b} ${round(-lift - w * 1.08)} ${round(a - 0.35)} ${round(rise(outer, ay) - w * 0.96)} ${tip} ${round(outer - d.flick + 0.34)}
     L${round(-half + 0.36)} ${round(outer + 0.21)}Z`;
   // The lower rim disappears on the way to the bridge. Paint it behind
   // the white so the two curves share an edge at every aperture.
-  const low = round(lower + d.rim * Math.sqrt(liner));
+  const low = round(lower + d.rim * 0.65 * Math.sqrt(liner));
   const lash = `M${-half} ${outer} Q${m} ${low} ${trough} ${low} Q${j} ${low} ${round(half - 1.54)} ${dip(inner, 0.39)} L0 0Z`;
-  return { distance, half, lift, lower, radius, irisY, top, fold, aperture: top + ' ' + bottom + 'Z', lid, lash };
+  return {
+    distance,
+    half,
+    lift,
+    lower,
+    radius,
+    irisRadius: radius - 0.28,
+    scale,
+    height,
+    irisY,
+    top,
+    fold,
+    aperture: top + ' ' + bottom + 'Z',
+    lid,
+    lash,
+  };
 }

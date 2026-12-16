@@ -2,6 +2,16 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v33 · Portrait proportions and archive comparisons
+
+The editor opens on S1. The seven samples cover a player with locs, a freckled lineman, the original coach, a scout, a medic, a GM with glasses and a player with curls. **Compare archive portraits** shows the 11 originals on the left beside the current drawings on the right. Select a pair to edit the drawing or toggle the original at full size.
+
+- **Faces.** The eye line anchors the head. Long faces have more room across the cheekbones and neck and a more gradual jaw taper. The long goatee and full beard extend below the chin. The eyelids, brow and iris use the archive as a guide, with a single reflection in each eye.
+- **Hair and equipment.** The hairline follows the temples. The coach's band follows the cut and the cups move with ear position. The microphone boom runs from the earcup pivot into the housing. Upper arms curve in at the jersey edge with a lighter highlight under the sleeve.
+- **Review 20.** Open `?view=review` for eight players and twelve staff across 20 clubs. Switch between **Full portrait** and **Face close-up** without changing the set. The opening IDs also work as editor links, such as `?look=R389961`. Marks are saved under `afls-portrait-review-v33`. **Save marks** exports the marked looks, tags and notes.
+
+Rebuild the standalone file with `node scripts/portrait-studio.mjs` and run the portrait tests with `npm test -- src/ui/portraits`.
+
 ## v32: an anime nose and brow, lighter heavy builds, whole samples
 
 The owner on v31: five Review 20 faces marked bad and eight meh, all women. Big players read as the Hulk at large heights and weights. The coach sample's moustache was tiny. Two faces (R376063, R985024) read generic and cartoony beside the anime look most faces have. The samples should all meet the standard.

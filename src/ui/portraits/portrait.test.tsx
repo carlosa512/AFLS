@@ -29,18 +29,18 @@ import {
   irises,
   rolledIris,
   greyStage,
-  CHEEK_IN,
   FACE_WIDE,
   greyed,
   greys,
   hairColors,
   cutsFor,
-  HEAD_LENGTH,
+  HEAD_SIZE,
+  profileHeight,
   keepsScar,
   settledWidth,
   sideWidth,
 } from './face';
-import { brows, eyeShapes, EYES_IN } from './eyes';
+import { brows, eyeShapes } from './eyes';
 import { NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
 import { staffFit, staffGarment } from './staff';
 import { expressionFor, outfitFor } from './look';
@@ -63,6 +63,23 @@ describe('Sunday Ink portraits', () => {
         expect(draw(role, detail, true)).not.toContain('data-gear=');
       }
     }
+  });
+  it('fits the band and mic to the ears and keeps the boom seated in both joints', () => {
+    const coach = references.find((a) => a.id === 'S3')!;
+    const render = (breadth: number, headset = true) =>
+      renderToStaticMarkup(<Portrait {...art({ ...coach, breadth, headset }, 'coach', 300)} />);
+    const scales = [0, 1, 2].map((breadth) => {
+      const svg = render(breadth);
+      const band = svg.split('data-layer="headset"')[1];
+      const mic = band.split('data-layer="microphone"')[1];
+      expect(mic).toMatch(/cx="140" cy="82"/);
+      expect(mic).toMatch(/d="M140 82C[^"]+L116 99.5"/);
+      expect(mic).toContain('rotate(-13 116 99.5)');
+      return Number(band.match(/scale\(([.0-9]+) 1/)?.[1]);
+    });
+    expect(scales[0]).toBeLessThan(scales[1]);
+    expect(scales[1]).toBeLessThan(scales[2]);
+    expect(render(1, false)).not.toContain('data-layer="microphone"');
   });
   it('keeps glasses for staff and draws the softer marks on anyone', () => {
     const look = (role: Role, face: Record<string, number>) =>
@@ -250,22 +267,21 @@ describe('Sunday Ink portraits', () => {
             expect(irisY).toBeGreaterThan(-lift);
             expect(irisY).toBeLessThan(lower);
             expect(distance + half).toBeLessThan(22);
-            // A man's eyes sit up to EYES_IN closer than a full eye apart, as
-            // the originals' do (the owner, v32).
-            expect(distance - half).toBeGreaterThanOrEqual(half - (woman ? 0 : EYES_IN));
+            // The bridge spans about one eye across the four spacing presets.
+            expect((distance - half) / half).toBeGreaterThan(0.9);
+            expect((distance - half) / half).toBeLessThan(1.4);
           }
   });
   it('keeps the spacings distinct without moving a pupil inside its socket', () => {
     for (const woman of [false, true])
       for (const eye of eyeShapes.keys()) {
         const sockets = eyeSpacing.map((spacing) => eyeGeometry({ eye, spacing, woman, cut: woman ? 'bob' : 'burst' }));
-        const closer = woman ? 0 : EYES_IN;
-        expect(sockets[0].distance).toBeGreaterThanOrEqual(14 - closer);
+        expect(sockets[0].distance).toBeGreaterThan(sockets[0].half * 2);
         expect(sockets[0].distance).toBeLessThan(sockets[1].distance);
         expect(sockets[1].distance).toBeLessThan(sockets[2].distance);
         // The rare closer pair sits inside the close one, still a socket apart.
-        expect(sockets[3].distance).toBeLessThanOrEqual(sockets[0].distance);
-        expect(sockets[3].distance).toBeGreaterThanOrEqual(2 * sockets[3].half + 0.3 - closer);
+        expect(sockets[3].distance).toBeLessThan(sockets[0].distance);
+        expect(sockets[3].distance).toBeGreaterThan(1.9 * sockets[3].half);
         expect(new Set(sockets.map((x) => x.aperture)).size).toBe(1);
         expect(new Set(sockets.map((x) => x.irisY)).size).toBe(1);
       }
@@ -382,7 +398,7 @@ describe('Sunday Ink portraits', () => {
         const profile = jawProfile({ ...features(player.id, player.age, weight), ...face });
         // The skull has a half width of 31 at the top of the cheek, and the
         // cheek turns in from there toward the jaw (the owner's originals, v32).
-        expect(profile.cheek).toBeGreaterThan(30 - CHEEK_IN);
+        expect(profile.cheek).toBeGreaterThan(28);
         expect(profile.corner).toBeGreaterThan(22);
         expect(profile.chinWidth).toBeGreaterThan(10.75);
         expect(profile.chinWidth).toBeLessThan(profile.corner);
@@ -464,16 +480,43 @@ describe('Sunday Ink portraits', () => {
     const man = renderToStaticMarkup(<Portrait {...art({ ...references[0], mouth: 2 }, references[0].role, 200)} />);
     expect(man).toContain('data-mouth="focused"');
   });
-  it('lifts the middle of the nose underside above the nostrils: a sagging tip read as a cartoon (the owner, v31)', () => {
-    for (const bridge of [0, 1, 2]) {
+  it('leaves a break in the ink between nostrils on each bridge', () => {
+    const lines = [0, 1, 2].map((bridge) => {
       const svg = renderToStaticMarkup(<Portrait {...art({ ...references[0], bridge }, 'pro', 200)} />);
-      // The underside is the ink path that starts at a nostril's outer edge.
-      const d = svg.match(/d="(M9[12]\.[0-9]+ ?7[67]\.[0-9]+[^"]+)"/)?.[1];
-      expect(d, `bridge ${bridge}`).toBeDefined();
-      const ys = [...d!.matchAll(/(-?\d+\.?\d*)[ ,](-?\d+\.?\d*)/g)].map((m) => [+m[1], +m[2]]);
-      const centre = Math.max(...ys.filter(([x]) => Math.abs(x - 100) < 0.01).map(([, y]) => y));
-      const nostril = Math.max(...ys.filter(([x]) => Math.abs(x - 100) > 3).map(([, y]) => y));
-      expect(centre, `bridge ${bridge}`).toBeLessThan(nostril);
+      const tip = svg.match(/d="([^"]+)" data-nose="tip"/)?.[1];
+      expect(tip).toBeDefined();
+      const parts = tip!.split('M').slice(1);
+      expect(parts).toHaveLength(2);
+      const xs = parts.map((part) => [...part.matchAll(/([0-9.]+) [0-9.]+/g)].map((m) => Number(m[1])));
+      expect(Math.max(...xs[0])).toBeLessThan(100);
+      expect(Math.min(...xs[1])).toBeGreaterThan(100);
+      return tip;
+    });
+    expect(new Set(lines).size).toBe(3);
+  });
+  it('keeps eye size in proportion to the cheekbones even with the largest open lids', () => {
+    for (const woman of [true, false])
+      for (const eye of eyeShapes.keys())
+        for (const bone of [30, 34]) {
+          const e = eyeGeometry({ eye, spacing: eyeSpacing[1], woman, cut: 'buzz', open: 1.06, eyeSize: 1.04, bone });
+          const span = (e.distance + e.half * e.scale) / bone;
+          expect(span).toBeGreaterThan(0.59);
+          expect(span).toBeLessThan(0.7);
+          expect((e.lift + e.lower) * e.height).toBeLessThan(4.01);
+          expect((e.irisRadius * e.scale) / bone).toBeLessThan(0.091);
+        }
+  });
+  it('follows the sleeve side and keeps both upper arms under a short undershirt', () => {
+    for (const [sleeve, side, bare] of [
+      [0, 0, 2],
+      [1, 0, 2],
+      [2, 1, 1],
+      [2, 2, 1],
+      [2, 0, 0],
+    ]) {
+      const svg = renderToStaticMarkup(<Portrait {...art({ ...samples[0], sleeve, side }, 'pro', 200)} />);
+      expect(svg.match(/data-layer="biceps"/g) ?? []).toHaveLength(bare);
+      expect(svg.match(/data-layer="compression"/g) ?? []).toHaveLength(2 - bare);
     }
   });
   it('gives the shoulder cap depth: a domed top and a hem that wraps the arm (the owner, v32)', () => {
@@ -540,8 +583,8 @@ describe('Sunday Ink portraits', () => {
         const face = features('R123456', 27, weight, false);
         const fit = uniformFit(tall, face.fullness);
         // Where Portrait puts the body under this chin, then the camera.
-        const chin = fit.offset + 65 + fit.head * HEAD_LENGTH * (jawBottom(face, false) - 65);
-        const body = Math.max(fit.rise, chin + fit.head * 3.3 - 115);
+        const chin = fit.offset + 65 + fit.head * HEAD_SIZE * profileHeight(face) * (jawBottom(face, false) - 65);
+        const body = Math.max(fit.rise, chin + fit.head * HEAD_SIZE * 3.3 - 117);
         const scale = statureScale(tall);
         const top = 200 - scale * (200 - body - fit.numberTop);
         const shown = (199 - top) / (42 * NUMBER.height * scale);

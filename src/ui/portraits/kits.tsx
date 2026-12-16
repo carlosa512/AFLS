@@ -135,7 +135,7 @@ export function uniformFit(tall: number, bulk: number) {
     // A heavy man's head grows with him a little: on the broadest pads a
     // lighter man's head read small, a bodybuilder's (the owner, v31).
     head: 0.948 + build * 0.003 + Math.min(0, build) * 0.04 + heavy * 0.055 - tall * 0.013,
-    offset: 1.42 - tall * 2.1,
+    offset: 0.48 - tall * 1.85,
     // A tall man stands higher in the frame: his number sits a little lower on
     // the chest so the ring shows the same share of it at every height.
     numberTop: NUMBER.top + tall * NUMBER.tallDrop,
@@ -148,7 +148,7 @@ function PlayerNeck({ face: f, neck }: { face: Face; neck: number }) {
   // Turn out into the traps only at the collar. Both ends of the neck
   // share the jersey's coordinate system, including the body scale.
   const clip = useId();
-  const w = neck + (f.width - 1) * 12 - (f.shape === 2 ? 1.15 : 0);
+  const w = neck + (f.width - 1) * 12 + [3.34, 0.89, -0.84, 0.58, 0.95][f.shape];
   const left = 100 - w,
     right = 100 + w;
   const d = `M${left} 80 C${left} 98 ${left - 0.4} 104 72 111L64 124L100 141L136 124L128 111C${right + 0.4} 104 ${right} 98 ${right} 80Z`;
@@ -181,7 +181,11 @@ const capShape = capTop + 'L10.5 141.5Q26 139 46.8 147.75C51 133.4 51.9 119 46 1
 
 const collar =
   'M60.8 112.1L71 109.6Q82 119.7 100 128.1Q118 119.7 129 109.6L139.2 112.1Q137 131.6 100 144.1Q63 131.6 60.8 112.1Z';
-const arm = 'M8 132C5.5 150 4.5 168 8.5 192H46C48 178 48 159 46 140Z';
+// One continuous silhouette from sleeve to triceps. Inside the badge most
+// of the outside edge is cropped, so the biceps also need a visible inner
+// contour where the arm separates from the jersey.
+const outerArm = 'M10 132Q11 139 9 144C3 154 5 173 11 191';
+const arm = outerArm + 'H46Q51 168 46 140Z';
 const cuff = 'M7 135L48 141L47 153.6Q27 145.9 6.4 147.8Z';
 
 function ShoulderPad({ kit, sleeves, clip, far }: { kit: Kit; sleeves?: SleeveStyle; clip: string; far: boolean }) {
@@ -244,6 +248,9 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
   // The badge crops the outside of a large arm. Carry a little of the
   // change in girth into the inner seam so it is still visible.
   const inset = (armWidth - 1) * 13;
+  const belly = 43.8 + inset;
+  const armhole = `M46.1 144Q${belly - 3.7} 151 ${belly - 1.3} 157
+    C${belly + 1.7} 164 ${belly} 172 ${belly - 5.2} 185L55 203L54 147Z`;
   // Pivot at the neck so the pad always meets the collar.
   const slope = `translate(72 0) matrix(1 ${fit.slope} 0 1 0 0) translate(-72 0)`;
   const armScale = `translate(46 0) scale(${armWidth} 1) translate(-46 0)`;
@@ -276,29 +283,38 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
         return (
           <g key={side} transform={side ? mirror : undefined}>
             <g data-arm={side ? 'left' : 'right'} transform={slope + ' ' + armScale}>
-              <path d="M8 133Q5 151 6.5 173" stroke={rim} strokeWidth="4" fill="none" />
+              <path d={outerArm} stroke={rim} strokeWidth="4" fill="none" />
               <path d={arm} fill={fill} stroke={ink} strokeWidth="1.25" />
-              {/* The upper arm hangs from the sleeve. The cast shadow
-                  follows the hem, separately from the inner arm plane. */}
-              <path
-                d="M46 140L39 139Q39.6 150 35.2 156L39.5 152.6Q40.2 165.5 32.8 182L41 186L47.4 178Z"
-                fill={covered ? shade(fill, 0.32) : f.shadow}
-              />
-              <path
-                d="M10 141L25 141L17.8 153L9 160Z"
-                fill={covered ? tint(fill, 0.55) : f.light}
-                opacity={side ? 0.18 : 0.47}
-              />
-              {covered && (
-                <>
+              {/* The deltoid tapers into the upper arm. Light rounds the
+                  biceps before it turns under, above the ring crop. */}
+              <g data-layer={covered ? 'compression' : 'biceps'}>
+                <path
+                  d="M11 141Q17 151 21 155Q25 147 38 145L31 141Z"
+                  fill={covered ? shade(fill, 0.25) : f.shadow}
+                  opacity={side ? 0.59 : 0.38}
+                />
+                <path
+                  d="M40.8 143Q41.5 149.8 38.8 153.8C41.3 160 39.5 170.5 33 178L39 184L46 174V145Z"
+                  fill={covered ? shade(fill, 0.32) : f.shadow}
+                />
+                <path
+                  d="M43.5 147Q38 151.7 41 158.5Q44 166 38.4 179L45.8 184V146Z"
+                  fill={ink}
+                  opacity={side ? 0.26 : 0.17}
+                />
+                <path
+                  d="M21.8 159.4Q25.7 151 34 150.4Q27 153.6 23.8 161.7Z"
+                  fill={covered ? tint(fill, 0.55) : f.light}
+                  opacity={side ? 0.15 : 0.35}
+                />
+                {covered && (
                   <path
-                    d="M38 142Q41 157 33.5 172L36 166L37.9 161L36.8 162.2Q39.5 153 38 142Z"
-                    fill={tint(fill, 0.52)}
-                    opacity=".62"
+                    d="M18 146L28 149L24 146L34 147L24 143Z M38 162Q39 169 33 173L35 170L34 170Z"
+                    fill={tint(fill, 0.54)}
+                    opacity=".58"
                   />
-                  <path d="M17 144L28 147L25 145L30 146L22 142Z" fill={tint(fill, 0.4)} opacity=".48" />
-                </>
-              )}
+                )}
+              </g>
               {gear?.undershirt && (
                 <>
                   <path d={cuff} fill={textile(gear.undershirt)} stroke={ink} strokeWidth="1.08" />
@@ -323,10 +339,7 @@ export function Jersey({ face: f, fit, colors, kit, number, gear, font, sleeves,
                 <path d={capShape} transform={`translate(0 1.85) ${padScale}`} fill={ink} opacity=".24" />
               </g>
             </g>
-            <path
-              d={`M45.2 141C${46.4 + inset} 150 ${44.5 + inset} 171.6 ${41 + inset} 184L55 202L53 147Z`}
-              fill={ink}
-            />
+            <path d={armhole} transform={slope} fill={ink} />
           </g>
         );
       })}

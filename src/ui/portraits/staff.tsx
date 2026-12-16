@@ -19,7 +19,7 @@ export function staffFit(role: StaffRole, f: Face, tall: number, chin: number) {
     depth + (f.woman ? 2 : 0) + (role === 'gm' ? tall * 1.1 - f.fullness * 1.6 : tall * 0.8 - f.fullness * 1.8);
   const offset = chin + (f.beard === 1 ? 2.6 : 0) + drop - opening;
   const neck =
-    (f.woman ? 17.5 : role === 'gm' ? 20.7 : 21.9) +
+    (f.woman ? 17.5 : role === 'gm' ? 20.7 : role === 'coach' ? 24.53 : 21.9) +
     (f.jaw - 20) * 0.22 +
     (role === 'gm' ? f.fullness * 2.8 - tall * 0.55 : f.fullness * 1.35);
   // The shirt's collar stands open around the neck, not against it: closed in to

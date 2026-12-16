@@ -32,11 +32,12 @@ import {
   type Look,
   kitted,
 } from './portrait-looks';
+import { staffGarment } from '../src/ui/portraits/staff';
 import { originals } from './portrait-originals';
-import { Review } from './portrait-review';
+import { Review, reviewIds, reviewLook, SPLIT } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v32';
+const VERSION = 'v33';
 const SETS = ['rush', 'blackout', 'classic'] as const;
 
 function save(data: string, name: string, type: string) {
@@ -59,6 +60,7 @@ const lookup = [
   ...eyeCases,
   ...revisitCases,
   ...strongCases,
+  ...reviewIds.map((id) => reviewLook(id, SPLIT)),
 ];
 const builds = [
   { height: 69, weight: 180 },
@@ -69,7 +71,7 @@ const builds = [
 const params = new URLSearchParams(location.search);
 const startView =
   params.get('view') ?? (params.has('look') ? 'editor' : document.getElementById('studio')?.dataset.view);
-const initial = lookup.find((a) => a.id === params.get('look')) ?? references[0];
+const initial = lookup.find((a) => a.id === params.get('look')) ?? samples[0];
 const cols = (n: number) => ({ '--cols': String(n) }) as CSSProperties;
 
 const FixedPortrait = memo(({ look, size }: { look: Look; size: number }) => (
@@ -94,6 +96,8 @@ function Studio() {
   const kit = a.role === 'pro' || a.role === 'college';
   // Players in uniform may wear eye black or a nose strip; only staff wear glasses.
   const marks = kit ? [0, 1, 2, 3, 4, 5] : [0, 1, 4, 5];
+  const garment =
+    a.role === 'scout' || a.role === 'medic' || a.role === 'coach' ? staffGarment(a.role, a.id, a.garment) : undefined;
   const wearsGlasses = a.role === 'coach' || staffs.includes(a.role);
   const styles: readonly Cut[] = a.woman ? womensCuts : cuts;
   const edited = lookup.find((row) => row.id === a.id);
@@ -103,7 +107,7 @@ function Studio() {
   // A sample, a saved look or a review face is a whole look: merged over the
   // face on screen, it kept that face's moustache or uniform (the owner's
   // coach, v31).
-  const whole = (b: Look): Partial<Look> => ({ stache: undefined, uniform: undefined, ...b });
+  const whole = (b: Look): Partial<Look> => ({ stache: undefined, uniform: undefined, garment: undefined, ...b });
   function edit(patch: Partial<Look>, top = false) {
     const next = { ...a, ...patch };
     const list = next.woman ? womensCuts : cuts;
@@ -200,7 +204,7 @@ function Studio() {
       </div>
     );
   }
-  function preset(b: Look, size: number, generated = false) {
+  function preset(b: Look, size: number, generated = false, pair = false) {
     return (
       <button
         key={b.id}
@@ -210,7 +214,14 @@ function Studio() {
           setTab(0);
         }}
       >
-        <FixedPortrait look={b} size={size} />
+        {pair ? (
+          <span className="pair">
+            <img width={size} height={size} alt="" src={originals[b.id]} />
+            <FixedPortrait look={b} size={size} />
+          </span>
+        ) : (
+          <FixedPortrait look={b} size={size} />
+        )}
         {b.id}
         {generated && (
           <span className="measure">
@@ -329,7 +340,7 @@ function Studio() {
                   {heightLabel(a.height)} · {a.weight} lb
                 </a>
               </div>
-              <a href="#review">Review numbered portraits ↓</a>
+              <a href="#references">Compare archive portraits ↓</a>
               <div className="status" role="status">
                 {status}
               </div>
@@ -438,7 +449,7 @@ function Studio() {
                   <div className="file">
                     <button onClick={exportLook}>Save look</button>
                     <button onClick={() => file.current?.click()}>Load look</button>
-                    <button onClick={() => edit(whole(references[0]))}>Reset</button>
+                    <button onClick={() => edit(whole(samples[0]))}>Reset</button>
                   </div>
                 </>
               )}
@@ -480,17 +491,25 @@ function Studio() {
                   <label>
                     <span>Outfit</span>
                     <div className="garment">
-                      {a.role === 'medic' ? 'Scrubs' : a.role === 'scout' ? 'Club polo' : 'Tailored suit'}
+                      {garment === 'scrubs'
+                        ? 'Scrubs'
+                        : garment === 'polo'
+                          ? 'Club polo'
+                          : garment === 'jacket'
+                            ? 'Team jacket'
+                            : 'Tailored suit'}
                     </div>
                   </label>
                   <span className="note">
-                    {a.role === 'medic'
+                    {garment === 'scrubs'
                       ? 'Stethoscope'
-                      : a.role === 'scout'
+                      : garment === 'polo'
                         ? 'Team credential'
-                        : a.role === 'gm'
-                          ? 'Lapel pin'
-                          : 'Club tie'}
+                        : garment === 'jacket'
+                          ? 'Quarter zip'
+                          : a.role === 'gm'
+                            ? 'Lapel pin'
+                            : 'Club tie'}
                   </span>
                 </div>
               )}
@@ -590,10 +609,12 @@ function Studio() {
           <div className="grid" id="cases">
             {reviewCases.map((b) => preset(b, 170, true))}
           </div>
-          <h2>Numbered portraits</h2>
+          <h2>Archive portraits &nbsp; / &nbsp; Original left · {VERSION} right</h2>
           <div className="grid" id="references">
-            {references.map((b) => preset(b, 170))}
+            {references.filter((b) => originals[b.id]).map((b) => preset(b, 236, false, true))}
           </div>
+          <h2>Additional looks</h2>
+          <div className="grid">{references.filter((b) => !originals[b.id]).map((b) => preset(b, 170))}</div>
           <footer className="note">
             Sunday Ink reconstruction {VERSION} · Save editable looks in Details. Save SVG exports the portrait artwork.
           </footer>

@@ -1,5 +1,5 @@
 import { shade, tint, type TeamColors } from '../color';
-import { ink, rim } from './face';
+import { earInset, ink, rim, type Face } from './face';
 const mirror = 'translate(200 0) scale(-1 1)';
 
 // A quarter zip with piping under the stand collar. The seam and welt
@@ -52,13 +52,34 @@ export function CoachJacket({ colors }: { colors: TeamColors }) {
   );
 }
 
-export function Headset() {
-  const band = 'M60.11 54.15 C61.01 7.22 139.17 7.22 139.89 54.15';
+// The band rests on the crown. Both cushions close over the ears,
+// so a narrower head brings the entire assembly in with it.
+export function Headset({ face: f }: { face: Face }) {
+  const centre =
+    f.cut === 'shaved'
+      ? 24.5
+      : f.cut === 'receding'
+        ? 19.26
+        : ['fade', 'buzz', 'taper'].includes(f.cut)
+          ? 20
+          : ['twists', 'fro', 'locfade', 'burst'].includes(f.cut)
+            ? 14.6
+            : 17.25;
+  const y = (centre + 2.4 - 54.15 / 4) / 0.75;
+  const band = `M60.11 54.15 C61.01 ${y} 139.17 ${y} 139.89 54.15`;
+  const fit = (f.width * (39.89 - earInset(f) - 1.38)) / 39.89;
   const cup =
-    'M66.97 64.62 Q62.82 57.04 54.69 65.52 Q50.72 68.23 50.9 74.37 L50.54 83.39 Q50.9 91.34 59.03 93.14 Q65.16 96.57 67.51 89.53Z';
-  const boom = 'M139.17 83.39 Q141.52 99.46 122.02 103.79';
+    'M67.25 64.62 Q62.82 57.04 54.69 65.52 Q50.72 68.23 50.9 74.37 L50.54 83.39 Q50.9 91.34 59.03 93.14 Q65.16 96.57 67.51 89.53Z';
+  // End the arm inside the capsule, on its centre line. The root is
+  // under the pivot and both joints share the earcups' transform.
+  const boom = 'M140 82C142 92.1 135.5 95.05 124 97.65L116 99.5';
   return (
-    <g stroke="#0A1325" strokeLinejoin="round">
+    <g
+      data-layer="headset"
+      transform={`translate(100 -2.4) scale(${fit} 1) translate(-100 0)`}
+      stroke="#0A1325"
+      strokeLinejoin="round"
+    >
       <path d={band} fill="none" strokeWidth="6" />
       <path d={band} fill="none" stroke="#303E56" strokeWidth="3.8" />
       <path d={band} fill="none" stroke="#53647D" strokeWidth=".85" />
@@ -81,13 +102,17 @@ export function Headset() {
           <path d="M52.35 77.26 L53.79 77.26 L53.79 83.21 L52.35 83.21Z" fill="#B09968" stroke="none" />
         </g>
       ))}
-      <circle cx="139.15" cy="83.8" r="2.45" fill="#465975" strokeWidth=".4" />
-      <path d={boom} fill="none" strokeWidth="2.7" />
-      <path d={boom} fill="none" stroke="#41516A" strokeWidth="1.15" />
-      <g transform="rotate(-14 116 101)">
-        <rect x="108" y="96.8" width="15.3" height="8.4" rx="3.9" fill="#22314A" strokeWidth="1.25" />
-        <path d="M109.6 99.8Q110 97.35 119.8 98.2Z" fill="#8796AD" stroke="none" />
-        <path d="M120.4 99L120.5 103.4" fill="none" strokeWidth=".8" />
+      <g data-layer="microphone" strokeLinecap="round">
+        <circle cx="140" cy="82" r="3.2" fill="#394C67" strokeWidth="1.15" />
+        <path d={boom} fill="none" strokeWidth="3.85" />
+        <path d={boom} fill="none" stroke="#556683" strokeWidth="1.65" />
+        <circle cx="140" cy="82" r="1.68" fill="#8190AA" strokeWidth=".85" />
+        <g transform="rotate(-13 116 99.5)">
+          <rect x="120" y="97" width="5.4" height="5" rx="1.15" fill="#425370" strokeWidth="1" />
+          <rect x="107.7" y="95.2" width="15.6" height="8.6" rx="4.2" fill="#22314A" strokeWidth="1.25" />
+          <path d="M109.3 99.11Q110.48 95.49 119.34 96.92Z" fill="#8796AD" stroke="none" />
+          <path d="M120.44 97Q121.33 99.38 120.44 102.17" fill="none" strokeWidth=".77" />
+        </g>
       </g>
     </g>
   );
