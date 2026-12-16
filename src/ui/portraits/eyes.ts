@@ -164,8 +164,10 @@ export function eyeGeometry(f: EyeLook) {
   const liner = f.liner ?? 1;
   // A man's lid line is a little heavier: beside the originals his eyes read
   // soft (the owner, v30).
-  const w = d.weight * liner * (f.woman ? 0.87 : 1.1);
-  const tip = round(-half - (f.woman ? 0.72 : d.tail));
+  // The lightest lids and shortest wings left a man's eye round and plain, a
+  // cartoon's beside the originals' winged lids (the owner, v31).
+  const w = (f.woman ? d.weight * 0.87 : Math.max(1.3, d.weight) * 1.1) * liner;
+  const tip = round(-half - (f.woman ? 0.72 : Math.max(1.8, d.tail)));
   const lid = `${top} L${round(half + 0.53)} ${round(inner - 0.04)}
     C${e} ${round(rise(inner, ey) - w * 0.48)} ${c} ${round(-lift - w * 0.91)} ${peak} ${round(-lift - w)}
     C${b} ${round(-lift - w * 1.08)} ${round(a - 0.35)} ${round(rise(outer, ay) - w * 0.96)} ${tip} ${round(outer - d.flick)}

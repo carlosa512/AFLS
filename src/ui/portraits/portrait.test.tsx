@@ -9,6 +9,7 @@ import {
   strongCases,
   revisitCases,
   roll,
+  samples,
 } from '../../../scripts/portrait-looks';
 import { reviewIds, reviewLook } from '../../../scripts/portrait-review';
 import { describe, expect, it } from 'vitest';
@@ -435,6 +436,36 @@ describe('Sunday Ink portraits', () => {
           }
         }
       }
+    }
+  });
+  it('slows a heavy build past the middle, so the arms never read as a bodybuilder (the owner, v31)', () => {
+    const lean = uniformFit(1, 0);
+    const heavy = uniformFit(1, 1);
+    expect(heavy.armWidth).toBeGreaterThan(lean.armWidth);
+    expect(heavy.armWidth).toBeLessThan(1.11);
+    expect(heavy.padWidth).toBeLessThan(1.045);
+    // The head fills out with him: on broad pads a small one read as a bodybuilder's.
+    expect(heavy.head).toBeGreaterThan(lean.head + 0.04);
+  });
+  it("draws a woman's focused mouth calm and keeps her focused brow (the owner, v31)", () => {
+    const woman = samples.find((s) => s.id === 'S4')!;
+    expect(woman.woman).toBe(true);
+    const svg = (mouth: number) => renderToStaticMarkup(<Portrait {...art({ ...woman, mouth }, woman.role, 200)} />);
+    expect(svg(2)).toContain('data-mouth="calm"');
+    expect(svg(2)).toContain('data-expression="focused"');
+    const man = renderToStaticMarkup(<Portrait {...art({ ...references[0], mouth: 2 }, references[0].role, 200)} />);
+    expect(man).toContain('data-mouth="focused"');
+  });
+  it('lifts the middle of the nose underside above the nostrils: a sagging tip read as a cartoon (the owner, v31)', () => {
+    for (const bridge of [0, 1, 2]) {
+      const svg = renderToStaticMarkup(<Portrait {...art({ ...references[0], bridge }, 'pro', 200)} />);
+      // The underside is the ink path that starts at a nostril's outer edge.
+      const d = svg.match(/d="(M9[12]\.[0-9]+ ?7[67]\.[0-9]+[^"]+)"/)?.[1];
+      expect(d, `bridge ${bridge}`).toBeDefined();
+      const ys = [...d!.matchAll(/(-?\d+\.?\d*)[ ,](-?\d+\.?\d*)/g)].map((m) => [+m[1], +m[2]]);
+      const centre = Math.max(...ys.filter(([x]) => Math.abs(x - 100) < 0.01).map(([, y]) => y));
+      const nostril = Math.max(...ys.filter(([x]) => Math.abs(x - 100) > 3).map(([, y]) => y));
+      expect(centre, `bridge ${bridge}`).toBeLessThan(nostril);
     }
   });
   it('keeps both shoulder caps and their stripe clip inside each uniform SVG', () => {

@@ -117,17 +117,24 @@ export function uniformFit(tall: number, bulk: number) {
   // A tall man carries his weight leaner. A short one is not made stockier:
   // the camera already makes him smaller, and thick arms read squished (v24).
   const build = Math.max(-0.7, Math.min(1, (bulk - Math.max(0, tall) * 0.15) * 1.21));
+  // Past a mid-heavy build (about 270 lb) the arms, pads and shoulders grow
+  // far slower: carried straight on to 360 lb they read as the Hulk, while the
+  // lighter builds looked right (the owner, v31). Weight shows in the neck,
+  // the jaw and the face from there.
+  const heavy = Math.max(0, build - 0.35);
   // Keep the shoulders almost level. Larger builds fill more of the
   // frame, without carrying the whole width of the jaw into the neck.
   return {
-    neck: 20.7 + build * 2.6,
-    armWidth: 1 + build * 0.18,
-    padWidth: 1 + build * 0.063,
+    neck: 20.7 + build * 2.6 - heavy * 1.2,
+    armWidth: 1 + build * 0.18 - heavy * 0.13,
+    padWidth: 1 + build * 0.063 - heavy * 0.035,
     slope: build * 0.035 + Math.min(0, build) * 0.024,
-    shoulders: 0.979 + build * 0.048,
+    shoulders: 0.979 + build * 0.048 - heavy * 0.025,
     // A light build's narrow shoulders left his head looking large (v24), the
     // more so once heads ran longer (the owner, v29).
-    head: 0.948 + build * 0.003 + Math.min(0, build) * 0.04 - tall * 0.013,
+    // A heavy man's head grows with him a little: on the broadest pads a
+    // lighter man's head read small, a bodybuilder's (the owner, v31).
+    head: 0.948 + build * 0.003 + Math.min(0, build) * 0.04 + heavy * 0.055 - tall * 0.013,
     offset: 1.42 - tall * 2.1,
     // A tall man stands higher in the frame: his number sits a little lower on
     // the chest so the ring shows the same share of it at every height.

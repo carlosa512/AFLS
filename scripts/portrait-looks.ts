@@ -266,6 +266,8 @@ export const references: Look[] = [
     eye: 0,
     iris: 2,
     beard: 4,
+    // The original's full grey moustache, whatever face was on screen before.
+    stache: 0,
     brow: 1,
     spacing: 0,
     cheek: 0,
@@ -346,9 +348,12 @@ export const samples: Look[] = [
     weight: 292,
   }),
   references[2],
-  staff('S4', 'BUF', { cut: 'bob', tone: 1, hair: 0, specs: 1, mouth: 4 }),
+  // The almond eye carries her lash flick behind the frames, as the originals'
+  // women do: the rolled one read small and plain there (the owner, v31).
+  staff('S4', 'BUF', { cut: 'bob', tone: 1, hair: 0, specs: 1, mouth: 4, eye: 1 }),
   staff('S5', 'MIA', { role: 'medic', cut: 'ponytail', tone: 4, mouth: 5 }),
-  sample('S6', 'SF', { role: 'gm', age: 52, specs: 1, cut: 'waves', hair: 2, shape: 4 }),
+  // A side part: waves sat on a general manager's head as a flat block (v31).
+  sample('S6', 'SF', { role: 'gm', age: 52, specs: 1, cut: 'part', hair: 2, shape: 4 }),
   sample('S7', 'BUF', { number: 86, cut: 'curls', tone: 3, beard: 2 }),
 ];
 export function roll(

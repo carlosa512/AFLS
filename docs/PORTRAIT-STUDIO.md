@@ -2,6 +2,28 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v32: an anime nose and brow, lighter heavy builds, whole samples
+
+The owner on v31: five Review 20 faces marked bad and eight meh, all women. Big players read as the Hulk at large heights and weights. The coach sample's moustache was tiny. Two faces (R376063, R985024) read generic and cartoony beside the anime look most faces have. The samples should all meet the standard.
+
+- **Nose.** Measured against the originals, the underside's ink was a fat crescent that sagged at the tip: a cartoon nose. It is now a gull wing, heavier under each nostril and thin where it rises at the middle, on all three nose lengths. The shadow under the tip rises with it. A test holds the middle above the nostrils.
+- **Brows.** A man's arched, level and straight brows read as a pencil line. They now grow upward from their lower edge, about a fifth heavier. His highest brows sit a little lower, nearer the eye.
+- **Lids.** A man's lightest lid lines and shortest wings, the Open eye's above all, left the eye round and plain. They now have a floor on both, toward the originals' winged lid.
+- **Heavy builds.** Past the middle of the build range, arms, pads and shoulders grow more slowly and the head grows a little, so a 360 lb player has a big frame and not a bodybuilder's (`uniformFit`). Builds up to about 280 lb are unchanged.
+- **The v31 marks:**
+  - W695017, "mouth?": full lips set firm read as a pout on a woman. Her focused mouth is drawn calm. Her brow keeps the focused angle.
+  - R985024: a heavy man's mouth is slightly wider (up to 7% at the heaviest, 3% more on a round face). A man's lips are a little deeper.
+  - W126226, "ET looking": a woman's deep forehead lines, the lines under her eyes and the lines from nose to mouth are fainter.
+  - W696837, head size: the puff is a full round of coils on the crown, not a small cloud.
+  - R376063: the textured top sits lower. On longer heads it stood as a tall block.
+- **Samples.** A sample, a saved look or a review face now loads whole. A merge kept the previous face's moustache or uniform, which is how the coach got his trimmed one. The coach (S3) has the original's full grey moustache, and the trimmed moustache is redrawn larger. The scout (S4) has the almond eye. The GM (S6) wears a side part: the waves sat on his head as a flat block.
+- **Review 20** starts with 20 new IDs:
+  - Players: home and away captains (R903601, R171612), 332 lb (R272815), 311 lb at 6'6" (R433553), a trimmed moustache (R918583), a long nose under a thin brow (R230689), the open eye (R736154) and a round face at 289 lb (R330254).
+  - Staff men: a coach (R430823) and an older medic (R674447).
+  - Women: a puff (W386218), an older GM (W225216), glasses (W755667) and seven more across ages.
+
+  The browser key is `afls-portrait-review-v32`.
+
 ## v31: narrower wide heads and firmer eyes
 
 The owner on five v30 editor rolls: two heads too wide (R433435, R447829), one far too large and boxy, "a skin sheet over a massive skull" (R719531), eyes too large and cartoonish (R934022), and eyes too tilted for the face (R194399). Overall, men's eyes still read a little soft.

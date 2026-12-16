@@ -35,7 +35,7 @@ import { originals } from './portrait-originals';
 import { Review } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v31';
+const VERSION = 'v32';
 const SETS = ['rush', 'blackout', 'classic'] as const;
 
 function save(data: string, name: string, type: string) {
@@ -99,6 +99,10 @@ function Studio() {
   const isEdited = edited && Object.keys(edited).some((k) => a[k as keyof Look] !== edited[k as keyof Look]);
   const original = originals[a.id];
   const sliderStart = useRef<Look | null>(null);
+  // A sample, a saved look or a review face is a whole look: merged over the
+  // face on screen, it kept that face's moustache or uniform (the owner's
+  // coach, v31).
+  const whole = (b: Look): Partial<Look> => ({ stache: undefined, uniform: undefined, ...b });
   function edit(patch: Partial<Look>, top = false) {
     const next = { ...a, ...patch };
     const list = next.woman ? womensCuts : cuts;
@@ -201,7 +205,7 @@ function Studio() {
         key={b.id}
         className={b.id === a.id ? 'current' : ''}
         onClick={() => {
-          edit(b, true);
+          edit(whole(b), true);
           setTab(0);
         }}
       >
@@ -255,7 +259,7 @@ function Studio() {
         !schools.includes(b.school)
       )
         throw Error();
-      edit(b, true);
+      edit(whole(b), true);
     } catch {
       notify('Choose a JSON look saved by this studio.');
     }
@@ -291,7 +295,7 @@ function Studio() {
         <Review
           version={VERSION}
           onOpen={(look) => {
-            edit(look, true);
+            edit(whole(look), true);
             setTab(0);
             setView(0);
           }}
@@ -433,7 +437,7 @@ function Studio() {
                   <div className="file">
                     <button onClick={exportLook}>Save look</button>
                     <button onClick={() => file.current?.click()}>Load look</button>
-                    <button onClick={() => edit(references[0])}>Reset</button>
+                    <button onClick={() => edit(whole(references[0]))}>Reset</button>
                   </div>
                 </>
               )}

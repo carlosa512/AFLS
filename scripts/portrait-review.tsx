@@ -17,33 +17,32 @@ export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women'];
 // The default set: ten men (mostly players) and ten women on staff, every
 // other face. A woman's id starts with W, so a new face in her slot is a woman.
 const SPLIT = 3;
-// Everyone starts on the same v31 portraits: home and away captains, the
-// combinations v30's marks found wide (a broad skull on a heavy build, a
-// tapered face with full cheeks), a steep tilt under an angled brow, almond
-// eyes on a heavy face, the closer eye pair, a light build, a coach and an
-// older medic, and women in glasses, curtain bangs and older. New 20 still
-// rolls fresh IDs.
+// Everyone starts on the same v32 portraits: home and away captains, the
+// builds v31's marks found heavy (332 lb, 311 lb at 6'6", a round face at 289
+// lb), a trimmed moustache, a long nose under a thin brow, the open eye, a
+// coach and an older medic, and women with a puff, older, in glasses and
+// across ages. New 20 still rolls fresh IDs.
 export const reviewIds = [
-  'R290691',
-  'W114599',
-  'R749697',
-  'W999058',
-  'R872395',
-  'W995775',
-  'R376063',
-  'W126226',
-  'R255909',
-  'W695017',
-  'R985024',
-  'W892891',
-  'R027442',
-  'W416089',
-  'R700332',
-  'W696837',
-  'R951380',
-  'W256132',
-  'R021268',
-  'W056793',
+  'R903601',
+  'W386218',
+  'R171612',
+  'W225216',
+  'R272815',
+  'W755667',
+  'R433553',
+  'W618514',
+  'R918583',
+  'W046662',
+  'R230689',
+  'W214617',
+  'R736154',
+  'W569005',
+  'R330254',
+  'W811050',
+  'R430823',
+  'W894809',
+  'R674447',
+  'W765061',
 ];
 export const tags = ['Colours', 'Head shape', 'Eyes', 'Hair', 'Chin / jaw', 'Beard', 'Body', 'Expression', 'Other'];
 type Verdict = 'good' | 'bad' | 'meh';
