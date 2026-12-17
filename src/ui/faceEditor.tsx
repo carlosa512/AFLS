@@ -1,24 +1,46 @@
-import { useState } from 'react';
-import type { FaceEdit, Gear, GearColor, GearSide, League, Player } from '../engine/types';
+import { useState, type ReactNode } from 'react';
+import type {
+  Coach,
+  FaceEdit,
+  Gear,
+  GearColor,
+  GearSide,
+  GeneralManager,
+  League,
+  Medic,
+  Player,
+  Staff,
+  StaffEdit,
+} from '../engine/types';
 import { ownGear } from './playerGear';
 import {
   choicesOf,
+  CLOTH_NAMES,
   cutsOffered,
   drawnEdit,
+  GARMENT_NAMES,
   HAIR_NAMES,
   LABELS,
+  NECKLACE_NAMES,
   onlyChanges,
+  outfitOf,
+  POCKET_NAMES,
   SPACING_ORDER,
+  TIE_NAMES,
   type Choices,
+  type Wearer,
 } from './portraits/choices';
 import { earsHidden, features, hoopsHidden, keepsScar, piercingIds } from './portraits/face';
 import { DRAWN_SLEEVES } from './portraits/kits';
+import { staffOwn } from './portraits/inGame';
 import { outfitFor } from './portraits/look';
+import { showsSkin, tailorFor, tailoring, type Tailoring } from './portraits/office';
+import { staffGarment, wardrobeFor, type Garment, type StaffJob } from './portraits/staff';
 
-// The card's pencil: the portrait studio's editor cut down to one player (spec
-// docs/superpowers/specs/2026-12-17-portraits-in-game-design.md, round 2). Its tabs and labels are the studio's, it
-// offers only what makes sense on a player (no glasses, no Grin, nothing the game decides) and it keeps only what you
-// changed.
+// The card's pencil: the portrait studio's editor cut down to one person (spec
+// docs/superpowers/specs/2026-12-17-portraits-in-game-design.md, rounds 2 and 3). Its tabs and labels are the studio's,
+// it offers only what makes sense on that person (a player no glasses, the staff no eye black, nobody a Grin, nothing
+// the game decides) and it keeps only what you changed.
 
 /** What the editor holds while it is open: the parts of his face you changed, and his gear if you changed it. */
 export interface LookDraft {
@@ -67,8 +89,8 @@ export function withSleeves(g: Gear, rows: SleeveRows): Gear {
 }
 
 /** A skin tone set, keeping the cut if that tone rolls it, else his own if it does, else the first it rolls. */
-export function pickTone(choices: Choices, tone: number, own: Choices): Choices {
-  const offered = cutsOffered(tone, false);
+export function pickTone(choices: Choices, tone: number, own: Choices, woman = false): Choices {
+  const offered = cutsOffered(tone, woman);
   const cut = offered.includes(choices.cut) ? choices.cut : offered.includes(own.cut) ? own.cut : offered[0];
   return { ...choices, tone, cut };
 }
@@ -114,49 +136,50 @@ function Pick({
   );
 }
 
+// A man on the staff keeps to studs: none, his left, his right, both.
+const STUDS = [0, 1, 4, 2];
+
 /**
- * A player's face and sleeves, as the portrait studio edits them, in four tabs and the sleeve rows. Every dropdown opens
- * on what his portrait shows; a change keeps only what differs from his own. A roster mod's picture has no face to edit.
+ * A face as the portrait studio edits it, in four tabs, with what makes sense for who wears it; `children` sit under the
+ * tabs (a player's sleeves, the staff's outfit). Every dropdown opens on what his portrait shows; a change keeps only
+ * what differs from his own. `kit`: he is in pads, so eye black and a nose strip are drawn.
  */
-export function FaceEditor({
-  league,
-  player,
-  draft,
-  onDraft,
+function FaceTabs({
+  who,
+  own,
+  kit,
+  look,
+  onLook,
+  children,
 }: {
-  league: League;
-  player: Player;
-  draft: LookDraft;
-  onDraft: (d: LookDraft) => void;
+  who: Wearer;
+  own: Choices;
+  kit: boolean;
+  look: FaceEdit;
+  onLook: (look: FaceEdit) => void;
+  children: ReactNode;
 }) {
   const [tab, setTab] = useState(0);
-  if (player.portrait) return null;
-  const own = ownChoices(league, player);
   // What the game draws: the saved look kept to the rules, a cut his skin tone rolls among them.
-  const shown = { ...own, ...drawnEdit(draft.look, PLAYER, own) } as Choices;
+  const shown = { ...own, ...drawnEdit(look, who, own) } as Choices;
   // Eye black and a nose strip are drawn only in pads: out of them the row reads None, and the saved one stays.
-  const kit = ['pro', 'college'].includes(outfitFor(league, player));
   const drawn = kit || (shown.detail !== 2 && shown.detail !== 3) ? shown : { ...shown, detail: 0 };
   const set = (patch: Partial<Choices>) => {
     const next = { ...shown, ...patch };
-    onDraft({ ...draft, look: onlyChanges(patch.tone === undefined ? next : pickTone(next, patch.tone, own), own) });
+    onLook(onlyChanges(patch.tone === undefined ? next : pickTone(next, patch.tone, own, who.woman), own));
   };
   const pick = (
     label: string,
     key: Exclude<keyof Choices, 'cut'>,
     extra: { order?: readonly number[]; off?: boolean } = {},
   ) => <Pick label={label} labels={LABELS[key]} value={drawn[key]} onChange={(v) => set({ [key]: v })} {...extra} />;
-  const cuts = cutsOffered(shown.tone, false);
-  const showEars = !earsHidden({ woman: false, cut: shown.cut });
+  const cuts = cutsOffered(shown.tone, who.woman);
+  const showEars = !earsHidden({ woman: who.woman, cut: shown.cut });
   const earrings = showEars && !(shown.earring === 3 && hoopsHidden(shown.cut)) ? shown.earring : 0;
   const earStud = earrings !== 0 && earrings !== 3;
-  const gear = draft.gear ?? ownGear(player);
-  const rows = sleeveRows(gear);
-  const setRows = (patch: Partial<SleeveRows>) => {
-    const next = withSleeves(gear, { ...rows, ...patch });
-    // Back on his own gear, nothing is kept.
-    onDraft({ ...draft, gear: JSON.stringify(next) === JSON.stringify(ownGear(player)) ? undefined : next });
-  };
+  const anyEarring = hoopsHidden(shown.cut) ? [0, 1, 4, 2, 5] : [0, 1, 4, 2, 5, 3];
+  // His own earring stays on offer, though a man on the staff picks among studs (a coach who played may wear hoops).
+  const earOrder = who.player || who.woman ? anyEarring : STUDS.includes(own.earring) ? STUDS : [...STUDS, own.earring];
   const panels = [
     <>
       {pick('Head shape', 'shape')}
@@ -188,26 +211,30 @@ export function FaceEditor({
       />
       {pick('Hair color', 'hair')}
       {pick('Graying', 'grey')}
-      {pick('Facial hair', 'beard')}
-      {shown.beard === 4 && pick('Mustache', 'stache')}
+      {!who.woman && pick('Facial hair', 'beard')}
+      {!who.woman && shown.beard === 4 && pick('Mustache', 'stache')}
     </>,
     <>
       {pick('Face detail', 'detail', { order: kit ? [0, 1, 2, 3, 4, 5] : [0, 1, 4, 5] })}
-      {pick('Eye black', 'tape', { off: drawn.detail !== 2 })}
+      {who.player && pick('Eye black', 'tape', { off: drawn.detail !== 2 })}
+      {!who.player && pick('Glasses', 'specs')}
+      {!who.player && pick('Frame color', 'frame', { off: !shown.specs })}
       <Pick
         label="Earrings"
         labels={LABELS.earring}
         value={earrings}
         onChange={(earring) => set({ earring })}
-        order={hoopsHidden(shown.cut) ? [0, 1, 4, 2, 5] : [0, 1, 4, 2, 5, 3]}
+        order={earOrder}
         off={!showEars}
       />
-      <Pick
-        label="Piercing"
-        labels={LABELS.piercing}
-        value={Math.max(0, piercingIds.indexOf(shown.piercing as (typeof piercingIds)[number]))}
-        onChange={(i) => set({ piercing: piercingIds[i] })}
-      />
+      {who.player && (
+        <Pick
+          label="Piercing"
+          labels={LABELS.piercing}
+          value={Math.max(0, piercingIds.indexOf(shown.piercing as (typeof piercingIds)[number]))}
+          onChange={(i) => set({ piercing: piercingIds[i] })}
+        />
+      )}
       {pick('Stud shape', 'stud', { off: !earStud })}
       {pick('Stud size', 'studSize', { off: !earStud && shown.piercing !== 1 })}
       {pick('Metal', 'metal', { off: !earrings && !shown.piercing })}
@@ -227,28 +254,186 @@ export function FaceEditor({
           {panel}
         </div>
       ))}
-      <div className="face-edit-grid">
-        <Pick
-          label="Sleeves"
-          labels={['Bare arms', 'Undershirt', 'Compression']}
-          value={rows.sleeves}
-          onChange={(v) => setRows({ sleeves: v as SleeveRows['sleeves'] })}
-        />
-        <Pick
-          label="Arm"
-          labels={['Both', 'Right', 'Left']}
-          value={rows.arm}
-          onChange={(v) => setRows({ arm: v as SleeveRows['arm'] })}
-          off={rows.sleeves !== 2}
-        />
-        <Pick
-          label="Color"
-          labels={['White', 'Black', 'Club', 'Accent']}
-          value={rows.color}
-          onChange={(v) => setRows({ color: v as SleeveRows['color'] })}
-          off={rows.sleeves === 0}
-        />
-      </div>
+      <div className="face-edit-grid">{children}</div>
     </fieldset>
   );
+}
+
+/**
+ * A player's face and sleeves, as the portrait studio edits them, in four tabs and the sleeve rows. A roster mod's
+ * picture has no face to edit.
+ */
+export function FaceEditor({
+  league,
+  player,
+  draft,
+  onDraft,
+}: {
+  league: League;
+  player: Player;
+  draft: LookDraft;
+  onDraft: (d: LookDraft) => void;
+}) {
+  if (player.portrait) return null;
+  const gear = draft.gear ?? ownGear(player);
+  const rows = sleeveRows(gear);
+  const setRows = (patch: Partial<SleeveRows>) => {
+    const next = withSleeves(gear, { ...rows, ...patch });
+    // Back on his own gear, nothing is kept.
+    onDraft({ ...draft, gear: JSON.stringify(next) === JSON.stringify(ownGear(player)) ? undefined : next });
+  };
+  return (
+    <FaceTabs
+      who={PLAYER}
+      own={ownChoices(league, player)}
+      kit={['pro', 'college'].includes(outfitFor(league, player))}
+      look={draft.look}
+      onLook={(look) => onDraft({ ...draft, look })}
+    >
+      <Pick
+        label="Sleeves"
+        labels={['Bare arms', 'Undershirt', 'Compression']}
+        value={rows.sleeves}
+        onChange={(v) => setRows({ sleeves: v as SleeveRows['sleeves'] })}
+      />
+      <Pick
+        label="Arm"
+        labels={['Both', 'Right', 'Left']}
+        value={rows.arm}
+        onChange={(v) => setRows({ arm: v as SleeveRows['arm'] })}
+        off={rows.sleeves !== 2}
+      />
+      <Pick
+        label="Color"
+        labels={['White', 'Black', 'Club', 'Accent']}
+        value={rows.color}
+        onChange={(v) => setRows({ color: v as SleeveRows['color'] })}
+        off={rows.sleeves === 0}
+      />
+    </FaceTabs>
+  );
+}
+
+const TAILORING = ['cloth', 'tie', 'necklace', 'pin', 'pocket'] as const;
+// The outfits a GM's tailoring shows on: a jacket (cloth, pin, pocket square) or a dress (cloth, necklace).
+const JACKETED: readonly Garment[] = ['suit', 'opencollar', 'pantsuit', 'blazerdress'];
+
+/** The outfit you picked, less what is his own: his job's own top for him, and that top's own tailoring. */
+export function outfitChanges(
+  job: StaffJob,
+  identity: string,
+  woman: boolean,
+  picked: { garment: Garment; tailoring: Tailoring },
+): Partial<StaffEdit> {
+  const out: Partial<StaffEdit> = {};
+  if (picked.garment !== staffGarment(job, identity, undefined, woman)) out.garment = picked.garment;
+  const own = tailoring(identity, woman, picked.garment);
+  for (const key of TAILORING)
+    if (picked.tailoring[key] !== own[key]) (out as Record<string, unknown>)[key] = picked.tailoring[key];
+  return out;
+}
+
+/** The face part of a staff look: everything but the outfit. */
+function faceOnly(edit: StaffEdit): FaceEdit {
+  const face: StaffEdit = { ...edit };
+  delete face.garment;
+  for (const key of TAILORING) delete face[key];
+  return face;
+}
+
+/**
+ * A coach's, scout's, medic's or general manager's face and outfit. The face as a player's, with what the staff wear
+ * (glasses, a man's studs) and none of what only a player wears; under it the tops his job's wardrobe holds and, in a
+ * GM's suit or dress, its cloth, tie, necklace, lapel pin and pocket square. The headset and what hangs around the neck
+ * are the job's.
+ */
+export function StaffFaceEditor({
+  league,
+  person,
+  draft,
+  onDraft,
+}: {
+  league: League;
+  person: Coach | Medic | Staff | GeneralManager;
+  draft: StaffEdit;
+  onDraft: (d: StaffEdit) => void;
+}) {
+  const o = staffOwn(league, person);
+  const face = faceOnly(draft);
+  const outfit = outfitOf(draft);
+  // What he wears: the saved top if his job has it, else his own.
+  const garment = staffGarment(o.job, o.identity, outfit.garment, o.woman);
+  const trim = tailorFor(o.identity, o.woman, garment, outfit.tailoring);
+  const setOutfit = (g: Garment, t: Tailoring) =>
+    onDraft({ ...face, ...outfitChanges(o.job, o.identity, o.woman, { garment: g, tailoring: t }) });
+  const tops = [...new Set(wardrobeFor(o.job, o.woman))];
+  const office = o.job === 'gm';
+  const jacketed = office && JACKETED.includes(garment);
+  const cloths = office ? CLOTH_NAMES[garment] : undefined;
+  return (
+    <FaceTabs
+      who={{ woman: o.woman, player: false }}
+      own={o.own}
+      kit={false}
+      look={face}
+      onLook={(look) => onDraft({ ...draftOutfit(draft), ...look })}
+    >
+      <Pick
+        label="Outfit"
+        labels={tops.map((g) => GARMENT_NAMES[g])}
+        value={tops.indexOf(garment)}
+        // A new top keeps the tailoring you picked where it can wear it.
+        onChange={(i) => setOutfit(tops[i], tailorFor(o.identity, o.woman, tops[i], outfit.tailoring))}
+      />
+      {cloths && (
+        <Pick
+          label="Cloth"
+          labels={cloths}
+          value={trim.cloth}
+          onChange={(cloth) => setOutfit(garment, { ...trim, cloth })}
+        />
+      )}
+      {office && garment === 'suit' && (
+        <Pick
+          label="Tie"
+          labels={TIE_NAMES}
+          value={trim.tie}
+          onChange={(tie) => setOutfit(garment, { ...trim, tie })}
+          order={[1, 2, 3, 4]}
+        />
+      )}
+      {office && o.woman && showsSkin(garment) && (
+        <Pick
+          label="Necklace"
+          labels={NECKLACE_NAMES}
+          value={trim.necklace}
+          onChange={(necklace) => setOutfit(garment, { ...trim, necklace })}
+        />
+      )}
+      {jacketed && (
+        <Pick
+          label="Lapel pin"
+          labels={['None', 'Club pin']}
+          value={Number(trim.pin)}
+          onChange={(pin) => setOutfit(garment, { ...trim, pin: !!pin })}
+        />
+      )}
+      {jacketed && (
+        <Pick
+          label="Pocket square"
+          labels={POCKET_NAMES}
+          value={trim.pocket}
+          onChange={(pocket) => setOutfit(garment, { ...trim, pocket })}
+        />
+      )}
+    </FaceTabs>
+  );
+}
+
+/** The outfit part of a staff look. */
+function draftOutfit(edit: StaffEdit): Partial<StaffEdit> {
+  const out: Partial<StaffEdit> = {};
+  if (edit.garment !== undefined) out.garment = edit.garment;
+  for (const key of TAILORING) if (edit[key] !== undefined) (out as Record<string, unknown>)[key] = edit[key];
+  return out;
 }

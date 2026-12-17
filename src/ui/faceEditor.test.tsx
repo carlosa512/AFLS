@@ -2,10 +2,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createLeague } from '../engine/generate';
 import { slimRetired } from '../engine/roster';
-import type { Gear, Player } from '../engine/types';
-import { draftFor, FaceEditor, pickTone, sleeveRows, withSleeves } from './faceEditor';
-import { choicesOf, cutsOffered } from './portraits/choices';
+import type { Gear, GeneralManager, Player, Staff, StaffEdit } from '../engine/types';
+import { draftFor, FaceEditor, outfitChanges, pickTone, sleeveRows, StaffFaceEditor, withSleeves } from './faceEditor';
+import { choicesOf, cutsOffered, GARMENT_NAMES } from './portraits/choices';
 import { features } from './portraits/face';
+import { tailoring } from './portraits/office';
+import { staffGarment } from './portraits/staff';
 
 const l = createLeague({ seed: 'face-editor' });
 const players = Object.values(l.players).filter((p) => p.teamId !== null && !p.retired);
@@ -166,5 +168,65 @@ describe('The face editor drafts (round 2)', () => {
     expect(pickTone(locs, 0, own).cut).toBe('crew');
     expect(pickTone(locs, 0, { ...own, cut: 'locs' }).cut).toBe(cutsOffered(0, false)[0]);
     expect(pickTone(locs, 4, own)).toEqual({ ...locs, tone: 4 });
+  });
+});
+
+describe('The staff editor (round 3)', () => {
+  const scout = Object.values(l.staff).find((s) => s.role !== 'director' && !s.woman)!;
+  const woman = { ...scout, woman: true } as Staff;
+  const coach = Object.values(l.coaches).find((c) => c.playerId === undefined)!;
+  const gm = Object.values(l.gms).find((g) => !g.woman)!;
+  const staff = (person: Staff | GeneralManager | typeof coach, draft: StaffEdit = {}) =>
+    renderToStaticMarkup(<StaffFaceEditor league={l} person={person} draft={draft} onDraft={noop} />);
+  const options = (html: string, label: string) => words(select(html, label)).slice(1);
+
+  it("offers a scout glasses, not a player's extras", () => {
+    const html = staff(scout);
+    const shown = words(html);
+    expect(shown).toContain('Glasses');
+    expect(shown).toContain('Frame color');
+    for (const gone of ['Eye black', 'Piercing', 'Sleeves']) expect(shown).not.toContain(gone);
+    expect(options(html, 'Face detail')).toEqual(['None', 'Freckles', 'Brow scar', 'Mole']);
+  });
+  it('a man on the staff wears studs', () => {
+    expect(options(staff(scout), 'Earrings')).toEqual(['None', 'Left stud', 'Right stud', 'Both studs']);
+  });
+  it("a woman's hair: the women's cuts and no facial hair", () => {
+    const html = staff(woman);
+    const tone = choicesOf(features(`staff:${scout.id}`, scout.age, 225, true, true)).tone;
+    expect(options(html, 'Hair style').length).toBe(cutsOffered(tone, true).length);
+    expect(words(html)).not.toContain('Facial hair');
+  });
+  it("a coach's outfit is his job's", () => {
+    const html = staff(coach);
+    expect(options(html, 'Outfit').sort()).toEqual(['Club polo', 'Hoodie', 'Quarter zip']);
+    expect(words(html)).not.toContain('Cloth');
+  });
+  it("a GM's suit: its cloth and tie; a woman wears no tie", () => {
+    const html = staff(gm, { garment: 'suit' });
+    expect(options(html, 'Cloth')).toContain('Gray');
+    expect(words(html)).toContain('Tie');
+    expect(words(staff({ ...gm, woman: true }, { garment: 'suit' }))).not.toContain('Tie');
+  });
+  it('opens on what is drawn: his own top for one his job has not', () => {
+    const own = staffGarment('scout', `staff:${scout.id}`, undefined, false);
+    const html = select(staff(scout, { garment: 'suit' }), 'Outfit');
+    expect(/<option value="\d+" selected="">([^<]+)</.exec(html)?.[1]).toBe(GARMENT_NAMES[own]);
+  });
+  it('offers no headset, and speaks American', () => {
+    const shown = words(staff(gm, { garment: 'suit' }) + staff(coach) + staff(woman)).join(' ');
+    expect(shown).not.toMatch(/Headset|Colour|Grey|Moustache/);
+  });
+  it('keeps only the outfit you changed', () => {
+    const id = gm.appearanceId;
+    const own = staffGarment('gm', id, undefined, false);
+    expect(outfitChanges('gm', id, false, { garment: own, tailoring: tailoring(id, false, own) })).toEqual({});
+    const other = own === 'suit' ? 'opencollar' : 'suit';
+    expect(outfitChanges('gm', id, false, { garment: other, tailoring: tailoring(id, false, other) })).toEqual({
+      garment: other,
+    });
+    const trim = tailoring(id, false, 'suit');
+    const tie = trim.tie === 2 ? 3 : 2;
+    expect(outfitChanges('gm', id, false, { garment: 'suit', tailoring: { ...trim, tie } })).toMatchObject({ tie });
   });
 });
