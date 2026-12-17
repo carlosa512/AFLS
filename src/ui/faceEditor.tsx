@@ -177,6 +177,8 @@ function FaceTabs({
   const showEars = !earsHidden({ woman: who.woman, cut: shown.cut });
   const earrings = showEars && !(shown.earring === 3 && hoopsHidden(shown.cut)) ? shown.earring : 0;
   const earStud = earrings !== 0 && earrings !== 3;
+  // Staff never wear a piercing (a coach who played may have rolled one as a player): no row waits on it.
+  const piercing = who.player ? shown.piercing : 0;
   const anyEarring = hoopsHidden(shown.cut) ? [0, 1, 4, 2, 5] : [0, 1, 4, 2, 5, 3];
   // His own earring stays on offer, though a man on the staff picks among studs (a coach who played may wear hoops).
   const earOrder = who.player || who.woman ? anyEarring : STUDS.includes(own.earring) ? STUDS : [...STUDS, own.earring];
@@ -236,8 +238,8 @@ function FaceTabs({
         />
       )}
       {pick('Stud shape', 'stud', { off: !earStud })}
-      {pick('Stud size', 'studSize', { off: !earStud && shown.piercing !== 1 })}
-      {pick('Metal', 'metal', { off: !earrings && !shown.piercing })}
+      {pick('Stud size', 'studSize', { off: !earStud && piercing !== 1 })}
+      {pick('Metal', 'metal', { off: !earrings && !piercing })}
     </>,
   ];
   return (
@@ -305,7 +307,7 @@ export function FaceEditor({
       />
       <Pick
         label="Color"
-        labels={['White', 'Black', 'Club', 'Accent']}
+        labels={['White', 'Black', 'Team', 'Accent']}
         value={rows.color}
         onChange={(v) => setRows({ color: v as SleeveRows['color'] })}
         off={rows.sleeves === 0}
@@ -413,7 +415,7 @@ export function StaffFaceEditor({
       {jacketed && (
         <Pick
           label="Lapel pin"
-          labels={['None', 'Club pin']}
+          labels={['None', 'Team pin']}
           value={Number(trim.pin)}
           onChange={(pin) => setOutfit(garment, { ...trim, pin: !!pin })}
         />

@@ -546,16 +546,27 @@ export function App() {
         ))}
       {staffCard?.kind === 'coach' && (league.coaches[staffCard.id] ?? league.retiredCoaches[staffCard.id]) && (
         <CoachCard
+          key={staffCard.id}
           league={league}
           coach={league.coaches[staffCard.id] ?? league.retiredCoaches[staffCard.id]}
           onClose={() => setStaffCard(null)}
         />
       )}
       {staffCard?.kind === 'scout' && league.staff[staffCard.id] && (
-        <ScoutCard league={league} scout={league.staff[staffCard.id]} onClose={() => setStaffCard(null)} />
+        <ScoutCard
+          key={staffCard.id}
+          league={league}
+          scout={league.staff[staffCard.id]}
+          onClose={() => setStaffCard(null)}
+        />
       )}
       {staffCard?.kind === 'medic' && league.medics[staffCard.id] && (
-        <MedicCard league={league} medic={league.medics[staffCard.id]} onClose={() => setStaffCard(null)} />
+        <MedicCard
+          key={staffCard.id}
+          league={league}
+          medic={league.medics[staffCard.id]}
+          onClose={() => setStaffCard(null)}
+        />
       )}
       {staffCard?.kind === 'gm' && league.gms[staffCard.id] && (
         <GmCard key={staffCard.id} league={league} gm={league.gms[staffCard.id]} onClose={() => setStaffCard(null)} />

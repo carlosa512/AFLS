@@ -7,6 +7,7 @@ import { CoachCard } from './screens/Coaches';
 import { GmCard } from './screens/GeneralManagers';
 import { MedicCard } from './screens/Medical';
 import { ScoutCard } from './screens/Staff';
+import { heldDraft } from './staffEditor';
 import { store } from './store';
 
 // Round 3 of the portraits in the game: the pencil is on every person's card (the owner).
@@ -42,5 +43,12 @@ describe('The pencil on every staff and GM card (round 3)', () => {
     const retired = { ...l, coaches: { ...l.coaches }, retiredCoaches: { ...l.retiredCoaches, [coach.id]: coach } };
     delete retired.coaches[coach.id];
     pencil(render(<CoachCard league={retired} coach={coach} onClose={close} />), 'Edit face and outfit');
+  });
+  it('a draft belongs to the person it was opened for, not the next one the card shows', () => {
+    const [a, b] = Object.values(l.coaches);
+    const held = { id: a.id, draft: { garment: 'hoodie' } };
+    expect(heldDraft(held, a)).toEqual({ garment: 'hoodie' });
+    expect(heldDraft(held, b)).toBeNull();
+    expect(heldDraft(null, a)).toBeNull();
   });
 });

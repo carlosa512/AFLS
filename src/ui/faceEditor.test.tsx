@@ -93,7 +93,7 @@ describe('The face editor (round 2)', () => {
     for (const [label, options] of [
       ['Sleeves', ['Bare arms', 'Undershirt', 'Compression']],
       ['Arm', ['Both', 'Right', 'Left']],
-      ['Color', ['White', 'Black', 'Club', 'Accent']],
+      ['Color', ['White', 'Black', 'Team', 'Accent']],
     ] as const)
       expect(words(select(html, label)), label).toEqual([label, ...options]);
   });
@@ -199,7 +199,7 @@ describe('The staff editor (round 3)', () => {
   });
   it("a coach's outfit is his job's", () => {
     const html = staff(coach);
-    expect(options(html, 'Outfit').sort()).toEqual(['Club polo', 'Hoodie', 'Quarter zip']);
+    expect(options(html, 'Outfit').sort()).toEqual(['Hoodie', 'Quarter zip', 'Team polo']);
     expect(words(html)).not.toContain('Cloth');
   });
   it("a GM's suit: its cloth and tie; a woman wears no tie", () => {
@@ -216,6 +216,22 @@ describe('The staff editor (round 3)', () => {
   it('offers no headset, and speaks American', () => {
     const shown = words(staff(gm, { garment: 'suit' }) + staff(coach) + staff(woman)).join(' ');
     expect(shown).not.toMatch(/Headset|Colour|Grey|Moustache/);
+  });
+  it('says team, never club', () => {
+    const shown = words(
+      staff(gm, { garment: 'suit' }) + staff({ ...gm, woman: true }, { garment: 'dress' }) + staff(coach) + editor(pro),
+    ).join(' ');
+    expect(shown).toContain('Team');
+    expect(shown).not.toMatch(/\bClub\b/);
+  });
+  it('a coach who played: no stud rows for a nose stud staff never wear', () => {
+    const base = Object.values(l.coaches)[0];
+    const played = players.find((p) => {
+      const f = features('P' + p.id, base.age, p.weightLb, false, false);
+      return f.piercing && !f.earring;
+    })!;
+    const html = staff({ ...base, playerId: played.id });
+    for (const row of ['Stud size', 'Metal']) expect(select(html, row), row).toContain('disabled=""');
   });
   it('keeps only the outfit you changed', () => {
     const id = gm.appearanceId;

@@ -11,14 +11,25 @@ import { store } from './store';
 
 type Person = Coach | Medic | Staff | GeneralManager;
 
+/** A draft and whose it is. */
+type Held = { id: Person['id']; draft: StaffEdit } | null;
+
+/**
+ * The draft the card shows: none when the one it holds is someone else's. A link on a card (his head coach, his
+ * mentor) opens another person in the same card, and his draft must not be saved onto them.
+ */
+export const heldDraft = (held: Held, person: Person): StaffEdit | null =>
+  held && held.id === person.id ? held.draft : null;
+
 /** The card's draft of a look: null while the editor is closed. */
 export function useLookDraft(person: Person) {
-  const [draft, setDraft] = useState<StaffEdit | null>(null);
+  const [held, setHeld] = useState<Held>(null);
+  const draft = heldDraft(held, person);
   return {
     draft,
-    setDraft,
-    toggle: () => setDraft((d) => (d ? null : { ...person.look })),
-    stop: () => setDraft(null),
+    setDraft: (d: StaffEdit) => setHeld({ id: person.id, draft: d }),
+    toggle: () => setHeld(draft ? null : { id: person.id, draft: { ...person.look } }),
+    stop: () => setHeld(null),
   };
 }
 

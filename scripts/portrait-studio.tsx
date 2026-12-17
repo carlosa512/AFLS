@@ -528,7 +528,7 @@ function Studio() {
                 {stages.includes(a.role) && a.role !== 'pro'
                   ? school
                   : choose(
-                      'Club',
+                      'Team',
                       clubs,
                       TEAM_SEEDS.findIndex((t) => t.abbrev === a.club),
                       (i) => edit({ club: TEAM_SEEDS[i].abbrev }),
@@ -665,14 +665,14 @@ function Studio() {
                     (i) => edit(i < 2 ? { away: !!i, uniform: undefined } : { away: false, uniform: SETS[i - 2] }),
                     a.role === 'college',
                   )}
-                  {numeric('Base layer', 'base', ['None', 'White', 'Black', 'Club'])}
+                  {numeric('Base layer', 'base', ['None', 'White', 'Black', 'Team'])}
                   {numeric('Captain', 'captain', ['None', '1 star', '2 stars', '3 stars', '4 stars', 'Gold'])}
                   {choose('Collar', Object.values(collarNames), cutsForKit.indexOf(cut), (i) =>
                     edit({ collar: cutsForKit[i] === COLLAR_DEFAULT ? undefined : cutsForKit[i] }),
                   )}
                   {numeric('Sleeves', 'sleeve', ['Bare arms', 'Undershirt', 'Compression'])}
                   {numeric('Arm', 'side', ['Both', 'Right', 'Left'], a.sleeve !== 2)}
-                  {numeric('Colour', 'color', ['White', 'Black', 'Club', 'Accent'], a.sleeve === 0)}
+                  {numeric('Colour', 'color', ['White', 'Black', 'Team', 'Accent'], a.sleeve === 0)}
                 </div>
               ) : a.role === 'combine' ? (
                 <div className="staff">
@@ -697,7 +697,7 @@ function Studio() {
                         showsSkin(garment) &&
                         choose('Necklace', necklaces, trim.necklace, (i) => tailor('necklace', i))}
                       {jacketed &&
-                        choose('Lapel pin', ['None', 'Club pin'], Number(trim.pin), (i) => tailor('pin', !!i))}
+                        choose('Lapel pin', ['None', 'Team pin'], Number(trim.pin), (i) => tailor('pin', !!i))}
                       {jacketed && choose('Pocket square', pockets, trim.pocket, (i) => tailor('pocket', i))}
                     </>
                   ) : (

@@ -277,7 +277,7 @@ export function onlyChanges(choices: Choices, own: Choices): FaceEdit {
 // so a saved number keeps its meaning: append only.
 export const GARMENT_NAMES: Record<Garment, string> = {
   jacket: 'Quarter zip',
-  polo: 'Club polo',
+  polo: 'Team polo',
   scrubs: 'Scrubs',
   suit: 'Suit and tie',
   opencollar: 'Open collar',
@@ -300,11 +300,11 @@ export const CLOTH_NAMES: Partial<Record<Garment, readonly string[]>> = {
     'Gray over black',
     'Burgundy over black',
   ],
-  dress: ['Black', 'Navy', 'Burgundy', 'Emerald', 'Club color'],
+  dress: ['Black', 'Navy', 'Burgundy', 'Emerald', 'Team color'],
 };
-export const TIE_NAMES = ['None', 'Club stripe', 'Club', 'Navy', 'Burgundy'] as const;
+export const TIE_NAMES = ['None', 'Team stripe', 'Team', 'Navy', 'Burgundy'] as const;
 export const NECKLACE_NAMES = ['None', 'Chain', 'Pendant', 'Pearls'] as const;
-export const POCKET_NAMES = ['None', 'White', 'Club'] as const;
+export const POCKET_NAMES = ['None', 'White', 'Team'] as const;
 
 const TAILORING = ['cloth', 'tie', 'necklace', 'pin', 'pocket'] as const;
 
