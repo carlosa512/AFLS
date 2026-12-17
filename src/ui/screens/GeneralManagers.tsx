@@ -1,13 +1,12 @@
 import { editGmName, gmNameProblem } from '../../engine/gm';
-import { store } from '../store';
 import { GmJobs, LeadershipReports } from './GmEmployment';
 import { useState } from 'react';
 import { formatRecord, gmRecord, winPct } from '../../engine/records';
-import type { Coach, GeneralManager, League } from '../../engine/types';
+import type { Coach, GeneralManager, League, StaffEdit } from '../../engine/types';
 import { Panel, Section, Sheet, SortTh, sortRows, TeamLink, useSort } from '../components';
 import { GmAvatar, gmDate, GmLink, gmName, gmStatus, gmStyleNotes } from '../gm';
 import { CoachLink, OwnerMandates } from './Coaches';
-import { Icon } from '../icons';
+import { EditPencil, StaffLookForm, useLookDraft, wearing } from '../staffEditor';
 
 export function gmHeadCoaches(league: League, gm: GeneralManager): { coach: Coach; seasons: number[] }[] {
   const people = [...Object.values(league.coaches), ...Object.values(league.retiredCoaches)];
@@ -61,50 +60,65 @@ const DEPARTURES = {
   permanent: 'Offered permanent job',
 } as const;
 
-function GmNameEditor({ league, gm, onDone }: { league: League; gm: GeneralManager; onDone: () => void }) {
+/**
+ * The pencil on a general manager's card: his face and outfit, and for your own GM your name too, saved together. Only
+ * your name can be changed: another GM's name is written in the league's news.
+ */
+function GmEditor({
+  league,
+  gm,
+  draft,
+  onDraft,
+  onDone,
+}: {
+  league: League;
+  gm: GeneralManager;
+  draft: StaffEdit;
+  onDraft: (d: StaffEdit) => void;
+  onDone: () => void;
+}) {
+  const you = gm.id === league.userGmId;
   const [first, setFirst] = useState(gm.firstName),
     [last, setLast] = useState(gm.lastName);
-  const problem = gmNameProblem(league, gm.id, first, last);
+  const renamed = you && (first !== gm.firstName || last !== gm.lastName);
+  const problem = renamed ? gmNameProblem(league, gm.id, first, last) : null;
   return (
-    <form
-      className="identity-edit"
-      aria-label="Edit your GM name"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (problem) return;
-        store.mutate((l) => editGmName(l, gm.id, first, last));
-        onDone();
-      }}
-    >
-      <label>
-        <span className="eyebrow">First name</span>
-        <input
-          autoFocus
-          className="text-input"
-          value={first}
-          maxLength={24}
-          onChange={(e) => setFirst(e.target.value)}
-        />
-      </label>
-      <label>
-        <span className="eyebrow">Last name</span>
-        <input className="text-input" value={last} maxLength={24} onChange={(e) => setLast(e.target.value)} />
-      </label>
-      <div className="row">
-        <button type="button" className="btn btn-sm btn-ghost" onClick={onDone}>
-          Cancel
-        </button>
-        <button className="btn btn-sm btn-primary" disabled={!!problem}>
-          Save name
-        </button>
-      </div>
-      {problem && <p className="muted small">{problem}</p>}
-    </form>
+    <StaffLookForm
+      league={league}
+      who={{ kind: 'gm', id: gm.id }}
+      person={gm}
+      draft={draft}
+      onDraft={onDraft}
+      onDone={onDone}
+      label={you ? 'Edit name, face and outfit' : 'Edit face and outfit'}
+      problem={problem}
+      onSave={renamed ? (l) => editGmName(l, gm.id, first, last) : undefined}
+      head={
+        you && (
+          <>
+            <label>
+              <span className="eyebrow">First name</span>
+              <input
+                autoFocus
+                className="text-input"
+                value={first}
+                maxLength={24}
+                onChange={(e) => setFirst(e.target.value)}
+              />
+            </label>
+            <label>
+              <span className="eyebrow">Last name</span>
+              <input className="text-input" value={last} maxLength={24} onChange={(e) => setLast(e.target.value)} />
+            </label>
+          </>
+        )
+      }
+    />
   );
 }
 
 export function GmCard({ league, gm, onClose }: { league: League; gm: GeneralManager; onClose: () => void }) {
-  const [editingName, setEditingName] = useState(false);
+  const look = useLookDraft(gm);
   const team = gm.teamId === null ? null : league.teams[gm.teamId];
   const current = gm.appointments.at(-1);
   const record = gmRecord(league, gm);
@@ -117,7 +131,7 @@ export function GmCard({ league, gm, onClose }: { league: League; gm: GeneralMan
       onClose={onClose}
       head={
         <>
-          <GmAvatar league={league} gm={gm} size="card" />
+          <GmAvatar league={league} gm={wearing(gm, look.draft)} size="card" />
           <div className="gm-card-heading">
             <span className="eyebrow">General manager {you && <span className="gm-you">You</span>}</span>
             <h2>{gmName(gm)}</h2>
@@ -126,20 +140,14 @@ export function GmCard({ league, gm, onClose }: { league: League; gm: GeneralMan
         </>
       }
       actions={
-        you ? (
-          <button
-            className="edit-x"
-            onClick={() => setEditingName((v) => !v)}
-            aria-label="Edit your GM name"
-            aria-pressed={editingName}
-            title="Edit your GM name"
-          >
-            <Icon name="edit" />
-          </button>
-        ) : undefined
+        <EditPencil
+          label={you ? 'Edit name, face and outfit' : 'Edit face and outfit'}
+          open={look.draft !== null}
+          onClick={look.toggle}
+        />
       }
     >
-      {you && editingName && <GmNameEditor league={league} gm={gm} onDone={() => setEditingName(false)} />}
+      {look.draft && <GmEditor league={league} gm={gm} draft={look.draft} onDraft={look.setDraft} onDone={look.stop} />}
       <div className="facts gm-profile-facts">
         <span className="fact">
           <span className="eyebrow">Status</span>

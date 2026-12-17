@@ -147,6 +147,7 @@ import {
   type GradesSort,
 } from '../components';
 import { StaffAvatar } from '../staffAvatar';
+import { EditPencil, StaffLookForm, useLookDraft, wearing } from '../staffEditor';
 import { POSITION_NAMES } from '../../engine/positions';
 import { ownerBudgetNote } from '../../engine/staff';
 import { StatsTable } from './PlayerCard';
@@ -667,6 +668,7 @@ export function CoachCard({
   startTab?: 'bio' | 'career';
 }) {
   const nav = useNav();
+  const look = useLookDraft(c);
   const team = c.teamId !== null ? league.teams[c.teamId] : null;
   const coached = coachRecord(league, c).seasons.length > 0;
   // Out of football: kept on file for his record (`league.retiredCoaches`).
@@ -693,7 +695,7 @@ export function CoachCard({
       onClose={onClose}
       head={
         <>
-          <StaffAvatar person={c} size="card" />
+          <StaffAvatar person={wearing(c, look.draft)} size="card" />
           <div style={{ minWidth: 0 }}>
             <span style={{ opacity: 0.85, fontSize: 'var(--step--1)' }}>
               {c.interim ? 'Interim ' : ''}
@@ -704,7 +706,19 @@ export function CoachCard({
           </div>
         </>
       }
+      actions={<EditPencil label="Edit face and outfit" open={look.draft !== null} onClick={look.toggle} />}
     >
+      {look.draft && (
+        <StaffLookForm
+          league={league}
+          who={{ kind: 'coach', id: c.id }}
+          person={c}
+          draft={look.draft}
+          onDraft={look.setDraft}
+          onDone={look.stop}
+          label="Edit face and outfit"
+        />
+      )}
       <div className="facts">
         <StaffSkill label="Youth development" value={c.youth} />
         <StaffSkill label="Veteran care" value={c.veterans} />

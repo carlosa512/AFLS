@@ -24,11 +24,13 @@ describe('GM cards and directory', () => {
   it('offers name editing only on the human card and describes other GMs through public perception', () => {
     const l = world();
     const own = renderCard(l, l.gms[l.userGmId]);
-    expect(own).toContain('Edit your GM name');
+    expect(own).toContain('Edit name, face and outfit');
     expect(own).toContain('<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"'); // the same pencil as a player card, not a button inside the card
-    expect(own).not.toContain('>Edit your GM name</button>');
+    expect(own).not.toContain('>Edit name, face and outfit</button>');
+    // every GM's face can be edited (the owner, round 3); only yours has a name to edit
     const other = renderCard(l, l.gms[l.teams[1].gmId!]);
-    expect(other).not.toContain('Edit your GM name');
+    expect(other).toContain('Edit face and outfit');
+    expect(other).not.toContain('Edit name');
     expect(other).toContain('Public perception');
     expect(other).not.toContain('Internal staffing');
     const appointment = renderToStaticMarkup(<GmJobs league={l} />);
