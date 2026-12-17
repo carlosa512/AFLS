@@ -99,6 +99,9 @@ export interface StaffOwn {
   played?: Player;
 }
 
+/** A coach wears studs (the owner): hoops or double studs he wore as a player become a stud in each ear. */
+const studsOnly = (earring: number) => (earring === 3 || earring === 5 ? 2 : earring);
+
 /**
  * His own face, as the portrait draws it before his look: rolled for his record (less a scar his job's picture
  * drops), or, for a coach who played, the face he had as a player with the player card's edits and no glasses (a
@@ -113,8 +116,13 @@ export function staffOwn(league: League | null, person: StaffPerson): StaffOwn {
   if (playedAs !== undefined) {
     const played = league?.players[playedAs];
     const identity = 'P' + playedAs;
-    const rolled = features(identity, person.age, played?.weightLb ?? 225, false, false);
-    const edit = played?.look ? drawnEdit(played.look, { woman: false, player: false }, choicesOf(rolled)) : {};
+    const rolled = { ...features(identity, person.age, played?.weightLb ?? 225, false, false) };
+    rolled.earring = studsOnly(rolled.earring);
+    const look = played?.look && {
+      ...played.look,
+      ...(played.look.earring !== undefined && { earring: studsOnly(played.look.earring) }),
+    };
+    const edit = look ? drawnEdit(look, { woman: false, player: false }, choicesOf(rolled)) : {};
     const face = { ...rolled, ...faceOf(edit, rolled, identity), glasses: 0 };
     return { identity, job, woman: false, face, own: choicesOf(face), ownMouth: mouthOf(edit), played };
   }

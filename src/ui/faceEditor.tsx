@@ -181,7 +181,7 @@ function FaceTabs({
   const piercing = who.player ? shown.piercing : 0;
   const anyEarring = hoopsHidden(shown.cut) ? [0, 1, 4, 2, 5] : [0, 1, 4, 2, 5, 3];
   // His own earring stays on offer, though a man on the staff picks among studs (a coach who played may wear hoops).
-  const earOrder = who.player || who.woman ? anyEarring : STUDS.includes(own.earring) ? STUDS : [...STUDS, own.earring];
+  const earOrder = who.player || who.woman ? anyEarring : STUDS;
   const panels = [
     <>
       {pick('Head shape', 'shape')}

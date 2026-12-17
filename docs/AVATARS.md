@@ -142,7 +142,8 @@ reads ratings.
   pocket square (`tailorFor`). The headset and what hangs around the neck are the job's. Saved as `look` on the record
   (`StaffEdit`, `editPersonLook`), only what you changed; a director appointed GM keeps it. Your GM's pencil edits your
   name too; no other staff name can be changed, since letters and news carry it. A coach who played wears his player
-  face with the player card's edits and expression, and the coach card's edits over it.
+  face with the player card's edits and expression, and the coach card's edits over it. He wears studs, as every man
+  on the staff does: hoops or double studs he wore as a player, rolled or picked, become a stud in each ear.
 
 ## 8. Rookies
 

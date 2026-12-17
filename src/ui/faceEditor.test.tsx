@@ -217,6 +217,13 @@ describe('The staff editor (round 3)', () => {
     const shown = words(staff(gm, { garment: 'suit' }) + staff(coach) + staff(woman)).join(' ');
     expect(shown).not.toMatch(/Headset|Colour|Grey|Moustache/);
   });
+  it('a coach who played is offered studs only, his hoops among them as a stud in each ear', () => {
+    const base = Object.values(l.coaches)[0];
+    const played = players.find((p) => features('P' + p.id, base.age, p.weightLb, false, false).earring === 3)!;
+    const html = staff({ ...base, playerId: played.id });
+    expect(options(html, 'Earrings')).toEqual(['None', 'Left stud', 'Right stud', 'Both studs']);
+    expect(/<option value="\d+" selected="">([^<]+)</.exec(select(html, 'Earrings'))?.[1]).toBe('Both studs');
+  });
   it('says team, never club', () => {
     const shown = words(
       staff(gm, { garment: 'suit' }) + staff({ ...gm, woman: true }, { garment: 'dress' }) + staff(coach) + editor(pro),

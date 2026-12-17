@@ -290,4 +290,15 @@ describe('The game draws staff edits (round 3)', () => {
     expect(playerFace(league, player, team).face?.cut).toBeUndefined();
     expect(staffFace(league, { ...coach, playerId: pro.id, look: { specs: 1 } }).face?.glasses).toBe(1);
   });
+  it('a coach who played wears studs: hoops or double studs, rolled or picked, become a stud in each ear', () => {
+    const rolledAt = (p: Player) => features('P' + p.id, coach.age, p.weightLb, false, false).earring;
+    const players = Object.values(l.players).filter((p) => !p.retired);
+    const asCoach = (p: Player, look?: Player['look']) =>
+      staffFace({ ...l, players: { ...l.players, [p.id]: { ...p, look } } }, { ...coach, playerId: p.id }).face
+        ?.earring;
+    for (const n of [3, 5]) expect(asCoach(players.find((p) => rolledAt(p) === n)!), `rolled ${n}`).toBe(2);
+    const bare = players.find((p) => rolledAt(p) === 0)!;
+    for (const n of [3, 5]) expect(asCoach(bare, { earring: n }), `picked ${n}`).toBe(2);
+    expect(asCoach(bare, { earring: 1 })).toBe(1);
+  });
 });
