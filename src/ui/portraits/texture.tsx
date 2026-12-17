@@ -239,7 +239,15 @@ export function FadeTop({ face: f, outline = false }: { face: Face; outline?: bo
   // Broken, overlapping crescents catch the light on groups of curls.
   // The flatter sponge cut has a broader shelf than the burst fade.
   return (
-    <g transform={f.cut === 'sponge' ? 'translate(100 38) scale(1.22 .81) translate(-100 -38)' : undefined}>
+    <g
+      transform={
+        f.cut === 'sponge'
+          ? 'translate(100 38) scale(1.22 .81) translate(-100 -38)'
+          : f.cut === 'fro'
+            ? 'translate(100 26) scale(1.5 1.2) translate(-100 -26)'
+            : undefined
+      }
+    >
       <path
         fill={dark}
         opacity=".68"

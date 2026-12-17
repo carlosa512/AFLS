@@ -52,6 +52,7 @@ import R367913 from '../docs/portrait-review/R367913.json';
 export const names: Record<Role, string> = {
   pro: 'Player',
   coach: 'Coach',
+  strength: 'Strength coach',
   scout: 'Scout',
   medic: 'Medic',
   gm: 'GM',
@@ -60,7 +61,7 @@ export const names: Record<Role, string> = {
   draft: 'Draft day',
 };
 export const staffs: Role[] = ['scout', 'medic', 'gm'];
-export const allRoles: Role[] = ['pro', 'coach', ...staffs];
+export const allRoles: Role[] = ['pro', 'coach', 'strength', ...staffs];
 export const stages: Role[] = ['college', 'combine', 'draft', 'pro'];
 export const schools = ORIGINS.filter((o) => o.kind === 'college')
   .map((o) => o.name)
@@ -541,7 +542,13 @@ export function roll(
           build[portraitPick(id, 'build', build.length)] + (height - 74) * 3 + portraitPick(id, 'mass', 17) - 8,
         ),
       );
-  const f = features(id, a.age, weight, a.woman, staffs.includes(a.role) || a.role === 'coach');
+  const f = features(
+    id,
+    a.age,
+    weight,
+    a.woman,
+    staffs.includes(a.role) || a.role === 'coach' || a.role === 'strength',
+  );
   return {
     ...a,
     garment: undefined,
@@ -580,7 +587,7 @@ export function roll(
       (f.detail !== 4 || keepsScar(id, a.role))
         ? f.detail
         : 0,
-    specs: staffs.includes(a.role) || a.role === 'coach' ? f.glasses : 0,
+    specs: staffs.includes(a.role) || a.role === 'coach' || a.role === 'strength' ? f.glasses : 0,
     frame: f.frame,
     tape: f.tape,
     earring: f.earring,

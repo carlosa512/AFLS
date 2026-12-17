@@ -185,9 +185,12 @@ export type Garment =
   | 'hoodie'
   | 'tee'
   | 'labcoat';
-type StaffJob = 'coach' | 'scout' | 'medic' | 'gm';
-const WARDROBE: Record<'coach' | 'medic', Garment[]> = {
-  coach: ['jacket', 'jacket', 'hoodie', 'polo', 'tee'],
+export type StaffJob = 'coach' | 'strength' | 'scout' | 'medic' | 'gm';
+// As the game dresses them (`staffLook.ts`): a coach runs the game in a headset; the
+// strength coach runs warm-ups and the weight room in a tee and a whistle (the owner, v38).
+const WARDROBE: Record<'coach' | 'strength' | 'medic', Garment[]> = {
+  coach: ['jacket', 'jacket', 'hoodie', 'polo'],
+  strength: ['tee', 'tee', 'hoodie', 'jacket'],
   medic: ['scrubs', 'scrubs', 'labcoat', 'polo', 'jacket'],
 };
 // A scout's blazer is the GM's: the open collar on a man, the fitted suit on a woman.
@@ -223,14 +226,14 @@ export function staffGarment(role: StaffJob, identity: string, worn?: Garment, w
 export type StaffGear = 'none' | 'lanyard' | 'stethoscope' | 'whistle';
 /**
  * What hangs around the neck, as the game has it (`staffLook.ts`): a scout's
- * credential, a medic's stethoscope (a credential on a polo), a coach's whistle
- * on the tee and on a hoodie without the headset. A rule, not a roll, and one
- * thing at most.
+ * credential, a medic's stethoscope (a credential on a polo), the strength
+ * coach's whistle. A coach wears his headset instead. A rule, not a roll, and
+ * one thing at most.
  */
-export function staffGear(role: StaffJob, garment: Garment, headset: boolean): StaffGear {
+export function staffGear(role: StaffJob, garment: Garment): StaffGear {
   if (role === 'scout') return 'lanyard';
   if (role === 'medic') return garment === 'polo' ? 'lanyard' : 'stethoscope';
-  if (role === 'coach') return garment === 'tee' || (garment === 'hoodie' && !headset) ? 'whistle' : 'none';
+  if (role === 'strength') return 'whistle';
   return 'none';
 }
 
@@ -410,14 +413,27 @@ function BehindNeck({ neck, nape, children }: { neck: number; nape: number; chil
     </>
   );
 }
-/** A credential on a cord: the polo's, or draped from behind the neck at `nape`. */
-export function Lanyard({ colors, neck, nape }: { colors: TeamColors; neck: number; nape?: number }) {
+// A blazer sits lower in the frame: at the cord's full drop its badge hung under
+// the ring and the bare cord read as a stethoscope (the owner, v38).
+const BADGE_LIFT: Partial<Record<Garment, number>> = { opencollar: 20, pantsuit: 20, jacket: 6 };
+/** A credential on a cord: the polo's, or draped from behind the neck at `nape`, its badge `lift` higher. */
+export function Lanyard({
+  colors,
+  neck,
+  nape,
+  lift = 0,
+}: {
+  colors: TeamColors;
+  neck: number;
+  nape?: number;
+  lift?: number;
+}) {
   const { primary, secondary } = colors;
   const n = neck - 0.3;
   const cord =
     nape === undefined
       ? 'M64.52 143.23 Q77.1 169.68 92.58 193.55'
-      : `M${n + 3} ${nape - 4} C${n - 8} ${nape + 6} 70 158 92.58 193.55`;
+      : `M${n + 3} ${nape - 4} C${n - 8} ${nape + 6} 70 ${158 - lift * 0.7} 92.58 ${193.55 - lift}`;
   return (
     <g data-trim="lanyard">
       {[0, 1].map((side) => (
@@ -425,13 +441,21 @@ export function Lanyard({ colors, neck, nape }: { colors: TeamColors; neck: numb
           <path d={cord} stroke={ink} strokeWidth="6.4" fill="none" />
           <path d={cord} stroke={secondary} strokeWidth="4.4" fill="none" />
           <path d={cord} stroke={rim} opacity=".68" strokeWidth=".52" fill="none" />
-          <path d="M85.16 185.81L90 183.23L95.48 192.9L89.03 192.9Z" fill="#B3C8D8" stroke={ink} strokeWidth=".84" />
+          <path
+            transform={lift ? `translate(0 ${-lift})` : undefined}
+            d="M85.16 185.81L90 183.23L95.48 192.9L89.03 192.9Z"
+            fill="#B3C8D8"
+            stroke={ink}
+            strokeWidth=".84"
+          />
         </g>
       ))}
-      <path d="M81.29 192.1L118.71 192.1L118.71 222L81.29 222Z" fill="#EEECE4" stroke={ink} strokeWidth="1.6" />
-      <path d="M83.23 194.3L116.77 194.3L116.77 209L83.23 209Z" fill={primary} />
-      <path d="M92 196H108V201H92Z" fill={secondary} />
-      <path d="M95 190.5H105V194H95Z" stroke={ink} fill="#B3C8D8" strokeWidth=".7" />
+      <g transform={lift ? `translate(0 ${-lift})` : undefined}>
+        <path d="M81.29 192.1L118.71 192.1L118.71 222L81.29 222Z" fill="#EEECE4" stroke={ink} strokeWidth="1.6" />
+        <path d="M83.23 194.3L116.77 194.3L116.77 209L83.23 209Z" fill={primary} />
+        <path d="M92 196H108V201H92Z" fill={secondary} />
+        <path d="M95 190.5H105V194H95Z" stroke={ink} fill="#B3C8D8" strokeWidth=".7" />
+      </g>
     </g>
   );
 }
@@ -506,7 +530,7 @@ export function StaffGearArt({
   const nape = NAPE[garment];
   const art =
     gear === 'lanyard' ? (
-      <Lanyard colors={colors} neck={neck} nape={nape} />
+      <Lanyard colors={colors} neck={neck} nape={nape} lift={BADGE_LIFT[garment]} />
     ) : gear === 'stethoscope' ? (
       <Stethoscope neck={neck} nape={nape} />
     ) : (

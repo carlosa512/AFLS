@@ -2,6 +2,22 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v38 · The strength coach, and the v37 marks
+
+The owner marked 120 faces from v37: 108 good, 12 bad. They also confirmed that a whistle belongs to the strength and conditioning coach, not to the coordinators and position coaches, who wear a headset on game day. That is how the game already dresses them (`staffLook.ts`).
+
+- **Strength coach.** A new job in the Role menu, for men. He wears a tee most often, or a hoodie or quarter zip, always with a whistle and never a headset. Coaches wear a quarter zip, a hoodie or a club polo with nothing around the neck, and the Headset switch is theirs alone. In the review, three coaches in four are caught on game day in the headset.
+- **ET in a wig.** On a woman with one of the two deepest skins, the far side's shadow pooled into a dark socket around the eye. A woman's shadow is lighter now, lightest on those two skins (`ageMarks` in `face.tsx`). Men keep theirs.
+- **Sith lord.** The years show later and fainter on a woman: forehead lines from 62 and faint, lighter bags under the eyes, a fainter crease from 50 and softer lines beside the mouth.
+- **Massive heads.** All four were the long head (shape 0), drawn 7% taller and 2% wider than the rest. It is now 4.5% taller and 1% wider (`LONG_HEAD`).
+- **A coach's moustache on a young player.** No one under 25 wears a moustache on its own. He grows stubble instead.
+- **Numbers.** After a leading 1 the next digit was pulled in until it touched (12, 15, 19). The pair keeps a small gap.
+- **Afro.** It was drawn as big lobes over a scalloped fringe, which read as loose curls. It is a rounder dome of small coils over a clean hairline.
+- **Hair on the deepest skin.** Dark brown hair and beard turned muddy on it, so a man with the deepest skin has black hair. Locs and braids keep their brown tips.
+- **Titan smile.** A wide, thin smile, stretched again by a heavy man's cheeks, read as a titan's grin. A smile no longer widens with weight, and the widest one keeps its lips.
+- **Lanyard on a blazer.** The badge hung below the ring and the bare cord read as a stethoscope. On a blazer it hangs higher, and a little higher on a quarter zip.
+- **Review 20** is a new set (`afls-portrait-review-v38`), ten men and ten women, every other face. The men are the long head, an afro, a sponge cut on the deepest skin, a 319 lb man smiling, a young face that once rolled a lone moustache, a number after a 1, two coaches in headsets, a strength coach in his tee and a scout in a blazer. The women are on staff: five on the two deepest skins, four past sixty, and a scout in her suit. The Faces menu keeps the earlier modes.
+
 ## v37 · The sideline wardrobe
 
 The owner asked for the same pass on the rest of the staff. Coaches, scouts and medics now wear what the game dresses them in (`staffLook.ts`).

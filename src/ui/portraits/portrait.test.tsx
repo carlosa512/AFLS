@@ -13,7 +13,7 @@ import {
   roll,
   samples,
 } from '../../../scripts/portrait-looks';
-import { reviewIds, reviewLook } from '../../../scripts/portrait-review';
+import { REVIEW_MODE, reviewIds, reviewLook } from '../../../scripts/portrait-review';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Portrait, statureScale, type Role } from './Portrait';
@@ -45,6 +45,9 @@ import {
   sideWidth,
   TAPES,
   EAR_JEWEL,
+  ageMarks,
+  LONG_HEAD,
+  mouthSize,
 } from './face';
 import { brows, eyeShapes } from './eyes';
 import { coat, COLLAR_DEFAULT, COMBINE_BAND, collarCuts, NECK_FLOOR, NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
@@ -124,8 +127,8 @@ describe('Sunday Ink portraits', () => {
       expect(art(look, 'pro', 360).face).toMatchObject({ eye: look.eye, shape: look.shape });
     }
   });
-  it('opens with twenty sideline staff, every other one a woman, some in glasses', () => {
-    const looks = reviewIds.map((id) => reviewLook(id, 5));
+  it('opens with twenty faces, every other one a woman, some in glasses', () => {
+    const looks = reviewIds.map((id) => reviewLook(id, REVIEW_MODE));
     expect(looks).toHaveLength(20);
     expect(new Set(reviewIds).size).toBe(20);
     expect(looks.every((a, i) => a.woman === (i % 2 === 1))).toBe(true);
@@ -172,27 +175,41 @@ describe('Sunday Ink portraits', () => {
     expect(necklaces).toEqual(new Set([0, 1, 2, 3]));
     for (const id of ['W847327', 'W580430']) expect(OFFICE_IDS).toContain(id);
   });
-  it('shows every sideline top and every piece of gear in the review set', () => {
-    const looks = reviewIds.map((id) => reviewLook(id, 5));
-    expect(looks.every((l) => ['coach', 'scout', 'medic'].includes(l.role))).toBe(true);
-    expect(looks.filter((l) => l.woman)).toHaveLength(10);
-    const tops = looks.map((l) => `${l.role}:${staffGarment(l.role as 'coach', l.id, l.garment, l.woman)}`);
-    for (const t of [
-      'coach:jacket',
-      'coach:hoodie',
-      'coach:polo',
-      'coach:tee',
-      'scout:polo',
-      'scout:jacket',
-      'scout:opencollar',
-      'scout:pantsuit',
-      'medic:scrubs',
-      'medic:labcoat',
-      'medic:polo',
-      'medic:jacket',
-    ])
-      expect(tops).toContain(t);
-    expect(looks.some((l) => l.role === 'coach' && l.headset)).toBe(true);
+  it('puts each of the owner’s v37 marks back in front of them in the review set (v38)', () => {
+    const looks = reviewIds.map((id) => reviewLook(id, REVIEW_MODE));
+    const faces = looks.map((l) => ({
+      l,
+      f: features(l.id, l.age, l.weight, l.woman, !['pro', 'college', 'combine'].includes(l.role)),
+    }));
+    const tone = (f: { skin: string }) => tones.findIndex((t) => t[0] === f.skin);
+    const players = faces.filter(({ l }) => l.role === 'pro' || l.role === 'college');
+    expect(players.filter(({ f }) => f.shape === 0).length).toBeGreaterThanOrEqual(2);
+    expect(players.some(({ f }) => f.cut === 'fro')).toBe(true);
+    expect(players.some(({ f }) => f.cut === 'sponge' && tone(f) === 5 && f.beard > 0)).toBe(true);
+    expect(players.some(({ l }) => l.weight >= 300 && expressionFor(l.id, l.character) === 'smile')).toBe(true);
+    expect(players.some(({ l }) => l.number >= 10 && l.number <= 19)).toBe(true);
+    expect(looks.filter((l) => l.role === 'coach' && l.headset)).toHaveLength(2);
+    expect(looks.some((l) => l.role === 'strength')).toBe(true);
+    expect(
+      looks.some((l) => l.role === 'scout' && !l.woman && staffGarment('scout', l.id, l.garment) === 'opencollar'),
+    ).toBe(true);
+    const women = faces.filter(({ l }) => l.woman);
+    expect(women).toHaveLength(10);
+    expect(women.filter(({ f }) => tone(f) >= 4 && tone(f) <= 5).length).toBeGreaterThanOrEqual(5);
+    expect(women.filter(({ l }) => l.age >= 60).length).toBeGreaterThanOrEqual(4);
+    expect(
+      women.some(({ l }) => l.role === 'scout' && staffGarment('scout', l.id, l.garment, true) === 'pantsuit'),
+    ).toBe(true);
+  });
+  it('rolls the strength coach and a coach mostly in his headset, never on a woman (v38)', () => {
+    const ids = Array.from({ length: 400 }, (_, i) => 'R' + (200000 + i));
+    const sideline = ids.map((id) => reviewLook(id, 5));
+    expect(sideline.some((l) => l.role === 'strength')).toBe(true);
+    const coaches = sideline.filter((l) => l.role === 'coach');
+    expect(coaches.filter((l) => l.headset).length / coaches.length).toBeGreaterThan(0.6);
+    const staff = Array.from({ length: 400 }, (_, i) => reviewLook('R' + (300000 + i), 1));
+    expect(staff.some((l) => l.role === 'strength')).toBe(true);
+    expect(staff.some((l) => (l.role === 'strength' || l.role === 'coach') && l.woman)).toBe(false);
   });
   it('keeps three distinct chin lengths within the shorter jaw on each female head shape', () => {
     for (const a of revisitCases.filter((a) => a.woman)) {
@@ -670,8 +687,8 @@ describe('Sunday Ink portraits', () => {
     const ids = Array.from({ length: 200 }, (_, i) => 'R' + String(100000 + i * 7919));
     for (const role of ['coach', 'scout', 'medic'] as const) {
       const worn = new Set(ids.map((id) => staffGarment(role, id)));
-      // Every top in the job's wardrobe turns up (v37: four for a coach or medic, three for a scout).
-      expect(worn.size).toBe({ coach: 4, scout: 3, medic: 4 }[role]);
+      // Every top in the job's wardrobe turns up (v38: three for a coach or scout, four for a medic).
+      expect(worn.size).toBe({ coach: 3, scout: 3, medic: 4 }[role]);
       expect(staffGarment(role, ids[0], role === 'medic' ? 'scrubs' : 'jacket')).toBe(
         role === 'medic' ? 'scrubs' : 'jacket',
       );
@@ -863,7 +880,8 @@ describe('Sunday Ink portraits', () => {
       expect(new Set(looks.map((f) => f[key])).size).toBeGreaterThanOrEqual(3);
   });
   it('keeps the owner’s v24 notes: lone moustaches rarer and trimmed on the young, no brow scar on a woman', () => {
-    const men = Array.from({ length: 3000 }, (_, i) => features('M' + i, 24, 230));
+    // Under 25 there is none at all (v38): the young man's trimmed one is read at 29.
+    const men = Array.from({ length: 3000 }, (_, i) => features('M' + i, 29, 230));
     const lone = men.filter((f) => f.beard === 4);
     expect(lone.length / men.length).toBeLessThan(0.07);
     expect(lone.length).toBeGreaterThan(0);
@@ -1168,16 +1186,18 @@ describe('GM wardrobe', () => {
 });
 describe('Sideline wardrobe', () => {
   const ids = Array.from({ length: 600 }, (_, i) => 'SL' + i);
-  const worn = (role: 'coach' | 'scout' | 'medic', woman = false) =>
+  const worn = (role: 'coach' | 'strength' | 'scout' | 'medic', woman = false) =>
     ids.map((id) => staffGarment(role, id, undefined, woman));
   const share = (list: string[], g: string) => list.filter((x) => x === g).length / list.length;
   it("dresses coaches, scouts and medics from the game's wardrobe", () => {
-    expect(new Set(worn('coach'))).toEqual(new Set(['jacket', 'hoodie', 'polo', 'tee']));
+    // v38: the tee and whistle are the strength coach's; every other coach runs the game in a headset.
+    expect(new Set(worn('coach'))).toEqual(new Set(['jacket', 'hoodie', 'polo']));
+    expect(new Set(worn('strength'))).toEqual(new Set(['tee', 'hoodie', 'jacket']));
     expect(new Set(worn('scout'))).toEqual(new Set(['polo', 'jacket', 'opencollar']));
     expect(new Set(worn('scout', true))).toEqual(new Set(['polo', 'jacket', 'pantsuit']));
     expect(new Set(worn('medic', true))).toEqual(new Set(['scrubs', 'labcoat', 'polo', 'jacket']));
     for (const [role, g] of [
-      ['coach', 'tee'],
+      ['coach', 'hoodie'],
       ['scout', 'opencollar'],
       ['medic', 'labcoat'],
     ] as const) {
@@ -1189,18 +1209,19 @@ describe('Sideline wardrobe', () => {
     expect(staffGarment('scout', 'SL1', 'jacket')).toBe('jacket');
     expect(staffGarment('medic', 'SL1', 'polo', true)).toBe('polo');
     expect(staffGarment('coach', 'SL1', 'polo')).toBe('polo');
+    // A coach saved in a v37 tee is a coach again: his own top, not the strength coach's.
+    expect(staffGarment('coach', 'SL1', 'tee')).toBe(staffGarment('coach', 'SL1'));
+    expect(staffGarment('strength', 'SL1', 'polo')).toBe(staffGarment('strength', 'SL1'));
     expect(staffGarment('scout', 'SL1', 'labcoat')).toBe(staffGarment('scout', 'SL1'));
     expect(staffGarment('scout', 'SL1', 'opencollar', true)).toBe(staffGarment('scout', 'SL1', undefined, true));
   });
   it('hangs the right thing around the neck for the job', () => {
-    expect(staffGear('scout', 'opencollar', false)).toBe('lanyard');
-    expect(staffGear('medic', 'labcoat', false)).toBe('stethoscope');
-    expect(staffGear('medic', 'polo', false)).toBe('lanyard');
-    expect(staffGear('coach', 'tee', true)).toBe('whistle');
-    expect(staffGear('coach', 'hoodie', false)).toBe('whistle');
-    expect(staffGear('coach', 'hoodie', true)).toBe('none');
-    expect(staffGear('coach', 'jacket', false)).toBe('none');
-    expect(staffGear('gm', 'suit', false)).toBe('none');
+    expect(staffGear('scout', 'opencollar')).toBe('lanyard');
+    expect(staffGear('medic', 'labcoat')).toBe('stethoscope');
+    expect(staffGear('medic', 'polo')).toBe('lanyard');
+    for (const g of ['tee', 'hoodie', 'jacket'] as const) expect(staffGear('strength', g)).toBe('whistle');
+    for (const g of ['hoodie', 'jacket', 'polo'] as const) expect(staffGear('coach', g)).toBe('none');
+    expect(staffGear('gm', 'suit')).toBe('none');
   });
   const staffSvg = (role: Role, garment: Garment, woman = false, headset = false) =>
     renderToStaticMarkup(
@@ -1231,6 +1252,20 @@ describe('Sideline wardrobe', () => {
     expect(staffSvg('scout', 'jacket')).not.toContain('data-trim="stethoscope"');
     expect(staffSvg('medic', 'scrubs')).not.toContain('data-trim="whistle"');
   });
+  it('hangs the credential high enough on a blazer that its badge shows above the ring (v38)', () => {
+    for (const [g, woman] of [
+      ['opencollar', false],
+      ['pantsuit', true],
+      ['jacket', false],
+    ] as const) {
+      const svg = staffSvg('scout', g, woman);
+      const offset = Number(svg.match(/translate\(0 (-?[\d.]+)\) translate\(100 0\) scale\(/)![1]);
+      const lift = Number(svg.match(/<g transform="translate\(0 (-[\d.]+)\)"><path d="M81.29/)?.[1] ?? 0);
+      const top = Number(svg.match(/<path d="M81.29 ([\d.]+)L118.71/)![1]) + lift;
+      // At least a third of the badge inside the ring, whose bottom is near y 196.
+      expect(offset + top, g).toBeLessThanOrEqual(184);
+    }
+  });
   it("dresses a woman scout's blazer in the fitted cut with only her credential", () => {
     const svg = renderToStaticMarkup(
       <Portrait
@@ -1249,7 +1284,7 @@ describe('Sideline wardrobe', () => {
   it('draws a hoodie, a tee and a lab coat, the keyline following each', () => {
     for (const [role, g] of [
       ['coach', 'hoodie'],
-      ['coach', 'tee'],
+      ['strength', 'tee'],
       ['medic', 'labcoat'],
     ] as const) {
       const svg = staffSvg(role, g);
@@ -1257,15 +1292,103 @@ describe('Sideline wardrobe', () => {
       expect(svg).toContain(`data-part="${g}"`);
     }
     for (const g of ['hoodie', 'tee'] as const) {
-      const outline = staffSvg('coach', g).split('data-layer="outline"')[1].split('</g>')[0];
+      const outline = staffSvg('strength', g).split('data-layer="outline"')[1].split('</g>')[0];
       expect(outline).not.toContain('L61.61 130.65');
     }
     expect(staffSvg('medic', 'labcoat')).toContain('data-trim="stethoscope"');
   });
-  it('leaves the headset off a tee: the strength coach wears a whistle', () => {
-    const svg = staffSvg('coach', 'tee', false, true);
-    expect(svg).not.toContain('data-layer="headset"');
-    expect(svg).toContain('data-trim="whistle"');
-    expect(staffSvg('coach', 'hoodie', false, true)).toContain('data-layer="headset"');
+  it('gives the strength coach a whistle and never a headset, and a coach his headset and no whistle', () => {
+    for (const g of ['tee', 'hoodie', 'jacket'] as const) {
+      const svg = staffSvg('strength', g, false, true);
+      expect(svg).not.toContain('data-layer="headset"');
+      expect(svg).toContain('data-trim="whistle"');
+    }
+    for (const g of ['hoodie', 'jacket', 'polo'] as const) {
+      const svg = staffSvg('coach', g, false, true);
+      expect(svg).toContain('data-layer="headset"');
+      expect(svg).not.toContain('data-trim="whistle"');
+    }
+  });
+});
+
+describe('Older women (v38)', () => {
+  const man = (age: number) => ({ woman: false, age, skin: tones[5][0] });
+  const woman = (age: number, tone = 1) => ({ woman: true, age, skin: tones[tone][0] });
+  it('keeps the far-side shadow light on a woman, lightest on the two deepest skins', () => {
+    expect(ageMarks(man(50)).shade).toBe(0.88);
+    expect(ageMarks(woman(50, 1)).shade).toBeLessThan(0.75);
+    expect(ageMarks(woman(50, 5)).shade).toBeLessThanOrEqual(0.45);
+    expect(ageMarks(woman(50, 4)).shade).toBe(ageMarks(woman(50, 5)).shade);
+    expect(ageMarks(woman(50, 3)).shade).toBe(ageMarks(woman(50, 1)).shade);
+  });
+  it('lets the years show later and fainter on a woman than on a man', () => {
+    expect(ageMarks(man(55)).forehead).toBe(1);
+    expect(ageMarks(woman(61)).forehead).toBe(0);
+    expect(ageMarks(woman(62)).forehead).toBeGreaterThan(0);
+    expect(ageMarks(woman(62)).forehead).toBeLessThanOrEqual(0.3);
+    expect(ageMarks(woman(60)).bags).toBeLessThanOrEqual(ageMarks(man(60)).bags * 0.4);
+    expect(ageMarks(man(43)).crease).toBe(0.85);
+    expect(ageMarks(woman(49)).crease).toBe(0);
+    expect(ageMarks(woman(50)).crease).toBeLessThanOrEqual(0.4);
+    expect(ageMarks(woman(60)).fold).toBeLessThanOrEqual(0.4);
+    expect(ageMarks(woman(34)).fold).toBe(0);
+  });
+  it('draws no deep forehead lines on a woman of sixty', () => {
+    const svg = renderToStaticMarkup(<Portrait {...art({ ...references[7], woman: true, age: 60 }, 'gm', 320)} />);
+    expect(svg).not.toContain('data-lines="deep"');
+  });
+});
+
+describe('The long head (v38)', () => {
+  it('runs long without reading massive: within 3% of the next shape in height, 1% wider', () => {
+    const man = features('R441561', 22, 247);
+    expect(profileHeight({ ...man, shape: 0 }) / profileHeight({ ...man, shape: 1 })).toBeLessThanOrEqual(1.03);
+    expect(profileHeight({ ...man, shape: 0 })).toBe(LONG_HEAD.tall);
+    expect(LONG_HEAD.wide).toBeLessThanOrEqual(1.01);
+  });
+});
+
+describe('Hair on the deepest skin (v38)', () => {
+  it('gives a man on the deepest skin black hair: brown hair and beard turned muddy on it (R270042)', () => {
+    const men = Array.from({ length: 1500 }, (_, i) => features('D' + i, 30, 230)).filter(
+      (f) => f.skin === tones[5][0],
+    );
+    expect(men.length).toBeGreaterThan(100);
+    // Locs and braids keep their brown tips.
+    const plaits = ['braids', 'cornrows', 'locs', 'locfade', 'twists'];
+    expect(men.filter((f) => !plaits.includes(f.cut) && f.hairIndex !== 0).map((f) => f.cut)).toEqual([]);
+    const next = Array.from({ length: 1500 }, (_, i) => features('D' + i, 30, 230)).filter(
+      (f) => f.skin === tones[4][0],
+    );
+    expect(next.some((f) => f.hairIndex === 1)).toBe(true);
+  });
+});
+
+describe('Young faces (v38)', () => {
+  it('never gives a player under 25 a moustache on its own: it read as a coach (R441561)', () => {
+    const ids = Array.from({ length: 600 }, (_, i) => 'Y' + i);
+    expect(ids.filter((id) => features(id, 22, 230).beard === 4)).toEqual([]);
+    expect(ids.filter((id) => features(id, 24, 230).beard === 4)).toEqual([]);
+    expect(ids.filter((id) => features(id, 30, 230).beard === 4).length).toBeGreaterThan(10);
+  });
+});
+
+describe('Jersey numbers (v38)', () => {
+  it('keeps the digits after a leading 1 apart: pulled 6 in, they touched (R366012)', () => {
+    const svg = renderToStaticMarkup(<Portrait {...art({ ...references[7], number: 12 }, 'pro', 320)} />);
+    const xs = Array.from(svg.matchAll(/<path d="[^"]+" transform="translate\((-?[\d.]+) 0\)"/g), (m) => Number(m[1]));
+    expect(xs).toHaveLength(2);
+    expect(xs[1] - xs[0]).toBeGreaterThanOrEqual(29);
+  });
+});
+
+describe('A smile on a big face (v38)', () => {
+  it('never stretches a smile thin and wide: it read as a titan’s (R634135, 342 lb)', () => {
+    const f = { ...features('R634135', 22, 342), lips: 2, volume: 0, shape: 1 };
+    const smile = mouthSize(f, 'smile');
+    expect(smile.width).toBeLessThanOrEqual(1);
+    expect(smile.height).toBeGreaterThanOrEqual(0.95);
+    // A calm mouth still widens with a heavy man's cheeks (v31).
+    expect(mouthSize(f, 'calm').width).toBeGreaterThan(mouthSize({ ...f, fullness: 0 }, 'calm').width);
   });
 });

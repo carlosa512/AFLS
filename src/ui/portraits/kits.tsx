@@ -80,7 +80,9 @@ function NumberPatch({
             'translate(' +
             ((i - (label.length - 1) / 2) * 32 -
               14 +
-              (!block && label.length === 2 && label[0] === '1' ? (i ? -5.5 : 0.5) : 0)) +
+              // A leading 1 is narrow, so the pair closes up a little; pulled in
+              // six, the next digit touched it and read squeezed (the owner, v38).
+              (!block && label.length === 2 && label[0] === '1' ? (i ? -2 : 1) : 0)) +
             ' 0)'
           }
         />

@@ -54,10 +54,10 @@ import { COLLAR_DEFAULT, type CollarCut } from '../src/ui/portraits/kits';
 import { staffGarment, staffGear, wardrobeFor, type Garment } from '../src/ui/portraits/staff';
 import { showsSkin, tailorFor, tailoring, TIES, type Tailoring } from '../src/ui/portraits/office';
 import { originals } from './portrait-originals';
-import { Review, reviewIds, reviewLook, SIDELINE } from './portrait-review';
+import { Review, REVIEW_MODE, reviewIds, reviewLook } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v37';
+const VERSION = 'v38';
 const collarNames: Record<CollarCut, string> = {
   classic: 'A · Classic V',
   cross: 'B · Crossover',
@@ -123,7 +123,7 @@ const lookup = [
   ...eyeCases,
   ...revisitCases,
   ...strongCases,
-  ...reviewIds.map((id) => reviewLook(id, SIDELINE)),
+  ...reviewIds.map((id) => reviewLook(id, REVIEW_MODE)),
 ];
 const builds = [
   { height: 69, weight: 180 },
@@ -158,22 +158,25 @@ function Studio() {
   const [roleZoom, setRoleZoom] = useState(false);
   const cut = a.collar ?? COLLAR_DEFAULT;
   const office = a.role === 'gm';
-  const job = a.role === 'scout' || a.role === 'medic' || a.role === 'coach' || a.role === 'gm' ? a.role : undefined;
+  const job =
+    a.role === 'scout' || a.role === 'medic' || a.role === 'coach' || a.role === 'strength' || a.role === 'gm'
+      ? a.role
+      : undefined;
   const tops = job ? [...new Set(wardrobeFor(job, a.woman))] : [];
   const rolesMenu = a.woman ? staffs : [...allRoles, ...stages.slice(0, 3)];
   const kit = a.role === 'pro' || a.role === 'college';
   // Players in uniform may wear eye black or a nose strip; only staff wear glasses.
   const marks = kit ? [0, 1, 2, 3, 4, 5] : [0, 1, 4, 5];
   const garment = job ? staffGarment(job, a.id, a.garment, a.woman) : undefined;
-  // The strength coach's tee wears a whistle and never a headset.
-  const headset = a.role === 'coach' && !!a.headset && garment !== 'tee';
-  const gear = job && garment ? staffGear(job, garment, headset) : 'none';
+  // A coach runs the game in a headset; the strength coach wears a whistle and never one (v38).
+  const headset = a.role === 'coach' && !!a.headset;
+  const gear = job && garment ? staffGear(job, garment) : 'none';
   // What a GM wears inside the outfit: a saved choice where it fits, else the person's own.
   const own = office && garment ? tailoring(a.id, a.woman, garment) : undefined;
   const trim = office && garment ? tailorFor(a.id, a.woman, garment, a) : undefined;
   const jacketed =
     garment === 'suit' || garment === 'opencollar' || garment === 'pantsuit' || garment === 'blazerdress';
-  const wearsGlasses = a.role === 'coach' || staffs.includes(a.role);
+  const wearsGlasses = a.role === 'coach' || a.role === 'strength' || staffs.includes(a.role);
   const showEars = !earsHidden(a) && !headset;
   const earrings = showEars && !(a.earring === 3 && hoopsHidden(a.cut)) ? (a.earring ?? 0) : 0;
   const earStud = earrings !== 0 && earrings !== 3;
@@ -229,10 +232,9 @@ function Studio() {
     change: (i: number) => void,
     off = false,
     order = items.map((_, i) => i),
-    hint?: string,
   ) {
     return (
-      <label title={hint}>
+      <label>
         <span>{title}</span>
         <select disabled={off} value={idx} onChange={(e) => change(Number(e.target.value))}>
           {order.map((i) => (
@@ -644,15 +646,7 @@ function Studio() {
                   {a.role === 'pro' && <div className="staff">{school}</div>}
                   {a.role === 'coach' && (
                     <div className="staff">
-                      {choose(
-                        'Headset',
-                        ['Off', 'On'],
-                        Number(headset),
-                        (i) => edit({ headset: !!i }),
-                        garment === 'tee',
-                        undefined,
-                        garment === 'tee' ? 'No headset with the tee' : undefined,
-                      )}
+                      {choose('Headset', ['Off', 'On'], Number(headset), (i) => edit({ headset: !!i }))}
                     </div>
                   )}
                   <div className="file">

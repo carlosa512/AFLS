@@ -12,6 +12,7 @@ import {
   ink,
   rim,
   HEAD_SIZE,
+  LONG_HEAD,
   keepsScar,
   portraitPick,
   settledWidth,
@@ -34,11 +35,12 @@ import {
   Tee,
   STAFF_RISE,
   type Garment,
+  type StaffJob,
 } from './staff';
 import { CoachJacket, Headset } from './sideline';
 import { Blazer, cutFor, Dress, Necklace, showsSkin, SUIT_CLOTH, tailorFor, type Tailoring } from './office';
 
-export type Role = Outfit | 'coach' | 'scout' | 'medic' | 'gm';
+export type Role = Outfit | StaffJob;
 export interface PortraitProps {
   identity: string;
   role: Role;
@@ -97,7 +99,7 @@ export function Portrait({
   tailoring,
 }: PortraitProps) {
   const uid = useId();
-  const staff = role === 'coach' || role === 'scout' || role === 'medic' || role === 'gm';
+  const staff = role === 'coach' || role === 'strength' || role === 'scout' || role === 'medic' || role === 'gm';
   const rolled = features(identity, age, weight, woman, staff);
   if (rolled.detail === 4 && !keepsScar(identity, role)) rolled.detail = 0;
   const given = { ...rolled, ...face };
@@ -124,10 +126,10 @@ export function Portrait({
   // Staff stand a little taller in the frame, a neck clear of the collar (v33.1).
   const headOffset = staff ? (woman ? 6.6 : 5) - STAFF_RISE - tall * 1.35 : padded ? fit.offset : 2.5 - tall * 2.8;
   // Keep the hair, ears and equipment on one axis as the head tips.
-  const horizontal = headScale * (!woman && f.shape === 0 ? 1.023 : 1);
+  const horizontal = headScale * (!woman && f.shape === 0 ? LONG_HEAD.wide : 1);
   const garment = staff ? staffGarment(role, identity, worn, woman) : undefined;
-  // The strength coach's tee is worn without the headset: he wears a whistle (v37).
-  const wearsHeadset = role === 'coach' && headset && garment !== 'tee';
+  // A coach runs the game in a headset; the strength coach wears a whistle and never one (v38).
+  const wearsHeadset = role === 'coach' && headset;
   const angle = wearsHeadset ? 0 : [-0.84, -0.45, 0, 0, 0.48, 0.92][pick(identity, 'head-angle', 6)];
   const headFrame = `translate(100 ${headOffset + 65}) rotate(${angle}) scale(${horizontal} ${vertical}) translate(-100 -65)`;
   const chin = headOffset + 65 + vertical * (jawBottom(f, staff) - 65);
@@ -142,7 +144,7 @@ export function Portrait({
   const teeSecond = garment === 'tee' && portraitPick(identity, 'tee', 2) === 1;
   const gearArt = garment && collar && (
     <StaffGearArt
-      gear={staffGear(role as 'coach' | 'scout' | 'medic' | 'gm', garment, wearsHeadset)}
+      gear={staffGear(role as StaffJob, garment)}
       garment={garment}
       colors={teeSecond ? { primary: colors.secondary, secondary: colors.primary } : colors}
       neck={100 - collar.neck}

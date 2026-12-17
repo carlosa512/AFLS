@@ -178,6 +178,24 @@ export function faceWidth(shape: number, breadth: number, fullness: number, woma
 
 export const leanJaw = (fullness: number) => fullness * 0.7;
 
+// How strongly the years show, as opacities (0: not drawn). On an older woman
+// a man's lines and the full far-side shadow read as ET in a wig on the two
+// deepest skins and as a Sith lord on a light one (the owner, v29, v31, v38):
+// hers come later and fainter, and her shadow is lighter.
+export function ageMarks(f: { woman: boolean; age: number; skin: string }) {
+  const { woman, age } = f;
+  const bags = age >= 55 ? Math.min(1, (age - 43) / 27) : 0;
+  if (!woman) return { shade: 0.88, forehead: age >= 55 ? 1 : 0, bags, crease: age >= 43 ? 0.85 : 0, fold: 0 };
+  const deep = tones.slice(4, 6).some(([skin]) => skin === f.skin);
+  return {
+    shade: deep ? 0.45 : 0.7,
+    forehead: age >= 62 ? 0.3 : 0,
+    bags: bags * 0.35,
+    crease: age >= 50 ? 0.4 : 0,
+    fold: age >= 35 ? (age >= 55 ? 0.4 : 0.3) : 0,
+  };
+}
+
 // The closer pair (index 3) comes only from the close roll, so every other
 // face keeps its spacing.
 const closeSet = (spacing: number, closer: number) => (spacing === 0 && closer === 0 ? 3 : spacing);
@@ -249,13 +267,17 @@ export function features(id: string, age: number, weight: number, woman = false,
       : 0
     : woman && roll('mahogany', 6) === 0
       ? 5
-      : roll('hair', textured.has(cut) || (tone >= 3 && tone <= 5) ? 2 : 5);
+      : // Dark brown hair and beard on the deepest skin turned to mud (the owner, v38).
+        !woman && tone === 5
+        ? 0
+        : roll('hair', textured.has(cut) || (tone >= 3 && tone <= 5) ? 2 : 5);
   const color = hairColors[hairIndex];
   const hair = greyed(color, greyStage(id, age));
   const drawn = woman ? 0 : [0, 0, 0, 1, 2, 3, 4, 5, 6, 6][roll('beard', 10)];
   // A moustache on its own read as a cop or a seventies film on the owner's
-  // v24 marks: half of them grow stubble instead.
-  const beard = drawn === 4 && roll('lone-stache', 2) === 0 ? 6 : drawn;
+  // v24 marks: half of them grow stubble instead, and every one under 25, on
+  // whom it read as a coach (v38, R441561).
+  const beard = drawn === 4 && (age < 25 || roll('lone-stache', 2) === 0) ? 6 : drawn;
   const iris = rolledIris(tone, roll('iris', 12));
   const fullness = Math.max(-0.6, Math.min(1, (weight - 235) / 115));
   const shape = roll('outline', 6) === 0 ? (woman ? 3 : 4) : woman ? roll('soft', 3) : roll('shape', 4);
@@ -537,7 +559,9 @@ function Hair({
     twists: base,
     braids: plaitsTop,
     cornrows: rowsTop,
-    fro: 'M68 61L65 57Q54 55 57 48Q48 42 55 34Q50 25 60 22Q60 13 71 14Q78 6 86 11Q92 4 101 9Q111 4 118 12Q131 9 133 19Q144 17 143 29Q151 34 144 45Q145 53 134 55L132 62L127 43Q120 46 115 40Q108 45 101 41Q92 47 88 40Q80 47 74 44Z',
+    // A round dome of small, even coils over a clean hairline: big lobes and a
+    // scalloped fringe read as loose curls (the owner, v38, R515276).
+    fro: `M68 61L64 56${scallop(100, 31, 47, 33, 155, 385, 23, 1.25)}L136 56L132 62L127 43Q100 35 73 43Z`,
     waves:
       'M69.5 64L66.5 55L65.2 39L61.5 42Q61.7 26 76.5 23L71 22Q81 14 95 17Q106 11 116 20Q128 16 136 30L132 28Q137 32 137.5 40L133.6 37Q135.7 47 130.4 64L127.2 54L126 56L124 44.7L121.7 46Q121 40 115.2 38Q113.5 44 107 46Q109.5 42.2 108 39Q102 43 90.3 43L94 40Q83.5 39.8 78 46L78.6 43Q74.3 46 73.3 55L72.4 53Z',
     part: 'M69.88 63.63 Q62.29 48.33 67.63 37 L62.29 39.48 Q62.29 26.73 74.39 25.32 Q80.79 14.35 91.11 18.95 Q105.69 11.16 114.59 20.01 Q131.31 16.82 134.86 34.88 L130.6 32.4 Q135.22 45.85 130.24 62.13 L124.9 49.04 Q120.63 36.65 111.03 32.4 L106.76 34.52 Q94.66 30.63 82.92 38.06 L85.77 34.52 Q75.2 41 73.2 54L72.4 52Z',
@@ -655,7 +679,9 @@ function Hair({
           fill={hi}
           d="M63.99 36.02 Q62.1 27.77 71.57 31.52 Q67.02 31.52 63.99 36.02Z M69.68 25.89 Q72.33 19.14 79.53 25.89 Q74.61 23.26 69.68 25.89Z M77.26 36.02 Q74.98 27.39 85.6 30.02 Q78.77 30.39 77.26 36.02Z M87.87 21.39 Q92.42 13.88 98.1 23.26 Q93.56 19.51 87.87 21.39Z M93.94 33.02 Q95.83 25.14 103.79 30.77 Q98.1 29.27 93.94 33.02Z M109.1 38.27 Q106.06 33.02 113.27 32.27 Q110.23 34.52 109.1 38.27Z M113.27 25.89 Q115.92 19.89 123.88 28.89 Q118.19 24.39 113.27 25.89Z M126.15 38.27 Q129.56 30.77 135.25 37.52 Q130.32 35.27 126.15 38.27Z M65.13 47.28 Q65.89 40.53 71.95 45.03 Q68.16 43.9 65.13 47.28Z"
         />
-      ) : f.cut === 'crop' || f.cut === 'fro' ? (
+      ) : f.cut === 'fro' ? (
+        <FadeTop face={f} />
+      ) : f.cut === 'crop' ? (
         <g fill={hi}>
           <path
             d="M69 29Q72 24 77 27Q72 26 69 29M82 32Q85 27 89 30Q85 29 82 32M93 20Q98 16 102 19Q98 18 93 20"
@@ -834,6 +860,7 @@ function Eyes({
 }) {
   const { hair, shadow, iris } = f;
   const { distance, half, irisRadius, irisY, top, fold, aperture, lid, lash, lower } = eye;
+  const marks = ageMarks(f);
   // Expressions change the brow and lower lid. Moving the eye itself
   // along with them exaggerated the angle, particularly on narrow eyes.
   const intent = mouth === 'focused';
@@ -908,9 +935,9 @@ function Eyes({
               opacity={f.age < 35 ? 0.31 : 0.46}
             />
           </g>
-          {f.age >= 43 && (
+          {marks.crease > 0 && (
             <path
-              opacity={f.woman ? 0.56 : 0.85}
+              opacity={marks.crease}
               fill={shadow}
               d="M79.06 70.13 Q84.12 72.66 90.07 70.13 Q85.74 73.92 79.06 70.13Z M72.38 69.12L76.48 67.28L75.95 68.02Z"
             />
@@ -933,7 +960,7 @@ function Eyes({
                   : `translate(0 ${58 * (1 - MAN_BROW[f.brow])}) scale(1 ${MAN_BROW[f.brow]})`
               }
             />
-            {f.age >= 55 && (
+            {marks.forehead > 0 && (
               <path d="M96.21 51.54 L97.65 54.43 L97.11 56.05Z M95.67 59.66 L97.29 60.93 L97.11 61.65Z" fill={shadow} />
             )}
             {bar && side === 1 && (
@@ -1324,11 +1351,14 @@ const CHIN_STEP = [-1.45, 0, 1.16];
 export const LONG_LONG = 0.8;
 export const EYE_RAISE = 1.2;
 export const HEAD_SIZE = 1.012;
+// The long head drawn 7% taller and 2% wider than the rest read massive on a
+// player and a medic alike (the owner, v38: R441561, R366012, R826916, R428543).
+export const LONG_HEAD = { tall: 1.045, wide: 1.008 };
 export function profileHeight(f: Face) {
   // Long faces in the archive carry the extra height through the entire
   // face, including the distance from the hairline to the eyes.
   if (f.woman) return [1.034, 1.014, 1.01, 1, 1][f.shape];
-  return [1.068, 1.021, 1.017, 1, 1][f.shape];
+  return [LONG_HEAD.tall, 1.021, 1.017, 1, 1][f.shape];
 }
 export const earInset = (f: Face) => (f.woman ? 1.24 : 1.21) - (jawProfile(f).bone - 31) * 0.65;
 
@@ -1478,7 +1508,7 @@ function strapEdge(
 // Pin the temples to the ears. Set the crown independently of the jaw.
 const crownScale: Partial<Record<Cut, number>> = {
   puff: 0.88,
-  fro: 0.844,
+  fro: 0.9,
   twists: 0.88,
   locfade: 0.86,
   burst: 0.84,
@@ -1570,6 +1600,21 @@ function Hoop({ d, metal }: { d: string; metal: number }) {
   );
 }
 
+// How wide and how full the mouth is drawn, as scales on the drawing.
+export function mouthSize(f: Pick<Face, 'woman' | 'fullness' | 'shape' | 'lips' | 'volume'>, mouth: Mouth) {
+  const raised = mouth === 'wry' || mouth === 'smile';
+  // A heavy or round man's mouth widens with his cheeks: on a broad face the
+  // same mouth read small and pursed (the owner, v31).
+  const broad = f.woman ? 1 : 1 + Math.max(0, f.fullness) * 0.07 + (f.shape === 3 ? 0.03 : 0);
+  const width = 0.98 * broad * (raised ? [0.925, 1, 1.057][f.lips] : [0.89, 1, 1.09][f.lips]);
+  // A woman's thinnest lips read as no lips at all (the owner, v24).
+  const height = Math.max(f.woman ? 0.88 : 0, (raised ? [0.82, 0.95, 1.06] : [0.75, 1, 1.21])[f.volume]);
+  // A smile already pulls its corners out. Stretched again by a heavy man's
+  // cheeks, and thin, it read as a titan's grin (the owner, v38, R634135).
+  if (!raised) return { width, height };
+  return { width: Math.min(width, 1), height: f.lips === 2 ? Math.max(height, 0.95) : height };
+}
+
 export function FaceArt({
   face: f,
   mouth: asked,
@@ -1584,19 +1629,14 @@ export function FaceArt({
   staff: boolean;
 }) {
   const { skin, shadow, light, hair, beard } = f;
+  const marks = ageMarks(f);
   // A woman's firm, level mouth in her red read as a pout (the owner's
   // "mouth?", v31): she keeps her calm one.
   const mouth = f.woman && asked === 'focused' ? 'calm' : asked;
   // Anchor the mouth to the face. Facial hair can cover its corners,
   // but changing the cut must leave the clean-shaven landmarks intact.
-  const raised = mouth === 'wry' || mouth === 'smile';
-  // A heavy or round man's mouth widens with his cheeks: on a broad face the
-  // same mouth read small and pursed (the owner, v31).
-  const broad = f.woman ? 1 : 1 + Math.max(0, f.fullness) * 0.07 + (f.shape === 3 ? 0.03 : 0);
   const mustache = [1, 2, 4, 5].includes(beard);
-  const mouthWidth = 0.98 * broad * (raised ? [0.925, 1, 1.057][f.lips] : [0.89, 1, 1.09][f.lips]);
-  // A woman's thinnest lips read as no lips at all (the owner, v24).
-  const mouthHeight = Math.max(f.woman ? 0.88 : 0, (raised ? [0.82, 0.95, 1.06] : [0.75, 1, 1.21])[f.volume]);
+  const { width: mouthWidth, height: mouthHeight } = mouthSize(f, mouth);
   const mouthY = f.woman ? 88.56 : 89.08;
   // The lower lip's lowest point, before the mouth is scaled about y 90.
   const lowerLip =
@@ -1779,7 +1819,7 @@ export function FaceArt({
             fill={light}
             d="M68.59 79 L70.43 62.37 L78.34 51 L84.48 36.38 L79.24 39.08 L82.31 23.38 L61.91 25.37Z"
           />
-          <path fill={shadow} d={planes.shade} opacity=".88" />
+          <path fill={shadow} d={planes.shade} opacity={marks.shade} />
           <path d={planes.light} fill={light} opacity=".79" />
           <path d={planes.glint} fill={tint(light, 0.21)} />
         </g>
@@ -1798,12 +1838,10 @@ export function FaceArt({
           d="M92.35 107.1L96.8 104.94L103.25 105.69L100.62 106.43Z"
         />
         {f.cut === 'shaved' && <path fill={light} d="M75 37Q82 25 103 26L92 28L95 29Q83 29 75 37Z" />}
-        {/* Deep lines across an older woman's face read as ET (the owner, v29
-            and v31): hers are fainter. */}
-        {f.age >= 55 && (
+        {marks.forehead > 0 && (
           <path
             data-lines="deep"
-            opacity={f.woman ? 0.45 : undefined}
+            opacity={marks.forehead < 1 ? marks.forehead : undefined}
             d="M88.09 37.1 Q100 34.39 111.55 37.46 Q99.64 35.29 88.09 37.1 M82.85 42.33 Q97.65 38.18 115.16 42.33 Q98.92 39.63 82.85 42.33 M83.03 45.4 Q94.58 42.88 109.93 46.49 Q95.31 44.32 83.03 45.4Z"
             fill={shadow}
           />
@@ -1812,7 +1850,7 @@ export function FaceArt({
           <path
             data-lines="light"
             d={
-              (f.age < 55 ? 'M86 44Q100 42 114 44' : '') +
+              (marks.forehead === 0 ? 'M86 44Q100 42 114 44' : '') +
               (!f.woman && f.age >= 48 ? ' M88 82Q84 85 83 91M112 82Q116 85 117 91' : '')
             }
             fill="none"
@@ -1820,8 +1858,8 @@ export function FaceArt({
             strokeWidth=".45"
           />
         )}
-        {f.age >= 55 && (
-          <g fill={shadow} opacity={Math.min(1, (f.age - 43) / 27) * (f.woman ? 0.6 : 1)}>
+        {marks.bags > 0 && (
+          <g fill={shadow} opacity={marks.bags}>
             <path d="M73 71L78 68L76 70L79 70L74 72L76 70Z M80 74Q85 77 90 73Q86 78 80 74Z" />
             <path fill={light} d="M80 74Q86 76 89 73Q87 75 80 74Z" />
           </g>
@@ -1926,12 +1964,12 @@ export function FaceArt({
         </g>
       </g>
       <g data-layer="features" transform={`translate(0 ${lift})`}>
-        {f.woman && f.age >= 35 && (
+        {marks.fold > 0 && (
           <path
             transform={`translate(100 ${mouthY}) scale(${mouthWidth} 1) translate(-100 -90)`}
             d="M88.35 82.75Q83.95 85.72 83.5 91.64Q82.77 86.22 88.35 82.75Z M111.65 82.75Q116.05 85.72 116.5 91.64Q117.23 86.22 111.65 82.75Z"
             fill={shadow}
-            opacity={f.age >= 55 ? 0.52 : 0.4}
+            opacity={marks.fold}
           />
         )}
         {f.detail === 1 && (

@@ -13,7 +13,7 @@ const SIZE = 20;
 // A set's marks live under the set's own name, not the studio's version: a
 // revision that keeps the set keeps its marks, and a new set never opens on
 // an older one's faces. Name a new set when reviewIds change.
-const REVIEW_SET = 'v37';
+const REVIEW_SET = 'v38';
 const reviewKey = 'afls-portrait-review-' + REVIEW_SET;
 export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women', 'Front office', 'Sideline'];
 // The default set: ten men (mostly players) and ten women on staff, every
@@ -21,37 +21,39 @@ export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women', 'Front of
 export const SPLIT = 3;
 // GMs only, every other face a woman: the outfits a front office wears (v36).
 export const OFFICE = 4;
-// Coaches, scouts and medics, every other face a woman (a scout or a medic):
-// the sideline wardrobe and what each top wears around the neck (v37).
+// Coaches, strength coaches, scouts and medics, every other face a woman (a
+// scout or a medic): the sideline wardrobe and what each top wears around the
+// neck (v37, the strength coach v38).
 export const SIDELINE = 5;
 const alternate = (mode: number) => mode === SPLIT || mode === OFFICE || mode === SIDELINE;
-// v37 is the sideline: ten men (coaches, scouts and medics) and ten women
-// (scouts and medics), every other face, in every top the game dresses them
-// in (a coach's quarter zip, hoodie, polo and tee; a scout's polo, quarter zip
-// and blazer; a medic's scrubs, lab coat, polo and quarter zip) with what each
-// wears around the neck, a coach with the headset on, and one whose tee keeps
-// it off. Ordinary generated looks, reproducible by ID.
+// The set the review opens on.
+export const REVIEW_MODE = SPLIT;
+// v38 checks the owner's v37 marks: ten men (the long head, an afro, a sponge
+// cut on the deepest skin, a heavy man smiling, a young face that once rolled a
+// lone moustache, a number after a 1, two coaches in headsets, a strength coach
+// in his tee and a scout in a blazer) and ten women on staff, five on the two
+// deepest skins and four past sixty. Ordinary generated looks, reproducible by ID.
 export const reviewIds = [
-  'R100000',
-  'W187109',
-  'R274218',
-  'W115838',
-  'R416760',
-  'W131676',
-  'R115838',
-  'W242542',
-  'R305894',
-  'W179190',
-  'R662249',
-  'W733520',
-  'R868522',
-  'W416760',
-  'R242542',
-  'W369246',
-  'R400922',
-  'W670168',
-  'R107919',
-  'W290056',
+  'R100493',
+  'W101139',
+  'R101003',
+  'W101547',
+  'R105015',
+  'W100799',
+  'R100459',
+  'W100646',
+  'R104216',
+  'W100765',
+  'R100527',
+  'W100901',
+  'R100442',
+  'W100425',
+  'R100051',
+  'W100663',
+  'R102108',
+  'W100204',
+  'R185238',
+  'W102210',
 ];
 export const tags = [
   'Colours',
@@ -91,15 +93,16 @@ export function reviewLook(id: string, mode: number): Look {
       : mode === SIDELINE
         ? slotWoman
           ? (['scout', 'medic'] as const)[pick(id, 'job', 2)]
-          : (['coach', 'scout', 'medic'] as const)[pick(id, 'job', 3)]
+          : (['coach', 'coach', 'strength', 'scout', 'medic'] as const)[pick(id, 'job', 5)]
         : slotWoman
           ? (['scout', 'medic', 'gm'] as const)[pick(id, 'job', 3)]
           : staff
-            ? (['coach', 'scout', 'medic', 'gm'] as const)[pick(id, 'job', 4)]
+            ? (['coach', 'strength', 'scout', 'medic', 'gm'] as const)[pick(id, 'job', 5)]
             : // One player in six is in college and one at the combine, so a page shows
               // the college jersey and the combine collar beside the pro ones (v35.2).
               (['pro', 'pro', 'pro', 'pro', 'college', 'combine'] as const)[pick(id, 'stage', 6)];
-  const woman = slotWoman || (!alternate(mode) && staff && role !== 'coach' && pick(id, 'woman', 3) === 0);
+  const coaching = role === 'coach' || role === 'strength';
+  const woman = slotWoman || (!alternate(mode) && staff && !coaching && pick(id, 'woman', 3) === 0);
   return roll(
     {
       ...references[0],
@@ -120,7 +123,8 @@ export function reviewLook(id: string, mode: number): Look {
       ...armsFor(id),
       base: pick(id, 'base', 4),
       captain: pick(id, 'captain', 8) === 0 ? 1 + pick(id, 'stars', 5) : 0,
-      headset: role === 'coach' && pick(id, 'headset', 2) === 0,
+      // Most coaches are caught on game day, in the headset (the owner, v38).
+      headset: role === 'coach' && pick(id, 'headset', 4) !== 0,
       grey: 0,
       mouth: 0,
     },
@@ -139,7 +143,7 @@ function read(key: string): Saved | undefined {
   return undefined;
 }
 function load(): Saved {
-  return read(reviewKey) ?? { mode: SIDELINE, ids: [...reviewIds], closeUp: false, marks: {} };
+  return read(reviewKey) ?? { mode: REVIEW_MODE, ids: [...reviewIds], closeUp: false, marks: {} };
 }
 
 function download(data: string, name: string) {
