@@ -2,6 +2,17 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v40 · No grin, an easy look, smaller heads on linemen and coaches
+
+The owner reviewed the expressions again: "the open mouth grin still needed work", and asked for more looks so personalities read on the face.
+
+- **No grin.** The grin was redrawn first (the teeth under the top lip, the corners closed, the mouth dark below), but the owner judged the grin "horrible" either way. No read rolls it now: a face that would have grinned smiles instead, so each group keeps its share of smiles (`expressionFor` in `look.ts`). The redrawn grin stays in the editor for a face set by hand.
+- **Scowl and worried, tried and dropped.** A scowl (brows down and pinched) and a worried look (brows lifted at the inner ends) were drawn and read too cartoony (the owner). They are not in the game or the editor.
+- **An easy look.** Heavy upper lids that close from the top, brows at rest and a shut mouth with the corners just lifted. Of the Coasters and Easygoing players who don't smile in place of a grin, two in five wear it and the rest keep their group's mix. No other read rolls it. It is "Easy" in the editor, after Grin.
+- **Smaller heads on linemen and coaches.** The owner marked a 305 lb lineman and a head coach in his hoodie: "these heads are massive". A player's head no longer grows with his build: past a mid build it is drawn smaller, about 5% at 300 lb and never past 6% (`uniformFit` in `kits.tsx`), since his face is drawn wider already. A man on the staff had a head 8% larger than the same man's as a player; it is now about 2% larger (`Portrait.tsx`, `LONG_STAFF` with it). Lean players and women are unchanged.
+- **Editor.** Compare expressions shows the six looks four to a row. The odds table gives each read its own row, since a Coaster and an Easygoing player now differ from their groups.
+- **Review 20** is a new set, **Expressions** (`afls-portrait-review-v40`): 15 men, four of them coaches, and 5 women on staff, every look at least three times, across every skin.
+
 ## v39.3 · A lean player on the square head
 
 The owner marked Elijah Hill in the game, a 226 lb quarterback: "the chin is way too chubby, looks like an OL or gigachad chin". He had rolled the square head, the fullest cheek and the second widest jaw. The cheek and jaw rolls ignored weight, so a lean player could stack all three and get a lineman's face. A man at or under 235 lb on the square head now never rolls the fullest cheek (it becomes the lean one) and never a jaw wider than the middle (`leanSquare` in `features`). Heavier men on the square head, and lean men on the other heads, are unchanged. About one lean man in six wears the square head, and a third of those had the fullest cheek.

@@ -60,7 +60,7 @@ import { originals } from './portrait-originals';
 import { Review, REVIEW_MODE, reviewIds, reviewLook } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v39.3';
+const VERSION = 'v40';
 const collarNames: Record<CollarCut, string> = {
   classic: 'A · Classic V',
   cross: 'B · Crossover',
@@ -765,7 +765,7 @@ function Studio() {
           </section>
           <section id="expressions" aria-label="Expressions">
             <h2>Same face &nbsp; / &nbsp; Expressions</h2>
-            <div className="grid grooming" style={cols(5)}>
+            <div className="grid grooming" style={cols(4)}>
               {mouths.slice(1).map((name, i) => {
                 const mouth = name.toLowerCase() as Mouth;
                 const drawn = drawnMouth({ ...a, mouth: i + 1 });
@@ -800,7 +800,6 @@ function Studio() {
               <tbody>
                 {(Object.keys(moodLabels) as Mood[]).map((mood) => {
                   const reads = mood === 'neutral' ? [...moodLabels[mood], 'Unscouted'] : moodLabels[mood];
-                  const odds = expressionOdds(reads[0]);
                   return reads.map((read, row) => (
                     <tr key={read} className={row === 0 ? 'group' : undefined}>
                       <td>
@@ -813,19 +812,17 @@ function Studio() {
                         </button>
                         {coachReads.includes(read) && <small> coach</small>}
                       </td>
-                      {row === 0 &&
-                        mouths.slice(1).map((m) => (
-                          <td key={m} rowSpan={reads.length}>
-                            {Math.round(odds[m.toLowerCase() as Mouth] * 100)}%
-                          </td>
-                        ))}
+                      {mouths.slice(1).map((m) => (
+                        <td key={m}>{Math.round(expressionOdds(read)[m.toLowerCase() as Mouth] * 100)}%</td>
+                      ))}
                     </tr>
                   ));
                 })}
               </tbody>
             </table>
             <p className="note">
-              Every read in a group shares its odds. A woman&rsquo;s focused mouth is drawn calm. Scouts, medics and GMs
+              A group shares its odds but for a Coaster or an Easygoing player, who may look easy. No read rolls the
+              grin: a face that would grin smiles. A woman&rsquo;s focused mouth is drawn calm. Scouts, medics and GMs
               carry no read.
             </p>
           </section>

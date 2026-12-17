@@ -118,7 +118,11 @@ export function uniformFit(tall: number, bulk: number) {
     // A heavy man's head grows with him a little: on the broadest pads a
     // lighter man's head read small, a bodybuilder's (the owner, v31).
     // Half as much again past 300 lb read massive (the owner, v33.1, R356008).
-    head: 0.948 + build * 0.003 + Math.min(0, build) * 0.04 + heavy * 0.028 - tall * 0.013,
+    // Still a lineman's head over his pads read massive (the owner, v40): past
+    // a mid build it is drawn smaller, about 5% at 300 lb and never past 6%.
+    head:
+      (0.948 + build * 0.003 + Math.min(0, build) * 0.04 + heavy * 0.028 - tall * 0.013) *
+      (1 - Math.min(0.06, Math.max(0, build - 0.15) * 0.095)),
     offset: 0.48 - tall * 1.85,
     // A tall man stands higher in the frame: his number sits a little lower on
     // the chest so the ring shows the same share of it at every height.

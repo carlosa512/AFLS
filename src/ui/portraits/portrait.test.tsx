@@ -15,6 +15,7 @@ import {
   characters,
   coachReads,
   drawnMouth,
+  mouths,
   playerReads,
 } from '../../../scripts/portrait-looks';
 import { EXPRESSIONS, REVIEW_MODE, reviewIds, reviewLook, expressionLine } from '../../../scripts/portrait-review';
@@ -131,23 +132,25 @@ describe('Sunday Ink portraits', () => {
       expect(art(look, 'pro', 360).face).toMatchObject({ eye: look.eye, shape: look.shape });
     }
   });
-  it('opens with twenty faces on the expressions set, each card saying its read and expression (v39)', () => {
+  it('opens with twenty faces on the expressions set, each card saying its read and expression (v39, v40)', () => {
     expect(REVIEW_MODE).toBe(EXPRESSIONS);
     const looks = reviewIds.map((id) => reviewLook(id, REVIEW_MODE));
     expect(looks).toHaveLength(20);
     expect(new Set(reviewIds).size).toBe(20);
     expect(looks.every((a, i) => a.woman === (i % 4 === 3))).toBe(true);
     const drawn = looks.map(drawnMouth);
-    for (const m of ['calm', 'focused', 'wry', 'smile', 'grin'] as Mouth[])
+    // Every look a face can roll at least three times, the grin never (v40).
+    for (const m of ['calm', 'focused', 'wry', 'smile', 'easy'] as Mouth[])
       expect(drawn.filter((x) => x === m).length, m).toBeGreaterThanOrEqual(3);
+    expect(drawn).not.toContain('grin');
     // Each reads as the game would: a player's personality, a coach's character, none on other staff.
     for (const l of looks) {
       const list = l.role === 'coach' || l.role === 'strength' ? coachReads : l.woman ? ['Unscouted'] : playerReads;
       expect(list, l.id).toContain(l.character);
     }
     expect(looks.filter((l) => l.role === 'coach' || l.role === 'strength').length).toBeGreaterThanOrEqual(3);
-    expect(expressionLine(looks[0])).toBe('Easygoing → Grin');
-    expect(expressionLine(looks[3])).toBe('No read → Grin');
+    expect(expressionLine(looks[0])).toBe('Born Leader → Smile');
+    expect(expressionLine(looks[3])).toBe('No read → Smile');
     expect(expressionLine({ ...looks[0], mouth: 5 })).toBe('Set by hand → Grin');
     expect(strongCases).toHaveLength(8);
     expect(revisitCases).toHaveLength(10);
@@ -579,10 +582,10 @@ describe('Sunday Ink portraits', () => {
     expect(heavy.armWidth).toBeGreaterThan(lean.armWidth);
     expect(heavy.armWidth).toBeLessThan(1.11);
     expect(heavy.padWidth).toBeLessThan(1.045);
-    // The head fills out with him: on broad pads a small one read as a bodybuilder's.
-    // Not by much: a 315 lb man's head read massive (the owner, v33.1, R356008).
-    expect(heavy.head).toBeGreaterThan(lean.head + 0.02);
-    expect(heavy.head).toBeLessThan(lean.head + 0.035);
+    // The head no longer fills out with him: his face is drawn wider already, and
+    // a lineman's head over his pads read massive (the owner, v33.1 and v40).
+    expect(heavy.head).toBeLessThan(lean.head);
+    expect(heavy.head).toBeGreaterThan(lean.head - 0.04);
   });
   it("draws a woman's focused mouth calm and keeps her focused brow (the owner, v31)", () => {
     const woman = samples.find((s) => s.id === 'S4')!;
@@ -920,14 +923,11 @@ describe('Sunday Ink portraits', () => {
     expect(textured(true)).toBeLessThan(0.05);
     expect(textured(false)).toBeGreaterThan(textured(true) * 2);
   });
-  it('grins only on a warmer read, never a stern one, and lets personality lean the expression (v39)', () => {
-    const count = (label: string, mood: string) =>
+  it('never rolls the grin: no read grins, and personality still leans the expression (the owner, v40)', () => {
+    const count = (label: string | undefined, mood: string) =>
       Array.from({ length: 2000 }, (_, i) => expressionFor('p' + i, label)).filter((m) => m === mood).length;
-    for (const label of ['Hothead', 'Disciplinarian', 'Dirty Player']) expect(count(label, 'grin')).toBe(0);
-    expect(count('Easygoing', 'grin')).toBeGreaterThan(count('Clutch', 'grin'));
-    expect(count('Clutch', 'grin')).toBeGreaterThan(count('Quiet Pro', 'grin'));
-    // Still a rare face: a warm read grins about one time in eight.
-    expect(count('Loyal Lieutenant', 'grin') / 2000).toBeLessThan(0.17);
+    for (const label of [...playerReads, ...coachReads, undefined]) expect(count(label, 'grin'), String(label)).toBe(0);
+    expect(count('Easygoing', 'smile')).toBeGreaterThan(count('Clutch', 'smile'));
     expect(count('Hothead', 'focused')).toBeGreaterThan(count('Easygoing', 'focused'));
     expect(count('Disciplinarian', 'focused')).toBeGreaterThan(count('Player’s Coach', 'focused'));
   });
@@ -937,7 +937,7 @@ describe('Sunday Ink portraits', () => {
     const grouped = Object.values(moodLabels).flat();
     for (const read of [...playerReads, ...coachReads]) expect(grouped, read).toContain(read);
     expect(moodOf('Unscouted')).toBe('neutral');
-    for (const read of ['Hothead', 'Quiet Pro', 'Clutch', 'Easygoing', 'Coaster']) {
+    for (const read of ['Hothead', 'Quiet Pro', 'Clutch', 'Easygoing', 'Coaster', 'Jittery']) {
       const odds = expressionOdds(read);
       expect(Object.values(odds).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
       const rolls = Array.from({ length: 4000 }, (_, i) => expressionFor('q' + i, read));
@@ -1568,5 +1568,76 @@ describe('A lean player on the square head (v39.3)', () => {
     };
     expect(rolls(300, 4)).toEqual([-1, 0, 1]);
     expect(rolls(200, 1)).toEqual([-1, 0, 1]);
+  });
+});
+
+describe('An easy look and a softer grin (v40)', () => {
+  const man = { ...samples[1], role: 'pro' as Role, age: 26 };
+  const svg = (mouth: number) => renderToStaticMarkup(<Portrait {...art({ ...man, mouth }, 'pro', 300)} />);
+  const share = (read: string | undefined, look: Mouth) =>
+    Array.from({ length: 2000 }, (_, i) => expressionFor('p' + i, read)).filter((m) => m === look).length / 2000;
+  const EASY = mouths.indexOf('Easy');
+
+  it('gives a share of Coasters and Easygoing players the easy look and no other read', () => {
+    for (const read of ['Coaster', 'Easygoing']) {
+      // Not every Coaster looks easy: the rest keep their mood's mix.
+      expect(share(read, 'easy'), read).toBeGreaterThan(0.3);
+      expect(share(read, 'easy'), read).toBeLessThan(0.5);
+    }
+    for (const read of [...playerReads, ...coachReads, undefined])
+      if (read !== 'Coaster' && read !== 'Easygoing') expect(share(read, 'easy'), String(read)).toBe(0);
+  });
+
+  it('draws each of the six looks as a face of its own, the scowl and worried looks left out (the owner, v40)', () => {
+    expect(mouths.slice(1)).toEqual(['Calm', 'Focused', 'Wry', 'Smile', 'Grin', 'Easy']);
+    const faces = mouths.slice(1).map((_, i) => svg(i + 1));
+    faces.forEach((face, i) => expect(face).toContain(`data-mouth="${mouths[i + 1].toLowerCase()}"`));
+    expect(new Set(faces).size).toBe(6);
+    expect(faces.some((face) => face.includes('data-pinch'))).toBe(false);
+  });
+
+  it('lets the upper lids hang on the easy look only', () => {
+    expect(svg(EASY).match(/data-lids="heavy"/g)).toHaveLength(2);
+    for (let other = 1; other < EASY; other++) expect(svg(other)).not.toContain('data-lids');
+  });
+
+  it('opens the grin in the middle: the teeth stop short of the corners, with a dark gap under them', () => {
+    const grin = svg(5);
+    const [, teeth] = grin.match(/<path data-teeth="" d="([^"]+)"/)!;
+    const xs = teeth
+      .match(/-?[\d.]+/g)!
+      .map(Number)
+      .filter((_, i) => i % 2 === 0);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(89);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(111);
+    expect(grin).toContain('data-gap=""');
+    expect(svg(4)).not.toContain('data-teeth');
+  });
+});
+
+describe('Smaller heads on heavy players and coaches (the owner, v40)', () => {
+  const fitFor = (weight: number, height: number) =>
+    uniformFit((height - 74) / (height < 74 ? 9 : 8), Math.max(-1, Math.min(1, (weight - 235) / 115)));
+  // The head's scale across, as the head is drawn.
+  const across = (markup: string) =>
+    Number(markup.match(/translate\(100 [\d.]+\) rotate\(-?[\d.]+\) scale\(([\d.]+) /)![1]);
+  const draw = (role: Role, weight: number) =>
+    renderToStaticMarkup(
+      <Portrait role={role} identity="coach:12" age={40} weight={weight} height={74} colors={colors} size={200} />,
+    );
+
+  it('draws a lineman’s head about 5% smaller and leaves a lean player’s as it was', () => {
+    expect(fitFor(226, 74).head).toBeCloseTo(0.944, 3);
+    expect(fitFor(305, 77).head).toBeLessThan(0.954 * 0.96);
+    expect(fitFor(305, 77).head).toBeGreaterThan(0.954 * 0.93);
+    // Heavier still, never past 6% off.
+    expect(fitFor(340, 78).head).toBeGreaterThan(0.96 * 0.935);
+    expect(fitFor(340, 78).head).toBeLessThanOrEqual(fitFor(305, 77).head + 0.005);
+  });
+
+  it('no longer draws a coach’s head 8% larger than the same man’s as a player', () => {
+    const ratio = across(draw('coach', 226)) / across(draw('pro', 226));
+    expect(ratio).toBeGreaterThan(1);
+    expect(ratio).toBeLessThan(1.03);
   });
 });

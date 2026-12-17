@@ -739,9 +739,11 @@ const mouthInk = {
   focused: 'M85.11 90.83L95.11 89.22L100 89.77L104.91 89.22L114.89 90.83L106 91.34H94Z',
   wry: 'M85.64 90.13L95.54 89.81L100.1 90.2Q110.89 89.78 114.7 87.33L113.63 89.35Q101.2 94 85.64 90.13Z',
   smile: 'M84.48 88.04Q99.38 91.47 115.5 87.86C108.56 93.12 91.16 92.84 84.48 88.04Z',
-  // A grin parts the lips only as far as the top teeth: the open crescent,
-  // wider than the smile and white to the corners, read as forced (v39).
-  grin: 'M84.9 87.75Q100.2 91.6 115.2 87.4Q112 94.2 100.4 94.75Q89.2 95 84.9 87.75Z',
+  // A grin opens in the middle and stays closed at the corners: the open
+  // crescent, white to the corners, read as forced or a grimace (v39, v40).
+  grin: 'M84.6 87.9Q92 89.75 100 89.9Q108 89.75 115.4 87.7Q113.4 89.2 110.9 90.4Q108.6 94.85 100.2 95.05Q91.9 94.95 89.2 90.6Q86.4 89.4 84.6 87.9Z',
+  // An easy look keeps the mouth shut, the corners just lifted (v40).
+  easy: 'M85.3 89.2Q92.2 90.55 100 90.75Q107.8 90.55 114.7 89.05Q112.3 91.25 106 91.95L100 92.45L94 91.95Q87.7 91.3 85.3 89.2Z',
 };
 function Lips({ f, mouth }: { f: Face; mouth: Mouth }) {
   const grin = mouth === 'grin';
@@ -776,12 +778,27 @@ function Lips({ f, mouth }: { f: Face; mouth: Mouth }) {
       <path d={mouthInk[mouth]} fill={edge} />
       {grin ? (
         <>
+          {/* The top teeth sit under the upper lip and stop short of the
+              corners, in its shadow at the top; the dark below them is the
+              mouth, so the white never reads as a strip (v40). */}
           <path
-            d="M86.4 88.35Q100.2 91.75 113.7 88.05L112.2 90.6Q100.2 94.2 88.1 90.9Z"
-            fill={mix('#F6F0E6', f.skin, 0.14)}
+            data-teeth=""
+            d="M89.7 88.95Q100 90.85 110.3 88.85L109.6 90.9Q100 92.95 90.4 91Z"
+            fill={mix('#EFE5D6', f.skin, 0.24)}
+          />
+          <path d="M89.8 88.95Q100 90.85 110.2 88.85L110 89.65Q100 91.55 90 89.75Z" fill={f.shadow} opacity=".45" />
+          <path
+            data-gap=""
+            d="M90.4 91Q100 92.95 109.6 90.9Q107.9 94.45 100.2 94.75Q92.7 94.6 90.4 91Z"
+            fill={mix(edge, ink, 0.3)}
           />
           <path
-            d="M88 93Q100 96.3 112.4 92.7Q108 96.2 100.2 96.35Q92.6 96.4 88 93Z"
+            d="M94 94.15Q100 92.75 106.2 94.05Q103.2 94.85 100.1 94.9Q97 94.85 94 94.15Z"
+            fill={lip}
+            opacity=".55"
+          />
+          <path
+            d="M89.8 94.05Q100 96.35 110.2 93.85Q107.4 97 100.2 97.1Q93 97 89.8 94.05Z"
             fill={lip}
             opacity={f.woman ? 0.8 : 0.5}
           />
@@ -881,6 +898,7 @@ function Eyes({
   // along with them exaggerated the angle, particularly on narrow eyes.
   const intent = mouth === 'focused';
   const warm = mouth === 'smile' || mouth === 'grin';
+  const easy = mouth === 'easy';
   const angle = eyeTilts[f.tilt] * (f.woman ? 0.49 : 0.33);
   const brow = [
     'M75.05 59.82Q81.37 51.82 93.13 55.03L95.5 58.47Q83.52 55.62 75.05 59.82Z',
@@ -890,13 +908,18 @@ function Eyes({
     'M74.4 58.36Q78.89 54.25 83.52 54.4L94.8 54.8L95.72 57.8L83 57Q78 56.8 74.4 58.36Z',
     'M74.74 59.98Q77.15 54.86 82.25 52.92L93.72 54.88L95.92 58.12Q88 56.35 82.7 56.21Q78.8 56.7 74.74 59.98Z',
   ][f.brow];
-  const browAngle = intent ? 1.08 : warm ? -1.6 : 0;
+  // An easy look lets the brows rest (v40).
+  const browAngle = intent ? 1.08 : warm ? -1.6 : easy ? -0.5 : 0;
   const browY = (f.woman ? 0.67 : 1.63) + (1 - f.browHeight) * 1.12 + (f.eye === 4 ? 0.45 : f.eye === 2 ? -0.36 : 0);
   const eyeScale = eye.scale;
   // A grin reaches the eyes: the lower lid rises and the cheek pushes a
   // crease under it. Without it the open mouth read as forced (v39).
   const grin = mouth === 'grin';
-  const apertureScale = eye.height * (grin ? 0.85 : warm ? 0.93 : 1);
+  // Heavy upper lids on an easy look: the eye closes from the top, so the
+  // lower lid stays where it was (v40).
+  const lids = grin ? 0.85 : easy ? 0.8 : warm ? 0.93 : 1;
+  const apertureScale = eye.height * lids;
+  const settle = easy ? lower * eye.height * (1 - lids) : 0;
   const crease = mix(shadow, ink, 0.43);
   const sclera = mix('#F8EEE2', f.skin, 0.105);
   const browTransform = (side: number) =>
@@ -926,7 +949,10 @@ function Eyes({
             fill={side ? crease : shadow}
             opacity={side ? 0.26 : f.eye === 4 ? 0.75 : 0.58}
           />
-          <g transform={'translate(85.35 65) rotate(' + angle + ') scale(' + eyeScale + ' ' + apertureScale + ')'}>
+          <g
+            data-lids={easy ? 'heavy' : undefined}
+            transform={`translate(85.35 ${65 + settle}) rotate(${angle}) scale(${eyeScale} ${apertureScale})`}
+          >
             <path d={fold} fill={crease} opacity={f.eye === 3 ? 0.58 : 0.37} />
             <path d={lash} fill={ink} />
             <path d={aperture} fill={sclera} />
@@ -1670,7 +1696,7 @@ export function FaceArt({
   const mouthY = f.woman ? 88.56 : 89.08;
   // The lower lip's lowest point, before the mouth is scaled about y 90.
   const lowerLip =
-    mouth === 'grin' ? 96.35 : mouth === 'wry' ? 94.12 : mouth === 'smile' ? 94.14 : f.woman ? 95.75 : 94.3;
+    mouth === 'grin' ? 96.95 : mouth === 'wry' ? 94.12 : mouth === 'smile' ? 94.14 : f.woman ? 95.75 : 94.3;
   const lipShadow = mouthY + (lowerLip - 90) * mouthHeight + 1.5;
   const profile = jawProfile(f);
   const { bone, cheek, corner, chinWidth } = profile;

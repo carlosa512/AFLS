@@ -25,7 +25,7 @@ const SIZE = 20;
 // A set's marks live under the set's own name, not the studio's version: a
 // revision that keeps the set keeps its marks, and a new set never opens on
 // an older one's faces. Name a new set when reviewIds change.
-const REVIEW_SET = 'v39';
+const REVIEW_SET = 'v40';
 const reviewKey = 'afls-portrait-review-' + REVIEW_SET;
 export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women', 'Front office', 'Sideline', 'Expressions'];
 // The default set: ten men (mostly players) and ten women on staff, every
@@ -45,32 +45,31 @@ const alternate = (mode: number) => mode === SPLIT || mode === OFFICE || mode ==
 const womanSlot = (mode: number, i: number) => (alternate(mode) ? i % 2 === 1 : mode === EXPRESSIONS && i % 4 === 3);
 // The set the review opens on.
 export const REVIEW_MODE = EXPRESSIONS;
-// v39 is the expressions set: each card shows the read the game would give the
-// face and the expression it rolls, so the owner can judge which personality
-// shows which face. Fifteen men (four coaches) and five women on staff, every
-// expression at least three times and five of the redrawn grins, every skin
-// tone. Ordinary generated looks, reproducible by ID.
+// v40 is the expressions set again: each card shows the read the game would
+// give the face and the expression it rolls, every look at least three times
+// (the grin is never rolled); fifteen men (four coaches) and five women on
+// staff, every skin tone. Ordinary generated looks, reproducible by ID.
 export const reviewIds = [
-  'R100032',
-  'R100004',
-  'R100000',
+  'R100127',
+  'R100029',
+  'R100081',
   'W100023',
-  'R100001',
-  'R100010',
-  'R100035',
-  'W100001',
+  'R100107',
   'R100005',
-  'R100002',
-  'R100016',
+  'R100056',
   'W100002',
-  'R100217',
-  'R100008',
-  'R100003',
-  'W100000',
+  'R100196',
+  'R100134',
   'R100011',
-  'R100027',
-  'R100006',
-  'W100040',
+  'W100001',
+  'R100012',
+  'R100009',
+  'R100018',
+  'W100000',
+  'R100376',
+  'R100226',
+  'R100128',
+  'W100003',
 ];
 export const tags = [
   'Colours',

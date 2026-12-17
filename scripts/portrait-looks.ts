@@ -69,7 +69,8 @@ export const schools = ORIGINS.filter((o) => o.kind === 'college')
 export const clubs = TEAM_SEEDS.map((t) => t.city + ' ' + t.name);
 export const shapes = ['Long', 'Oval', 'Tapered', 'Round', 'Square'];
 
-export const mouths = ['Auto', 'Calm', 'Focused', 'Wry', 'Smile', 'Grin'];
+// Append only: a saved look keeps its number (v40 added Easy).
+export const mouths = ['Auto', 'Calm', 'Focused', 'Wry', 'Smile', 'Grin', 'Easy'];
 export const hairNames: Record<Cut, string> = {
   crop: 'Cropped curls',
   waves: 'Short waves',

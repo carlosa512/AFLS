@@ -74,7 +74,7 @@ export const STATURE = { at: 0.97, up: 0.045, down: 0.07 };
 export const statureScale = (tall: number) => +(STATURE.at + tall * (tall > 0 ? STATURE.up : STATURE.down)).toFixed(4);
 const stature = (tall: number) => `translate(100 200) scale(${statureScale(tall)}) translate(-100 -200)`;
 
-export const LONG_STAFF = { head: 0.985, shoulders: 1.05 };
+export const LONG_STAFF = { head: 0.93, shoulders: 1.05 };
 
 export function Portrait({
   identity,
@@ -122,8 +122,9 @@ export function Portrait({
     : padded
       ? fit.shoulders
       : 1 + bulk * (bulk > 0 ? 0.05 : 0.03) - tall * 0.008;
-  // A man on the staff read large-headed over a collar (the owner, v24).
-  const fitted = padded ? fit.head : (staff ? (woman ? 1.012 : longStaff ? LONG_STAFF.head : 1.022) : 1) - tall * 0.009;
+  // A man on the staff read large-headed over a collar (the owner, v24), and a
+  // head coach's in his hoodie still read massive, 8% past a player's (v40).
+  const fitted = padded ? fit.head : (staff ? (woman ? 1.012 : longStaff ? LONG_STAFF.head : 0.965) : 1) - tall * 0.009;
   const headScale = fitted * HEAD_SIZE;
   const vertical = headScale * profileHeight(f);
   // Frame at the eye line. Shortening the entire face and dropping it to the
