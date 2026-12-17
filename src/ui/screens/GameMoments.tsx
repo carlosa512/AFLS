@@ -35,8 +35,8 @@ export function shownMoments(moments: readonly Moment[], speed: number, own: rea
 }
 
 /**
- * A banner: the side's block (FLAG for a flag), the faces of the men who scored (dressed for `game`), the call, the
- * line under it, and a note at the side.
+ * A banner: the side's block (FLAG for a flag), the face of the player who made the play (dressed for `game`), the
+ * call, the line under it, and a note at the side.
  */
 export function MomentBanner({
   tone,
@@ -44,7 +44,7 @@ export function MomentBanner({
   head,
   line,
   side,
-  faces = [],
+  face,
   game,
 }: {
   tone: Tone;
@@ -52,12 +52,12 @@ export function MomentBanner({
   head: string;
   line: string;
   side?: string;
-  faces?: readonly Player[];
+  face?: Player;
   game?: Game;
 }) {
   const who = team ? team.abbrev : tone === 'flag' ? 'FLAG' : '';
   return (
-    <div className={`moment-banner ${tone}${faces.length ? ' with-faces' : ''}`}>
+    <div className={`moment-banner ${tone}${face ? ' with-face' : ''}`}>
       {who && (
         <div
           className="mb-who"
@@ -66,11 +66,9 @@ export function MomentBanner({
           {who}
         </div>
       )}
-      {faces.length > 0 && (
-        <div className="mb-faces">
-          {faces.map((p) => (
-            <PlayerAvatar key={p.id} player={p} team={team} size="tile" game={game} />
-          ))}
+      {face && (
+        <div className="mb-face">
+          <PlayerAvatar player={face} team={team} size="tile" game={game} />
         </div>
       )}
       <div className="mb-what">
@@ -287,7 +285,7 @@ export function GameMoments({
               head={banner.head}
               line={banner.line}
               side={banner.side}
-              faces={(banner.faces ?? []).map((id) => league.players[id]).filter((p): p is Player => !!p)}
+              face={banner.face === undefined ? undefined : league.players[banner.face]}
               game={game}
             />
           )}

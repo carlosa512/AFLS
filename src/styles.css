@@ -1894,19 +1894,22 @@ select {
     display: none;
   }
 }
-/* The men who scored, between the side's block and the call: a tile's face, a row's on a phone. */
-.moment-banner.with-faces {
+/* The player who made the play, between the side's block and the call: a tile's face (a row's on a phone) in a light
+   ring, so the picture sits in the banner rather than on it. */
+.moment-banner.with-face {
   grid-template-columns: auto auto minmax(0, 1fr) auto;
 }
-.mb-faces {
+.mb-face {
   display: flex;
   align-items: center;
-  gap: clamp(4px, 1vw, 8px);
   padding: clamp(4px, 1vw, 8px) 0 clamp(4px, 1vw, 8px) clamp(8px, 1.6vw, 14px);
   background: rgba(6, 10, 9, 0.8);
 }
+.mb-face .avatar {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
 @media (max-width: 640px) {
-  .mb-faces .avatar.face-tile {
+  .mb-face .avatar.face-tile {
     width: var(--face-row);
     height: var(--face-row);
   }

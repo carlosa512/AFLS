@@ -15,11 +15,10 @@ import { flagCall, injuryCall } from './stage/calls';
 export type Tone = 'score' | 'turnover' | 'flag' | 'injury';
 export type Moment =
   /**
-   * A block in a side's colours (none for a flag), a headline, a line under it, and a short note at the side. A score
-   * shows the faces of the men who made it (`faces`, by player id): the passer and the man who caught it, the man who
-   * ran it in or back, the kicker.
+   * A block in a side's colours (none for a flag), a headline, a line under it, and a short note at the side. A score,
+   * a takeaway or a fourth down stopped shows the face of the one player who made it (`face`, a player id).
    */
-  | { kind: 'banner'; tone: Tone; teamId: number | null; head: string; line: string; side?: string; faces?: number[] }
+  | { kind: 'banner'; tone: Tone; teamId: number | null; head: string; line: string; side?: string; face?: number }
   /** A man's line so far, after a big gain: his number when the game kept the jerseys. */
   | { kind: 'player'; playerId: number; teamId: number; number?: number; line: string }
   | { kind: 'quarter'; head: string }
@@ -52,40 +51,76 @@ function driveNote(plays: readonly PlayLogEntry[], index: number, homeId: number
   return `${count(d.snaps, 'play')} · ${d.yards} yds · ${gameClock(Math.max(0, Math.round(d.end - d.start)))}`;
 }
 
+/** A touchdown pass is the passer's when the throw made it: a deep ball (this many air yards or more)... */
+const DEEP_THROW = 20;
+/** ...that carried at least this share of the yards. A short pass a receiver took the rest of the way is his. */
+const THROW_SHARE = 0.5;
+
+/** Who stopped a snap: the sacker, the tackler, or the man who broke up the pass. Nobody when it was thrown away. */
+function stopper(e: PlayLogEntry, names: PlayNames): number | undefined {
+  const who = actorsIn(e);
+  if (e.kind === 'sack') return who.rush;
+  if (e.kind === 'incomplete')
+    return names.ids.get(/(?:broken up|batted down at the line) by (\S+?)[.,]?$/.exec(e.text)?.[1] ?? '');
+  return who.tackle;
+}
+
 /**
- * The men who made a score, by player id, as the log and the units on the field name them: a return's runner, the
- * passer and the man who caught it, the man who ran it in, the kicker. None for a safety, nor where the game kept no
- * word of who scored.
+ * The one player a banner shows, by player id, as the log and the units on the field name him: the man who scored (the
+ * passer when his throw made the touchdown), the kicker, the defender who took the ball or stopped the snap. None where
+ * the game kept no word of him.
  */
-function scorers(
+function faceFor(
   plays: readonly PlayLogEntry[],
   index: number,
+  head: string,
   sideId: number,
   homeId: number,
-  head: string,
   names: PlayNames,
   record?: FieldRecord,
-): number[] | undefined {
+): number | undefined {
   const e = plays[index];
   const named = (re: RegExp) => names.ids.get(re.exec(e.text)?.[1] ?? '');
   const onField = (key: 'qb' | 'k' | 'kr' | 'pr') =>
     record ? unitsAt(record, index)[sideId === homeId ? 0 : 1][key] : undefined;
-  // A return is told on a line of its own: the man named, else (a name two players share) the returner on the field,
-  // or the man who took the ball on the play before.
-  const back = / returns (it|the kickoff|the punt) /.exec(e.text)?.[1];
-  const returner = () =>
-    back === 'the kickoff' ? onField('kr') : back === 'the punt' ? onField('pr') : actorsIn(plays[index - 1] ?? e).take;
-  const ids: (number | undefined)[] =
-    head === 'Field goal'
-      ? [onField('k') ?? named(/^(\S+) \d+-yard field goal/)]
-      : head !== 'Touchdown'
-        ? []
-        : back
-          ? [named(/^(\S+) returns /) ?? returner()]
-          : e.kind === 'pass'
-            ? [onField('qb') ?? named(/^(\S+) pass /), actorsIn(e).ball]
-            : [actorsIn(e).ball];
-  return ids.length && ids.every((id) => id !== undefined) ? (ids as number[]) : undefined;
+  // The snap a note follows (a turnover on downs, a safety).
+  const snap = [...plays.slice(0, index)].reverse().find((x) => x.down > 0);
+  switch (head) {
+    case 'Field goal':
+      return onField('k') ?? named(/(\S+) \d+-yard field goal is GOOD/);
+    case 'Extra point':
+      return onField('k') ?? named(/(\S+) (?:\d+-yard )?extra point is GOOD/);
+    case 'Interception':
+    case 'Fumble':
+      return actorsIn(e).take;
+    case 'Turnover on downs':
+    case 'Safety':
+      return snap ? stopper(snap, names) : undefined;
+    case 'Two points':
+      return / returns it for 2 points/.test(e.text) ? named(/— (\S+) returns it for 2 points/) : actorsIn(e).ball;
+    case 'Touchdown': {
+      // A return is told on a line of its own: the man named, else (a name two players share) the returner on the
+      // field, or the man who took the ball on the play before.
+      const back = / returns (it|the kickoff|the punt) /.exec(e.text)?.[1];
+      if (back)
+        return (
+          named(/^(\S+) returns /) ??
+          (back === 'the kickoff'
+            ? onField('kr')
+            : back === 'the punt'
+              ? onField('pr')
+              : actorsIn(plays[index - 1] ?? e).take)
+        );
+      if (e.kind === 'pass' && e.air !== undefined && e.from !== undefined && e.to !== undefined) {
+        const dir = e.offense === homeId ? 1 : -1;
+        const air = (e.air - e.from) * dir;
+        if (air >= DEEP_THROW && air >= THROW_SHARE * (e.to - e.from) * dir)
+          return onField('qb') ?? named(/^(\S+) pass /);
+      }
+      return actorsIn(e).ball;
+    }
+  }
+  return undefined;
 }
 
 /** The banner the play at `index` makes, or none. One at most: a score before a giveaway before a flag. */
@@ -104,26 +139,24 @@ function bannerFor(
   const other = (id: number) => (id === home.id ? away : home);
   const ball = (t: Team) => `${t.city} ball`;
 
+  // A banner with the face of the one player who made the play, when the game named him.
+  const shown = (b: Omit<Extract<Moment, { kind: 'banner' }>, 'kind'>): Moment => {
+    const face = b.teamId === null ? undefined : faceFor(plays, index, b.head, b.teamId, home.id, names, record);
+    return { kind: 'banner', ...b, ...(face !== undefined ? { face } : {}) };
+  };
+
   // A score: read off the scoreboard, so a return and a defender's touchdown go to the side that scored.
   const points = dh + da;
-  if (points > 0 && e.kind !== 'xp' && !isTry(e)) {
+  if (points > 0) {
     const side = dh > 0 ? home : away;
-    const score = (head: string, line: string): Moment => {
-      const faces = scorers(plays, index, side.id, home.id, head, names, record);
-      return {
-        kind: 'banner',
-        tone: 'score',
-        teamId: side.id,
-        head,
-        line,
-        ...(driveNote(plays, index, home.id) ? { side: driveNote(plays, index, home.id) } : {}),
-        ...(faces ? { faces } : {}),
-      };
-    };
-    if (points === 6) return score('Touchdown', e.text.replace(/[,.]? ?(?:for a )?TOUCHDOWN!?.*$/, ''));
-    if (points === 3) return score('Field goal', kick(e.text));
-    if (points === 2)
-      return { kind: 'banner', tone: 'score', teamId: side.id, head: 'Safety', line: `${side.city} scores 2` };
+    const score = (head: string, line: string, note?: string) =>
+      shown({ tone: 'score', teamId: side.id, head, line, ...(note ? { side: note } : {}) });
+    if (e.kind === 'xp') return score('Extra point', /(\S+) (?:\d+-yard )?extra point is GOOD/.exec(e.text)?.[1] ?? '');
+    if (isTry(e)) return score('Two points', e.text.replace(/^Two-point try: /, '').replace(/ — .*$/, ''));
+    const drive = driveNote(plays, index, home.id);
+    if (points === 6) return score('Touchdown', e.text.replace(/[,.]? ?(?:for a )?TOUCHDOWN!?.*$/, ''), drive);
+    if (points === 3) return score('Field goal', kick(e.text), drive);
+    if (points === 2) return score('Safety', `${side.city} scores 2`);
   }
 
   if (e.kind === 'fg' && /NO GOOD/.test(e.text))
@@ -131,32 +164,39 @@ function bannerFor(
   if (e.kind === 'int') {
     const m = /^(\S+) pass .*INTERCEPTED by (\S+)/.exec(e.text);
     const to = other(e.offense);
-    return {
-      kind: 'banner',
+    return shown({
       tone: 'turnover',
       teamId: to.id,
       head: 'Interception',
       line: m ? `${m[2]} picks off ${m[1]}` : '',
       side: ball(to),
-    };
+    });
   }
   if (fumbleIn(e)?.lost) {
     const m = /FUMBLE, recovered by (\S+?)[.,]?(?:\s|$)/.exec(e.text);
     const to = other(e.offense);
-    return {
-      kind: 'banner',
+    return shown({
       tone: 'turnover',
       teamId: to.id,
       head: 'Fumble',
       line: m ? `Recovered by ${m[1]}` : '',
       side: ball(to),
-    };
+    });
   }
   if (e.text === 'Turnover on downs.') {
     // The note follows the snap that came up short: the ball goes to the side that stopped it.
     const snap = [...plays.slice(0, index)].reverse().find((x) => x.down > 0);
     const to = other(snap?.offense ?? e.offense);
-    return { kind: 'banner', tone: 'turnover', teamId: to.id, head: 'Turnover on downs', line: '', side: ball(to) };
+    // The man who stopped it, named under the call when the play names him alone.
+    const by = snap ? stopper(snap, names) : undefined;
+    const name = by === undefined ? undefined : [...names.ids].find(([, id]) => id === by)?.[0];
+    return shown({
+      tone: 'turnover',
+      teamId: to.id,
+      head: 'Turnover on downs',
+      line: name ? `Stopped by ${name}` : '',
+      side: ball(to),
+    });
   }
 
   const hurt = injuryCall(e);
