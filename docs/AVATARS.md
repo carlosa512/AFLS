@@ -47,8 +47,9 @@ A face is rolled from an identity, so the same identity is the same face everywh
   home and away, the special uniforms, the number's font and the sleeve stripes; section 6); a prospect in his school's
   colors through his college season, in combine wear from the season's end through free agency, and in his draft-day
   look while his class is on the board. A free agent wears the app's grey-green (`FREE_AGENT` in `color.ts`).
-- **His gear** (`gearOf`, section 7): the portrait shows his sleeve and his undershirt sleeve; the other pieces are
-  picked and kept the same way and wait for the player editor (round 2).
+- **His gear** (`gearOf`, section 7): the portrait shows his sleeve (full, three-quarter, half or padded:
+  `DRAWN_SLEEVES` in `portraits/kits.tsx`) and his undershirt sleeve; the other pieces are picked and kept the same
+  way and wait for the player editor (round 2).
 - **A captain** wears the patch on his jersey, one star for each season in a row (`captainStreak`).
 - **His expression** leans on your scouts' read of his personality (`personalityRead`, your team's view), never on
   the truth; a retired player and a player you have no read on take only their identity's.
@@ -126,8 +127,9 @@ reads ratings.
   85% of players pull on full sleeves in the color they'd pick anyway, half the tackles, never the offensive line
   ([SI](https://www.si.com/more-sports/2010/12/08/long-sleeves)).
 - **Your pick** (the card's pencil): name, number and gear in one editor, kept on the player (`Player.gear`,
-  `editPlayerGear`); "Back to his own" drops it. The helmet row (`HELMET_LABEL`, `helmetModelOf` in `helmet.ts`) stays
-  until the player editor replaces it; no portrait draws a helmet.
+  `editPlayerGear`); "Back to his own" drops it. The gear row offers only what the portrait draws: a sleeve from
+  `DRAWN_SLEEVES` or an undershirt sleeve, its arm and its color. The rest of a save's gear (a helmet, bands, pads, a
+  brace) is kept as it is and waits for the player editor (round 2).
 
 ## 8. Rookies
 

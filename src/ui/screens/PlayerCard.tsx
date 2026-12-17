@@ -32,17 +32,7 @@ import {
 } from '../../engine/training';
 import { targetsFor } from '../../engine/familiarity';
 import { tradeContext } from '../../engine/trade/context';
-import type {
-  Gear,
-  GearColor,
-  GearSide,
-  HelmetModel,
-  League,
-  Player,
-  Position,
-  SleeveLength,
-  StatLine,
-} from '../../engine/types';
+import type { Gear, GearColor, GearSide, League, Player, Position, SleeveLength, StatLine } from '../../engine/types';
 import { OFFSEASON_PHASES } from '../../engine/types';
 import { MAX_COMPARE, useNav } from '../App';
 import { chairNoun, playerCoachLine } from '../coaching';
@@ -52,7 +42,7 @@ import { MoodPill } from '../morale';
 import { LinkedText, type Who } from '../moves';
 import { store } from '../store';
 import { ownGear } from '../playerGear';
-import { HELMET_LABEL, helmetModelOf } from '../helmet';
+import { DRAWN_SLEEVES } from '../portraits/kits';
 import { CaptainPatch, captainStreak } from '../captainPatch';
 import { TradeActions } from '../offers';
 import { ContractActions, ContractSummary, ContractYears, contractLabel } from '../contracts';
@@ -339,7 +329,6 @@ function IdentityEditor({
       <GearEditor
         gear={draft.gear}
         custom={draft.custom}
-        ownHelmet={helmetModelOf({ ...p, gear: undefined })}
         onChange={(gear) => onDraft({ gear, custom: true })}
         onReset={() => onDraft({ gear: ownGear(p), custom: false })}
       />
@@ -367,14 +356,11 @@ const COLOR_LABEL: Record<GearColor, string> = {
   secondary: 'Second color',
 };
 const SIDE_LABEL: Record<GearSide, string> = { both: 'Both arms', left: 'Left arm', right: 'Right arm' };
-const SLEEVE_LABEL: Record<SleeveLength, string> = {
+const SLEEVE_LABEL: Partial<Record<SleeveLength, string>> = {
   full: 'Full',
   threeQuarter: 'Three-quarter',
   half: 'Half',
-  forearm: 'Forearm',
-  shooter: 'Shooter',
   padded: 'Padded',
-  paddedElbow: 'Padded elbow',
 };
 
 /** One labelled dropdown of the gear editor. */
@@ -404,21 +390,19 @@ function GearSelect<T extends string>({
 }
 
 /**
- * His gear, one row a piece: his helmet, a sleeve (or an undershirt sleeve), a play-call wristband, a band, elbow pads,
- * a shoulder brace. Anything goes, whatever his position; "Back to his own" returns him to what the avatar picks. A
- * cold game still pulls full sleeves on (`gearOf`).
+ * His gear as his portrait shows it: a sleeve or an undershirt sleeve, its arm and its color. The rest of `Gear` stays
+ * as it is and waits for the player editor (round 2 of `docs/superpowers/specs/2026-12-17-portraits-in-game-design.md`),
+ * and a sleeve the portrait doesn't draw reads as none. "Back to his own" returns him to what the game picks. A cold
+ * game still pulls full sleeves on (`gearOf`).
  */
 export function GearEditor({
   gear,
   custom,
-  ownHelmet,
   onChange,
   onReset,
 }: {
   gear: Gear;
   custom: boolean;
-  /** The shell the game picks for him, named in the "His own" option. */
-  ownHelmet: HelmetModel;
   onChange: (g: Gear) => void;
   onReset: () => void;
 }) {
@@ -427,148 +411,40 @@ export function GearEditor({
     for (const k of drop) delete next[k];
     onChange(next);
   };
-  const sleeveKind = gear.sleeve?.length ?? (gear.undershirt ? 'undershirt' : 'none');
-  const sleeveColor = gear.sleeve?.color ?? gear.undershirt ?? 'black';
+  const sleeve = gear.sleeve && DRAWN_SLEEVES.includes(gear.sleeve.length) ? gear.sleeve : undefined;
+  const sleeveKind = sleeve?.length ?? (gear.undershirt ? 'undershirt' : 'none');
+  const sleeveColor = sleeve?.color ?? gear.undershirt ?? 'black';
+  const kinds = { none: 'None', undershirt: 'Undershirt', ...SLEEVE_LABEL } as Record<typeof sleeveKind, string>;
   return (
     <fieldset className="gear-edit">
       <legend className="eyebrow">Gear</legend>
       <div className="gear-edit-row">
         <GearSelect
-          label="Helmet"
-          value={gear.helmet ?? 'own'}
-          options={{ own: `His own (${HELMET_LABEL[ownHelmet]})`, ...HELMET_LABEL }}
-          onChange={(v) => (v === 'own' ? set({}, ['helmet']) : set({ helmet: v }))}
-        />
-      </div>
-      <div className="gear-edit-row">
-        <GearSelect
           label="Sleeve"
           value={sleeveKind}
-          options={{ none: 'None', undershirt: 'Undershirt', ...SLEEVE_LABEL }}
+          options={kinds}
           onChange={(v) =>
             v === 'none'
               ? set({}, ['sleeve', 'undershirt'])
               : v === 'undershirt'
                 ? set({ undershirt: sleeveColor }, ['sleeve'])
-                : set({ sleeve: { length: v, color: sleeveColor, side: gear.sleeve?.side ?? 'both' } }, ['undershirt'])
+                : set({ sleeve: { length: v, color: sleeveColor, side: sleeve?.side ?? 'both' } }, ['undershirt'])
           }
         />
-        {gear.sleeve && (
+        {sleeve && (
           <GearSelect
             label="Arm"
-            value={gear.sleeve.side}
+            value={sleeve.side}
             options={SIDE_LABEL}
-            onChange={(side) => set({ sleeve: { ...gear.sleeve!, side } })}
+            onChange={(side) => set({ sleeve: { ...sleeve, side } })}
           />
         )}
         {sleeveKind !== 'none' && (
           <GearSelect
-            label="Colour"
+            label="Color"
             value={sleeveColor}
             options={COLOR_LABEL}
-            onChange={(color) =>
-              gear.sleeve ? set({ sleeve: { ...gear.sleeve, color } }) : set({ undershirt: color })
-            }
-          />
-        )}
-      </div>
-      <div className="gear-edit-row">
-        <GearSelect
-          label="Wristband"
-          value={gear.wristband?.side ?? 'none'}
-          options={{ none: 'None', left: 'Left wrist', right: 'Right wrist' }}
-          onChange={(v) =>
-            v === 'none'
-              ? set({}, ['wristband'])
-              : set({ wristband: { side: v, color: gear.wristband?.color ?? 'white' } })
-          }
-        />
-        {gear.wristband && (
-          <GearSelect
-            label="Colour"
-            value={gear.wristband.color}
-            options={COLOR_LABEL}
-            onChange={(color) => set({ wristband: { ...gear.wristband!, color } })}
-          />
-        )}
-      </div>
-      <div className="gear-edit-row">
-        <GearSelect
-          label="Band"
-          value={gear.band?.at ?? 'none'}
-          options={{ none: 'None', biceps: 'Biceps', forearm: 'Forearm' }}
-          onChange={(v) =>
-            v === 'none'
-              ? set({}, ['band'])
-              : set({
-                  band: {
-                    at: v,
-                    color: gear.band?.color ?? 'white',
-                    side: gear.band?.side ?? (v === 'biceps' ? 'both' : 'left'),
-                  },
-                })
-          }
-        />
-        {gear.band && (
-          <>
-            <GearSelect
-              label="Arm"
-              value={gear.band.side}
-              options={SIDE_LABEL}
-              onChange={(side) => set({ band: { ...gear.band!, side } })}
-            />
-            <GearSelect
-              label="Colour"
-              value={gear.band.color}
-              options={COLOR_LABEL}
-              onChange={(color) => set({ band: { ...gear.band!, color } })}
-            />
-          </>
-        )}
-      </div>
-      <div className="gear-edit-row">
-        <GearSelect
-          label="Elbow pads"
-          value={gear.elbowPads ? 'on' : 'none'}
-          options={{ none: 'None', on: 'On' }}
-          onChange={(v) =>
-            v === 'none' ? set({}, ['elbowPads']) : set({ elbowPads: { color: 'black', side: 'both' } })
-          }
-        />
-        {gear.elbowPads && (
-          <>
-            <GearSelect
-              label="Arm"
-              value={gear.elbowPads.side}
-              options={SIDE_LABEL}
-              onChange={(side) => set({ elbowPads: { ...gear.elbowPads!, side } })}
-            />
-            <GearSelect
-              label="Colour"
-              value={gear.elbowPads.color}
-              options={COLOR_LABEL}
-              onChange={(color) => set({ elbowPads: { ...gear.elbowPads!, color } })}
-            />
-          </>
-        )}
-      </div>
-      <div className="gear-edit-row">
-        <GearSelect
-          label="Shoulder brace"
-          value={gear.shoulderBrace?.side ?? 'none'}
-          options={{ none: 'None', left: 'Left shoulder', right: 'Right shoulder' }}
-          onChange={(v) =>
-            v === 'none'
-              ? set({}, ['shoulderBrace'])
-              : set({ shoulderBrace: { side: v, strap: gear.shoulderBrace?.strap ?? 'primary' } })
-          }
-        />
-        {gear.shoulderBrace && (
-          <GearSelect
-            label="Strap"
-            value={gear.shoulderBrace.strap}
-            options={{ primary: 'Team color', secondary: 'Second color' }}
-            onChange={(strap) => set({ shoulderBrace: { ...gear.shoulderBrace!, strap } })}
+            onChange={(color) => (sleeve ? set({ sleeve: { ...sleeve, color } }) : set({ undershirt: color }))}
           />
         )}
       </div>

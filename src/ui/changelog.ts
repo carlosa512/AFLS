@@ -16,7 +16,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     version: '0.5.6',
     date: '2026-12-17',
     title: 'Faces in the game',
-    text: 'Players, coaches, scouts, medics and general managers wear their own portraits now, bigger in lists and on cards.',
+    text: 'Players, coaches, scouts, medics and general managers wear their own portraits now, bigger in lists and on cards. The gear editor offers the sleeves a portrait shows.',
   },
   {
     version: '0.5.5',

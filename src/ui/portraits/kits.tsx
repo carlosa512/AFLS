@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import type { Gear, GearColor, NumberFont, SleeveStyle } from '../../engine/types';
+import type { Gear, GearColor, NumberFont, SleeveLength, SleeveStyle } from '../../engine/types';
 import { contrast, mix, shade, tint, type Kit, type TeamColors } from '../color';
 import { ink, rim, type Face } from './face';
 
@@ -32,6 +32,9 @@ const varsity = [
 // its lower third as a photo would. Larger, it ran into the arm openings and read
 // as a cartoon (the owner, v28); whole inside the ring it read as a sticker.
 // Two-thirds of the digit shows the 8's lower bowl and the 9's open foot.
+/** The sleeves a portrait draws, and so the ones the card's gear editor offers. */
+export const DRAWN_SLEEVES: readonly SleeveLength[] = ['full', 'threeQuarter', 'half', 'padded'];
+
 export const NUMBER = { height: 1.5, top: 155, tallDrop: 2.5, span: 82 };
 export const NUMBER_WIDTH: Record<NumberFont, number> = {
   wide: 1.28,
@@ -380,7 +383,7 @@ export function Jersey({
         const sleeve = gear?.sleeve;
         const covered =
           sleeve &&
-          ['full', 'half', 'threeQuarter', 'padded'].includes(sleeve.length) &&
+          DRAWN_SLEEVES.includes(sleeve.length) &&
           (sleeve.side === 'both' || sleeve.side === (side ? 'left' : 'right'));
         const fill = covered ? textile(sleeve.color) : f.skin;
         return (
