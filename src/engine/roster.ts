@@ -6,7 +6,7 @@ import { skill } from './attributes';
 import { slotOvr } from './familiarity';
 import { playerOvr, STARTERS } from './positions';
 import { sizeEdge, typicalAt } from './size';
-import type { Coach, DepthChart, Gear, Injury, League, Player, PlayingAt, Position, Team } from './types';
+import type { Coach, DepthChart, FaceEdit, Gear, Injury, League, Player, PlayingAt, Position, Team } from './types';
 import { POSITIONS } from './types';
 import type { RosterList } from './personnel/types';
 
@@ -204,6 +204,7 @@ export const RETIRED_KEEP: readonly (keyof Player)[] = [
   'college',
   'portrait',
   'gear',
+  'look',
   'captainSeasons',
   'retiredConcussions',
   'retired',
@@ -586,6 +587,13 @@ export function editPlayerGear(league: League, playerId: number, gear: Gear | nu
   const p = league.players[playerId];
   if (gear) p.gear = JSON.parse(JSON.stringify(gear)) as Gear;
   else delete p.gear;
+}
+
+/** Keep the parts of a player's face you changed, or `null` (or nothing changed) to give him back his own. Cosmetic. */
+export function editPlayerLook(league: League, playerId: number, look: FaceEdit | null): void {
+  const p = league.players[playerId];
+  if (look && Object.keys(look).length) p.look = { ...look };
+  else delete p.look;
 }
 
 /**

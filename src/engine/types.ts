@@ -537,6 +537,11 @@ export interface Player {
   portrait?: string;
   /** The gear you chose for his avatar (the card's pencil); without it the avatar picks his own. Never read by play. */
   gear?: Gear;
+  /**
+   * The parts of his face you changed (the card's pencil), as the studio names them; without it his face is the
+   * generator's. Never read by play.
+   */
+  look?: FaceEdit;
   /** The league years he was named a captain, oldest first (his avatar's patch counts the ones in a row). */
   captainSeasons?: number[];
   /** A player who retired over his concussions: how many he had, kept for his retirement letter after his injuries go. */
