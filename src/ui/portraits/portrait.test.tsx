@@ -1509,6 +1509,15 @@ describe('The v38 marks (v39.2)', () => {
     const [top, bottom] = Array.from(band.matchAll(/Q100 ([\d.]+)/g), (m) => Number(m[1]));
     expect(bottom - top).toBeGreaterThanOrEqual(2.6);
   });
+  it('never rolls braids, locs or a coily cut for a woman with light skin, as for a man (W591175)', () => {
+    const fair = [0, 1, 6].map((t) => tones[t][0]);
+    const women = Array.from({ length: 4000 }, (_, i) => features('F' + i, 52, 163, true, true)).filter((f) =>
+      fair.includes(f.skin),
+    );
+    expect(women.length).toBeGreaterThan(1000);
+    const textured = ['braids', 'cornrows', 'locs', 'locfade', 'twists', 'puff', 'twa'];
+    expect(women.filter((f) => textured.includes(f.cut)).map((f) => f.cut)).toEqual([]);
+  });
   it('gives a man on the staff with a long head a smaller head over broader shoulders (R401117)', () => {
     const look = {
       ...references[1],

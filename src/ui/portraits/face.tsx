@@ -241,11 +241,12 @@ export function features(id: string, age: number, weight: number, woman = false,
   // fifty most wear it shorter, curtain bangs included.
   if (woman && (cut === 'long' || cut === 'curtain') && age >= 50 && roll('long-later', 3) > 0)
     cut = (['lob', 'bob', 'pixie', 'waves'] as const)[roll('shorter', 4)];
-  // Braids, locs, a puff and a short natural on a woman with light skin are
-  // rare: they came up as often as on darker skin and read wrong (the owner, v24).
+  // Braids, locs, a puff and a short natural on a woman with light skin read
+  // wrong (the owner, v24). Kept for one in twelve, they still came up (v38,
+  // W591175): she never rolls them now, as a man with light skin never does.
   const fair = tone <= 1 || tone === 6;
   const coily = (c: Cut) => woman && fair && (c === 'puff' || c === 'twa');
-  const keepTexture = woman && fair && (plaited.has(cut) || coily(cut)) ? 8 : 42;
+  const keepTexture = woman && fair && (plaited.has(cut) || coily(cut)) ? 0 : 42;
   if ((plaited.has(cut) || coily(cut)) && roll('texture', 100) >= keepTexture) {
     const alternatives = rest.filter((c) => !plaited.has(c) && !coily(c));
     cut = alternatives[roll('loose-cut', alternatives.length)];
