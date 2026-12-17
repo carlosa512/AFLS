@@ -1,18 +1,23 @@
 import { personalityRead } from '../../engine/personality';
-import type { Coach, Game, GeneralManager, League, Medic, Player, Staff, Team } from '../../engine/types';
+import type { Coach, FaceEdit, Game, GeneralManager, League, Medic, Player, Staff, Team } from '../../engine/types';
 import { captainStreak } from '../captainPatch';
 import { FREE_AGENT, type TeamColors } from '../color';
 import { isOffseasonPhase } from '../format';
 import { coldGame, gearOf } from '../playerGear';
 import { STAFF_FAMILY } from '../staffLook';
 import { uniformFor } from '../uniform';
-import { features } from './face';
+import { allowedEdit, choicesOf, faceOf, mouthOf } from './choices';
+import { features, type Face } from './face';
 import type { FaceLook } from './GameFace';
 import { outfitFor, paletteFor } from './look';
 import type { StaffJob } from './staff';
 
 // Who wears which face in the game: the props `Portrait` draws for a player, a staff member or a general manager. Pure
 // readers of the league, so the same person draws the same way on every screen.
+
+/** The parts of a man's face you changed that his face may still wear (the owner's rules hold over a saved look). */
+const editedFace = (look: FaceEdit, own: Face, identity: string, player: boolean) =>
+  faceOf(allowedEdit(look, { woman: false, player }, choicesOf(own).tone), own, identity);
 
 const colorsOf = (team: Pick<Team, 'colors'> | null | undefined): TeamColors =>
   team ? { primary: team.colors[0], secondary: team.colors[1] } : FREE_AGENT;
@@ -39,6 +44,16 @@ export function playerFace(league: League | null, player: Player, team: Team | n
     kit: dressed?.kit,
     font: dressed?.font,
     sleeves: dressed?.sleeves,
+    // His own face is rolled only when you changed it, so a row of faces costs nothing more.
+    ...(player.look && {
+      face: editedFace(
+        player.look,
+        features('P' + player.id, player.age, player.weightLb, false, false),
+        'P' + player.id,
+        true,
+      ),
+      mouth: mouthOf(player.look),
+    }),
   };
 }
 
@@ -83,13 +98,15 @@ export function staffFace(league: League | null, person: Coach | Medic | Staff):
   if (playedAs === undefined) return look;
   const player = league?.players[playedAs];
   const identity = 'P' + playedAs;
+  const own = features(identity, person.age, player?.weightLb ?? 225, false, false);
   return {
     ...look,
     identity,
     weight: player?.weightLb,
     height: player?.heightIn,
-    // the generator rolls glasses for anyone past 30 and draws them on staff: a player never wore them
-    face: { ...features(identity, person.age, player?.weightLb ?? 225, false, false), glasses: 0 },
+    // the generator rolls glasses for anyone past 30 and draws them on staff: a player never wore them. The face you
+    // set for him as a player stays, less what only a player wears (eye black, a nose strip, a piercing).
+    face: { ...own, ...(player?.look && editedFace(player.look, own, identity, false)), glasses: 0 },
   };
 }
 

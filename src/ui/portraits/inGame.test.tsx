@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createLeague } from '../../engine/generate';
 import { personalityRead } from '../../engine/personality';
-import { RETIRED_KEEP } from '../../engine/roster';
+import { RETIRED_KEEP, slimRetired } from '../../engine/roster';
 import type { Player } from '../../engine/types';
 import { FREE_AGENT } from '../color';
 import { PlayerAvatar } from '../components';
@@ -11,6 +11,7 @@ import { GmAvatar } from '../gm';
 import { StaffAvatar } from '../staffAvatar';
 import { coldGame, gearOf } from '../playerGear';
 import { uniformFor } from '../uniform';
+import { choicesOf } from './choices';
 import { features } from './face';
 import { GameFace, samePortrait, type FaceLook } from './GameFace';
 import { gmFace, playerFace, staffFace } from './inGame';
@@ -194,5 +195,43 @@ describe('The game draws faces (round 1)', () => {
   it('draws coaches, scouts, medics and general managers as themselves', () => {
     expect(renderToStaticMarkup(<StaffAvatar person={director} size="tile" />)).toContain('data-outfit="scout"');
     expect(renderToStaticMarkup(<GmAvatar league={l} gm={gm} size="card" />)).toContain('data-outfit="gm"');
+  });
+});
+
+describe('The game draws the edits (round 2)', () => {
+  const l = createLeague({ seed: 'faces' });
+  const team = l.teams[l.userTeamId];
+  const pro = Object.values(l.players).find((p) => p.teamId === team.id)!;
+  const coach = Object.values(l.coaches).find((c) => c.teamId === team.id)!;
+  const own = (p: Player) => features('P' + p.id, p.age, p.weightLb, false, false);
+
+  it("draws a player's edits", () => {
+    const edited = { ...pro, look: { beard: 1, mouth: 4 } };
+    const f = playerFace(l, edited, team);
+    expect(f.face?.beard).toBe(1);
+    expect(f.mouth).toBe('smile');
+    const draw = (p: Player) => renderToStaticMarkup(<Portrait {...playerFace(l, p, team)} size={160} />);
+    expect(draw(edited)).not.toBe(draw(pro));
+  });
+  it('skips an edit the rules no longer allow', () => {
+    const fair = Object.values(l.players).find((p) => !p.retired && choicesOf(own(p)).tone === 0)!;
+    expect(playerFace(l, { ...fair, look: { cut: 'locs' } }, null).face?.cut).toBeUndefined();
+  });
+  it('draws nothing extra for a player with no look', () => {
+    const f = playerFace(l, pro, team);
+    expect(f.face).toBeUndefined();
+    expect(f.mouth).toBeUndefined();
+  });
+  it('a retired player keeps his edits', () => {
+    const gone = { ...pro, retired: true, teamId: null, look: { beard: 1 } } as Player;
+    slimRetired(gone);
+    expect(playerFace(l, gone, null).face?.beard).toBe(1);
+  });
+  it('a coach who played wears his edits, not his eye black', () => {
+    const player = { ...pro, look: { beard: 1, detail: 2 } };
+    const f = staffFace({ ...l, players: { ...l.players, [pro.id]: player } }, { ...coach, playerId: pro.id });
+    expect(f.face?.beard).toBe(1);
+    expect(f.face?.detail).toBe(features('P' + pro.id, coach.age, pro.weightLb, false, false).detail);
+    expect(f.face?.glasses).toBe(0);
   });
 });
