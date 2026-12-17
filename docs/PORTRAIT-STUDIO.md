@@ -2,6 +2,16 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v39 · Expressions
+
+The owner marked 125 faces from v38: 118 good, 4 bad and 3 passed. Before the faces go in the game they asked to review which personality shows which face, and how the grin looks.
+
+- **Which read shows which face.** A player's personality, or a coach's, puts him in one of five groups, and each group rolls its own expressions (`expressionFor` in `look.ts`). Stern reads (Hothead, Dirty Player, the Disciplinarian…) are calm, focused or wry, and never smile or grin. Reserved reads are mostly calm. Confident reads take any of the four evenly. Warm reads smile most and are never focused. Even-Keeled, Coaster and anyone without a read (scouts, medics, GMs) take any of the four evenly. A woman's focused mouth is drawn calm.
+- **The grin.** Since v16 only the editor gave it. It was a wide white crescent on a face that didn't change with it, so it read as forced. It is now a slimmer band of teeth under a fuller lower lip, no wider than the smile, with the cheeks lifting the lines beside the mouth and narrowing the eyes a little. It rolls again on warmer reads: 13 in 100 for a warm read, 6 for a confident one, 5 for an even one, 2 for a reserved one, and never for a stern one.
+- **Editor.** A new section, Compare expressions, shows the face in all five mouths, marked "his roll" on the one his read gives him. Under it a table lists every read, grouped, with how often each expression rolls. Clicking a read gives the face that read and its roll.
+- **Review 20** is a new set, **Expressions** (`afls-portrait-review-v39`): 15 men, four of them coaches, and 5 women on staff, every expression at least three times and five grins, across every skin. Every card in every mode now names the read and the expression it rolled ("Easygoing → Grin", "No read → Calm", "Set by hand" when the mouth is chosen).
+- **At game size.** The game draws faces 28 to 52 pixels wide. Below about 100 none of the expressions read, not even the grin: there the face, hair and build carry the person.
+
 ## v38 · The strength coach, and the v37 marks
 
 The owner marked 120 faces from v37: 108 good, 12 bad. They also confirmed that a whistle belongs to the strength and conditioning coach, not to the coordinators and position coaches, who wear a headset on game day. That is how the game already dresses them (`staffLook.ts`).

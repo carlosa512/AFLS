@@ -732,7 +732,9 @@ const mouthInk = {
   focused: 'M85.11 90.83L95.11 89.22L100 89.77L104.91 89.22L114.89 90.83L106 91.34H94Z',
   wry: 'M85.64 90.13L95.54 89.81L100.1 90.2Q110.89 89.78 114.7 87.33L113.63 89.35Q101.2 94 85.64 90.13Z',
   smile: 'M84.48 88.04Q99.38 91.47 115.5 87.86C108.56 93.12 91.16 92.84 84.48 88.04Z',
-  grin: 'M83.7 86.55Q101.8 91.2 116.6 85.5Q111.7 94.97 101 95.34Q90 95.9 83.7 86.55Z',
+  // A grin parts the lips only as far as the top teeth: the open crescent,
+  // wider than the smile and white to the corners, read as forced (v39).
+  grin: 'M84.9 87.75Q100.2 91.6 115.2 87.4Q112 94.2 100.4 94.75Q89.2 95 84.9 87.75Z',
 };
 function Lips({ f, mouth }: { f: Face; mouth: Mouth }) {
   const grin = mouth === 'grin';
@@ -767,8 +769,15 @@ function Lips({ f, mouth }: { f: Face; mouth: Mouth }) {
       <path d={mouthInk[mouth]} fill={edge} />
       {grin ? (
         <>
-          <path d="M85.53 87.71Q101.66 91.39 114.75 86.75L111.83 90.18Q98 94.71 88 90.33Z" fill="#FFFAF0" />
-          <path d="M93.15 93.69Q98.3 92.21 105.62 93.9Q98.83 95.83 93.15 93.69" fill={lip} />
+          <path
+            d="M86.4 88.35Q100.2 91.75 113.7 88.05L112.2 90.6Q100.2 94.2 88.1 90.9Z"
+            fill={mix('#F6F0E6', f.skin, 0.14)}
+          />
+          <path
+            d="M88 93Q100 96.3 112.4 92.7Q108 96.2 100.2 96.35Q92.6 96.4 88 93Z"
+            fill={lip}
+            opacity={f.woman ? 0.8 : 0.5}
+          />
         </>
       ) : (
         <path
@@ -877,7 +886,10 @@ function Eyes({
   const browAngle = intent ? 1.08 : warm ? -1.6 : 0;
   const browY = (f.woman ? 0.67 : 1.63) + (1 - f.browHeight) * 1.12 + (f.eye === 4 ? 0.45 : f.eye === 2 ? -0.36 : 0);
   const eyeScale = eye.scale;
-  const apertureScale = eye.height * (warm ? 0.93 : 1);
+  // A grin reaches the eyes: the lower lid rises and the cheek pushes a
+  // crease under it. Without it the open mouth read as forced (v39).
+  const grin = mouth === 'grin';
+  const apertureScale = eye.height * (grin ? 0.85 : warm ? 0.93 : 1);
   const crease = mix(shadow, ink, 0.43);
   const sclera = mix('#F8EEE2', f.skin, 0.105);
   const browTransform = (side: number) =>
@@ -934,6 +946,14 @@ function Eyes({
               fill={crease}
               opacity={f.age < 35 ? 0.31 : 0.46}
             />
+            {grin && (
+              <path
+                d="M-6.4 3.2Q-1 6.2 4.8 3.1Q-.9 5.3 -6.4 3.2Z"
+                transform={`translate(0 ${lower + 0.33})`}
+                fill={crease}
+                opacity=".42"
+              />
+            )}
           </g>
           {marks.crease > 0 && (
             <path
@@ -1602,7 +1622,7 @@ function Hoop({ d, metal }: { d: string; metal: number }) {
 
 // How wide and how full the mouth is drawn, as scales on the drawing.
 export function mouthSize(f: Pick<Face, 'woman' | 'fullness' | 'shape' | 'lips' | 'volume'>, mouth: Mouth) {
-  const raised = mouth === 'wry' || mouth === 'smile';
+  const raised = mouth === 'wry' || mouth === 'smile' || mouth === 'grin';
   // A heavy or round man's mouth widens with his cheeks: on a broad face the
   // same mouth read small and pursed (the owner, v31).
   const broad = f.woman ? 1 : 1 + Math.max(0, f.fullness) * 0.07 + (f.shape === 3 ? 0.03 : 0);
@@ -1640,7 +1660,7 @@ export function FaceArt({
   const mouthY = f.woman ? 88.56 : 89.08;
   // The lower lip's lowest point, before the mouth is scaled about y 90.
   const lowerLip =
-    mouth === 'grin' ? 94.75 : mouth === 'wry' ? 94.12 : mouth === 'smile' ? 94.14 : f.woman ? 95.75 : 94.3;
+    mouth === 'grin' ? 96.35 : mouth === 'wry' ? 94.12 : mouth === 'smile' ? 94.14 : f.woman ? 95.75 : 94.3;
   const lipShadow = mouthY + (lowerLip - 90) * mouthHeight + 1.5;
   const profile = jawProfile(f);
   const { bone, cheek, corner, chinWidth } = profile;
@@ -1964,12 +1984,12 @@ export function FaceArt({
         </g>
       </g>
       <g data-layer="features" transform={`translate(0 ${lift})`}>
-        {marks.fold > 0 && (
+        {(marks.fold > 0 || mouth === 'grin') && (
           <path
             transform={`translate(100 ${mouthY}) scale(${mouthWidth} 1) translate(-100 -90)`}
             d="M88.35 82.75Q83.95 85.72 83.5 91.64Q82.77 86.22 88.35 82.75Z M111.65 82.75Q116.05 85.72 116.5 91.64Q117.23 86.22 111.65 82.75Z"
             fill={shadow}
-            opacity={marks.fold}
+            opacity={mouth === 'grin' ? Math.max(marks.fold, 0.5) : marks.fold}
           />
         )}
         {f.detail === 1 && (

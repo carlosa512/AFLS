@@ -39,22 +39,34 @@ const moods = {
   warm: ['smile', 'smile', 'wry', 'calm'],
   neutral: ['calm', 'smile', 'wry', 'focused'],
 } as const;
-const character = new Map<string, keyof typeof moods>();
-for (const [mood, labels] of [
-  ['stern', ['Hothead', 'Fiery Competitor', 'Volatile', 'Dirty Player', 'Disciplinarian', 'True Believer']],
-  ['reserved', ['Quiet Pro', 'Driven', 'Jittery', 'Mercenary', 'Consummate Pro', 'Hired Gun', 'Steady Hand']],
-  ['confident', ['Diva', 'Clutch', 'Locker-Room Lawyer', 'Ring Chaser', 'Climber', 'Chameleon']],
-  ['warm', ['Born Leader', 'Easygoing', 'Company Man', 'Player’s Coach', 'Loyal Lieutenant', 'Lifer']],
-  ['neutral', ['Coaster', 'Even-Keeled']],
-] as const) {
-  for (const name of labels) character.set(name, mood);
+export type Mood = keyof typeof moods;
+// Out of a hundred, how often each group grins. The open grin was left to
+// the editor while it read as forced; redrawn to reach the eyes, it rolls
+// again, and never for a stern read (v39).
+const grins: Record<Mood, number> = { stern: 0, reserved: 2, confident: 6, warm: 13, neutral: 5 };
+export const moodLabels: Record<Mood, readonly string[]> = {
+  stern: ['Hothead', 'Fiery Competitor', 'Volatile', 'Dirty Player', 'Disciplinarian', 'True Believer'],
+  reserved: ['Quiet Pro', 'Driven', 'Jittery', 'Mercenary', 'Consummate Pro', 'Hired Gun', 'Steady Hand'],
+  confident: ['Diva', 'Clutch', 'Locker-Room Lawyer', 'Ring Chaser', 'Climber', 'Chameleon'],
+  warm: ['Born Leader', 'Easygoing', 'Company Man', 'Player’s Coach', 'Loyal Lieutenant', 'Lifer'],
+  neutral: ['Coaster', 'Even-Keeled'],
+};
+const character = new Map<string, Mood>();
+for (const mood of Object.keys(moodLabels) as Mood[]) for (const name of moodLabels[mood]) character.set(name, mood);
+
+export const moodOf = (label?: string | null): Mood => character.get(label ?? '') ?? 'neutral';
+
+/** How often a read shows each expression, as shares that add up to one. */
+export function expressionOdds(label?: string | null): Record<Mouth, number> {
+  const mood = moodOf(label);
+  const grin = grins[mood] / 100;
+  const odds: Record<Mouth, number> = { calm: 0, focused: 0, wry: 0, smile: 0, grin };
+  for (const m of moods[mood]) odds[m] += (1 - grin) / moods[mood].length;
+  return odds;
 }
 
 export function expressionFor(id: string, label?: string | null): Mouth {
-  const mood = character.get(label ?? '') ?? 'neutral';
-  const chance = { stern: 0, reserved: 2, confident: 6, warm: 13, neutral: 5 }[mood];
-  // The open grin is left to the editor: in review it read as forced every
-  // time it was rolled, so a face that would have grinned smiles instead.
-  if (pick(id, 'grin', 100) < chance) return 'smile';
+  const mood = moodOf(label);
+  if (pick(id, 'grin', 100) < grins[mood]) return 'grin';
   return moods[mood][pick(id, 'resting-mouth', 4)];
 }

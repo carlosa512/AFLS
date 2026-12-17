@@ -18,7 +18,7 @@ import {
   leanJaw,
   keepsScar,
 } from '../src/ui/portraits/face';
-import type { Mouth } from '../src/ui/portraits/look';
+import { expressionFor, type Mouth } from '../src/ui/portraits/look';
 import { schoolColors } from '../src/ui/portraits/schools';
 import { kitFor } from '../src/ui/color';
 import { dressedIn } from '../src/ui/uniform';
@@ -137,6 +137,44 @@ export const characters = [
   'Loyal Lieutenant',
   'Lifer',
 ];
+// The reads a player can carry (personality.ts) and a coach's (coachTraits.ts).
+// A scout, a medic or a GM carries none, so his expression is his own roll.
+export const playerReads = [
+  'Locker-Room Lawyer',
+  'Born Leader',
+  'Dirty Player',
+  'Volatile',
+  'Diva',
+  'Consummate Pro',
+  'Clutch',
+  'Jittery',
+  'Mercenary',
+  'Ring Chaser',
+  'Company Man',
+  'Hothead',
+  'Driven',
+  'Fiery Competitor',
+  'Quiet Pro',
+  'Coaster',
+  'Easygoing',
+  'Even-Keeled',
+];
+export const coachReads = [
+  'Climber',
+  'Lifer',
+  'Loyal Lieutenant',
+  'Hired Gun',
+  'Chameleon',
+  'True Believer',
+  'Disciplinarian',
+  'Player’s Coach',
+  'Steady Hand',
+];
+/** The mouth a look is drawn with: its own pick, or the one its read rolls. A woman's focused mouth is drawn calm. */
+export function drawnMouth(a: Pick<Look, 'id' | 'character' | 'mouth' | 'woman'>): Mouth {
+  const m = a.mouth ? (mouths[a.mouth].toLowerCase() as Mouth) : expressionFor(a.id, a.character);
+  return a.woman && m === 'focused' ? 'calm' : m;
+}
 export interface Look {
   id: string;
   club: string;

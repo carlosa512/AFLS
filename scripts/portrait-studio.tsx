@@ -49,7 +49,10 @@ import {
   art,
   type Look,
   kitted,
+  coachReads,
+  drawnMouth,
 } from './portrait-looks';
+import { expressionFor, expressionOdds, moodLabels, type Mood, type Mouth } from '../src/ui/portraits/look';
 import { COLLAR_DEFAULT, type CollarCut } from '../src/ui/portraits/kits';
 import { staffGarment, staffGear, wardrobeFor, type Garment } from '../src/ui/portraits/staff';
 import { showsSkin, tailorFor, tailoring, TIES, type Tailoring } from '../src/ui/portraits/office';
@@ -57,7 +60,7 @@ import { originals } from './portrait-originals';
 import { Review, REVIEW_MODE, reviewIds, reviewLook } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v38';
+const VERSION = 'v39';
 const collarNames: Record<CollarCut, string> = {
   classic: 'A · Classic V',
   cross: 'B · Crossover',
@@ -528,6 +531,7 @@ function Studio() {
               <div className="jump">
                 {!a.woman && <a href="#collars">Compare collars ↓</a>}
                 <a href="#roles">Compare roles ↓</a>
+                <a href="#expressions">Compare expressions ↓</a>
                 <a href="#references">Compare archive portraits ↓</a>
               </div>
               <div className="status" role="status">
@@ -758,6 +762,72 @@ function Studio() {
             </div>
             {!a.woman && roleGrid(stages)}
             {roleGrid(a.woman ? staffs : allRoles.slice(1))}
+          </section>
+          <section id="expressions" aria-label="Expressions">
+            <h2>Same face &nbsp; / &nbsp; Expressions</h2>
+            <div className="grid grooming" style={cols(5)}>
+              {mouths.slice(1).map((name, i) => {
+                const mouth = name.toLowerCase() as Mouth;
+                const drawn = drawnMouth({ ...a, mouth: i + 1 });
+                const rolled = expressionFor(a.id, a.character) === mouth;
+                return (
+                  <button
+                    key={name}
+                    aria-pressed={drawnMouth(a) === mouth}
+                    className={drawnMouth(a) === mouth ? 'current' : ''}
+                    onClick={() => edit({ mouth: i + 1 }, true)}
+                  >
+                    <span className="headshot">
+                      <Portrait {...art({ ...a, mouth: i + 1 }, a.role, 320)} />
+                    </span>
+                    {name}
+                    {drawn !== mouth && ' (drawn calm)'}
+                    {rolled && ' · his roll'}
+                  </button>
+                );
+              })}
+            </div>
+            <h2>Personality &nbsp; / &nbsp; How often each expression rolls</h2>
+            <table className="odds">
+              <thead>
+                <tr>
+                  <th>Read</th>
+                  {mouths.slice(1).map((m) => (
+                    <th key={m}>{m}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(Object.keys(moodLabels) as Mood[]).map((mood) => {
+                  const reads = mood === 'neutral' ? [...moodLabels[mood], 'Unscouted'] : moodLabels[mood];
+                  const odds = expressionOdds(reads[0]);
+                  return reads.map((read, row) => (
+                    <tr key={read} className={row === 0 ? 'group' : undefined}>
+                      <td>
+                        <button
+                          className="linkish"
+                          aria-pressed={a.character === read}
+                          onClick={() => edit({ character: read, mouth: 0 }, true)}
+                        >
+                          {read === 'Unscouted' ? 'No read' : read}
+                        </button>
+                        {coachReads.includes(read) && <small> coach</small>}
+                      </td>
+                      {row === 0 &&
+                        mouths.slice(1).map((m) => (
+                          <td key={m} rowSpan={reads.length}>
+                            {Math.round(odds[m.toLowerCase() as Mouth] * 100)}%
+                          </td>
+                        ))}
+                    </tr>
+                  ));
+                })}
+              </tbody>
+            </table>
+            <p className="note">
+              Every read in a group shares its odds. A woman&rsquo;s focused mouth is drawn calm. Scouts, medics and GMs
+              carry no read.
+            </p>
           </section>
           {!a.woman && (
             <section id="facial-hair">

@@ -2,7 +2,19 @@ import { memo, useEffect, useState } from 'react';
 import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { Portrait, type Role } from '../src/ui/portraits/Portrait';
 import { portraitPick as pick } from '../src/ui/portraits/face';
-import { names, characters, references, roll, art, armsFor, schools, type Look } from './portrait-looks';
+import {
+  names,
+  characters,
+  coachReads,
+  drawnMouth,
+  playerReads,
+  references,
+  roll,
+  art,
+  armsFor,
+  schools,
+  type Look,
+} from './portrait-looks';
 
 // A review pass: twenty rolled faces on a page, each marked Good, Bad (with
 // what is wrong) or swapped for a new face. The marks are kept in the browser
@@ -13,9 +25,9 @@ const SIZE = 20;
 // A set's marks live under the set's own name, not the studio's version: a
 // revision that keeps the set keeps its marks, and a new set never opens on
 // an older one's faces. Name a new set when reviewIds change.
-const REVIEW_SET = 'v38';
+const REVIEW_SET = 'v39';
 const reviewKey = 'afls-portrait-review-' + REVIEW_SET;
-export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women', 'Front office', 'Sideline'];
+export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women', 'Front office', 'Sideline', 'Expressions'];
 // The default set: ten men (mostly players) and ten women on staff, every
 // other face. A woman's id starts with W, so a new face in her slot is a woman.
 export const SPLIT = 3;
@@ -25,35 +37,40 @@ export const OFFICE = 4;
 // scout or a medic): the sideline wardrobe and what each top wears around the
 // neck (v37, the strength coach v38).
 export const SIDELINE = 5;
+// Each face with the read the game would give him (a player's personality, a
+// coach's) and the expression it rolls, shown on the card: fifteen men, most
+// of them players and one in four a coach, and five women on staff (v39).
+export const EXPRESSIONS = 6;
 const alternate = (mode: number) => mode === SPLIT || mode === OFFICE || mode === SIDELINE;
+const womanSlot = (mode: number, i: number) => (alternate(mode) ? i % 2 === 1 : mode === EXPRESSIONS && i % 4 === 3);
 // The set the review opens on.
-export const REVIEW_MODE = SPLIT;
-// v38 checks the owner's v37 marks: ten men (the long head, an afro, a sponge
-// cut on the deepest skin, a heavy man smiling, a young face that once rolled a
-// lone moustache, a number after a 1, two coaches in headsets, a strength coach
-// in his tee and a scout in a blazer) and ten women on staff, five on the two
-// deepest skins and four past sixty. Ordinary generated looks, reproducible by ID.
+export const REVIEW_MODE = EXPRESSIONS;
+// v39 is the expressions set: each card shows the read the game would give the
+// face and the expression it rolls, so the owner can judge which personality
+// shows which face. Fifteen men (four coaches) and five women on staff, every
+// expression at least three times and five of the redrawn grins, every skin
+// tone. Ordinary generated looks, reproducible by ID.
 export const reviewIds = [
-  'R100493',
-  'W101139',
-  'R101003',
-  'W101547',
-  'R105015',
-  'W100799',
-  'R100459',
-  'W100646',
-  'R104216',
-  'W100765',
-  'R100527',
-  'W100901',
-  'R100442',
-  'W100425',
-  'R100051',
-  'W100663',
-  'R102108',
-  'W100204',
-  'R185238',
-  'W102210',
+  'R100032',
+  'R100004',
+  'R100000',
+  'W100023',
+  'R100001',
+  'R100010',
+  'R100035',
+  'W100001',
+  'R100005',
+  'R100002',
+  'R100016',
+  'W100002',
+  'R100217',
+  'R100008',
+  'R100003',
+  'W100000',
+  'R100011',
+  'R100027',
+  'R100006',
+  'W100040',
 ];
 export const tags = [
   'Colours',
@@ -74,7 +91,21 @@ type Mark = { verdict: Verdict; tags: string[]; note: string; look: Look };
 type Saved = { mode: number; ids: string[]; closeUp: boolean; marks: Record<string, Mark> };
 
 const newId = (woman = false) => (woman ? 'W' : 'R') + String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
-const newSet = (mode: number) => Array.from({ length: SIZE }, (_, i) => newId(alternate(mode) && i % 2 === 1));
+const newSet = (mode: number) => Array.from({ length: SIZE }, (_, i) => newId(womanSlot(mode, i)));
+
+// The read the game would give this person: a player's personality, a coach's
+// character, none for anyone else.
+function readFor(id: string, role: Role) {
+  const list = role === 'coach' || role === 'strength' ? coachReads : staffRoles.includes(role) ? [] : playerReads;
+  return list.length ? list[pick(id, 'character', list.length)] : 'Unscouted';
+}
+const staffRoles: Role[] = ['scout', 'medic', 'gm'];
+/** What a card says about the face's expression: its read, then the mouth it is drawn with. */
+export function expressionLine(look: Look) {
+  const mouth = drawnMouth(look);
+  const read = look.mouth ? 'Set by hand' : look.character === 'Unscouted' ? 'No read' : look.character;
+  return read + ' → ' + mouth[0].toUpperCase() + mouth.slice(1);
+}
 
 // Everything about a face comes from its id, so a mark can be redrawn exactly.
 export function reviewLook(id: string, mode: number): Look {
@@ -82,6 +113,7 @@ export function reviewLook(id: string, mode: number): Look {
   const slotWoman = id.startsWith('W');
   const staff =
     slotWoman ||
+    (mode === EXPRESSIONS && pick(id, 'kind', 4) === 0) ||
     mode === 1 ||
     mode === OFFICE ||
     mode === SIDELINE ||
@@ -90,17 +122,19 @@ export function reviewLook(id: string, mode: number): Look {
   const role: Role =
     mode === OFFICE
       ? 'gm'
-      : mode === SIDELINE
-        ? slotWoman
-          ? (['scout', 'medic'] as const)[pick(id, 'job', 2)]
-          : (['coach', 'coach', 'strength', 'scout', 'medic'] as const)[pick(id, 'job', 5)]
-        : slotWoman
-          ? (['scout', 'medic', 'gm'] as const)[pick(id, 'job', 3)]
-          : staff
-            ? (['coach', 'strength', 'scout', 'medic', 'gm'] as const)[pick(id, 'job', 5)]
-            : // One player in six is in college and one at the combine, so a page shows
-              // the college jersey and the combine collar beside the pro ones (v35.2).
-              (['pro', 'pro', 'pro', 'pro', 'college', 'combine'] as const)[pick(id, 'stage', 6)];
+      : mode === EXPRESSIONS && !slotWoman && staff
+        ? (['coach', 'coach', 'strength'] as const)[pick(id, 'job', 3)]
+        : mode === SIDELINE
+          ? slotWoman
+            ? (['scout', 'medic'] as const)[pick(id, 'job', 2)]
+            : (['coach', 'coach', 'strength', 'scout', 'medic'] as const)[pick(id, 'job', 5)]
+          : slotWoman
+            ? (['scout', 'medic', 'gm'] as const)[pick(id, 'job', 3)]
+            : staff
+              ? (['coach', 'strength', 'scout', 'medic', 'gm'] as const)[pick(id, 'job', 5)]
+              : // One player in six is in college and one at the combine, so a page shows
+                // the college jersey and the combine collar beside the pro ones (v35.2).
+                (['pro', 'pro', 'pro', 'pro', 'college', 'combine'] as const)[pick(id, 'stage', 6)];
   const coaching = role === 'coach' || role === 'strength';
   const woman = slotWoman || (!alternate(mode) && staff && !coaching && pick(id, 'woman', 3) === 0);
   return roll(
@@ -112,7 +146,7 @@ export function reviewLook(id: string, mode: number): Look {
       club: TEAM_SEEDS[pick(id, 'club', TEAM_SEEDS.length)].abbrev,
       school: schools[pick(id, 'school', schools.length)],
       age: staff ? 30 + pick(id, 'age', 38) : role === 'pro' ? 21 + pick(id, 'age', 14) : 20 + pick(id, 'age', 3),
-      character: characters[pick(id, 'character', characters.length)],
+      character: mode === EXPRESSIONS ? readFor(id, role) : characters[pick(id, 'character', characters.length)],
       number: 1 + pick(id, 'number', 98),
       away: pick(id, 'away', 3) === 0,
       // About one player in three wears a special set, so a page shows them all.
@@ -281,6 +315,7 @@ export function Review({ version, onOpen }: { version: string; onOpen: (look: Lo
                 </strong>
                 {names[look.role]}
                 {look.woman ? ' (W)' : ''} · {look.age}
+                <span className="read">{expressionLine(look)}</span>
               </div>
               <div className="verdict">
                 <button aria-pressed={m?.verdict === 'good'} className="good" onClick={() => mark(look, 'good')}>

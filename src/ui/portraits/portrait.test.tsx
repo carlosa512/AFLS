@@ -12,8 +12,12 @@ import {
   revisitCases,
   roll,
   samples,
+  characters,
+  coachReads,
+  drawnMouth,
+  playerReads,
 } from '../../../scripts/portrait-looks';
-import { REVIEW_MODE, reviewIds, reviewLook } from '../../../scripts/portrait-review';
+import { EXPRESSIONS, REVIEW_MODE, reviewIds, reviewLook, expressionLine } from '../../../scripts/portrait-review';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Portrait, statureScale, type Role } from './Portrait';
@@ -53,7 +57,7 @@ import { brows, eyeShapes } from './eyes';
 import { coat, COLLAR_DEFAULT, COMBINE_BAND, collarCuts, NECK_FLOOR, NUMBER, NUMBER_WIDTH, uniformFit } from './kits';
 import { STAFF_NECK, staffFit, staffGarment, staffGear, type Garment } from './staff';
 import { dressBody, softCoat, tailorFor, tailoring, type Tailoring } from './office';
-import { expressionFor, outfitFor } from './look';
+import { expressionFor, expressionOdds, moodLabels, moodOf, outfitFor, type Mouth } from './look';
 import { ORIGINS } from '../../engine/data/origins';
 import { schoolColors } from './schools';
 import type { Player } from '../../engine/types';
@@ -127,12 +131,24 @@ describe('Sunday Ink portraits', () => {
       expect(art(look, 'pro', 360).face).toMatchObject({ eye: look.eye, shape: look.shape });
     }
   });
-  it('opens with twenty faces, every other one a woman, some in glasses', () => {
+  it('opens with twenty faces on the expressions set, each card saying its read and expression (v39)', () => {
+    expect(REVIEW_MODE).toBe(EXPRESSIONS);
     const looks = reviewIds.map((id) => reviewLook(id, REVIEW_MODE));
     expect(looks).toHaveLength(20);
     expect(new Set(reviewIds).size).toBe(20);
-    expect(looks.every((a, i) => a.woman === (i % 2 === 1))).toBe(true);
-    for (const woman of [true, false]) expect(looks.some((a) => a.woman === woman && a.specs)).toBe(true);
+    expect(looks.every((a, i) => a.woman === (i % 4 === 3))).toBe(true);
+    const drawn = looks.map(drawnMouth);
+    for (const m of ['calm', 'focused', 'wry', 'smile', 'grin'] as Mouth[])
+      expect(drawn.filter((x) => x === m).length, m).toBeGreaterThanOrEqual(3);
+    // Each reads as the game would: a player's personality, a coach's character, none on other staff.
+    for (const l of looks) {
+      const list = l.role === 'coach' || l.role === 'strength' ? coachReads : l.woman ? ['Unscouted'] : playerReads;
+      expect(list, l.id).toContain(l.character);
+    }
+    expect(looks.filter((l) => l.role === 'coach' || l.role === 'strength').length).toBeGreaterThanOrEqual(3);
+    expect(expressionLine(looks[0])).toBe('Easygoing → Grin');
+    expect(expressionLine(looks[3])).toBe('No read → Grin');
+    expect(expressionLine({ ...looks[0], mouth: 5 })).toBe('Set by hand → Grin');
     expect(strongCases).toHaveLength(8);
     expect(revisitCases).toHaveLength(10);
     for (const a of [...strongCases, ...revisitCases]) expect(reviewIds).not.toContain(a.id);
@@ -176,7 +192,15 @@ describe('Sunday Ink portraits', () => {
     for (const id of ['W847327', 'W580430']) expect(OFFICE_IDS).toContain(id);
   });
   it('puts each of the owner’s v37 marks back in front of them in the review set (v38)', () => {
-    const looks = reviewIds.map((id) => reviewLook(id, REVIEW_MODE));
+    // The v38 set, ten men and ten women every other face (the review now opens on v39's).
+    const V38_IDS = [
+      ...['R100493', 'W101139', 'R101003', 'W101547', 'R105015', 'W100799', 'R100459', 'W100646', 'R104216'],
+      ...['W100765', 'R100527', 'W100901', 'R100442', 'W100425', 'R100051', 'W100663', 'R102108', 'W100204'],
+      ...['R185238', 'W102210'],
+    ];
+    const looks = V38_IDS.map((id) => reviewLook(id, 3));
+    expect(looks.every((a, i) => a.woman === (i % 2 === 1))).toBe(true);
+    for (const woman of [true, false]) expect(looks.some((a) => a.woman === woman && a.specs)).toBe(true);
     const faces = looks.map((l) => ({
       l,
       f: features(l.id, l.age, l.weight, l.woman, !['pro', 'college', 'combine'].includes(l.role)),
@@ -186,7 +210,7 @@ describe('Sunday Ink portraits', () => {
     expect(players.filter(({ f }) => f.shape === 0).length).toBeGreaterThanOrEqual(2);
     expect(players.some(({ f }) => f.cut === 'fro')).toBe(true);
     expect(players.some(({ f }) => f.cut === 'sponge' && tone(f) === 5 && f.beard > 0)).toBe(true);
-    expect(players.some(({ l }) => l.weight >= 300 && expressionFor(l.id, l.character) === 'smile')).toBe(true);
+    expect(players.some(({ l }) => l.weight >= 300 && ['smile', 'grin'].includes(drawnMouth(l)))).toBe(true);
     expect(players.some(({ l }) => l.number >= 10 && l.number <= 19)).toBe(true);
     expect(looks.filter((l) => l.role === 'coach' && l.headset)).toHaveLength(2);
     expect(looks.some((l) => l.role === 'strength')).toBe(true);
@@ -896,12 +920,30 @@ describe('Sunday Ink portraits', () => {
     expect(textured(true)).toBeLessThan(0.05);
     expect(textured(false)).toBeGreaterThan(textured(true) * 2);
   });
-  it('never rolls an open grin and lets personality influence expression', () => {
+  it('grins only on a warmer read, never a stern one, and lets personality lean the expression (v39)', () => {
     const count = (label: string, mood: string) =>
       Array.from({ length: 2000 }, (_, i) => expressionFor('p' + i, label)).filter((m) => m === mood).length;
-    for (const label of ['', 'Easygoing', 'Clutch', 'Loyal Lieutenant']) expect(count(label, 'grin')).toBe(0);
+    for (const label of ['Hothead', 'Disciplinarian', 'Dirty Player']) expect(count(label, 'grin')).toBe(0);
+    expect(count('Easygoing', 'grin')).toBeGreaterThan(count('Clutch', 'grin'));
+    expect(count('Clutch', 'grin')).toBeGreaterThan(count('Quiet Pro', 'grin'));
+    // Still a rare face: a warm read grins about one time in eight.
+    expect(count('Loyal Lieutenant', 'grin') / 2000).toBeLessThan(0.17);
     expect(count('Hothead', 'focused')).toBeGreaterThan(count('Easygoing', 'focused'));
     expect(count('Disciplinarian', 'focused')).toBeGreaterThan(count('Player’s Coach', 'focused'));
+  });
+  it('gives every read a mood whose odds add up to one and match its rolls (v39)', () => {
+    // Every read the editor offers is a player's or a coach's, and every one sits in a group.
+    expect(new Set([...playerReads, ...coachReads])).toEqual(new Set(characters.filter((c) => c !== 'Unscouted')));
+    const grouped = Object.values(moodLabels).flat();
+    for (const read of [...playerReads, ...coachReads]) expect(grouped, read).toContain(read);
+    expect(moodOf('Unscouted')).toBe('neutral');
+    for (const read of ['Hothead', 'Quiet Pro', 'Clutch', 'Easygoing', 'Coaster']) {
+      const odds = expressionOdds(read);
+      expect(Object.values(odds).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
+      const rolls = Array.from({ length: 4000 }, (_, i) => expressionFor('q' + i, read));
+      for (const m of Object.keys(odds) as Mouth[])
+        expect(Math.abs(rolls.filter((x) => x === m).length / 4000 - odds[m]), read + ' ' + m).toBeLessThan(0.03);
+    }
   });
   it('provides every college with a home palette', () => {
     for (const o of ORIGINS) if (o.kind === 'college') expect(schoolColors(o.name), o.name).toBeDefined();
@@ -1390,5 +1432,28 @@ describe('A smile on a big face (v38)', () => {
     expect(smile.height).toBeGreaterThanOrEqual(0.95);
     // A calm mouth still widens with a heavy man's cheeks (v31).
     expect(mouthSize(f, 'calm').width).toBeGreaterThan(mouthSize({ ...f, fullness: 0 }, 'calm').width);
+  });
+});
+
+describe('The grin (v39)', () => {
+  const man = { ...samples[1], role: 'pro' as Role, age: 26 };
+  const svg = (mouth: number) => renderToStaticMarkup(<Portrait {...art({ ...man, mouth }, 'pro', 300)} />);
+  it('reaches the eyes: the lower lid rises, a crease under it and the smile lines', () => {
+    const smile = svg(4);
+    const grin = svg(5);
+    expect(grin).toContain('data-mouth="grin"');
+    // The cheek pushes a crease under each eye, and the fold runs from the nose to the corners.
+    expect(grin.match(/M-6\.4 3\.2Q-1 6\.2/g)).toHaveLength(2);
+    expect(smile).not.toContain('M-6.4 3.2Q-1 6.2');
+    expect(grin).toContain('M88.35 82.75Q83.95 85.72');
+    expect(smile).not.toContain('M88.35 82.75Q83.95 85.72');
+  });
+  it('shows the top teeth in a band no wider than the smile, never a bright crescent', () => {
+    const f = features(man.id, man.age, man.weight, false);
+    for (const lips of [0, 1, 2]) {
+      const face = { ...f, lips, fullness: 1, shape: 3 };
+      expect(mouthSize(face, 'grin').width).toBeLessThanOrEqual(mouthSize(face, 'smile').width);
+    }
+    expect(svg(5)).not.toContain('#FFFAF0');
   });
 });
