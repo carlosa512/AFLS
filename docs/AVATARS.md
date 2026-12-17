@@ -126,10 +126,15 @@ reads ratings.
 - **Cold games** (`coldGame`): open air at 35°F or colder at kickoff (`COLD_KICKOFF_F`), snow, or heavy rain, and about
   85% of players pull on full sleeves in the color they'd pick anyway, half the tackles, never the offensive line
   ([SI](https://www.si.com/more-sports/2010/12/08/long-sleeves)).
-- **Your pick** (the card's pencil): name, number and gear in one editor, kept on the player (`Player.gear`,
-  `editPlayerGear`); "Back to his own" drops it. The gear row offers only what the portrait draws: a sleeve from
-  `DRAWN_SLEEVES` or an undershirt sleeve, its arm and its color. The rest of a save's gear (a helmet, bands, pads, a
-  brace) is kept as it is and waits for the player editor (round 2).
+- **Your pick** (the card's pencil, `src/ui/faceEditor.tsx`): name, number, face and sleeves in one editor. The face is
+  the portrait studio's editor cut down to one player: its Shape, Face, Hair and Details tabs with the studio's labels
+  (`LABELS` in `src/ui/portraits/choices.ts`, shared with the studio), then the studio's Sleeves (Bare arms, Undershirt,
+  Compression), Arm and Color rows. It offers only what makes sense on a player: no glasses, no Grin, nothing the game
+  decides (personality, uniform, captain's patch, build), and only the cuts his skin tone rolls (`cutsOffered`). Every
+  dropdown opens on what his portrait shows, and only what you changed is saved (`Player.look`, `editPlayerLook`; his
+  sleeves in `Player.gear`, `editPlayerGear`). Each draw applies the owner's rules again (`allowedEdit`), so a saved
+  look never draws what a rule takes out. Reset gives him back his own face and gear. A coach who played keeps the face
+  you set for him, less what only a player wears.
 
 ## 8. Rookies
 
@@ -139,8 +144,8 @@ never on the picture.
 
 ## 9. Not yet
 
-- The player editor and the GM editor (rounds 2 and 3 of the spec): a face, hair and the rest of the gear on the
-  portrait.
+- The staff editor (round 3 of the spec): the same editor on every coach, scout, medic and your general manager, with
+  what makes sense for each (glasses, a GM's outfit and tailoring, a coach's headset).
 - Hats for coaches and staff.
 - Club traditions (a team that always wears white at home); special uniforms on the schedule screen and the game
   preview; choosing your club's special games.

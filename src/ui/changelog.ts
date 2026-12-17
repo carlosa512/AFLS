@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.7',
+    date: '2026-12-17',
+    title: 'Edit a player’s face',
+    text: 'The pencil on a player’s card edits his face, hair and details, as the portrait studio does.',
+  },
+  {
     version: '0.5.6',
     date: '2026-12-17',
     title: 'Faces in the game',

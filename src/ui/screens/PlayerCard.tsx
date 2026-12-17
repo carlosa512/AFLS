@@ -321,7 +321,7 @@ function IdentityEditor({
         />
       </label>
       <FaceEditor league={league} player={p} draft={draft} onDraft={onDraft} />
-      <div className="row" style={{ gap: 8, alignSelf: 'end' }}>
+      <div className="row" style={{ gap: 8, gridColumn: '1 / -1', justifyContent: 'flex-end' }}>
         <button
           type="button"
           className="btn btn-sm btn-ghost"
