@@ -84,8 +84,8 @@ remove all the previous stuff as that was for our old system." So the editor use
     `portrait-studio.tsx`'s `widths`, `lengths`, `beards`, `details` and its inline arrays, and `portrait-looks.ts`'s
     `shapes`), American spelling. `iris` gains two labels for the generator's irises 6 and 7: **Bright blue**,
     **Chestnut**. Append-only from now on (a comment says so).
-  - `MOUTHS = ['Auto', 'Calm', 'Focused', 'Wry', 'Smile', 'Grin', 'Easy']` (the studio's `mouths`, moved) and
-    `SPACING_ORDER = [3, 0, 1, 2]`.
+  - `MOUTHS = ['Auto', 'Calm', 'Focused', 'Wry', 'Smile', 'Grin', 'Easy']` (the studio's `mouths`, moved; it is
+    `LABELS.mouth`) and `SPACING_ORDER = [3, 0, 1, 2]`. `LABELS.piercing` is `PIERCINGS`, read through `piercingIds`.
   - `HAIR_NAMES: Record<Cut, string>` (the studio's `hairNames`, moved; "Center part").
   - `choicesOf(f: Face): Choices` — `roll`'s mapping (`tone` from `f.skin`, `iris` from `f.iris`, `cheek`/`chin` + 1,
     `jaw` `< 19 ? 0 : < 22 ? 1 : 2`, `spacing` from `eyeSpacing`, `hair` from `hairIndex`, `detail` 0 when the roll is
@@ -99,7 +99,7 @@ remove all the previous stuff as that was for our old system." So the editor use
   - `mouthOf(edit: FaceEdit): Mouth | undefined` — `MOUTHS[edit.mouth]` lower-cased, `undefined` for 0 or absent.
   - `interface Wearer { woman: boolean; player: boolean }` and
     `allowedEdit(edit: FaceEdit, who: Wearer, ownTone: number): FaceEdit` — drops: an index outside its `LABELS` list
-    (a retired entry); a `cut` not in `cutsOffered(edit.tone ?? ownTone, who.woman)`; `beard`/`stache` on a woman;
+    (a retired entry; `piercing` outside `piercingIds`); a `cut` not in `cutsOffered(edit.tone ?? ownTone, who.woman)`; `beard`/`stache` on a woman;
     `detail` 2 or 3 and `tape` unless a player; `piercing` unless a player; `specs`/`frame` for a player.
   - `cutsOffered(tone: number, woman: boolean): readonly Cut[]` — a man: `cutsFor(tone)`; a woman: `cutsFor(tone, true)`
     plus `LATER`, less braids, locs, cornrows, twists, the short locs fade, the high puff and the short natural on the
@@ -119,16 +119,17 @@ remove all the previous stuff as that was for our old system." So the editor use
   Run: `npx vitest run scripts/portrait-looks.test.ts` (twice). Expected: first FAIL "golden written: run again", then PASS.
 - [ ] **Step 3: Write `src/ui/portraits/choices.test.ts`:**
   - "opens every dropdown on his own value": for ids `'P' + n`, n = 1…3000, age 21–40 and weights 180–330 by n, every
-    key of `choicesOf(features(...))` is a valid index of its `LABELS` list (`cut` is in `HAIR_NAMES`).
+    key of `choicesOf(features(...))` is a valid index of its `LABELS` list (`cut` is in `HAIR_NAMES`, `piercing` in
+    `piercingIds`).
   - "an unchanged face stores nothing and draws nothing": `onlyChanges(choicesOf(f), choicesOf(f))` is `{}` and
     `faceOf({}, f, id)` is `{}`.
   - "each choice reaches the face": for a fixed own face, `faceOf({ beard: 1 }).beard === 1`, `faceOf({ tone: 5 }).skin
     === tones[5][0]`, `faceOf({ jaw: 2 }).jaw === 22 + leanJaw(f.fullness)`, `faceOf({ grey: 3 }).hair === greys[1]`,
     `faceOf({ iris: 6 }).iris === irises[6]`, `faceOf({ spacing: 3 }).spacing === eyeSpacing[3]`.
   - "keeps the owner's rules": `allowedEdit({ cut: 'locs' }, player, 0)` is `{}`; `allowedEdit({ cut: 'locs' }, player, 5)`
-    keeps it; `allowedEdit({ specs: 2, detail: 2 }, coach)` keeps neither of `specs`-for-a-player nor eye black for staff
-    (`{ woman: false, player: false }` keeps `specs`, drops `detail: 2`); `allowedEdit({ beard: 1 }, woman)` is `{}`;
-    `allowedEdit({ iris: 99 }, player, 0)` is `{}`.
+    keeps it; `allowedEdit({ specs: 2, detail: 2 }, { woman: false, player: true }, 0)` is `{ detail: 2 }` and with
+    `{ woman: false, player: false }` it is `{ specs: 2 }`; `allowedEdit({ beard: 1 }, { woman: true, player: false }, 0)`
+    is `{}`; `allowedEdit({ iris: 99 }, player, 0)` and `allowedEdit({ piercing: 2 }, player, 0)` are `{}`.
   - "never offers a woman with fair skin braids or locs": `cutsOffered(0, true)` has none of them; `cutsOffered(4, true)`
     has `braids` and `curtain`.
 - [ ] **Step 4: Run them.** Run: `npx vitest run src/ui/portraits/choices.test.ts`. Expected: FAIL, module not found.
@@ -233,6 +234,9 @@ remove all the previous stuff as that was for our old system." So the editor use
       `draft.gear ?? ownGear(player)` through `withSleeves`.
     - A skin tone that rules out the current cut sets his own cut if `cutsOffered` has it, else its first.
     - With `player.portrait` set it renders nothing (the card keeps name and number).
+    - His own face is `features('P' + id, age, weightLb, false, false)`, as `playerFace` builds it.
+  - `pickTone(choices: Choices, tone: number, own: Choices): Choices` — the tone set, and the cut kept if
+    `cutsOffered(tone, false)` has it, else his own cut if it has that, else its first.
 - `IdentityEditor`: form `aria-label="Edit name, number and face"`, `<FaceEditor>` after the number, then **Reset**
   (`onDraft(RESET)`), **Cancel**, **Save**. Save runs `editPlayerIdentity`, `editPlayerLook(draft.look)` and
   `editPlayerGear(draft.gear ?? null)` in one `store.mutate`. The card's head draws
