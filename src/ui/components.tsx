@@ -15,7 +15,7 @@ import type { Game, League, Player, Position, SleeveStyle, Team } from '../engin
 import { POSITIONS } from '../engine/types';
 import { isProspect } from '../engine/scouting';
 import { type Forecast, type Weather } from '../engine/weather';
-import { inkOn, kitFor, shade, tint, type TeamColors } from './color';
+import { FREE_AGENT, inkOn, kitFor, shade, tint } from './color';
 import { band, gameWeatherText, playerName, severityText, shortName } from './format';
 import { useNav } from './nav';
 import { GearLayer } from './gearArt';
@@ -25,8 +25,7 @@ import { flagsOf, greenDotOf, helmetDesignOf, helmetModelOf, maskOf, wearsHelmet
 import { HelmetLayer, helmetTransform, MaskLayer } from './helmetArt';
 import { store } from './store';
 
-/** Free agents, prospects and staff on the market: the app's grey-green. */
-export const FREE_AGENT: TeamColors = { primary: '#4a554e', secondary: '#9aa59e' };
+export { FREE_AGENT } from './color';
 /** Below this the digits turn to mush. Every list draws him at this size or more, so his number is always on him. */
 export const NUMBER_MIN_PX = 32;
 const NAMEPLATE_MIN_PX = 96; // below this the surname is too small to read

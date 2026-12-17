@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createLeague } from '../../engine/generate';
+import { personalityRead } from '../../engine/personality';
+import { RETIRED_KEEP } from '../../engine/roster';
+import type { Player } from '../../engine/types';
+import { FREE_AGENT } from '../color';
+import { coldGame, gearOf } from '../playerGear';
+import { uniformFor } from '../uniform';
+import { features } from './face';
 import { GameFace, samePortrait, type FaceLook } from './GameFace';
+import { gmFace, playerFace, staffFace } from './inGame';
 import { watchNear } from './nearScreen';
 import { Portrait } from './Portrait';
 
@@ -94,5 +103,61 @@ describe('Drawn near the screen, and once (round 1)', () => {
     expect(
       samePortrait(look(1), { ...look(1), gear: { sleeve: { length: 'full', color: 'black', side: 'both' } } }),
     ).toBe(false);
+  });
+});
+
+describe('Who wears which face (round 1)', () => {
+  const l = createLeague({ seed: 'faces' });
+  const team = l.teams[l.userTeamId];
+  const pro = Object.values(l.players).find((p) => p.teamId === team.id)!;
+  const coach = Object.values(l.coaches).find((c) => c.teamId === team.id)!;
+  const director = Object.values(l.staff).find((s) => s.role === 'director')!;
+  const medic = Object.values(l.medics)[0];
+  const gm = l.gms[l.userGmId];
+
+  it("dresses a pro in his club's uniform, numbered, with your scouts' read of him", () => {
+    const f = playerFace(l, pro, team);
+    expect(f).toMatchObject({
+      identity: 'P' + pro.id,
+      role: 'pro',
+      number: pro.jersey,
+      weight: pro.weightLb,
+      height: pro.heightIn,
+      age: pro.age,
+    });
+    expect(f.colors).toEqual({ primary: team.colors[0], secondary: team.colors[1] });
+    expect(f.kit).toEqual(uniformFor(l, team).kit);
+    expect(f.character).toBe(personalityRead(l, l.userTeamId, pro)?.name ?? null);
+    expect(f.gear).toEqual(gearOf(pro, coldGame(l, team.id)));
+  });
+  it("puts a free agent and a retired player in the market's colors, and reads no trait of a retired one", () => {
+    expect(playerFace(l, { ...pro, teamId: null }, null).colors).toEqual(FREE_AGENT);
+    const slim = {
+      ...Object.fromEntries(RETIRED_KEEP.map((k) => [k, pro[k]])),
+      retired: true,
+      teamId: null,
+    } as unknown as Player;
+    const f = playerFace(l, slim, null);
+    expect(f.character).toBeNull();
+    expect(f.colors).toEqual(FREE_AGENT);
+  });
+  it('gives a coach a headset in season and none in the offseason or on the market', () => {
+    expect(staffFace({ ...l, phase: 'regular' }, coach).headset).toBe(true);
+    expect(staffFace({ ...l, phase: 'draft' }, coach).headset).toBe(false);
+    expect(staffFace({ ...l, phase: 'regular' }, { ...coach, teamId: null }).headset).toBe(false);
+  });
+  it('keeps a person one face whatever his chair: a director is staff:id, as the GM he may become', () => {
+    expect(staffFace(l, director)).toMatchObject({ identity: `staff:${director.id}`, role: 'scout' });
+    expect(staffFace(l, medic)).toMatchObject({ identity: `medics:${medic.id}`, role: 'medic' });
+    expect(staffFace(l, coach)).toMatchObject({ identity: `coaches:${coach.id}`, role: 'coach' });
+  });
+  it('draws a coach who played with the face he had as a player', () => {
+    const f = staffFace(l, { ...coach, playerId: pro.id });
+    expect(f).toMatchObject({ identity: 'P' + pro.id, role: 'coach', weight: pro.weightLb, height: pro.heightIn });
+    expect(f.face).toEqual(features('P' + pro.id, coach.age, pro.weightLb, false, false));
+  });
+  it('dresses a GM as himself, in the market colors between jobs', () => {
+    expect(gmFace(l, gm)).toMatchObject({ identity: gm.appearanceId, role: 'gm', woman: gm.woman === true });
+    expect(gmFace(l, { ...gm, teamId: null }).colors).toEqual(FREE_AGENT);
   });
 });
