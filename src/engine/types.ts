@@ -319,6 +319,45 @@ export interface Gear {
   wristband?: { side: 'left' | 'right'; color: GearColor };
 }
 
+/**
+ * A face's edited parts as the portrait studio names its choices (`src/ui/portraits/choices.ts`): only what differs from
+ * the generated face is kept, so the rest follows the generator. Small numbers (list positions) and a cut's name; never
+ * a face's measures. The engine never reads it.
+ */
+export interface FaceEdit {
+  shape?: number;
+  breadth?: number;
+  cheek?: number;
+  chin?: number;
+  jaw?: number;
+  spacing?: number;
+  brow?: number;
+  browHeight?: number;
+  tone?: number;
+  iris?: number;
+  eye?: number;
+  tilt?: number;
+  nose?: number;
+  bridge?: number;
+  lips?: number;
+  volume?: number;
+  mouth?: number;
+  cut?: string;
+  hair?: number;
+  grey?: number;
+  beard?: number;
+  stache?: number;
+  detail?: number;
+  tape?: number;
+  earring?: number;
+  piercing?: number;
+  stud?: number;
+  studSize?: number;
+  metal?: number;
+  specs?: number;
+  frame?: number;
+}
+
 /** The number font a club's jerseys use (`ui/uniform.ts` maps each to a face); every classic uses `slab`. */
 export type NumberFont = 'standard' | 'tall' | 'wide' | 'squared' | 'slab';
 /** The stripes on the shoulder pads' outer face: today's two, three thin (the classics), one wide band. */

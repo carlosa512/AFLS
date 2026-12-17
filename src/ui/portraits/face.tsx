@@ -106,7 +106,7 @@ export const FADES: Partial<Record<Cut, number>> = {
 };
 // The newest women's cuts come from a roll of their own in `features`, so no
 // face rolled before them changes its cut.
-const LATER: readonly Cut[] = ['curtain', 'twa'];
+export const LATER: readonly Cut[] = ['curtain', 'twa'];
 export function cutsFor(tone: number, woman = false): readonly Cut[] {
   const styles: readonly Cut[] = woman ? womensCuts : cuts;
   if (woman) return styles.filter((cut) => !LATER.includes(cut));

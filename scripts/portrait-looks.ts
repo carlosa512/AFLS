@@ -3,22 +3,10 @@ import { TEAM_SEEDS } from '../src/engine/data/teams';
 import { ORIGINS } from '../src/engine/data/origins';
 import type { Role, PortraitProps } from '../src/ui/portraits/Portrait';
 import type { Garment } from '../src/ui/portraits/staff';
-import {
-  irises,
-  hairColors,
-  tones,
-  type Cut,
-  faceWidth,
-  features,
-  portraitPick,
-  piercingFor,
-  eyeSpacing,
-  greyed,
-  greyStage,
-  leanJaw,
-  keepsScar,
-} from '../src/ui/portraits/face';
+import { type Cut, features, portraitPick, keepsScar } from '../src/ui/portraits/face';
 import { expressionFor, type Mouth } from '../src/ui/portraits/look';
+import { choicesOf, faceOf, LABELS, MOUTHS, mouthOf } from '../src/ui/portraits/choices';
+import type { FaceEdit } from '../src/engine/types';
 import { schoolColors } from '../src/ui/portraits/schools';
 import { kitFor } from '../src/ui/color';
 import { dressedIn } from '../src/ui/uniform';
@@ -67,47 +55,9 @@ export const schools = ORIGINS.filter((o) => o.kind === 'college')
   .map((o) => o.name)
   .sort();
 export const clubs = TEAM_SEEDS.map((t) => t.city + ' ' + t.name);
-export const shapes = ['Long', 'Oval', 'Tapered', 'Round', 'Square'];
-
-// Append only: a saved look keeps its number (v40 added Easy).
-export const mouths = ['Auto', 'Calm', 'Focused', 'Wry', 'Smile', 'Grin', 'Easy'];
-export const hairNames: Record<Cut, string> = {
-  crop: 'Cropped curls',
-  waves: 'Short waves',
-  part: 'Side part',
-  fade: 'Close fade',
-  curls: 'High curls',
-  locs: 'Long locs',
-  flat: 'High top',
-  buzz: 'Buzz cut',
-  braids: 'Long braids',
-  twists: 'Short twists',
-  quiff: 'Quiff',
-  shaved: 'Shaved',
-  receding: 'Receding',
-  cornrows: 'Cornrows',
-  fro: 'Afro',
-  taper: 'Taper',
-  sponge: 'Coil top fade',
-  locfade: 'Short locs fade',
-  burst: 'Burst fade',
-  textured: 'Textured crop',
-  crew: 'Crew cut',
-  brushback: 'Brushed back',
-  sweep: 'Side-swept fringe',
-  middle: 'Centre part',
-  bob: 'Side-swept bob',
-  bun: 'Bun',
-  natural: 'Natural curls',
-  ponytail: 'Ponytail',
-  long: 'Long layers',
-  pixie: 'Pixie',
-  puff: 'High puff',
-  lob: 'Long bob',
-  fringe: 'Fringe',
-  curtain: 'Curtain bangs',
-  twa: 'Short natural',
-};
+// The studio's lists live with the game's editor now (`choices.ts`), one set for both.
+export { HAIR_NAMES as hairNames, MOUTHS as mouths } from '../src/ui/portraits/choices';
+export const shapes = LABELS.shape;
 export const characters = [
   'Unscouted',
   'Born Leader',
@@ -173,7 +123,7 @@ export const coachReads = [
 ];
 /** The mouth a look is drawn with: its own pick, or the one its read rolls. A woman's focused mouth is drawn calm. */
 export function drawnMouth(a: Pick<Look, 'id' | 'character' | 'mouth' | 'woman'>): Mouth {
-  const m = a.mouth ? (mouths[a.mouth].toLowerCase() as Mouth) : expressionFor(a.id, a.character);
+  const m = a.mouth ? (MOUTHS[a.mouth].toLowerCase() as Mouth) : expressionFor(a.id, a.character);
   return a.woman && m === 'focused' ? 'calm' : m;
 }
 export interface Look {
@@ -588,6 +538,7 @@ export function roll(
     a.woman,
     staffs.includes(a.role) || a.role === 'coach' || a.role === 'strength',
   );
+  const own = choicesOf(f);
   return {
     ...a,
     garment: undefined,
@@ -599,42 +550,15 @@ export function roll(
     id,
     height,
     weight,
-    eye: f.eye,
-    breadth: f.breadth,
-    browHeight: f.browHeight,
-    bridge: f.bridge,
-    volume: f.volume,
-    tilt: f.tilt,
-    nose: f.nose,
-    lips: f.lips,
-    cut: f.cut,
-    hair: f.hairIndex,
-    tone: tones.findIndex((t) => t[0] === f.skin),
-    beard: f.beard,
-    stache: f.stache,
-    iris: irises.indexOf(f.iris),
-    shape: f.shape,
-    cheek: f.cheek + 1,
-    chin: f.chin + 1,
-    jaw: f.jaw < 19 ? 0 : f.jaw < 22 ? 1 : 2,
-    spacing: eyeSpacing.indexOf(f.spacing),
-    brow: f.brow,
+    ...own,
+    grey: a.grey,
     // Eye black and nose strips are for players in uniform, glasses for staff.
     detail:
-      f.detail <= 5 &&
-      (a.role === 'pro' || a.role === 'college' || f.detail < 2 || f.detail > 3) &&
-      (f.detail !== 4 || keepsScar(id, a.role))
-        ? f.detail
+      (a.role === 'pro' || a.role === 'college' || own.detail < 2 || own.detail > 3) &&
+      (own.detail !== 4 || keepsScar(id, a.role))
+        ? own.detail
         : 0,
-    specs: staffs.includes(a.role) || a.role === 'coach' || a.role === 'strength' ? f.glasses : 0,
-    frame: f.frame,
-    tape: f.tape,
-    earring: f.earring,
-    stud: f.stud,
-    studSize: f.studSize,
-    piercing: f.piercing,
-    metal: f.metal,
-    mouth: 0,
+    specs: staffs.includes(a.role) || a.role === 'coach' || a.role === 'strength' ? own.specs : 0,
   };
 }
 // The Michigan #17 used to compare the jersey and compression shirt.
@@ -645,6 +569,40 @@ export const collarExample: Look = {
   studSize: 1,
   metal: 2,
 };
+
+/** Every face choice of a look, with the studio's defaults for the fields an older look lacks. */
+const edit = (a: Look): FaceEdit => ({
+  shape: a.shape,
+  breadth: a.breadth,
+  cheek: a.cheek,
+  chin: a.chin,
+  jaw: a.jaw,
+  spacing: a.spacing,
+  brow: a.brow,
+  browHeight: a.browHeight,
+  tone: a.tone,
+  iris: a.iris,
+  eye: a.eye,
+  tilt: a.tilt,
+  nose: a.nose,
+  bridge: a.bridge,
+  lips: a.lips,
+  volume: a.volume,
+  cut: a.cut,
+  hair: a.hair,
+  grey: a.grey,
+  beard: a.woman ? 0 : a.beard,
+  stache: a.stache ?? 0,
+  detail: a.detail,
+  tape: a.tape ?? 0,
+  earring: a.earring ?? 0,
+  piercing: a.piercing ?? 0,
+  stud: a.stud ?? 0,
+  studSize: a.studSize ?? 0,
+  metal: a.metal ?? 0,
+  specs: a.specs,
+  frame: a.frame,
+});
 
 export function art(a: Look, role: Role, size: number): PortraitProps {
   const club = TEAM_SEEDS.find((t) => t.abbrev === a.club) ?? TEAM_SEEDS[0];
@@ -657,9 +615,6 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
       : undefined;
   const kit = dressed?.kit ?? kitFor(colors);
   const gearColor = (['white', 'black', 'primary', 'secondary'] as const)[a.color];
-  const [skin, shadow, light] = tones[a.tone];
-  const bulk = Math.max(-0.6, Math.min(1, (a.weight - 235) / 115));
-  const hair = greyed(hairColors[a.hair], a.grey ? a.grey - 1 : greyStage(a.id, a.age));
   return {
     role,
     size,
@@ -673,7 +628,7 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
     weight: a.weight,
     height: a.height,
     character: a.character,
-    mouth: a.mouth ? (mouths[a.mouth].toLowerCase() as Mouth) : undefined,
+    mouth: mouthOf(a),
     number: a.number,
     headset: a.headset,
     garment: a.garment,
@@ -687,41 +642,12 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
         : a.sleeve === 2
           ? { sleeve: { length: 'full', color: gearColor, side: (['both', 'right', 'left'] as const)[a.side] } }
           : {},
-    face: {
-      eye: a.eye,
-      breadth: a.breadth,
-      browHeight: a.browHeight,
-      bridge: a.bridge,
-      volume: a.volume,
-      tilt: a.tilt,
-      nose: a.nose,
-      lips: a.lips,
-      skin,
-      shadow,
-      light,
-      hair,
-      hairIndex: a.hair,
-      cut: a.cut,
-      iris: irises[a.iris],
-      beard: a.woman ? 0 : a.beard,
-      stache: a.stache ?? 0,
-      glasses: a.specs,
-      frame: a.frame,
-      detail: a.detail,
-      tape: a.tape ?? 0,
-      earring: a.earring ?? 0,
-      stud: a.stud ?? 0,
-      studSize: a.studSize ?? 0,
-      piercing: piercingFor(a.piercing),
-      metal: a.metal ?? 0,
-      chin: a.chin - 1,
-      cheek: a.cheek - 1,
-      shape: a.shape,
-      width: faceWidth(a.shape, a.breadth, bulk, a.woman),
-      // A man's narrowest jaw under a broad skull read as a light bulb.
-      jaw: (a.woman ? [16, 19, 21] : [18.2, 20, 22])[a.jaw] + leanJaw(bulk),
-      spacing: eyeSpacing[a.spacing],
-      brow: a.brow,
-    },
+    // The face from the shared choices (`choices.ts`), as the game's editor draws one; a look saved before a field
+    // existed wears none of it.
+    face: faceOf(
+      edit(a),
+      features(a.id, a.age, a.weight, a.woman, staffs.includes(role) || role === 'coach' || role === 'strength'),
+      a.id,
+    ),
   };
 }

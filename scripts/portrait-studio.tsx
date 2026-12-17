@@ -22,7 +22,9 @@ import {
   earsHidden,
 } from '../src/ui/portraits/face';
 
-const details = ['None', 'Freckles', 'Eye black', 'Nose strip', 'Brow scar', 'Mole'];
+import { LABELS, SPACING_ORDER } from '../src/ui/portraits/choices';
+
+const details = LABELS.detail;
 import {
   names,
   proportions,
@@ -102,7 +104,7 @@ const tieNames = ['None', 'Club stripe', 'Club', 'Navy', 'Burgundy'];
 const necklaces = ['None', 'Chain', 'Pendant', 'Pearls'];
 const pockets = ['None', 'White', 'Club'];
 
-const beards = ['Clean', 'Full beard', 'Goatee', 'Chin strap', 'Moustache', 'Short beard', 'Stubble'];
+const beards = LABELS.beard;
 const SETS = ['rush', 'blackout', 'classic'] as const;
 
 function save(data: string, name: string, type: string) {
@@ -112,8 +114,8 @@ function save(data: string, name: string, type: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
 }
-const lengths = ['Short', 'Medium', 'Long'],
-  widths = ['Narrow', 'Medium', 'Wide'];
+const lengths = LABELS.chin,
+  widths = LABELS.breadth;
 const options = Array.from({ length: 100 }, (_, i) => String(i));
 const lookup = [
   ...references,
@@ -249,7 +251,7 @@ function Studio() {
       </label>
     );
   }
-  function numeric(title: string, key: keyof Look, items: string[], off = false, order?: number[]) {
+  function numeric(title: string, key: keyof Look, items: readonly string[], off = false, order?: number[]) {
     // A look saved before a field existed reads as its first choice.
     return choose(title, items, Number(a[key] ?? 0), (v) => edit({ [key]: v }), off, order);
   }
@@ -573,29 +575,29 @@ function Studio() {
                 <div className="panel">
                   {numeric('Head shape', 'shape', shapes)}
                   {numeric('Head width', 'breadth', widths)}
-                  {numeric('Cheeks', 'cheek', ['Lean', 'Natural', 'Full'])}
+                  {numeric('Cheeks', 'cheek', LABELS.cheek)}
                   {numeric('Chin length', 'chin', lengths)}
                   {numeric('Chin width', 'jaw', widths)}
-                  {numeric('Eye spacing', 'spacing', ['Close', 'Medium', 'Wide', 'Closer'], false, [3, 0, 1, 2])}
+                  {numeric('Eye spacing', 'spacing', LABELS.spacing, false, [...SPACING_ORDER])}
                   {numeric('Brows', 'brow', brows)}
-                  {numeric('Brow height', 'browHeight', ['Low', 'Medium', 'High'])}
+                  {numeric('Brow height', 'browHeight', LABELS.browHeight)}
                 </div>
               ) : tab === 1 ? (
                 <div className="panel">
-                  {numeric('Skin tone', 'tone', ['Fair', 'Light', 'Medium', 'Bronze', 'Deep', 'Dark', 'Tan'])}
-                  {numeric('Eyes', 'iris', ['Brown', 'Amber', 'Blue', 'Hazel', 'Green', 'Dark brown'])}
+                  {numeric('Skin tone', 'tone', LABELS.tone)}
+                  {numeric('Eyes', 'iris', LABELS.iris)}
                   {numeric('Eye shape', 'eye', eyeShapes)}
-                  {numeric('Eye tilt', 'tilt', ['Down', 'Level', 'Slight up', 'Up', 'Cat'])}
+                  {numeric('Eye tilt', 'tilt', LABELS.tilt)}
                   {numeric('Nose width', 'nose', widths)}
-                  {numeric('Nose bridge', 'bridge', ['Low', 'Straight', 'High'])}
+                  {numeric('Nose bridge', 'bridge', LABELS.bridge)}
                   {numeric('Lip width', 'lips', widths)}
-                  {numeric('Lip fullness', 'volume', ['Thin', 'Medium', 'Full'])}
+                  {numeric('Lip fullness', 'volume', LABELS.volume)}
                   {choose('Personality', characters, characters.indexOf(a.character), (i) =>
                     edit({ character: characters[i], mouth: 0 }),
                   )}
                   {numeric('Expression', 'mouth', mouths)}
                   {numeric('Glasses', 'specs', frameStyles, !wearsGlasses)}
-                  {numeric('Frame colour', 'frame', ['Black', 'Tortoise', 'Gold', 'Silver'], !wearsGlasses || !a.specs)}
+                  {numeric('Frame colour', 'frame', LABELS.frame, !wearsGlasses || !a.specs)}
                 </div>
               ) : tab === 2 ? (
                 <div className="panel">
@@ -605,10 +607,10 @@ function Studio() {
                     styles.indexOf(a.cut),
                     (i) => edit({ cut: styles[i] }),
                   )}
-                  {numeric('Hair colour', 'hair', ['Ink', 'Espresso', 'Brown', 'Copper', 'Blond', 'Mahogany'])}
+                  {numeric('Hair colour', 'hair', LABELS.hair)}
                   {numeric('Greying', 'grey', greyings)}
                   {!a.woman && numeric('Facial hair', 'beard', beards)}
-                  {!a.woman && a.beard === 4 && numeric('Moustache', 'stache', ['Full', 'Trimmed', 'With stubble'])}
+                  {!a.woman && a.beard === 4 && numeric('Moustache', 'stache', LABELS.stache)}
                   {!a.woman && (
                     <a className="compare-link" href="#facial-hair">
                       Compare hair and beards ↓
