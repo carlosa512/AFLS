@@ -8,7 +8,7 @@ The "screen contract" tests in `src/ui/ui.test.ts` enforce most of them: a new s
 
 A player's or a team's name always opens his card or the team's page, and looks the same everywhere.
 
-- **Players:** `PlayerLink` (`components.tsx`). Pass `avatar` (a size: 32, the smallest that shows his number; never less) in
+- **Players:** `PlayerLink` (`components.tsx`). Pass `avatar` (a flag: his face at the row size, `docs/AVATARS.md`) in
   tables and lists, and no avatar in a sentence. `short` gives "J. Smith" for tight cells (box scores, trade
   assets). `surname` gives "Smith" where the picture or sentence already says who. `pos` prefixes the position,
   only where the table has no Pos column.
@@ -16,7 +16,7 @@ A player's or a team's name always opens his card or the team's page, and looks 
   `full` gives "Dallas Stampede" instead of "Stampede". `sub` puts a record or note under the name, outside the
   link.
 - **GMs:** `GmLink` (`ui/gm.tsx`) opens the same GM card from the directory, team, cap, trade and home
-  screens. `avatar` adds the person's stable SVG portrait. The Front Office's GMs tab is `#/office/gms`.
+  screens. `avatar` adds his portrait at the row size (`GmAvatar`, `docs/AVATARS.md`). The Front Office's GMs tab is `#/office/gms`.
 - **Not links, on purpose:** the player card's own header, the "signed" toast, a name inside a checkbox label
   (a link there steals the click), and a page's own heading (it doesn't link to itself).
 

@@ -22,11 +22,8 @@ import { store } from './store';
 import { GameFace, type FaceSize } from './portraits/GameFace';
 import { playerFace } from './portraits/inGame';
 
-export { FREE_AGENT } from './color';
-export const SKIN = '#3E4A59'; // neutral mannequin: no faces or skin tones to generate
 import { Icon } from './icons';
 import type { Route } from './routes';
-export { HOT_KICKOFF_F, wearsWhite } from './uniform';
 
 /** A first-year pro (drafted or signed, never a prospect): a red "R" sits beside his name in lists and on his card. */
 export const isRookie = (p: Player) => p.experience === 0 && !p.retired && !isProspect(p);

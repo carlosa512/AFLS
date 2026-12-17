@@ -298,7 +298,7 @@ export const MAX_STATS: ReadonlySet<StatKey> = new Set(['rushLong', 'recLong', '
 
 import type { CoachScheme, CoverageId, FrontId, OffSchemeId, Personnel } from './schemes';
 
-/** The avatar's arm gear (`ui/playerGear.ts` picks it, `ui/gearArt.tsx` draws it). Cosmetic: never read by play. */
+/** A player's arm gear (`ui/playerGear.ts` picks it, the portrait draws it). Cosmetic: never read by play. */
 export type GearColor = 'black' | 'white' | 'primary' | 'secondary';
 /** Seen from behind: his left arm is on the viewer's left. */
 export type GearSide = 'left' | 'right' | 'both';

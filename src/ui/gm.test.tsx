@@ -8,10 +8,10 @@ import { appointDirectorAsGm, endGmAppointment } from '../engine/gm';
 import { recordResult } from '../engine/league';
 import { noticed, reputation } from '../engine/gmVoice';
 import type { Game, GameResult, GeneralManager } from '../engine/types';
-import { gmLook, gmName, gmStatus, gmStyleNotes, GmAvatar } from './gm';
+import { gmName, gmStatus, gmStyleNotes, GmAvatar } from './gm';
+import { gmFace, staffFace } from './portraits/inGame';
 import { hashToRoute, routeToHash } from './routes';
 import { GeneralManagers, GmCard, gmHeadCoaches } from './screens/GeneralManagers';
-import { staffLook } from './staffLook';
 import { linkedSegments, moveIndex, nameIndex } from './moves';
 import { leadershipNewYear } from '../engine/leadership';
 import { ExtensionDecline, GmJobs, LeadershipReports, PublicRoster } from './screens/GmEmployment';
@@ -198,35 +198,17 @@ describe('GM cards and directory', () => {
 });
 
 describe('GM portraits', () => {
-  it('dresses every GM in a suit while keeping varied head shapes', () => {
-    const l = world();
-    const looks = Object.values(l.gms).map(gmLook);
-    expect(new Set(looks.map((look) => look.garment))).toEqual(new Set(['blazer']));
-    expect(new Set(looks.map((look) => look.head)).size).toBeGreaterThan(2);
-    expect(looks.every((look) => look.headwear === 'none' && look.gear === 'none')).toBe(true);
-  });
-
-  it('keeps every established head and hair profile when the dress code changes', () => {
-    const l = world();
-    for (const gm of Object.values(l.gms)) {
-      const before = staffLook(gm.appearanceId, 'gm', gm.woman === true, 'game');
-      expect(gmLook(gm)).toMatchObject({ head: before.head, hair: before.hair, woman: before.woman });
-    }
-  });
-
-  it('preserves a director’s silhouette and hair on promotion and during unemployment', () => {
+  it('keeps a promoted director his face and his hair, in the job and out of it', () => {
     const l = world();
     const source = Object.values(l.staff).find((s) => s.teamId === 1 && s.role === 'director')!;
     source.woman = true;
-    // The scouting portrait on a game day (in a blazer): the weather's jacket or polo shows other hair that day.
-    const original = staffLook(`staff:${source.id}`, 'director', true, 'game');
+    const face = staffFace(l, source).identity;
     endGmAppointment(l, l.teams[1].gmId!, 'dismissed');
     const gm = appointDirectorAsGm(l, 1, source.id, { through: l.season, interim: true });
-    const promoted = gmLook(gm);
-    expect(promoted).toMatchObject({ head: original.head, hair: original.hair, woman: true });
+    expect(gmFace(l, gm)).toMatchObject({ identity: face, woman: true, role: 'gm' });
     endGmAppointment(l, gm.id, 'dismissed');
-    expect(gmLook(gm)).toEqual(promoted);
-    expect(gmLook(JSON.parse(JSON.stringify(gm)))).toEqual(promoted);
+    expect(gmFace(l, gm).identity).toBe(face);
+    expect(gmFace(l, JSON.parse(JSON.stringify(gm))).identity).toBe(face);
   });
 
   it('renders a decorative SVG with unique IDs at both directory and card sizes', () => {

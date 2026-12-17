@@ -3,11 +3,12 @@ import type { Game, Gear, GearColor, GearSide as Side, League, Player, Position,
 import { gameWeather } from '../engine/weather';
 import { pick } from './staffLook';
 
-// What a player wears on his arms in his avatar: picked once from his id and position, so his look is his for a
+// What a player wears on his arms in his portrait: picked once from his id and position, so his look is his for a
 // career, plus sleeves in a cold game. Nothing is saved and nothing reads ratings. The rates come from how players
 // dress by position (`docs/AVATARS.md`): skill players in light sleeves and bands, the trenches in elbow pads, a
 // shoulder brace now and then, and sleeves on a lineman now and then (edge rushers most, then tackles, then the
-// offensive line), though the offensive line never pulls them on for the cold. The pictures are in `gearArt.tsx`.
+// offensive line), though the offensive line never pulls them on for the cold. The portrait draws the sleeves
+// (`src/ui/portraits/kits.tsx`).
 
 export type { Gear, GearColor, GearSide as Side, SleeveLength } from '../engine/types';
 

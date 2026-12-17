@@ -4,7 +4,6 @@ import { PHASE_LABELS, weekLabel } from './format';
 import { useNav } from './nav';
 import { GameFace, type FaceSize } from './portraits/GameFace';
 import { gmFace } from './portraits/inGame';
-import { staffLook } from './staffLook';
 import { historyNote } from '../engine/gmTalk';
 import { pron } from '../engine/pronouns';
 import { gmRecord } from '../engine/records';
@@ -20,14 +19,6 @@ export function gmStatus(gm: GeneralManager): string {
 
 export const gmDate = (date: CareerDate) =>
   `${date.season} · ${date.phase === 'regular' || date.phase === 'playoffs' ? weekLabel(date.week) : PHASE_LABELS[date.phase]}`;
-
-export function gmLook(gm: GeneralManager) {
-  // Derive the established silhouette first: changing the dress code must not change the person.
-  const look = staffLook(gm.appearanceId, 'gm', gm.woman === true, 'game');
-  // A promoted director keeps the same head and hair as their scouting portrait.
-  if (gm.scouting) look.hair = staffLook(gm.appearanceId, 'director', gm.woman === true, 'game').hair;
-  return { ...look, garment: 'blazer' as const, headwear: 'none' as const, gear: 'none' as const };
-}
 
 /** A general manager's picture: his Sunday Ink portrait in his team's colours, at the size the place names. */
 export function GmAvatar({ league, gm, size = 'row' }: { league: League; gm: GeneralManager; size?: FaceSize }) {

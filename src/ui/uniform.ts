@@ -1,27 +1,17 @@
 import { gamesInWeek } from '../engine/league';
-import type {
-  ClubUniforms,
-  Game,
-  HelmetDesign,
-  League,
-  NumberFont,
-  SleeveStyle,
-  Team,
-  UniformSet,
-} from '../engine/types';
+import type { ClubUniforms, Game, League, NumberFont, SleeveStyle, Team, UniformSet } from '../engine/types';
 import { gameWeather } from '../engine/weather';
 import { contrast, kitFor, numberOutline, readableOn, shade, type Kit } from './color';
-import { helmetDesignOf } from './helmet';
 
 export { numberOutline };
 
 // What a club wears on a given day (`docs/AVATARS.md`): its home or away kit by the league's rule, or the special set
 // the schedule stamped on its home game (`Game.uniform`: a colour rush, a blackout or a classic), and with it the
-// sleeve stripes, the number font and the helmet. The designs are data (`engine/data/uniforms.ts`); a mod's club is
+// sleeve stripes and the number font. The designs are data (`engine/data/uniforms.ts`); a mod's club is
 // dressed from its colours. Nothing in the sim reads any of it.
 
 /** Kickoff this hot in the open air, the home team takes white and leaves the visitors the dark jerseys (tune). */
-export const HOT_KICKOFF_F = 85;
+const HOT_KICKOFF_F = 85;
 
 /**
  * Whether a team takes the field in white by the plain kit rule: the home team picks, the visitors wear the other
@@ -61,7 +51,7 @@ const CREAM = '#EDE6D6';
  * A club's special uniforms: its data, or for a club without any (a mod's) a colour rush and a classic built from its
  * colours by the same rules (no blackout, today's numbers).
  */
-export function clubUniforms(team: Pick<Team, 'colors' | 'helmet' | 'uniforms'>): ClubUniforms {
+export function clubUniforms(team: Pick<Team, 'colors' | 'uniforms'>): ClubUniforms {
   if (team.uniforms) return team.uniforms;
   const [p, s] = team.colors;
   return {
@@ -74,7 +64,6 @@ export function clubUniforms(team: Pick<Team, 'colors' | 'helmet' | 'uniforms'>)
       sleeves: 'three',
       accent: s,
       pantsStripe: p,
-      helmet: { ...helmetDesignOf(team), finish: 'matte' },
     },
   };
 }
@@ -84,7 +73,6 @@ export interface Dressed {
   kit: Kit;
   sleeves: SleeveStyle;
   font: NumberFont;
-  helmet: HelmetDesign;
 }
 
 /** A special set's kit: its colours, and its number outline as designed or by the rule. */
@@ -108,18 +96,17 @@ const special = (u: ClubUniforms, name: NonNullable<Game['uniform']>) =>
 const light = (jersey: string) => contrast(jersey, '#FFFFFF') < 1.5;
 
 /** `team` in one of its sets, outside any game (the portrait studio, previews); `uniformFor` picks the set for a game. */
-export function dressedIn(team: Pick<Team, 'colors' | 'helmet' | 'uniforms'>, set: Dressed['set']): Dressed {
+export function dressedIn(team: Pick<Team, 'colors' | 'uniforms'>, set: Dressed['set']): Dressed {
   const u = clubUniforms(team);
   const colors = { primary: team.colors[0], secondary: team.colors[1] };
   if (set === 'home' || set === 'away')
-    return { set, kit: kitFor(colors, set === 'away'), sleeves: 'two', font: u.font, helmet: helmetDesignOf(team) };
+    return { set, kit: kitFor(colors, set === 'away'), sleeves: 'two', font: u.font };
   const worn = special(u, set);
   return {
     set: set === 'blackout' && !u.blackout ? 'rush' : set,
     kit: kitOf(worn, colors.secondary),
     sleeves: worn.sleeves,
     font: set === 'classic' ? 'slab' : u.font,
-    helmet: worn.helmet ?? helmetDesignOf(team),
   };
 }
 
