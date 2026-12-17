@@ -5018,8 +5018,8 @@ table.lineup tbody + tbody tr:first-child td {
 .jersey-input {
   max-width: 6ch;
 }
-/* the gear rows under name and number: a piece, then its arm and colour when it has them */
-.gear-edit {
+/* the face editor under name and number: the studio's tabs, a panel's dropdowns, then the sleeve rows */
+.face-edit {
   grid-column: 1 / -1;
   display: grid;
   gap: 10px;
@@ -5028,19 +5028,21 @@ table.lineup tbody + tbody tr:first-child td {
   border: 0;
   border-top: 1px solid var(--line);
 }
-.gear-edit legend {
-  padding: 0;
-  margin-bottom: 4px;
-}
-.gear-edit-row {
-  display: flex;
-  flex-wrap: wrap;
+.face-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
   gap: 10px;
 }
-.gear-edit-row label {
+.face-edit-grid[hidden] {
+  display: none;
+}
+.face-edit-grid label {
   display: grid;
   gap: 2px;
-  min-width: 130px;
+  min-width: 0;
+}
+.face-edit-grid select {
+  width: 100%;
 }
 /* a first-year pro: a red "R" on the line of his name, in lists and on his card */
 .rookie-mark {

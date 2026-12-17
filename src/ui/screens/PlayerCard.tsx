@@ -16,7 +16,7 @@ import {
 import { formNote } from '../../engine/quirks';
 import { pron } from '../../engine/pronouns';
 import { FOCUS_LABEL, FOCUS_OF, ROLE_LABEL, staffName } from '../../engine/staff';
-import { editPlayerGear, editPlayerIdentity, identityProblem, slotOf } from '../../engine/roster';
+import { editPlayerGear, editPlayerIdentity, editPlayerLook, identityProblem, slotOf } from '../../engine/roster';
 import { careerLine, passerRating } from '../../engine/stats';
 import { consensusRank } from '../../engine/offseason/draft';
 import {
@@ -32,7 +32,7 @@ import {
 } from '../../engine/training';
 import { targetsFor } from '../../engine/familiarity';
 import { tradeContext } from '../../engine/trade/context';
-import type { Gear, GearColor, GearSide, League, Player, Position, SleeveLength, StatLine } from '../../engine/types';
+import type { League, Player, Position, StatLine } from '../../engine/types';
 import { OFFSEASON_PHASES } from '../../engine/types';
 import { MAX_COMPARE, useNav } from '../App';
 import { chairNoun, playerCoachLine } from '../coaching';
@@ -41,8 +41,7 @@ import { moraleView } from '../../engine/morale';
 import { MoodPill } from '../morale';
 import { LinkedText, type Who } from '../moves';
 import { store } from '../store';
-import { ownGear } from '../playerGear';
-import { DRAWN_SLEEVES } from '../portraits/kits';
+import { draftFor, FaceEditor, RESET, type LookDraft } from '../faceEditor';
 import { CaptainPatch, captainStreak } from '../captainPatch';
 import { TradeActions } from '../offers';
 import { ContractActions, ContractSummary, ContractYears, contractLabel } from '../contracts';
@@ -258,15 +257,9 @@ function ReadBy({ league, view, p }: { league: League; view: PlayerView; p: Play
   );
 }
 
-/** What the gear editor holds: the gear shown, and whether it's yours (false: his own, as the avatar picks it). */
-export interface GearDraft {
-  gear: Gear;
-  custom: boolean;
-}
-
 /**
- * Rename, renumber or re-dress a player. Cosmetic, so any player can be edited (a roster mod does the same in bulk);
- * the card's avatar shows the gear as you change it.
+ * Rename, renumber or change a player's face and sleeves. Cosmetic, so any player can be edited (a roster mod does the
+ * same in bulk); the card's portrait shows the face as you change it.
  */
 function IdentityEditor({
   league,
@@ -277,8 +270,8 @@ function IdentityEditor({
 }: {
   league: League;
   player: Player;
-  draft: GearDraft;
-  onDraft: (d: GearDraft) => void;
+  draft: LookDraft;
+  onDraft: (d: LookDraft) => void;
   onDone: () => void;
 }) {
   const [firstName, setFirst] = useState(p.firstName);
@@ -291,13 +284,14 @@ function IdentityEditor({
   return (
     <form
       className="identity-edit"
-      aria-label="Edit name, number and gear"
+      aria-label="Edit name, number and face"
       onSubmit={(e) => {
         e.preventDefault();
         if (problem) return;
         store.mutate((l) => {
           editPlayerIdentity(l, p.id, edit);
-          editPlayerGear(l, p.id, draft.custom ? draft.gear : null);
+          editPlayerLook(l, p.id, draft.look);
+          editPlayerGear(l, p.id, draft.gear ?? null);
         });
         onDone();
       }}
@@ -326,13 +320,16 @@ function IdentityEditor({
           onChange={(e) => setJersey(e.target.value.replace(/\D/g, ''))}
         />
       </label>
-      <GearEditor
-        gear={draft.gear}
-        custom={draft.custom}
-        onChange={(gear) => onDraft({ gear, custom: true })}
-        onReset={() => onDraft({ gear: ownGear(p), custom: false })}
-      />
+      <FaceEditor league={league} player={p} draft={draft} onDraft={onDraft} />
       <div className="row" style={{ gap: 8, alignSelf: 'end' }}>
+        <button
+          type="button"
+          className="btn btn-sm btn-ghost"
+          onClick={() => onDraft(RESET)}
+          disabled={!Object.keys(draft.look).length && !draft.gear}
+        >
+          Reset
+        </button>
         <button type="button" className="btn btn-sm btn-ghost" onClick={onDone}>
           Cancel
         </button>
@@ -346,115 +343,6 @@ function IdentityEditor({
         </p>
       )}
     </form>
-  );
-}
-
-const COLOR_LABEL: Record<GearColor, string> = {
-  black: 'Black',
-  white: 'White',
-  primary: 'Team color',
-  secondary: 'Second color',
-};
-const SIDE_LABEL: Record<GearSide, string> = { both: 'Both arms', left: 'Left arm', right: 'Right arm' };
-const SLEEVE_LABEL: Partial<Record<SleeveLength, string>> = {
-  full: 'Full',
-  threeQuarter: 'Three-quarter',
-  half: 'Half',
-  padded: 'Padded',
-};
-
-/** One labelled dropdown of the gear editor. */
-function GearSelect<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: Record<T, string>;
-  onChange: (v: T) => void;
-}) {
-  return (
-    <label>
-      <span className="eyebrow">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value as T)}>
-        {(Object.keys(options) as T[]).map((k) => (
-          <option key={k} value={k}>
-            {options[k]}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-/**
- * His gear as his portrait shows it: a sleeve or an undershirt sleeve, its arm and its color. The rest of `Gear` stays
- * as it is and waits for the player editor (round 2 of `docs/superpowers/specs/2026-12-17-portraits-in-game-design.md`),
- * and a sleeve the portrait doesn't draw reads as none. "Back to his own" returns him to what the game picks. A cold
- * game still pulls full sleeves on (`gearOf`).
- */
-export function GearEditor({
-  gear,
-  custom,
-  onChange,
-  onReset,
-}: {
-  gear: Gear;
-  custom: boolean;
-  onChange: (g: Gear) => void;
-  onReset: () => void;
-}) {
-  const set = (patch: Partial<Gear>, drop: (keyof Gear)[] = []) => {
-    const next: Gear = { ...gear, ...patch };
-    for (const k of drop) delete next[k];
-    onChange(next);
-  };
-  const sleeve = gear.sleeve && DRAWN_SLEEVES.includes(gear.sleeve.length) ? gear.sleeve : undefined;
-  const sleeveKind = sleeve?.length ?? (gear.undershirt ? 'undershirt' : 'none');
-  const sleeveColor = sleeve?.color ?? gear.undershirt ?? 'black';
-  const kinds = { none: 'None', undershirt: 'Undershirt', ...SLEEVE_LABEL } as Record<typeof sleeveKind, string>;
-  return (
-    <fieldset className="gear-edit">
-      <legend className="eyebrow">Gear</legend>
-      <div className="gear-edit-row">
-        <GearSelect
-          label="Sleeve"
-          value={sleeveKind}
-          options={kinds}
-          onChange={(v) =>
-            v === 'none'
-              ? set({}, ['sleeve', 'undershirt'])
-              : v === 'undershirt'
-                ? set({ undershirt: sleeveColor }, ['sleeve'])
-                : set({ sleeve: { length: v, color: sleeveColor, side: sleeve?.side ?? 'both' } }, ['undershirt'])
-          }
-        />
-        {sleeve && (
-          <GearSelect
-            label="Arm"
-            value={sleeve.side}
-            options={SIDE_LABEL}
-            onChange={(side) => set({ sleeve: { ...sleeve, side } })}
-          />
-        )}
-        {sleeveKind !== 'none' && (
-          <GearSelect
-            label="Color"
-            value={sleeveColor}
-            options={COLOR_LABEL}
-            onChange={(color) => (sleeve ? set({ sleeve: { ...sleeve, color } }) : set({ undershirt: color }))}
-          />
-        )}
-      </div>
-      <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-        <button type="button" className="btn btn-sm btn-ghost" onClick={onReset} disabled={!custom}>
-          Back to his own
-        </button>
-        <span className="small muted">{custom ? 'Your pick.' : 'His own, as the game picked it.'}</span>
-      </div>
-    </fieldset>
   );
 }
 
@@ -894,15 +782,15 @@ function ActiveCard({ league, player: p, onClose }: CardProps) {
     .sort((a, b) => b - a);
 
   const [editing, setEditing] = useState(false);
-  // the gear editor's pick while the editor is open: the card's avatar wears it as you change it
-  const [gearDraft, setGearDraft] = useState<GearDraft | null>(null);
+  // the face editor's draft while the editor is open: the card's portrait wears it as you change it
+  const [lookDraft, setLookDraft] = useState<LookDraft | null>(null);
   const toggleEditing = () => {
     setEditing((v) => !v);
-    setGearDraft((d) => (d ? null : { gear: p.gear ?? ownGear(p), custom: !!p.gear }));
+    setLookDraft((d) => (d ? null : draftFor(p)));
   };
   const stopEditing = () => {
     setEditing(false);
-    setGearDraft(null);
+    setLookDraft(null);
   };
   const streak = captainStreak(league, p);
   // His starting spot in his team's schemes (LT, SLOT, NT…), if he starts.
@@ -927,7 +815,15 @@ function ActiveCard({ league, player: p, onClose }: CardProps) {
       onClose={onClose}
       head={
         <>
-          <PlayerAvatar player={gearDraft ? { ...p, gear: gearDraft.gear } : p} team={team} size="card" />
+          <PlayerAvatar
+            player={
+              lookDraft
+                ? { ...p, look: Object.keys(lookDraft.look).length ? lookDraft.look : undefined, gear: lookDraft.gear }
+                : p
+            }
+            team={team}
+            size="card"
+          />
           <div style={{ minWidth: 0 }}>
             <span style={{ opacity: 0.85, fontSize: 'var(--step--1)' }}>
               {spot ? `${spot} · ` : ''}
@@ -960,16 +856,16 @@ function ActiveCard({ league, player: p, onClose }: CardProps) {
         <button
           className="edit-x"
           onClick={toggleEditing}
-          aria-label="Edit name, number and gear"
+          aria-label="Edit name, number and face"
           aria-pressed={editing}
-          title="Edit name, number and gear"
+          title="Edit name, number and face"
         >
           <Icon name="edit" />
         </button>
       }
     >
-      {editing && gearDraft && (
-        <IdentityEditor league={league} player={p} draft={gearDraft} onDraft={setGearDraft} onDone={stopEditing} />
+      {editing && lookDraft && (
+        <IdentityEditor league={league} player={p} draft={lookDraft} onDraft={setLookDraft} onDone={stopEditing} />
       )}
       <div className="facts">
         <span className="fact">
