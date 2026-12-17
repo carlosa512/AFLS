@@ -46,7 +46,10 @@ export interface PortraitProps {
   role: Role;
   colors: TeamColors;
   age: number;
-  size: number;
+  /** Pixels for the studio; the game leaves it out and sizes the picture with `className` (`face-row`…). */
+  size?: number;
+  /** Classes after `avatar`, such as the game's size (`styles.css`). */
+  className?: string;
   number?: number;
   woman?: boolean;
   weight?: number;
@@ -82,6 +85,7 @@ export function Portrait({
   colors,
   age,
   size,
+  className,
   number = 17,
   woman = false,
   weight = 225,
@@ -169,7 +173,7 @@ export function Portrait({
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      className="avatar"
+      className={className ? 'avatar ' + className : 'avatar'}
       aria-hidden="true"
       width={size}
       height={size}
