@@ -36,13 +36,14 @@ const varsity = [
 /** The sleeves a portrait draws, and so the ones the card's gear editor offers. */
 export const DRAWN_SLEEVES: readonly SleeveLength[] = ['full', 'threeQuarter', 'half', 'padded'];
 
-export const NUMBER = { height: 1.5, top: 155, tallDrop: 2.5, span: 82, pitch: 32, stroke: 3.28 };
+// Digits a pitch of 35 apart: at 32 the outlines all but met, and a tall number read squeezed (the owner, 0.5.11).
+export const NUMBER = { height: 1.5, top: 155, tallDrop: 2.5, span: 82, pitch: 35, stroke: 3.28 };
 /**
  * The chest a number wraps round, in the portrait's units: a front this round (`radius`), seen from a face a little
  * above it (`tilt`, the sine of the angle down), so the digits draw in and turn away toward the arms. Flat, the number
  * read as a sticker on the shirt (the owner, 0.5.11).
  */
-export const CHEST = { radius: 58, tilt: 0.17 };
+export const CHEST = { radius: 68, tilt: 0.135 };
 /** Where a point of a number drawn flat (its own units, `width` and `height` to the portrait's) lands on the chest. */
 export function chestWrap(width: number, height: number): Warp {
   return (x, y) => {
@@ -60,7 +61,8 @@ export const NUMBER_WIDTH: Record<NumberFont, number> = {
   standard: 1.18,
   squared: 1.18,
   slab: 1.2,
-  tall: 1.06,
+  // Wider than its first 1.06, which read tight with the outline in its holes (the owner, 0.5.11).
+  tall: 1.14,
 };
 function NumberPatch({
   number,
@@ -128,7 +130,11 @@ function NumberPatch({
             <stop offset=".7" stopColor="#FFFFFF" stopOpacity="0" />
           </linearGradient>
         )}
-        {(tex.sheen > 0 || tex.raised > 0 || tex.twill > 0) && <clipPath id={id + 'c'}>{all()}</clipPath>}
+        {(tex.sheen > 0 || tex.raised > 0 || tex.twill > 0) && (
+          <clipPath id={id + 'c'} clipRule="evenodd">
+            {all()}
+          </clipPath>
+        )}
         {tex.raised > 0 && (
           <>
             <mask id={id + 'u'} maskUnits="userSpaceOnUse" {...box}>
