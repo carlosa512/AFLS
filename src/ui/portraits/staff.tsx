@@ -1,4 +1,5 @@
 import { coat, dressFold } from './kits';
+import { throat } from './office';
 import { jacketShoulders, Whistle } from './sideline';
 import { useId, type ReactNode } from 'react';
 import { shade, tint, type TeamColors } from '../color';
@@ -390,12 +391,11 @@ function Scrubs({ neck }: { neck: number }) {
 
 // What hangs around the neck (v37). On a polo the cord runs under the collar's
 // flaps and on scrubs the stethoscope lies on the binding, as they always have.
-// Over any other top it comes from behind the neck at `nape`, where the top's
-// collar meets the neck: `BehindNeck` hides it where it would cross the neck.
+// Over any other top a stethoscope or a whistle comes from behind the neck at
+// `nape`, where the top's collar meets the neck: `BehindNeck` hides it where it
+// would cross the neck. A credential's cord is tucked under the collar (`TUCKED`).
 const NAPE: Partial<Record<Garment, number>> = {
   jacket: 113.9,
-  opencollar: 104,
-  pantsuit: 104,
   tee: 117.4,
   hoodie: 109,
   labcoat: 119.5,
@@ -414,49 +414,68 @@ function BehindNeck({ neck, nape, children }: { neck: number; nape: number; chil
   );
 }
 // A blazer sits lower in the frame: at the cord's full drop its badge hung under
-// the ring and the bare cord read as a stethoscope (the owner, v38).
-const BADGE_LIFT: Partial<Record<Garment, number>> = { opencollar: 20, pantsuit: 20, jacket: 6 };
-/** A credential on a cord: the polo's, or draped from behind the neck at `nape`, its badge `lift` higher. */
-export function Lanyard({
-  colors,
-  neck,
-  nape,
-  lift = 0,
-}: {
-  colors: TeamColors;
-  neck: number;
-  nape?: number;
-  lift?: number;
-}) {
-  const { primary, secondary } = colors;
-  const n = neck - 0.3;
-  const cord =
-    nape === undefined
-      ? 'M64.52 143.23 Q77.1 169.68 92.58 193.55'
-      : `M${n + 3} ${nape - 4} C${n - 8} ${nape + 6} 70 ${158 - lift * 0.7} 92.58 ${193.55 - lift}`;
+// the ring and the bare cord read as a stethoscope (the owner, v38). On a blouse
+// it hangs higher still, so both cords reach it between the lapels (v40).
+const BADGE_LIFT: Partial<Record<Garment, number>> = { opencollar: 20, pantsuit: 43.55, jacket: 6 };
+// Draped from behind the neck, a credential's cord stood off the neck or cut
+// into it (the owner, v39). On a quarter zip and a blazer it starts under the
+// collar, as on a polo, and comes out on the front: from the stand collar's
+// lower edge, or from the shirt's collar onto the shirt between the lapels (v40).
+// Each starts well inside the piece that covers it, at any neck width.
+const TUCKED = {
+  jacket: (neck: number, _: number, end: number) => `M${neck - 4.3} 123.5 Q${neck + 2.7} 165 92.58 ${end}`,
+  opencollar: (_: number, __: number, end: number) => `M80 128 C83 140 89 150 92.58 ${end}`,
+  // The blouse's collar runs down the V from the throat.
+  pantsuit: (_: number, open: number, end: number) =>
+    `M${throat(open) + 0.3 * (100 - throat(open))} 121.5 C84 130 90 138 92.58 ${end}`,
+} as const;
+const tucksCord = (garment: Garment): garment is keyof typeof TUCKED => garment in TUCKED;
+const POLO_CORD = 'M64.52 143.23 Q77.1 169.68 92.58 193.55';
+/** A credential's cord, both sides: `d` is the left one. */
+function Cord({ d, colors }: { d: string; colors: TeamColors }) {
   return (
     <g data-trim="lanyard">
       {[0, 1].map((side) => (
         <g key={side} transform={side ? mirror : undefined}>
-          <path d={cord} stroke={ink} strokeWidth="6.4" fill="none" />
-          <path d={cord} stroke={secondary} strokeWidth="4.4" fill="none" />
-          <path d={cord} stroke={rim} opacity=".68" strokeWidth=".52" fill="none" />
-          <path
-            transform={lift ? `translate(0 ${-lift})` : undefined}
-            d="M85.16 185.81L90 183.23L95.48 192.9L89.03 192.9Z"
-            fill="#B3C8D8"
-            stroke={ink}
-            strokeWidth=".84"
-          />
+          <path d={d} stroke={ink} strokeWidth="6.4" fill="none" />
+          <path d={d} stroke={colors.secondary} strokeWidth="4.4" fill="none" />
+          <path d={d} stroke={rim} opacity=".68" strokeWidth=".52" fill="none" />
         </g>
       ))}
-      <g transform={lift ? `translate(0 ${-lift})` : undefined}>
+    </g>
+  );
+}
+/** The clips at the cords' ends and the badge they hold, `lift` above the polo's. */
+function Badge({ colors, lift = 0 }: { colors: TeamColors; lift?: number }) {
+  const up = lift ? `translate(0 ${-lift})` : undefined;
+  return (
+    <g data-trim="badge">
+      {[0, 1].map((side) => (
+        <path
+          key={side}
+          transform={side ? [mirror, up].join(' ') : up}
+          d="M85.16 185.81L90 183.23L95.48 192.9L89.03 192.9Z"
+          fill="#B3C8D8"
+          stroke={ink}
+          strokeWidth=".84"
+        />
+      ))}
+      <g transform={up}>
         <path d="M81.29 192.1L118.71 192.1L118.71 222L81.29 222Z" fill="#EEECE4" stroke={ink} strokeWidth="1.6" />
-        <path d="M83.23 194.3L116.77 194.3L116.77 209L83.23 209Z" fill={primary} />
-        <path d="M92 196H108V201H92Z" fill={secondary} />
+        <path d="M83.23 194.3L116.77 194.3L116.77 209L83.23 209Z" fill={colors.primary} />
+        <path d="M92 196H108V201H92Z" fill={colors.secondary} />
         <path d="M95 190.5H105V194H95Z" stroke={ink} fill="#B3C8D8" strokeWidth=".7" />
       </g>
     </g>
+  );
+}
+/** A credential on a cord: the polo's, run under its flaps. */
+function Lanyard({ colors }: { colors: TeamColors }) {
+  return (
+    <>
+      <Cord d={POLO_CORD} colors={colors} />
+      <Badge colors={colors} />
+    </>
   );
 }
 /** A stethoscope: on the scrubs' binding, or draped from behind the neck at `nape`. */
@@ -514,27 +533,47 @@ function Chestpiece() {
     </>
   );
 }
-/** The gear a top wears, drawn in the body frame over it (under a polo's flaps: pass it as `under`). */
+/**
+ * The gear a top wears, drawn in the body frame: `under` goes under the top's
+ * collar (a polo's credential, a tucked cord), `over` on top of the top.
+ */
 export function StaffGearArt({
   gear,
   garment,
   colors,
   neck,
+  open,
+  layer,
 }: {
   gear: StaffGear;
   garment: Garment;
   colors: TeamColors;
   neck: number;
+  /** The collar's opening (`staffFit`), where a blouse starts at the throat. */
+  open: number;
+  layer: 'under' | 'over';
 }) {
   if (gear === 'none') return null;
+  if (gear === 'lanyard') {
+    if (garment === 'polo') return layer === 'under' ? <Lanyard colors={colors} /> : null;
+    if (tucksCord(garment)) {
+      const lift = BADGE_LIFT[garment] ?? 0;
+      return layer === 'under' ? (
+        <Cord d={TUCKED[garment](neck, open, 193.55 - lift)} colors={colors} />
+      ) : (
+        <Badge colors={colors} lift={lift} />
+      );
+    }
+  }
+  if (layer === 'under') return null;
   const nape = NAPE[garment];
   const art =
-    gear === 'lanyard' ? (
-      <Lanyard colors={colors} neck={neck} nape={nape} lift={BADGE_LIFT[garment]} />
-    ) : gear === 'stethoscope' ? (
+    gear === 'stethoscope' ? (
       <Stethoscope neck={neck} nape={nape} />
-    ) : (
+    ) : gear === 'whistle' ? (
       <Whistle colors={colors} neck={neck} nape={nape ?? 114} />
+    ) : (
+      <Lanyard colors={colors} />
     );
   return nape === undefined ? (
     art

@@ -60,7 +60,7 @@ import { originals } from './portrait-originals';
 import { Review, REVIEW_MODE, reviewIds, reviewLook } from './portrait-review';
 
 // Bump with every build handed over for review, so feedback names the version it saw.
-const VERSION = 'v39';
+const VERSION = 'v39.1';
 const collarNames: Record<CollarCut, string> = {
   classic: 'A · Classic V',
   cross: 'B · Crossover',

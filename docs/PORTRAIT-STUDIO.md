@@ -2,6 +2,14 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v39.1 · The lanyard at the neck
+
+The owner marked three scouts (W332776, R542030, R554605): the credential's cord cut into the neck or left a gap beside it. On a quarter zip and a blazer it hung from behind the neck, and it rose above the collar beside the neck, its end cut off over the background. On a blazer it ran up the sides of the neck to the jaw.
+
+- **Tucked under the collar.** The cord now starts under the collar, as it always has on a polo. On a quarter zip it comes out from under the stand collar's lower edge. On a blazer it comes out from under the shirt's or the blouse's collar and runs down the shirt between the lapels (`TUCKED` in `staff.tsx`). The badge is drawn over the top.
+- **A blouse's badge** hangs a little higher, so both cords reach it on the blouse rather than under the lapels.
+- Nothing else is redrawn. Coaches, medics, the strength coach, GMs and scouts in a polo are drawn exactly as before. The Review 20 set and its marks are kept.
+
 ## v39 · Expressions
 
 The owner marked 125 faces from v38: 118 good, 4 bad and 3 passed. Before the faces go in the game they asked to review which personality shows which face, and how the grin looks.

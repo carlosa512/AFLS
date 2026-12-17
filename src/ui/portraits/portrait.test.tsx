@@ -1308,6 +1308,23 @@ describe('Sideline wardrobe', () => {
       expect(offset + top, g).toBeLessThanOrEqual(184);
     }
   });
+  it('tucks the cord under the collar of a quarter zip and a blazer, the badge on top (v40)', () => {
+    // Draped from behind the neck it stood off the neck or cut into it (the owner, v39).
+    for (const [g, woman, collar] of [
+      ['jacket', false, 'L49.64 125.99 L49.64 136.46'],
+      ['opencollar', false, 'L87.5 142 L68 123Z'],
+      ['pantsuit', true, 'L80.5 131L66.5 117.5Z'],
+    ] as const) {
+      const svg = staffSvg('scout', g, woman);
+      const cord = svg.indexOf('data-trim="lanyard"');
+      const piece = svg.indexOf(collar);
+      const badge = svg.indexOf('<path d="M81.29');
+      expect(cord, g).toBeGreaterThan(0);
+      expect(cord, g).toBeLessThan(piece);
+      expect(piece, g).toBeLessThan(badge);
+      expect(svg.slice(cord, badge), g).not.toContain('clip-path');
+    }
+  });
   it("dresses a woman scout's blazer in the fitted cut with only her credential", () => {
     const svg = renderToStaticMarkup(
       <Portrait

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { Gear, GearColor, NumberFont, SleeveStyle } from '../../engine/types';
 import { contrast, mix, shade, tint, type Kit, type TeamColors } from '../color';
 import { ink, rim, type Face } from './face';
@@ -719,11 +719,14 @@ export function Suit({
   tie = 1,
   pin = gm,
   pocket = 1,
+  under,
 }: {
   colors: TeamColors;
   jacket: string;
   open: number;
   gm: boolean;
+  /** What hangs around the neck, under the shirt's collar and the lapels. */
+  under?: ReactNode;
   /** 0 an open collar, 1 the club stripe, 2 the club's solid, 3 navy, 4 burgundy. */
   tie?: number;
   pin?: boolean;
@@ -764,6 +767,7 @@ export function Suit({
           </g>
         </>
       )}
+      {under}
       {[0, 1].map((side) => (
         <g key={side} transform={side ? mirror : undefined}>
           <path

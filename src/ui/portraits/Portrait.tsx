@@ -142,14 +142,18 @@ export function Portrait({
   const office = role === 'gm';
   // A strength coach's tee is in his club's first or second color; his whistle's cord is the other.
   const teeSecond = garment === 'tee' && portraitPick(identity, 'tee', 2) === 1;
-  const gearArt = garment && collar && (
-    <StaffGearArt
-      gear={staffGear(role as StaffJob, garment)}
-      garment={garment}
-      colors={teeSecond ? { primary: colors.secondary, secondary: colors.primary } : colors}
-      neck={100 - collar.neck}
-    />
-  );
+  const neckGear = (layer: 'under' | 'over') =>
+    garment &&
+    collar && (
+      <StaffGearArt
+        gear={staffGear(role as StaffJob, garment)}
+        garment={garment}
+        colors={teeSecond ? { primary: colors.secondary, secondary: colors.primary } : colors}
+        neck={100 - collar.neck}
+        open={collar.open}
+        layer={layer}
+      />
+    );
   // A compression shirt opens at y=120. Keep the exposed throat length
   // relative to the actual chin, as we do with dress shirts.
   const bodyOffset =
@@ -239,6 +243,7 @@ export function Portrait({
                 open={collar.open}
                 pin={office && trim.pin}
                 pocket={office ? trim.pocket : 0}
+                under={neckGear('under')}
               />
             ) : collar && trim && garment === 'dress' ? (
               <Dress colors={colors} cloth={trim.cloth} open={collar.open} />
@@ -251,9 +256,10 @@ export function Portrait({
                 tie={garment === 'suit' ? trim.tie : 0}
                 pin={office && trim.pin}
                 pocket={office ? trim.pocket : 0}
+                under={neckGear('under')}
               />
             ) : garment === 'jacket' ? (
-              <CoachJacket colors={colors} neck={100 - (collar?.neck ?? 33)} />
+              <CoachJacket colors={colors} neck={100 - (collar?.neck ?? 33)} under={neckGear('under')} />
             ) : garment === 'hoodie' ? (
               <Hoodie colors={colors} neck={100 - (collar?.neck ?? 29)} />
             ) : garment === 'tee' ? (
@@ -266,11 +272,11 @@ export function Portrait({
                   garment={garment}
                   colors={colors}
                   neck={100 - (collar?.neck ?? 29)}
-                  under={garment === 'polo' && gearArt}
+                  under={neckGear('under')}
                 />
               )
             )}
-            {garment !== 'polo' && gearArt}
+            {neckGear('over')}
           </g>
           <g transform={headFrame}>
             <FaceArt staff={staff} face={f} mouth={expression} uid={uid} padded={padded && !woman} />

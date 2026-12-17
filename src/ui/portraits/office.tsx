@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { shade, tint, type TeamColors } from '../color';
 import { ink, METAL_FILL, METAL_SHADE, portraitPick, rim } from './face';
 import type { Garment } from './staff';
@@ -109,7 +110,7 @@ export function cutFor(garment?: Garment): string | undefined {
 // The neckline starts where the skin at the throat does (`suitNeck` in
 // staff.tsx, the same corner as `dressFold`), so no gap opens between them
 // at any neck width.
-const throat = (open: number) => 100 - open - 1.5;
+export const throat = (open: number) => 100 - open - 1.5;
 
 /** A fitted jacket with one button, over a cream blouse or a dress. */
 export function Blazer({
@@ -119,6 +120,7 @@ export function Blazer({
   open,
   pin,
   pocket,
+  under,
 }: {
   colors: TeamColors;
   garment: 'pantsuit' | 'blazerdress';
@@ -126,8 +128,10 @@ export function Blazer({
   open: number;
   pin: boolean;
   pocket: number;
+  /** What hangs around the neck, under the blouse's collar and the lapels. */
+  under?: ReactNode;
 }) {
-  const [jacket, under] =
+  const [jacket, blouse] =
     garment === 'pantsuit'
       ? [WOMENS_CLOTH[cloth] ?? WOMENS_CLOTH[0], BLOUSE]
       : (BLAZER_DRESS[cloth] ?? BLAZER_DRESS[0]);
@@ -142,12 +146,13 @@ export function Blazer({
   return (
     <>
       <path data-part="coat" d={softCoat + 'L100 172Z'} fill={jacket} stroke={ink} strokeWidth="1.3" />
-      <path d={`M70 110L${t} 108.6${neckline}L130 110L100 173.5Z`} fill={under} stroke={ink} />
+      <path d={`M70 110L${t} 108.6${neckline}L130 110L100 173.5Z`} fill={blouse} stroke={ink} />
       {garment === 'pantsuit' ? (
         <path d={`M${t + 2} 111L100 135.5L${198 - t} 111`} fill="none" stroke={shade(BLOUSE, 0.12)} strokeWidth=".8" />
       ) : (
-        <path d="M86 132Q100 140 114 132L112 150Q100 155 88 150Z" fill={tint(under, 0.1)} opacity=".6" />
+        <path d="M86 132Q100 140 114 132L112 150Q100 155 88 150Z" fill={tint(blouse, 0.1)} opacity=".6" />
       )}
+      {under}
       {[0, 1].map((side) => (
         <g key={side} transform={side ? mirror : undefined}>
           {garment === 'pantsuit' && (

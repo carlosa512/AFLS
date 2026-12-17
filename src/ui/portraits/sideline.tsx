@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { shade, tint, type TeamColors } from '../color';
 import { earInset, ink, METAL_FILL, METAL_SHADE, rim, type Face } from './face';
 const mirror = 'translate(200 0) scale(-1 1)';
@@ -9,7 +10,16 @@ export const jacketShoulders = (n: number) =>
 // are separate from the cast shadow, so they read on pale clubs as well.
 // The stand collar opens at the neck (`neck`, the x of its left side), so the
 // neck runs straight down into it (the owner, v33).
-export function CoachJacket({ colors, neck = 66.97 }: { colors: TeamColors; neck?: number }) {
+export function CoachJacket({
+  colors,
+  neck = 66.97,
+  under,
+}: {
+  colors: TeamColors;
+  neck?: number;
+  /** What hangs around the neck, under the stand collar (a scout's cord, v40). */
+  under?: ReactNode;
+}) {
   const { primary, secondary } = colors;
   const n = neck - 0.3;
   const m = n - 66.97;
@@ -29,6 +39,11 @@ export function CoachJacket({ colors, neck = 66.97 }: { colors: TeamColors; neck
             opacity=".72"
           />
           <path d="M48.74 135.74 L100 169.68 L100 162.09 L65.34 132.67Z" fill={secondary} />
+        </g>
+      ))}
+      {under}
+      {[false, true].map((reverse) => (
+        <g key={String(reverse)} transform={reverse ? mirror : undefined}>
           <path
             d={`M${n} 113.9 L49.64 125.99 L49.64 136.46 Q74.91 141.52 100 161.44 L100 146 Q${n + 4.2} 131.8 ${n} 113.9Z`}
             fill={primary}
