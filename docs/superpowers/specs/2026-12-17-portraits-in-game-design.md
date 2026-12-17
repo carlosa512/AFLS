@@ -16,12 +16,15 @@ every control; the owner wants that editor "stripped down for just each characte
 - Every player, coach, scout, medic and general manager in the game wears his Sunday Ink portrait.
 - Portraits larger than today's avatars, at sizes the owner picked from phone screenshots of the owner's own save.
 - The player card's pencil edits name, number and face; your GM card's pencil edits name, face and outfit.
+- Every other person's card has the pencil too (the owner: "the pencil edit option is on every in game person"): every
+  coach, strength coach, scout, director, medic and general manager, retired coaches included. It edits face and outfit.
 - An edit saves only what you changed. Everything else stays his own and keeps getting the renderer's fixes and the years.
 - "Back to his own" undoes every edit to a face.
 
 ## Not in scope
 
-- Editing coaches, scouts, medics or other teams' general managers (the owner asked for players and your GM).
+- Renaming anyone but players and your own GM: a staff member's or another GM's name is written into letters and news,
+  and only `editGmName` rewrites those today.
 - Changing who someone is: a player's position, age, build, or a GM's sex. The editor changes looks only.
 - New artwork. The editor offers only what the studio already draws.
 - The back view anywhere: no second picture, no helmet, wristband, band, elbow pads or shoulder brace.
@@ -149,14 +152,24 @@ helmet, wristband, band, elbow pads and shoulder brace go away; what a save alre
 and is never read.
 
 **A roster mod's picture.** The face, extras and sleeve sections are hidden while `player.portrait` is set; name and
-number still edit. **Coaches' cards** get no pencil: a coach who played is edited on his player card.
+number still edit.
+
+**Staff and general managers** (round 3, the owner widened it). The same tabs, with what the generator gives the staff:
+glasses and their frame color; a man on the staff wears studs only (none, his left, his right, both), a woman any
+earrings; no eye black, nose strip or piercing; a woman the women's cuts and no facial hair. Instead of sleeves, an
+Outfit tab: the tops his job's wardrobe holds (`wardrobeFor`, the studio's names), and for a GM in a suit, a blazer or a
+dress the cloth, tie, necklace, lapel pin and pocket square the studio offers that outfit (`tailorFor`). Not offered:
+the headset (the season decides it) and anything on a lanyard, a stethoscope or a whistle (the job decides it). A coach
+who played wears his player face; the coach card's pencil edits the coach, laid over it, and leaves the player card as
+it was. Your GM's card edits name and face; every other staff and GM card edits face and outfit.
 
 **Back to his own** ("Back to her own" for a woman) clears every face and sleeve edit in the draft; Save writes it. Cancel leaves the save untouched.
 Name and number keep today's checks (`identityProblem`).
 
 ### 5. Saving
 
-- `Player.look?: FaceEdit` and `GeneralManager.look?: FaceEdit` (the GM's outfit choices are part of his `FaceEdit`). A
+- `Player.look?: FaceEdit`, and `look?: StaffEdit` on `Coach`, `Staff`, `Medic` and `GeneralManager` (a `FaceEdit` plus
+  the outfit: `garment`, `cloth`, `tie`, `necklace`, `pin`, `pocket`). A director appointed GM brings his look. A
   `FaceEdit` holds the studio's choices, small numbers and cut names, never the face's internal measures (`jaw` 21.95,
   `width`). Only choices that differ from his own are stored; an empty edit is no edit (`look` removed).
 - One function turns a `FaceEdit` into `Portrait`'s props (its `face` override, `mouth`, `garment`, `tailoring`), so the
@@ -185,7 +198,7 @@ Name and number keep today's checks (`identityProblem`).
 1. **Faces in the game, the sizes and the speed budget.** No save change. The owner reviews phone and computer screenshots
    of the save before the next round.
 2. **The player editor and the save field.**
-3. **Your GM's editor and outfit.**
+3. **Every staff and GM card's editor and outfit** (save v109).
 
 Each round ships on the branch with a PATCH bump and a changelog line (`docs/VERSIONING.md`; not an MVP item).
 
@@ -205,8 +218,8 @@ screen". No sims.
 
 ## Calls I made (for the owner to check)
 
-- Any player can be edited, as the pencil allows today; of the general managers, only yours. Coaches and other staff
-  can't be edited.
+- Any player can be edited, as the pencil allows today; so can every coach, scout, medic and general manager (the owner,
+  round 3). Names stay editable only for players and your GM.
 - The editor changes looks only: not a GM's sex, nor a player's build or age.
 - Generator tendencies (the lean player's square head, the young player's moustache) are not enforced in the editor; the
   owner's rules (cuts by skin tone, women's cuts, no facial hair on a woman) are.
