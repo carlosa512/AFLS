@@ -36,7 +36,7 @@ const varsity = [
 /** The sleeves a portrait draws, and so the ones the card's gear editor offers. */
 export const DRAWN_SLEEVES: readonly SleeveLength[] = ['full', 'threeQuarter', 'half', 'padded'];
 
-export const NUMBER = { height: 1.5, top: 155, tallDrop: 2.5, span: 82 };
+export const NUMBER = { height: 1.5, top: 155, tallDrop: 2.5, span: 82, pitch: 32, stroke: 3.28 };
 /**
  * The chest a number wraps round, in the portrait's units: a front this round (`radius`), seen from a face a little
  * above it (`tilt`, the sine of the angle down), so the digits draw in and turn away toward the arms. Flat, the number
@@ -53,6 +53,8 @@ export function chestWrap(width: number, height: number): Warp {
     ];
   };
 }
+/** Trial switches for the number's texture (options sheet only; the pick is hard-coded once chosen). */
+export const NUMBER_TEXTURE = { sheen: 0, stitch: false, raised: 0, twill: 0 };
 export const NUMBER_WIDTH: Record<NumberFont, number> = {
   wide: 1.28,
   standard: 1.18,
@@ -82,11 +84,11 @@ function NumberPatch({
   const width = small ? 0.56 : NUMBER_WIDTH[font];
   const height = small ? 0.63 : NUMBER.height;
   const wrap = chestWrap(width, height);
-  const shade = useId();
+  const id = useId();
   // Each digit laid out flat, then bent onto the chest.
   const paths = label.split('').map((c, i) => {
     const left =
-      (i - (label.length - 1) / 2) * 32 -
+      (i - (label.length - 1) / 2) * NUMBER.pitch -
       14 +
       // A leading 1 is narrow, so the pair closes up a little; pulled in
       // six, the next digit touched it and read squeezed (the owner, v38).
@@ -96,7 +98,11 @@ function NumberPatch({
   });
   // The sides turn away from the light: the cloth, and the number on it, darken toward the arms.
   const reach = CHEST.radius / width;
-  const stroke = small ? 3.6 : 3.28;
+  const stroke = small ? 3.6 : NUMBER.stroke;
+  const tex = small ? { sheen: 0, stitch: false, raised: 0, twill: 0 } : NUMBER_TEXTURE;
+  const light = contrast(color, '#000000') > contrast(color, '#FFFFFF');
+  const all = (props: Record<string, string | number> = {}) => paths.map((d, i) => <path key={i} d={d} {...props} />);
+  const box = { x: -60, y: -20, width: 120, height: 90 };
   return (
     <g
       data-number={number}
@@ -109,20 +115,72 @@ function NumberPatch({
       fillRule="evenodd"
     >
       <defs>
-        <linearGradient id={shade} gradientUnits="userSpaceOnUse" x1={-reach} x2={reach} y1="0" y2="0">
+        <linearGradient id={id + 's'} gradientUnits="userSpaceOnUse" x1={-reach} x2={reach} y1="0" y2="0">
           <stop offset="0" stopColor={ink} stopOpacity=".26" />
           <stop offset=".34" stopColor={ink} stopOpacity="0" />
           <stop offset=".6" stopColor={ink} stopOpacity="0" />
           <stop offset="1" stopColor={ink} stopOpacity=".34" />
         </linearGradient>
+        {tex.sheen > 0 && (
+          <linearGradient id={id + 'h'} gradientUnits="userSpaceOnUse" x1={-reach} x2={reach} y1="0" y2="0">
+            <stop offset=".25" stopColor="#FFFFFF" stopOpacity="0" />
+            <stop offset=".47" stopColor="#FFFFFF" stopOpacity={tex.sheen} />
+            <stop offset=".7" stopColor="#FFFFFF" stopOpacity="0" />
+          </linearGradient>
+        )}
+        {(tex.sheen > 0 || tex.raised > 0 || tex.twill > 0) && <clipPath id={id + 'c'}>{all()}</clipPath>}
+        {tex.raised > 0 && (
+          <>
+            <mask id={id + 'u'} maskUnits="userSpaceOnUse" {...box}>
+              <g fill="#FFFFFF" stroke="none">
+                {all()}
+              </g>
+              <g fill="#000000" stroke="none" transform="translate(0 .9)">
+                {all()}
+              </g>
+            </mask>
+            <mask id={id + 'd'} maskUnits="userSpaceOnUse" {...box}>
+              <g fill="#FFFFFF" stroke="none">
+                {all()}
+              </g>
+              <g fill="#000000" stroke="none" transform="translate(0 -1)">
+                {all()}
+              </g>
+            </mask>
+          </>
+        )}
+        {tex.twill > 0 && (
+          <pattern id={id + 't'} patternUnits="userSpaceOnUse" width="2.2" height="2.2" patternTransform="rotate(40)">
+            <rect width="2.2" height="1" fill={light ? '#000000' : '#FFFFFF'} />
+          </pattern>
+        )}
       </defs>
-      {paths.map((d, i) => (
-        <path key={i} d={d} />
-      ))}
-      <g data-number-shade="" fill={`url(#${shade})`} stroke={`url(#${shade})`}>
-        {paths.map((d, i) => (
-          <path key={i} d={d} />
-        ))}
+      {tex.raised > 0 && (
+        <g fill={ink} stroke={ink} opacity={tex.raised * 0.13} transform="translate(.4 1)">
+          {all()}
+        </g>
+      )}
+      {all()}
+      {(tex.sheen > 0 || tex.raised > 0 || tex.twill > 0) && (
+        <g stroke="none" clipPath={`url(#${id}c)`}>
+          {tex.twill > 0 && <rect {...box} fill={`url(#${id}t)`} opacity={tex.twill} />}
+          {tex.raised > 0 && <rect {...box} fill="#FFFFFF" opacity={0.32 * tex.raised} mask={`url(#${id}u)`} />}
+          {tex.raised > 0 && <rect {...box} fill={ink} opacity={0.2 * tex.raised} mask={`url(#${id}d)`} />}
+          {tex.sheen > 0 && <rect {...box} fill={`url(#${id}h)`} />}
+        </g>
+      )}
+      {tex.stitch && (
+        <g
+          fill="none"
+          stroke={light ? shade(color, 0.42) : tint(color, 0.45)}
+          strokeWidth=".5"
+          strokeDasharray="1.1 .9"
+        >
+          {all()}
+        </g>
+      )}
+      <g data-number-shade="" fill={`url(#${id}s)`} stroke={`url(#${id}s)`}>
+        {all()}
       </g>
     </g>
   );
