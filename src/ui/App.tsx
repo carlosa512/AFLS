@@ -383,7 +383,7 @@ export function App() {
               {hasJob ? (
                 <TeamChip team={userTeam} large />
               ) : (
-                <GmAvatar league={league} gm={league.gms[league.userGmId]} size={44} />
+                <GmAvatar league={league} gm={league.gms[league.userGmId]} />
               )}
             </>
             <div className="brand-text">

@@ -927,7 +927,7 @@ function RetiredCard({ league, player: p, onClose }: CardProps) {
       onClose={onClose}
       head={
         <>
-          <PlayerAvatar player={p} team={null} size={128} />
+          <PlayerAvatar player={p} team={null} size="card" />
           <div style={{ minWidth: 0 }}>
             <span style={{ opacity: 0.85, fontSize: 'var(--step--1)' }}>
               {POSITION_NAMES[p.position]} · Retired
@@ -1051,7 +1051,7 @@ function ActiveCard({ league, player: p, onClose }: CardProps) {
       onClose={onClose}
       head={
         <>
-          <PlayerAvatar player={gearDraft ? { ...p, gear: gearDraft.gear } : p} team={team} size={128} />
+          <PlayerAvatar player={gearDraft ? { ...p, gear: gearDraft.gear } : p} team={team} size="card" />
           <div style={{ minWidth: 0 }}>
             <span style={{ opacity: 0.85, fontSize: 'var(--step--1)' }}>
               {spot ? `${spot} · ` : ''}
@@ -1409,7 +1409,7 @@ export function PublicPlayerCard({ league, player, onClose }: { league: League; 
       onClose={onClose}
       head={
         <>
-          <PlayerAvatar player={player} team={team} size={128} />
+          <PlayerAvatar player={player} team={team} size="card" />
           <h2>
             {player.firstName} {player.lastName}
           </h2>

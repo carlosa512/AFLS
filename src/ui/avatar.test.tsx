@@ -1,30 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { TEAM_SEEDS } from '../engine/data/teams';
 import { createLeague } from '../engine/generate';
 import { gamesInWeek } from '../engine/league';
-import type { Game, League, Player, Team } from '../engine/types';
-import { contrast, kitFor, mix, readableOn, shade } from './color';
-import { FREE_AGENT, PlayerAvatar, wearsWhite } from './components';
-import { COLD_KICKOFF_F, lookOf, StaffAvatar, StaffFigure, staffDay } from './staffAvatar';
+import type { League, Player } from '../engine/types';
+import { contrast, kitFor, mix, readableOn } from './color';
+import { wearsWhite } from './components';
+import { COLD_KICKOFF_F, lookOf, staffDay } from './staffAvatar';
 import { BUILDS, buildOf, growOf, headOf, PLAYER_HEADS, playerLook } from './playerLook';
 import { pick, STAFF_FAMILY, staffLook } from './staffLook';
 import { SIZE } from '../engine/size';
-import { ORIGINS, PATHWAY_ORIGINS } from '../engine/data/origins';
 import { gameWeather } from '../engine/weather';
 
-const BLUE = { id: 0, colors: ['#1D4ED8', '#FFFFFF'] } as Team;
-const pearson = {
-  id: 7,
-  firstName: 'Mario',
-  lastName: 'Pearson',
-  jersey: 7,
-  position: 'WR',
-  heightIn: 72,
-  weightLb: 200,
-} as Player;
-const html = (size: number, player = pearson) =>
-  renderToStaticMarkup(<PlayerAvatar player={player} team={BLUE} size={size} />);
 const seeds = TEAM_SEEDS.map((t) => ({ abbrev: t.abbrev, primary: t.colors[0], secondary: t.colors[1] }));
 
 describe('color', () => {
@@ -128,39 +114,6 @@ describe('wearsWhite', () => {
   });
 });
 
-describe('PlayerAvatar', () => {
-  it('adds detail as it grows', () => {
-    expect(html(24)).not.toContain('<text');
-    expect(html(32)).toContain('>7</text>');
-    expect(html(32)).not.toContain('PEARSON');
-    expect(html(96)).toContain('PEARSON');
-  });
-  it('is decorative: the name always sits beside it', () => {
-    expect(html(48)).toContain('aria-hidden="true"');
-  });
-  it('keeps a long surname on the jersey', () => {
-    const long = html(128, { ...pearson, lastName: 'Washington-Reyes' });
-    const width = Number(long.match(/textLength="([\d.]+)"/)![1]);
-    expect(width).toBeGreaterThan(30);
-    expect(width).toBeLessThanOrEqual(40);
-  });
-  it('gives every avatar its own clip id', () => {
-    const two = renderToStaticMarkup(
-      <>
-        <PlayerAvatar player={pearson} team={BLUE} />
-        <PlayerAvatar player={pearson} team={null} />
-      </>,
-    );
-    // the ring's clip, and the gear's when he wears any: none shared between the two
-    const ids = [...two.matchAll(/clipPath id="([^"]+)"/g)].map((m) => m[1]);
-    expect(ids.length).toBeGreaterThanOrEqual(2);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-  it("shows a mod's portrait instead", () => {
-    expect(html(48, { ...pearson, portrait: 'p.png' })).toContain('<img');
-  });
-});
-
 describe('playerLook', () => {
   const median = (pos: Player['position']) =>
     ({ id: 1, position: pos, heightIn: SIZE[pos].h[0], weightLb: SIZE[pos].w[0] }) as Player;
@@ -247,16 +200,8 @@ describe('playerLook', () => {
     expect(playerLook(short, 32).transform).toContain('scale(1 1)');
     expect(playerLook(short, 128).transform).not.toContain('scale(1 1)');
   });
-  it('leaves list icons exactly as they were', () => {
-    const plain = renderToStaticMarkup(<PlayerAvatar player={pearson} team={BLUE} size={24} />);
-    const heavy = renderToStaticMarkup(<PlayerAvatar player={{ ...pearson, weightLb: 330 }} team={BLUE} size={24} />);
-    expect(heavy).toBe(plain);
-    // the figure isn't zoomed or built; only the helmet is placed on it
-    expect(plain).not.toContain('scale(0.79)');
-  });
 });
 
-const DAL = { primary: '#003594', secondary: '#869397' };
 const staffIds = Array.from({ length: 400 }, (_, i) => `staff-${i}`);
 
 describe('staffLook', () => {
@@ -371,129 +316,5 @@ describe('lookOf', () => {
     const medic = Object.values(league.medics)[0];
     expect(lookOf(league, medic).woman).toBe(false);
     expect(lookOf(league, { ...medic, woman: true }).woman).toBe(true);
-  });
-});
-
-describe('StaffFigure', () => {
-  const html = (size: number, woman = false) =>
-    renderToStaticMarkup(<StaffFigure colors={DAL} look={staffLook('s7', 'medical', woman, 'game')} size={size} />);
-  it('adds detail as it grows', () => {
-    expect(html(28)).not.toContain('stroke-linejoin="round"'); // no face line at list-row size
-    expect(html(56)).toContain('stroke-linejoin="round"');
-    expect(html(56, true)).toContain('stroke-linejoin="round"');
-  });
-  it('is decorative, and every avatar gets its own ids', () => {
-    expect(html(56)).toContain('aria-hidden="true"');
-    const two = renderToStaticMarkup(
-      <>
-        <StaffFigure colors={DAL} look={staffLook('a', 'coach', false, 'game')} />
-        <StaffFigure colors={DAL} look={staffLook('b', 'strength', false, 'game')} />
-      </>,
-    );
-    const clips = [...two.matchAll(/clipPath id="([^"]+)"/g)].map((m) => m[1]);
-    expect(new Set(clips).size).toBe(2);
-  });
-  it('draws every team, every outfit', () => {
-    for (const t of seeds) {
-      for (const family of ['coach', 'strength', 'scout', 'director', 'medical'] as const) {
-        for (const day of ['game', 'cold', 'hot', 'offseason'] as const) {
-          expect(
-            renderToStaticMarkup(
-              <StaffFigure
-                colors={t}
-                look={staffLook(`${t.abbrev}${family}`, family, family !== 'coach' && family !== 'strength', day)}
-                size={56}
-              />,
-            ),
-          ).toContain('</svg>');
-        }
-      }
-    }
-  });
-});
-
-describe('StaffAvatar', () => {
-  it('puts staff on the market in the grey-green', () => {
-    const scout = {
-      id: 3,
-      firstName: 'Dana',
-      lastName: 'Reyes',
-      role: 'collegeScout',
-      age: 34,
-      evaluation: 12,
-      projection: 11,
-      teamId: null,
-      contract: null,
-    } as const;
-    const html = renderToStaticMarkup(<StaffAvatar person={scout} size={56} />);
-    expect(html).toContain(`stroke="${shade(FREE_AGENT.primary, 0.35)}"`); // the ring
-  });
-});
-
-describe('helmet on the avatar', () => {
-  it('puts a helmet on a player with a club at every size, and keeps the bare head without one', () => {
-    for (const size of [24, 32, 56, 96, 128]) {
-      const svg = html(size);
-      expect(svg, String(size)).toContain('class="helmet"');
-      expect(svg).not.toContain('NaN');
-    }
-    const at = (p: Player, team: Team | null) =>
-      renderToStaticMarkup(<PlayerAvatar player={p} team={team} size={128} />);
-    expect(at({ ...pearson, teamId: null }, null)).not.toContain('class="helmet"');
-    expect(at({ ...pearson, retired: true }, BLUE)).not.toContain('class="helmet"');
-    expect(at({ ...pearson, teamId: null, scouting: {} } as unknown as Player, null)).not.toContain('class="helmet"');
-    // drafted: his club's helmet from then on
-    expect(at({ ...pearson, teamId: 0, scouting: {}, draft: {} } as unknown as Player, BLUE)).toContain(
-      'class="helmet"',
-    );
-  });
-  it('keeps decals off small avatars and flies a Pathway flag on the card', () => {
-    expect(html(32)).not.toContain('#B22234');
-    expect(html(128)).toContain('#B22234');
-    const japan = PATHWAY_ORIGINS.find((i) => ORIGINS[i].name === 'Japan')!;
-    expect(html(128, { ...pearson, origin: japan })).toContain('#BC002D');
-  });
-  it("gives a club without a design its colours' helmet", () => {
-    expect(html(128)).toMatch(/id="[^"]*hs"[^>]*>(<stop[^>]*>)*/); // the shell's gradient
-    expect(html(128)).toContain('stop-color="#1D4ED8"'); // BLUE has no `helmet`: its primary is the shell
-  });
-});
-
-describe('special uniforms on the avatar', () => {
-  const league = createLeague({ seed: 'dress-avatar' });
-  const teamOf = (abbrev: string) => league.teams.find((t) => t.abbrev === abbrev)!;
-  const gameOf = (t: Team, uniform?: Game['uniform']) => {
-    const g = { ...league.games.find((x) => x.homeId === t.id && !x.playoffRound && x.week <= 17)! };
-    if (uniform) g.uniform = uniform;
-    else delete g.uniform;
-    return g;
-  };
-  const draw = (abbrev: string, uniform: Game['uniform'] | undefined, size = 128, p = pearson) => {
-    const t = teamOf(abbrev);
-    return renderToStaticMarkup(
-      <PlayerAvatar player={{ ...p, teamId: t.id }} team={t} size={size} game={gameOf(t, uniform)} />,
-    );
-  };
-  it('draws each set at every size with no NaN', () => {
-    for (const uniform of ['rush', 'blackout', 'classic'] as const)
-      for (const size of [24, 32, 56, 128]) {
-        const svg = draw('PIT', uniform, size);
-        expect(svg, `${uniform} ${size}`).not.toContain('NaN');
-        expect(svg).toContain('class="helmet"');
-      }
-  });
-  it("draws the classic's three sleeve stripes and its slab numbers", () => {
-    const svg = draw('KC', 'classic');
-    expect(svg).toContain('Bitter');
-    expect((svg.match(/translate\(0 1\.5\)/g) ?? []).length).toBe(1); // the classic's middle stripe
-  });
-  it("draws a club's own number font", () => {
-    const svg = draw('MIN', undefined);
-    expect(svg).toContain('Anton');
-    expect(svg).toContain(`font-size="${32 * 0.91}"`);
-  });
-  it("wears the blackout's black helmet in a blackout game only", () => {
-    expect(draw('PIT', 'blackout')).toContain('#1b1d22');
-    expect(draw('PIT', undefined)).not.toContain('#1b1d22');
   });
 });

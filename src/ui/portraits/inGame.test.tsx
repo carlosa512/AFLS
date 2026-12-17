@@ -6,6 +6,9 @@ import { personalityRead } from '../../engine/personality';
 import { RETIRED_KEEP } from '../../engine/roster';
 import type { Player } from '../../engine/types';
 import { FREE_AGENT } from '../color';
+import { PlayerAvatar } from '../components';
+import { GmAvatar } from '../gm';
+import { StaffAvatar } from '../staffAvatar';
 import { coldGame, gearOf } from '../playerGear';
 import { uniformFor } from '../uniform';
 import { features } from './face';
@@ -159,5 +162,28 @@ describe('Who wears which face (round 1)', () => {
   it('dresses a GM as himself, in the market colors between jobs', () => {
     expect(gmFace(l, gm)).toMatchObject({ identity: gm.appearanceId, role: 'gm', woman: gm.woman === true });
     expect(gmFace(l, { ...gm, teamId: null }).colors).toEqual(FREE_AGENT);
+  });
+});
+
+describe('The game draws faces (round 1)', () => {
+  const l = createLeague({ seed: 'faces' });
+  const team = l.teams[l.userTeamId];
+  const pro = Object.values(l.players).find((p) => p.teamId === team.id)!;
+  const director = Object.values(l.staff).find((s) => s.role === 'director')!;
+  const gm = l.gms[l.userGmId];
+
+  it("draws a player's portrait at the size the place names", () => {
+    const html = renderToStaticMarkup(<PlayerAvatar player={pro} team={team} />);
+    expect(html).toContain('data-outfit="pro"');
+    expect(html).toContain('class="avatar face-row"');
+  });
+  it("shows a mod's picture instead, at the same size", () => {
+    expect(
+      renderToStaticMarkup(<PlayerAvatar player={{ ...pro, portrait: 'p.png' }} team={team} size="card" />),
+    ).toMatch(/^<img class="avatar face-card"/);
+  });
+  it('draws coaches, scouts, medics and general managers as themselves', () => {
+    expect(renderToStaticMarkup(<StaffAvatar person={director} size="tile" />)).toContain('data-outfit="scout"');
+    expect(renderToStaticMarkup(<GmAvatar league={l} gm={gm} size="card" />)).toContain('data-outfit="gm"');
   });
 });

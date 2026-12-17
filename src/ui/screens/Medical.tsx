@@ -111,7 +111,7 @@ function Member({ league, m, open }: { league: League; m: Medic; open: boolean }
     <li className={`staff-card${expiring ? ' expiring' : ''}`}>
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={m} size={56} />
+          <StaffAvatar person={m} size="tile" />
           <div>
             <MedicLink m={m} />
             <span className="muted small">{MEDIC_ROLE_LABEL[m.role]}</span>
@@ -187,7 +187,7 @@ function MedicLink({ m, avatar = false }: { m: Medic; avatar?: boolean }) {
     >
       {avatar ? (
         <>
-          <StaffAvatar person={m} size={28} />
+          <StaffAvatar person={m} />
           <span>{medicName(m)}</span>
         </>
       ) : (
@@ -240,7 +240,7 @@ export function MedicCard({ league, medic: m, onClose }: { league: League; medic
       onClose={onClose}
       head={
         <>
-          <StaffAvatar person={m} size={128} />
+          <StaffAvatar person={m} size="card" />
           <div style={{ minWidth: 0 }}>
             <span style={{ opacity: 0.85, fontSize: 'var(--step--1)' }}>
               {MEDIC_ROLE_LABEL[m.role]}
@@ -295,7 +295,7 @@ function Candidate({ league, m, open }: { league: League; m: Medic; open: boolea
     <li className="staff-card">
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={m} size={56} />
+          <StaffAvatar person={m} size="tile" />
           <div>
             <MedicLink m={m} />
             <span className="muted small">{MEDIC_ROLE_LABEL[m.role]}</span>
@@ -367,7 +367,7 @@ function InjuryReport({ league }: { league: League }) {
               {hurt.map((p) => (
                 <tr key={p.id}>
                   <td className="sticky-col">
-                    <PlayerLink league={league} player={p} avatar={32} pos />
+                    <PlayerLink league={league} player={p} avatar pos />
                   </td>
                   <td className="num">{p.age}</td>
                   <td className="num">
@@ -481,7 +481,7 @@ function LeagueInjuries({ league }: { league: League }) {
                   : (p.injury?.estimate[1] ?? 0),
   );
   const LIMIT = 15;
-  const name = (p: Player) => <PlayerLink league={league} player={p} avatar={32} pos />;
+  const name = (p: Player) => <PlayerLink league={league} player={p} avatar pos />;
   return (
     <>
       <Panel title="Who's banged up">

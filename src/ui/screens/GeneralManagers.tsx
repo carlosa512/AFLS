@@ -117,7 +117,7 @@ export function GmCard({ league, gm, onClose }: { league: League; gm: GeneralMan
       onClose={onClose}
       head={
         <>
-          <GmAvatar league={league} gm={gm} size={128} />
+          <GmAvatar league={league} gm={gm} size="card" />
           <div className="gm-card-heading">
             <span className="eyebrow">General manager {you && <span className="gm-you">You</span>}</span>
             <h2>{gmName(gm)}</h2>
@@ -312,7 +312,7 @@ export function GeneralManagers({ league }: { league: League }) {
       <LeadershipReports league={league} />
       <Panel className="gm-career-overview" title="Your GM career">
         <div className="gm-overview-person">
-          <GmAvatar league={league} gm={you} size={88} />
+          <GmAvatar league={league} gm={you} size="tile" />
           <div>
             <span className="eyebrow">{gmStatus(you)}</span>
             <h2>

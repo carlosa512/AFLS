@@ -3,10 +3,12 @@ import { gamesInWeek } from '../engine/league';
 import type { Coach, League, Medic, Staff } from '../engine/types';
 import { gameWeather } from '../engine/weather';
 import { contrast, readableOn, shade, tint, type TeamColors } from './color';
-import { FREE_AGENT, HOT_KICKOFF_F, SKIN } from './components';
+import { HOT_KICKOFF_F, SKIN } from './components';
 import { isOffseasonPhase } from './format';
 import { STAFF_FAMILY, staffLook, type StaffDay, type StaffFamily, type StaffLook } from './staffLook';
 import { store } from './store';
+import { GameFace, type FaceSize } from './portraits/GameFace';
+import { staffFace } from './portraits/inGame';
 
 // Staff face you (players face the field). Same ring, lighting and grey mannequin as PlayerAvatar.
 // Everything that varies is clothing, gear, a head silhouette and, for women, one solid hair shape:
@@ -210,14 +212,11 @@ export function lookOf(league: League | null, person: Person): StaffLook {
 }
 
 /**
- * A staff member's picture slot: facing you, dressed for the job and the week, in the team's colours (or
- * the market's grey-green). Decorative: the name is always shown beside it. Never pass it ratings.
+ * A staff member's picture: his Sunday Ink portrait, dressed for his job, in the team's colours (or the market's), at the
+ * size the place names (`styles.css`). Decorative: the name is always shown beside it. Never pass it ratings.
  */
-export function StaffAvatar({ person, size = 32 }: { person: Person; size?: number }) {
-  const league = store.get();
-  const team = person.teamId !== null ? league?.teams[person.teamId] : undefined;
-  const colors = team ? { primary: team.colors[0], secondary: team.colors[1] } : FREE_AGENT;
-  return <StaffFigure colors={colors} look={lookOf(league, person)} size={size} />;
+export function StaffAvatar({ person, size = 'row' }: { person: Person; size?: FaceSize }) {
+  return <GameFace size={size} look={() => staffFace(store.get(), person)} />;
 }
 
 /** The drawing: a look in a team's colours. Detail (face line, zips, badges) from `DETAIL_MIN_PX`. */

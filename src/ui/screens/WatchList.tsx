@@ -121,7 +121,7 @@ export function WatchList({ league }: { league: League }) {
                   return (
                     <tr key={p.id}>
                       <td className="sticky-col">
-                        <PlayerLink league={league} player={p} avatar={32} />
+                        <PlayerLink league={league} player={p} avatar />
                         {byDirector.has(p.id) && <DirectorMark />}
                       </td>
                       <td>{p.position}</td>
@@ -170,7 +170,7 @@ export function WatchList({ league }: { league: League }) {
                 {proRows.map((p) => (
                   <tr key={p.id}>
                     <td className="sticky-col">
-                      <PlayerLink league={league} player={p} avatar={32} />
+                      <PlayerLink league={league} player={p} avatar />
                       {byDirector.has(p.id) && <DirectorMark />}
                     </td>
                     <td>

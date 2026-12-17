@@ -565,7 +565,7 @@ export function CoachLink({ c, className, avatar }: { c: Coach; className?: stri
     >
       {avatar ? (
         <>
-          <StaffAvatar person={c} size={28} />
+          <StaffAvatar person={c} />
           <span>{coachName(c)}</span>
         </>
       ) : (
@@ -693,7 +693,7 @@ export function CoachCard({
       onClose={onClose}
       head={
         <>
-          <StaffAvatar person={c} size={128} />
+          <StaffAvatar person={c} size="card" />
           <div style={{ minWidth: 0 }}>
             <span style={{ opacity: 0.85, fontSize: 'var(--step--1)' }}>
               {c.interim ? 'Interim ' : ''}
@@ -992,7 +992,7 @@ function Member({ league, c, open, outlook }: { league: League; c: Coach; open: 
     <li className={`staff-card coach-card${expiring ? ' expiring' : ''}`}>
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={c} size={56} />
+          <StaffAvatar person={c} size="tile" />
           <div>
             <CoachLink c={c} className="staff-name" />
             <span className="muted small">{subtitle(league, c)}</span>
@@ -1403,7 +1403,7 @@ function RoomRow({
           {coach ? (
             <>
               <span className="staff-who">
-                <StaffAvatar person={coach} size={28} />
+                <StaffAvatar person={coach} />
                 <b>{coachName(coach)}</b>
               </span>
               <Rates c={coach} />
@@ -1552,7 +1552,7 @@ function PoachCandidate({ league, c }: { league: League; c: Coach }) {
     <li className="staff-card coach-card">
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={c} size={56} />
+          <StaffAvatar person={c} size="tile" />
           <div>
             <CoachLink c={c} className="staff-name" />
             <span className="muted small">
@@ -1626,7 +1626,7 @@ function Candidate({ league, c, open }: { league: League; c: Coach; open: boolea
     <li className="staff-card coach-card">
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={c} size={56} />
+          <StaffAvatar person={c} size="tile" />
           <div>
             <CoachLink c={c} className="staff-name" />
             <span className="muted small">{coachTitle(c)}</span>

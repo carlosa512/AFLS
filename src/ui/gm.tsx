@@ -1,9 +1,9 @@
 /** Shared GM identity and presentation. These views never change a person's employment. */
 import type { CareerDate, GeneralManager, League } from '../engine/types';
-import { FREE_AGENT } from './components';
 import { PHASE_LABELS, weekLabel } from './format';
 import { useNav } from './nav';
-import { StaffFigure } from './staffAvatar';
+import { GameFace, type FaceSize } from './portraits/GameFace';
+import { gmFace } from './portraits/inGame';
 import { staffLook } from './staffLook';
 import { historyNote } from '../engine/gmTalk';
 import { pron } from '../engine/pronouns';
@@ -29,17 +29,16 @@ export function gmLook(gm: GeneralManager) {
   return { ...look, garment: 'blazer' as const, headwear: 'none' as const, gear: 'none' as const };
 }
 
-export function GmAvatar({ league, gm, size = 32 }: { league: League; gm: GeneralManager; size?: number }) {
-  const team = gm.teamId === null ? undefined : league.teams[gm.teamId];
-  const colors = team ? { primary: team.colors[0], secondary: team.colors[1] } : FREE_AGENT;
-  return <StaffFigure colors={colors} look={gmLook(gm)} size={size} />;
+/** A general manager's picture: his Sunday Ink portrait in his team's colours, at the size the place names. */
+export function GmAvatar({ league, gm, size = 'row' }: { league: League; gm: GeneralManager; size?: FaceSize }) {
+  return <GameFace size={size} look={() => gmFace(league, gm)} />;
 }
 
 export function GmLink({ league, gm, avatar = false }: { league: League; gm: GeneralManager; avatar?: boolean }) {
   const nav = useNav();
   return (
     <button className={`linklike${avatar ? ' staff-link' : ''}`} onClick={() => nav.openStaff('gm', gm.id)}>
-      {avatar && <GmAvatar league={league} gm={gm} size={28} />}
+      {avatar && <GmAvatar league={league} gm={gm} />}
       <span>{gmName(gm)}</span>
     </button>
   );

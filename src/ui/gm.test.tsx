@@ -234,8 +234,8 @@ describe('GM portraits', () => {
     const gm = l.gms[l.userGmId];
     const html = renderToStaticMarkup(
       <>
-        <GmAvatar league={l} gm={gm} size={28} />
-        <GmAvatar league={l} gm={gm} size={128} />
+        <GmAvatar league={l} gm={gm} />
+        <GmAvatar league={l} gm={gm} size="card" />
       </>,
     );
     expect(html.match(/<svg /g)).toHaveLength(2);

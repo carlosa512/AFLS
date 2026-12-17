@@ -194,7 +194,7 @@ export function NegotiationDialog({
       }
     >
       <div className="nego-head">
-        <PlayerAvatar player={player} team={player.teamId !== null ? league.teams[player.teamId] : null} size={44} />
+        <PlayerAvatar player={player} team={player.teamId !== null ? league.teams[player.teamId] : null} size="tile" />
         <div>
           <b>
             {player.position} · age {player.age} · <Ovr league={league} player={player} />

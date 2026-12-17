@@ -91,7 +91,7 @@ export function Compare({ league }: { league: League }) {
                 return (
                   <th key={p.id}>
                     <span className="compare-head">
-                      <PlayerLink league={league} player={p} avatar={32} />
+                      <PlayerLink league={league} player={p} avatar />
                       <span className="muted small">
                         {p.position} · {team ? team.abbrev : p.scouting && !p.draft ? 'Prospect' : 'Free agent'}
                       </span>

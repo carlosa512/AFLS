@@ -116,7 +116,7 @@ function Member({ league, s, open, outlook }: { league: League; s: Staff; open: 
     <li className={`staff-card${expiring ? ' expiring' : ''}`}>
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={s} size={56} />
+          <StaffAvatar person={s} size="tile" />
           <div>
             <ScoutLink s={s} />
             <span className="muted small">{roleLine(s)}</span>
@@ -266,7 +266,7 @@ function ScoutLink({
     >
       {avatar ? (
         <>
-          <StaffAvatar person={s} size={28} />
+          <StaffAvatar person={s} />
           <span>{name}</span>
         </>
       ) : (
@@ -298,7 +298,7 @@ export function ScoutCard({ league, scout: s, onClose }: { league: League; scout
       onClose={onClose}
       head={
         <>
-          <StaffAvatar person={s} size={128} />
+          <StaffAvatar person={s} size="card" />
           <div style={{ minWidth: 0 }}>
             <span style={{ opacity: 0.85, fontSize: 'var(--step--1)' }}>
               {roleLine(s)}
@@ -353,7 +353,7 @@ function Candidate({ league, s, open }: { league: League; s: Staff; open: boolea
     <li className="staff-card">
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={s} size={56} />
+          <StaffAvatar person={s} size="tile" />
           <div>
             <ScoutLink s={s} />
             <span className="muted small">{roleLine(s)}</span>

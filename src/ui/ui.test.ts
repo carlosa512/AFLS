@@ -6,7 +6,7 @@ import { deliverMail, needsYou } from '../engine/inbox';
 import { gamesInWeek, playWeek } from '../engine/league';
 import { computeRecords, divisionStandings } from '../engine/season/standings';
 import { teamSeasonStats } from '../engine/stats';
-import { NUMBER_MIN_PX, sortRows } from './components';
+import { sortRows } from './components';
 import { linkedSegments, moveSegments, nameIndex, type MoveIndex } from './moves';
 import { hashToRoute, routeToHash, SCREEN_NAMES, type Route } from './routes';
 import { backupFileName, parseBackup } from './saves';
@@ -391,13 +391,15 @@ describe('screen contract', () => {
     expect(css).toMatch(/html \{[^}]*-webkit-text-size-adjust: 100%;[^}]*text-size-adjust: 100%;/);
   });
 
-  it('draws a player big enough to read his number, wherever a screen shows his picture', () => {
-    // Under `NUMBER_MIN_PX` the avatar is a plain figure with no number on it: no list is that tight.
-    const small: string[] = [];
+  it('names a picture by its size, never in pixels', () => {
+    // The pixels live in styles.css (`--face-row`…), phone and computer: a screen names a row, a tile or a card.
+    const px: string[] = [];
     for (const f of files)
-      for (const m of src(f).matchAll(/<PlayerLink\b[^>]*?\bavatar=\{(\d+)\}|<PlayerAvatar\b[^>]*?\bsize=\{(\d+)\}/g))
-        if (Number(m[1] ?? m[2]) < NUMBER_MIN_PX) small.push(`${f}: ${m[0].slice(0, 60)}`);
-    expect(small).toEqual([]);
+      for (const m of src(f).matchAll(
+        /<(PlayerLink|PlayerAvatar|StaffAvatar|GmAvatar|Face|Picture)\b[^>]*?\b(avatar|size)=\{[^}]*\d[^}]*\}/g,
+      ))
+        px.push(`${f}: ${m[0].slice(0, 60)}`);
+    expect(px).toEqual([]);
   });
 
   // Every non-test source file under src/ui, at any depth, components.tsx included.
