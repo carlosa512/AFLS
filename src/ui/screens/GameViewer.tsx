@@ -454,6 +454,7 @@ export function GameViewer({
             {pre && <PregameCard league={league} game={game} home={home} away={away} label={label} />}
             <GameMoments
               league={league}
+              game={game}
               home={home}
               away={away}
               moments={pre ? [] : moments}

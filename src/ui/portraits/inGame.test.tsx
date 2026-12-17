@@ -28,6 +28,25 @@ describe('Sizes in one place (round 1)', () => {
     expect(css).toMatch(/:root \{\s*--face-row: 40px;\s*--face-tile: 64px;\s*--face-card: 160px;\s*\}/);
     expect(css).toMatch(/@media \(max-width: 640px\) \{\s*:root \{\s*--face-row: 36px;\s*--face-card: 112px;\s*\}/);
   });
+  it('steps each size up a little on a wide screen (the owner: desktop has room to spare)', () => {
+    expect(css).toMatch(
+      /@media \(min-width: 1200px\) \{\s*:root \{\s*--face-row: 48px;\s*--face-tile: 80px;\s*--face-card: 192px;\s*\}/,
+    );
+  });
+  it('sets a name and the line under it together beside the face, at any size', () => {
+    const cell = /\.player-cell\.with-face \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(cell).toContain('padding-left: calc(var(--face-row) + 8px)');
+    expect(cell).toContain('min-height: var(--face-row)');
+    expect(cell).toContain('justify-content: center');
+    expect(/\.player-cell\.with-face \.avatar \{([^}]*)\}/.exec(css)?.[1]).toContain('position: absolute');
+  });
+  it('starts a note under a roster name past the face, at any size', () => {
+    for (const rule of ['.tag-pill.name-sub', '.name-sub-row'])
+      expect(new RegExp(`${rule.replace(/\./g, '\\.')} \\{([^}]*)\\}`).exec(css)?.[1], rule).toContain(
+        'calc(var(--face-row) + 8px)',
+      );
+    expect(css).not.toContain('0 0 38px');
+  });
   it('sizes every picture from those three, and nothing else sizes a card', () => {
     for (const s of ['row', 'tile', 'card'])
       expect(css).toMatch(

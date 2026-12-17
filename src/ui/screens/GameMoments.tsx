@@ -6,8 +6,8 @@
  * docs/superpowers/specs/2026-11-10-broadcast-field-and-moments-design.md §3.
  */
 import { useEffect, useState } from 'react';
-import type { FieldRecord, League, PlayLogEntry, Team } from '../../engine/types';
-import { PlayerLink } from '../components';
+import type { FieldRecord, Game, League, Player, PlayLogEntry, Team } from '../../engine/types';
+import { PlayerAvatar, PlayerLink } from '../components';
 import {
   linesAt,
   lineWords,
@@ -34,29 +34,41 @@ export function shownMoments(moments: readonly Moment[], speed: number, own: rea
   });
 }
 
-/** A banner: the side's block (FLAG for a flag), the call, the line under it, and a note at the side. */
+/**
+ * A banner: the side's block (FLAG for a flag), the face of the player who made the play (dressed for `game`), the
+ * call, the line under it, and a note at the side.
+ */
 export function MomentBanner({
   tone,
   team,
   head,
   line,
   side,
+  face,
+  game,
 }: {
   tone: Tone;
   team: Team | null;
   head: string;
   line: string;
   side?: string;
+  face?: Player;
+  game?: Game;
 }) {
   const who = team ? team.abbrev : tone === 'flag' ? 'FLAG' : '';
   return (
-    <div className={`moment-banner ${tone}`}>
+    <div className={`moment-banner ${tone}${face ? ' with-face' : ''}`}>
       {who && (
         <div
           className="mb-who"
           style={team ? { background: team.colors[0], boxShadow: `inset 0 -4px 0 ${team.colors[1]}` } : undefined}
         >
           {who}
+        </div>
+      )}
+      {face && (
+        <div className="mb-face">
+          <PlayerAvatar player={face} team={team} size="tile" game={game} />
         </div>
       )}
       <div className="mb-what">
@@ -200,6 +212,7 @@ function MomentCard({
 
 export function GameMoments({
   league,
+  game,
   home,
   away,
   moments,
@@ -214,6 +227,8 @@ export function GameMoments({
   onReplay,
 }: {
   league: League;
+  /** The game on screen: the faces on a banner wear its uniforms. */
+  game?: Game;
   home: Team;
   away: Team;
   /** The moments of the play on screen (`playMoments`): empty until its result has been shown. */
@@ -270,6 +285,8 @@ export function GameMoments({
               head={banner.head}
               line={banner.line}
               side={banner.side}
+              face={banner.face === undefined ? undefined : league.players[banner.face]}
+              game={game}
             />
           )}
           {player && man && (

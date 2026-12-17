@@ -45,6 +45,9 @@ describe('the top of the Stats screen', () => {
     playWeek(l);
     const html = render(l, 'leaders');
     expect(html).toMatch(/class="player-sub">[A-Z]{2,3}</);
+    // His name and team sit together beside his face, not the team under the face (the owner, 2026-12-17).
+    expect(html).toContain('class="player-cell with-face"');
+    expect(html).not.toContain('--sub-indent');
     expect(html).not.toMatch(/<small class="muted"> [A-Z]{2,3}<\/small>/);
   });
 });

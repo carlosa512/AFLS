@@ -13,6 +13,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.10',
+    date: '2026-12-17',
+    title: 'Faces on the game banners',
+    text: 'A banner in a game now shows the player who made the play: the scorer (the passer on a deep throw), the kicker, or the defender who took the ball or made the stop.',
+  },
+  {
+    version: '0.5.9',
+    date: '2026-12-17',
+    title: 'Bigger faces on wide screens',
+    text: "Faces are a step larger on a wide screen. A stat leader's name and team now sit together beside his face.",
+  },
+  {
     version: '0.5.8',
     date: '2026-12-17',
     title: 'Edit staff and GM faces',

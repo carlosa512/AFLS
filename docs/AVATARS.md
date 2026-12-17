@@ -62,11 +62,24 @@ A face is rolled from an identity, so the same identity is the same face everywh
 Three sizes, set once in `styles.css` (`--face-row`, `--face-tile`, `--face-card`, and the classes `.avatar.face-row`,
 `.face-tile` and `.face-card`). A screen names the size, never a number of pixels (`ui.test.ts` holds it).
 
-| Size | Computer | Phone (640px or less) | Used in |
-| --- | --- | --- | --- |
-| row | 40px | 36px | lists and tables: `PlayerLink`'s `avatar` flag, `StaffAvatar` and `GmAvatar` by default, the top bar's GM |
-| tile | 64px | 64px | a letter's people, SNN's quotes, contract talks, each person's box on the staff, medical and coaching screens, your GM career |
-| card | 160px | 112px | the player card, the coach, scout, medic and GM cards, SNN's story pictures |
+| Size | Wide (1200px or more) | Computer | Phone (640px or less) | Used in |
+| --- | --- | --- | --- | --- |
+| row | 48px | 40px | 36px | lists and tables: `PlayerLink`'s `avatar` flag, `StaffAvatar` and `GmAvatar` by default, the top bar's GM |
+| tile | 80px | 64px | 64px | a letter's people, SNN's quotes, contract talks, each person's box on the staff, medical and coaching screens, your GM career, a banner in a game (a row's size on a phone) |
+| card | 192px | 160px | 112px | the player card, the coach, scout, medic and GM cards, SNN's story pictures |
+
+A wide screen gets each size a step up, into the room a desktop has to spare at the sides (the owner, 2026-12-17). A
+name with a line under it (a leader's team, `PlayerLink`'s `sub`) sits as two lines together beside the face, centred
+on it, at every size (`.player-cell.with-face`); a note under a roster name starts past the face (`calc(var(--face-row)
++ 8px)`).
+
+A banner in a game shows the one player who made the play between the team's block and the call, in a light ring
+(`faceFor` in `moments.ts`, drawn by `MomentBanner`): the man who scored a touchdown (the passer when a deep throw,
+20 air yards or more, carried at least half the way), the man who ran a kick or a takeaway back, the kicker on a field
+goal or an extra point, the man who scored a two-point try, the defender who intercepted or recovered the ball, and on a
+fourth down stopped (named under the call, "Stopped by") or a safety the defender who made the stop (the sacker, the tackler, the man who broke up the pass;
+nobody when the pass was thrown away or just fell). He wears that game's uniform. A flag, an injury, or an old game
+that kept no word of who made the play shows no face.
 
 - **Drawn when it nears the screen.** A card draws at once. A row or a tile waits as an empty circle until it comes
   within 300px of the screen (`NEAR`), then draws once; one shared watcher looks after every waiting picture
