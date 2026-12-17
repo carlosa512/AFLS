@@ -283,6 +283,12 @@ export function features(id: string, age: number, weight: number, woman = false,
   const fullness = Math.max(-0.6, Math.min(1, (weight - 235) / 115));
   const shape = roll('outline', 6) === 0 ? (woman ? 3 : 4) : woman ? roll('soft', 3) : roll('shape', 4);
   const breadth = roll('breadth', 3);
+  // The square head with the fullest cheek and the widest jaws drew a
+  // lineman's face on a 226 lb quarterback (the owner, v39 in game, P3320): a
+  // lean man on it keeps a lean cheek and a jaw no wider than the middle one.
+  const leanSquare = !woman && shape === 4 && fullness <= 0;
+  const rolledCheek = roll('cheek', 3) - 1;
+  const rolledJaw = (woman ? 17 + roll('chin', 4) : 18 + roll('chin', 6)) + leanJaw(fullness);
   const eyeSize = [0.96, 1, 1, 1.04][roll('eye-size', 4)];
   const tilt = [1, 2, 2, 3, 0, 2, 4, 3, 1, 2][roll('tilt', 10)];
   return {
@@ -319,7 +325,7 @@ export function features(id: string, age: number, weight: number, woman = false,
     // No brow scar on a woman unless it is set by hand (the owner, v24).
     detail: woman && roll('mark', 12) === 4 ? 0 : roll('mark', 12),
     chin: roll('length', 3) - 1,
-    cheek: roll('cheek', 3) - 1,
+    cheek: leanSquare && rolledCheek === 1 ? -1 : rolledCheek,
     // 0 none, else a frame style (Glasses); only staff wear them.
     glasses: age > 30 && roll('specs', 6) === 0 ? 1 + roll('frame', 4) : 0,
     frame: roll('frame-colour', 4),
@@ -328,7 +334,7 @@ export function features(id: string, age: number, weight: number, woman = false,
     width: faceWidth(shape, breadth, fullness, woman),
     // A lean build narrows the jaw only a little: narrowed with the full
     // weight, a light player's jaw sat under a broad skull like a light bulb.
-    jaw: (woman ? 17 + roll('chin', 4) : 18 + roll('chin', 6)) + leanJaw(fullness),
+    jaw: leanSquare ? Math.min(rolledJaw, 20 + leanJaw(fullness)) : rolledJaw,
     // A third of the close-set pairs sit a little closer still.
     spacing: eyeSpacing[closeSet(roll('eyes', 3), roll('closer', 3))],
     brow: woman ? [0, 1, 4, 5][roll('brows', 4)] : roll('brows', 6),

@@ -2,6 +2,10 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v39.3 · A lean player on the square head
+
+The owner marked Elijah Hill in the game, a 226 lb quarterback: "the chin is way too chubby, looks like an OL or gigachad chin". He had rolled the square head, the fullest cheek and the second widest jaw. The cheek and jaw rolls ignored weight, so a lean player could stack all three and get a lineman's face. A man at or under 235 lb on the square head now never rolls the fullest cheek (it becomes the lean one) and never a jaw wider than the middle (`leanSquare` in `features`). Heavier men on the square head, and lean men on the other heads, are unchanged. About one lean man in six wears the square head, and a third of those had the fullest cheek.
+
 ## v39.2 · The rest of the v38 marks
 
 The owner marked four more faces from v38.

@@ -1540,3 +1540,33 @@ describe('The v38 marks (v39.2)', () => {
     expect(long.body).toBeGreaterThanOrEqual(oval.body * 1.04);
   });
 });
+
+describe('A lean player on the square head (v39.3)', () => {
+  // Elijah Hill, a 226 lb quarterback, rolled the square head with the fullest
+  // cheek and a wide jaw: a lineman's face (the owner, v39 in game).
+  it('gives a lean man on the square head neither the full cheek nor the widest jaws (P3320)', () => {
+    const hill = features('P3320', 33, 226, false, false);
+    expect(hill.shape).toBe(4);
+    expect(hill.cheek).toBe(-1);
+    expect(hill.jaw).toBeLessThanOrEqual(20);
+    for (let i = 0; i < 3000; i++) {
+      const f = features('R' + i, 26, 190 + (i % 46), false, false);
+      if (f.shape !== 4) continue;
+      expect(f.cheek).toBeLessThan(1);
+      expect(f.jaw).toBeLessThanOrEqual(20);
+    }
+  });
+
+  it('leaves a heavy man on the square head and lean men on other heads as rolled', () => {
+    const rolls = (weight: number, shape: number) => {
+      const seen = new Set<number>();
+      for (let i = 0; i < 3000; i++) {
+        const f = features('R' + i, 26, weight, false, false);
+        if (f.shape === shape) seen.add(f.cheek);
+      }
+      return [...seen].sort();
+    };
+    expect(rolls(300, 4)).toEqual([-1, 0, 1]);
+    expect(rolls(200, 1)).toEqual([-1, 0, 1]);
+  });
+});
