@@ -133,8 +133,16 @@ reads ratings.
   decides (personality, uniform, captain's patch, build), and only the cuts his skin tone rolls (`cutsOffered`). Every
   dropdown opens on what his portrait shows, and only what you changed is saved (`Player.look`, `editPlayerLook`; his
   sleeves in `Player.gear`, `editPlayerGear`). Each draw applies the owner's rules again (`allowedEdit`), so a saved
-  look never draws what a rule takes out. Reset gives him back his own face and gear. A coach who played keeps the face
-  you set for him, less what only a player wears.
+  look never draws what a rule takes out. Reset gives him back his own face and gear.
+- **Staff and general managers** (`StaffFaceEditor`, the form in `src/ui/staffEditor.tsx`): every coach, scout, medic
+  and general manager card has the pencil, retired coaches included. The same four tabs, with what the staff wear:
+  glasses and their frame color, studs for a man (none, his left, his right, both), any earrings for a woman, the
+  women's cuts and no facial hair for a woman, and no eye black, nose strip or piercing. Under the tabs, Outfit: the tops
+  his job's wardrobe holds (`wardrobeFor`) and, in a GM's suit, blazer or dress, its cloth, tie, necklace, lapel pin and
+  pocket square (`tailorFor`). The headset and what hangs around the neck are the job's. Saved as `look` on the record
+  (`StaffEdit`, `editPersonLook`), only what you changed; a director appointed GM keeps it. Your GM's pencil edits your
+  name too; no other staff name can be changed, since letters and news carry it. A coach who played wears his player
+  face with the player card's edits and expression, and the coach card's edits over it.
 
 ## 8. Rookies
 
@@ -144,8 +152,6 @@ never on the picture.
 
 ## 9. Not yet
 
-- The staff editor (round 3 of the spec): the same editor on every coach, scout, medic and your general manager, with
-  what makes sense for each (glasses, a GM's outfit and tailoring, a coach's headset).
 - Hats for coaches and staff.
 - Club traditions (a team that always wears white at home); special uniforms on the schedule screen and the game
   preview; choosing your club's special games.

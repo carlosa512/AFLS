@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.8',
+    date: '2026-12-17',
+    title: 'Edit staff and GM faces',
+    text: 'Every staff and GM card has the pencil now. It edits the face and the outfit their job wears.',
+  },
+  {
     version: '0.5.7',
     date: '2026-12-17',
     title: 'Edit a player’s face',
