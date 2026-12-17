@@ -88,7 +88,8 @@ export function staffFace(league: League | null, person: Coach | Medic | Staff):
     identity,
     weight: player?.weightLb,
     height: player?.heightIn,
-    face: features(identity, person.age, player?.weightLb ?? 225, false, false),
+    // the generator rolls glasses for anyone past 30 and draws them on staff: a player never wore them
+    face: { ...features(identity, person.age, player?.weightLb ?? 225, false, false), glasses: 0 },
   };
 }
 

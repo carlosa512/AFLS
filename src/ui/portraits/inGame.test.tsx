@@ -157,7 +157,16 @@ describe('Who wears which face (round 1)', () => {
   it('draws a coach who played with the face he had as a player', () => {
     const f = staffFace(l, { ...coach, playerId: pro.id });
     expect(f).toMatchObject({ identity: 'P' + pro.id, role: 'coach', weight: pro.weightLb, height: pro.heightIn });
-    expect(f.face).toEqual(features('P' + pro.id, coach.age, pro.weightLb, false, false));
+    expect(f.face).toEqual({ ...features('P' + pro.id, coach.age, pro.weightLb, false, false), glasses: 0 });
+  });
+  it('never puts glasses on a coach who played: a player never wore them', () => {
+    // the generator rolls glasses past 30 for anyone, and draws them on staff
+    const specs = Object.values(l.players).find((p) => features('P' + p.id, 50, p.weightLb, false, false).glasses > 0)!;
+    const html = renderToStaticMarkup(
+      <Portrait {...staffFace(l, { ...coach, age: 50, playerId: specs.id })} size={160} />,
+    );
+    expect(html).toContain('data-outfit="coach"');
+    expect(html).not.toContain('data-gear="glasses"');
   });
   it('dresses a GM as himself, in the market colors between jobs', () => {
     expect(gmFace(l, gm)).toMatchObject({ identity: gm.appearanceId, role: 'gm', woman: gm.woman === true });
