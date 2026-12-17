@@ -6,7 +6,7 @@ import { isOffseasonPhase } from '../format';
 import { coldGame, gearOf } from '../playerGear';
 import { STAFF_FAMILY } from '../staffLook';
 import { uniformFor } from '../uniform';
-import { allowedEdit, choicesOf, faceOf, mouthOf } from './choices';
+import { choicesOf, drawnEdit, faceOf, mouthOf } from './choices';
 import { features, type Face } from './face';
 import type { FaceLook } from './GameFace';
 import { outfitFor, paletteFor } from './look';
@@ -15,9 +15,15 @@ import type { StaffJob } from './staff';
 // Who wears which face in the game: the props `Portrait` draws for a player, a staff member or a general manager. Pure
 // readers of the league, so the same person draws the same way on every screen.
 
-/** The parts of a man's face you changed that his face may still wear (the owner's rules hold over a saved look). */
+/** The parts of a man's face you changed, as they may be drawn (the owner's rules hold over a saved look). */
 const editedFace = (look: FaceEdit, own: Face, identity: string, player: boolean) =>
-  faceOf(allowedEdit(look, { woman: false, player }, choicesOf(own).tone), own, identity);
+  faceOf(drawnEdit(look, { woman: false, player }, choicesOf(own)), own, identity);
+
+/** A player's saved look as his portrait draws it: the face and the expression you set. */
+function playerLook(look: FaceEdit, own: Face, identity: string): Pick<FaceLook, 'face' | 'mouth'> {
+  const edit = drawnEdit(look, { woman: false, player: true }, choicesOf(own));
+  return { face: faceOf(edit, own, identity), mouth: mouthOf(edit) };
+}
 
 const colorsOf = (team: Pick<Team, 'colors'> | null | undefined): TeamColors =>
   team ? { primary: team.colors[0], secondary: team.colors[1] } : FREE_AGENT;
@@ -45,15 +51,8 @@ export function playerFace(league: League | null, player: Player, team: Team | n
     font: dressed?.font,
     sleeves: dressed?.sleeves,
     // His own face is rolled only when you changed it, so a row of faces costs nothing more.
-    ...(player.look && {
-      face: editedFace(
-        player.look,
-        features('P' + player.id, player.age, player.weightLb, false, false),
-        'P' + player.id,
-        true,
-      ),
-      mouth: mouthOf(player.look),
-    }),
+    ...(player.look &&
+      playerLook(player.look, features('P' + player.id, player.age, player.weightLb, false, false), 'P' + player.id)),
   };
 }
 

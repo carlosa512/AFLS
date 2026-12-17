@@ -20,8 +20,9 @@ import {
 } from './portrait-looks';
 
 // The studio's drawing of every saved look, pinned before its lists and conversions moved to `src/ui/portraits/choices.ts`
-// (round 2 of `docs/superpowers/specs/2026-12-17-portraits-in-game-design.md`). A mismatch is a bug in the move, never a
-// reason to rewrite the golden file.
+// (round 2 of `docs/superpowers/specs/2026-12-17-portraits-in-game-design.md`). A mismatch after a change to the lists
+// or conversions is a bug in that change. After a change to the art itself, look at the faces first, then delete the
+// golden file and run this twice: once to write it, once to pass.
 const GOLDEN = 'scripts/portrait-art.golden.json';
 
 function drawings(): Record<string, string> {

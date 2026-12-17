@@ -126,6 +126,10 @@ describe('a retired player’s card: his career and nothing else (2026-11-17)', 
     expect(html).toContain('4300');
   });
 
+  it('has the pencil: a retired player is edited too (the owner: a pencil on every person)', () => {
+    expect(html).toContain('aria-label="Edit name, number and face"');
+  });
+
   it('shows a dash for his overall in a list', () => {
     expect(renderToStaticMarkup(<Ovr league={l} player={p} />)).toContain('–');
   });

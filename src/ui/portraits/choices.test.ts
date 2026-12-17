@@ -3,6 +3,7 @@ import {
   allowedEdit,
   choicesOf,
   cutsOffered,
+  drawnEdit,
   faceOf,
   HAIR_NAMES,
   LABELS,
@@ -63,6 +64,17 @@ describe('the studio choices', () => {
     expect(allowedEdit({ iris: 99 }, player, 0)).toEqual({});
     expect(allowedEdit({ piercing: 2 }, player, 0)).toEqual({});
     expect(allowedEdit({ piercing: 3 }, player, 0)).toEqual({ piercing: 3 });
+  });
+
+  it('draws a cut the drawn skin tone rolls, and never a Grin', () => {
+    const deep = { ...choicesOf(own), tone: 4, cut: 'locs' as const };
+    const drawn = drawnEdit({ tone: 0 }, player, deep);
+    expect(cutsOffered(0, false)).toContain(drawn.cut);
+    expect(drawnEdit({ tone: 0, cut: 'locs' }, player, deep).cut).toBe(drawn.cut);
+    expect(drawnEdit({ beard: 1 }, player, deep)).toEqual({ beard: 1 });
+    // his own cut, still offered on the new tone, stays his own: the edit names no cut
+    expect(drawnEdit({ tone: 0 }, player, { ...deep, cut: 'crew' })).toEqual({ tone: 0 });
+    expect(allowedEdit({ mouth: 5 }, player, 0)).toEqual({});
   });
 
   it('never offers a woman with fair skin braids or locs', () => {

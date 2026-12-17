@@ -684,6 +684,9 @@ function RetiredCard({ league, player: p, onClose }: CardProps) {
   const honors = honorBadges(playerHonors(league, p.id));
   const coach = coachOfPlayer(league, p.id);
   const runs = teamRuns(p);
+  // The pencil is on every person's card: a retired player's face is his to edit too, as it is on an active card.
+  const [lookDraft, setLookDraft] = useState<LookDraft | null>(null);
+  const stopEditing = () => setLookDraft(null);
   return (
     <Sheet
       label={`${p.firstName} ${p.lastName}`}
@@ -691,7 +694,15 @@ function RetiredCard({ league, player: p, onClose }: CardProps) {
       onClose={onClose}
       head={
         <>
-          <PlayerAvatar player={p} team={null} size="card" />
+          <PlayerAvatar
+            player={
+              lookDraft
+                ? { ...p, look: Object.keys(lookDraft.look).length ? lookDraft.look : undefined, gear: lookDraft.gear }
+                : p
+            }
+            team={null}
+            size="card"
+          />
           <div style={{ minWidth: 0 }}>
             <span style={{ opacity: 0.85, fontSize: 'var(--step--1)' }}>
               {POSITION_NAMES[p.position]} · Retired
@@ -703,7 +714,21 @@ function RetiredCard({ league, player: p, onClose }: CardProps) {
           </div>
         </>
       }
+      actions={
+        <button
+          className="edit-x"
+          onClick={() => setLookDraft((d) => (d ? null : draftFor(p)))}
+          aria-label="Edit name, number and face"
+          aria-pressed={lookDraft !== null}
+          title="Edit name, number and face"
+        >
+          <Icon name="edit" />
+        </button>
+      }
     >
+      {lookDraft && (
+        <IdentityEditor league={league} player={p} draft={lookDraft} onDraft={setLookDraft} onDone={stopEditing} />
+      )}
       {coach && (
         <p className="small" style={{ margin: 0 }}>
           {league.coaches[coach.id] ? 'Now coaching: ' : 'Went on to coach: '}

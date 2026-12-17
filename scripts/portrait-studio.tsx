@@ -608,7 +608,7 @@ function Studio() {
                     (i) => edit({ cut: styles[i] }),
                   )}
                   {numeric('Hair colour', 'hair', LABELS.hair)}
-                  {numeric('Greying', 'grey', greyings)}
+                  {numeric('Graying', 'grey', greyings)}
                   {!a.woman && numeric('Facial hair', 'beard', beards)}
                   {!a.woman && a.beard === 4 && numeric('Moustache', 'stache', LABELS.stache)}
                   {!a.woman && (

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import type { FaceEdit, Gear, GearColor, GearSide, League, Player } from '../engine/types';
 import { ownGear } from './playerGear';
 import {
-  allowedEdit,
   choicesOf,
   cutsOffered,
+  drawnEdit,
   HAIR_NAMES,
   LABELS,
   onlyChanges,
@@ -132,10 +132,11 @@ export function FaceEditor({
   const [tab, setTab] = useState(0);
   if (player.portrait) return null;
   const own = ownChoices(league, player);
-  // allowedEdit keeps only a cut `cutsOffered` names
-  const saved = { ...own, ...allowedEdit(draft.look, PLAYER, own.tone) } as Choices;
-  // A cut his skin tone no longer rolls (a hand-made save) shows as the one the editor would set.
-  const shown = pickTone(saved, saved.tone, own);
+  // What the game draws: the saved look kept to the rules, a cut his skin tone rolls among them.
+  const shown = { ...own, ...drawnEdit(draft.look, PLAYER, own) } as Choices;
+  // Eye black and a nose strip are drawn only in pads: out of them the row reads None, and the saved one stays.
+  const kit = ['pro', 'college'].includes(outfitFor(league, player));
+  const drawn = kit || (shown.detail !== 2 && shown.detail !== 3) ? shown : { ...shown, detail: 0 };
   const set = (patch: Partial<Choices>) => {
     const next = { ...shown, ...patch };
     onDraft({ ...draft, look: onlyChanges(patch.tone === undefined ? next : pickTone(next, patch.tone, own), own) });
@@ -144,7 +145,7 @@ export function FaceEditor({
     label: string,
     key: Exclude<keyof Choices, 'cut'>,
     extra: { order?: readonly number[]; off?: boolean } = {},
-  ) => <Pick label={label} labels={LABELS[key]} value={shown[key]} onChange={(v) => set({ [key]: v })} {...extra} />;
+  ) => <Pick label={label} labels={LABELS[key]} value={drawn[key]} onChange={(v) => set({ [key]: v })} {...extra} />;
   const cuts = cutsOffered(shown.tone, false);
   const showEars = !earsHidden({ woman: false, cut: shown.cut });
   const earrings = showEars && !(shown.earring === 3 && hoopsHidden(shown.cut)) ? shown.earring : 0;
@@ -186,13 +187,13 @@ export function FaceEditor({
         onChange={(i) => set({ cut: cuts[i] })}
       />
       {pick('Hair color', 'hair')}
-      {pick('Greying', 'grey')}
+      {pick('Graying', 'grey')}
       {pick('Facial hair', 'beard')}
       {shown.beard === 4 && pick('Mustache', 'stache')}
     </>,
     <>
-      {pick('Face detail', 'detail')}
-      {pick('Eye black', 'tape', { off: shown.detail !== 2 })}
+      {pick('Face detail', 'detail', { order: kit ? [0, 1, 2, 3, 4, 5] : [0, 1, 4, 5] })}
+      {pick('Eye black', 'tape', { off: drawn.detail !== 2 })}
       <Pick
         label="Earrings"
         labels={LABELS.earring}

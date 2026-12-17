@@ -98,7 +98,7 @@ export const HAIR_NAMES: Record<Cut, string> = {
   textured: 'Textured crop',
   crew: 'Crew cut',
   brushback: 'Brushed back',
-  sweep: 'Side-swept fringe',
+  sweep: 'Side-swept bangs',
   middle: 'Center part',
   bob: 'Side-swept bob',
   bun: 'Bun',
@@ -108,7 +108,7 @@ export const HAIR_NAMES: Record<Cut, string> = {
   pixie: 'Pixie',
   puff: 'High puff',
   lob: 'Long bob',
-  fringe: 'Fringe',
+  fringe: 'Straight bangs',
   curtain: 'Curtain bangs',
   twa: 'Short natural',
 };
@@ -240,8 +240,22 @@ export function allowedEdit(edit: FaceEdit, who: Wearer, ownTone: number): FaceE
     // Eye black, a nose strip and a piercing are for players in uniform; glasses for the staff.
     if (!who.player && ((key === 'detail' && (n === 2 || n === 3)) || key === 'tape' || key === 'piercing')) continue;
     if (who.player && (key === 'specs' || key === 'frame')) continue;
+    // No Grin, ever (the owner): its number stays in `MOUTHS` only so saved looks keep theirs.
+    if (key === 'mouth' && MOUTHS[n] === 'Grin') continue;
     kept[key] = n;
   }
+  return kept;
+}
+
+/**
+ * An edit as it is drawn: what `allowedEdit` keeps, and a cut the drawn skin tone rolls. A saved tone whose cut (saved
+ * or his own) that tone doesn't roll draws his own cut if it rolls it, else its first: the cut the editor sets.
+ */
+export function drawnEdit(edit: FaceEdit, who: Wearer, own: Choices): FaceEdit {
+  const kept = allowedEdit(edit, who, own.tone);
+  const offered = cutsOffered(kept.tone ?? own.tone, who.woman);
+  const cut = (kept.cut ?? own.cut) as Cut;
+  if (!offered.includes(cut)) kept.cut = offered.includes(own.cut) ? own.cut : offered[0];
   return kept;
 }
 

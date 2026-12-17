@@ -126,7 +126,7 @@ export function rolledIris(tone: number, index: number) {
 // chance salt and pepper in the 50s, grey from the late 50s and white from
 // the mid 60s. About one in seven never greys. Each step is a clear change of
 // colour rather than a slow fade.
-export const greyings = ['Auto', 'None', 'Salt & pepper', 'Grey'];
+export const greyings = ['Auto', 'None', 'Salt & pepper', 'Gray'];
 export function greyStage(id: string, age: number) {
   const g = pick(id, 'grey', 10007) % 100;
   if (g >= 86) return 0;

@@ -51,7 +51,7 @@ describe('The face editor (round 2)', () => {
       'Expression',
       'Hair style',
       'Hair color',
-      'Greying',
+      'Graying',
       'Facial hair',
       'Mustache',
       'Face detail',
@@ -110,6 +110,25 @@ describe('The face editor (round 2)', () => {
     const html = editor({ ...pro, portrait: 'x.png' });
     expect(words(html)).not.toContain('Shape');
     expect(words(html)).not.toContain('Sleeves');
+  });
+
+  it('offers eye black and a nose strip only in pads, and opens on what the picture shows', () => {
+    const draftDay = { ...l, phase: 'draft' as const };
+    const prospect = l.draftClass.map((id) => l.players[id]).find((p) => ownOf(p).detail === 2)!;
+    const html = renderToStaticMarkup(
+      <FaceEditor league={draftDay} player={prospect} draft={draftFor(prospect)} onDraft={noop} />,
+    );
+    const detail = select(html, 'Face detail');
+    expect(words(detail)).toEqual(['Face detail', 'None', 'Freckles', 'Brow scar', 'Mole']);
+    expect(detail).toContain('<option value="0" selected');
+    expect(select(html, 'Eye black')).toContain('disabled');
+    expect(words(select(editor(prospect), 'Face detail'))).toContain('Eye black');
+  });
+
+  it('speaks American', () => {
+    const shown = words(editor(toned(0)));
+    for (const text of ['Graying', 'Gray', 'Side-swept bangs']) expect(shown, text).toContain(text);
+    for (const text of ['Greying', 'Grey', 'Side-swept fringe']) expect(shown, text).not.toContain(text);
   });
 
   it('draws for a retired player and a prospect', () => {
