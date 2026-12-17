@@ -22,7 +22,15 @@ import {
   earsHidden,
 } from '../src/ui/portraits/face';
 
-import { LABELS, SPACING_ORDER } from '../src/ui/portraits/choices';
+import {
+  CLOTH_NAMES,
+  GARMENT_NAMES,
+  LABELS,
+  NECKLACE_NAMES,
+  POCKET_NAMES,
+  SPACING_ORDER,
+  TIE_NAMES,
+} from '../src/ui/portraits/choices';
 
 const details = LABELS.detail;
 import {
@@ -70,39 +78,14 @@ const collarNames: Record<CollarCut, string> = {
   insert: 'D · Insert V',
 };
 const cutsForKit = Object.keys(collarNames) as CollarCut[];
-const garments: Record<Garment, string> = {
-  jacket: 'Quarter zip',
-  polo: 'Club polo',
-  scrubs: 'Scrubs',
-  suit: 'Suit and tie',
-  opencollar: 'Open collar',
-  pantsuit: 'Suit',
-  blazerdress: 'Dress and blazer',
-  dress: 'Dress',
-  hoodie: 'Hoodie',
-  tee: 'Tee and whistle',
-  labcoat: 'Lab coat',
-};
-// A GM's choices inside an outfit, in the order of the palettes in office.tsx.
-const SUIT_NAMES = ['Navy', 'Charcoal', 'Grey', 'Black'];
-const cloths: Partial<Record<Garment, string[]>> = {
-  suit: SUIT_NAMES,
-  opencollar: SUIT_NAMES,
-  pantsuit: [...SUIT_NAMES, 'Burgundy'],
-  blazerdress: [
-    'Black on black',
-    'Navy over cream',
-    'Charcoal over burgundy',
-    'Grey over black',
-    'Burgundy over black',
-  ],
-  dress: ['Black', 'Navy', 'Burgundy', 'Emerald', 'Club color'],
-};
+// The outfit's names are the game's (`src/ui/portraits/choices.ts`).
+const garments = GARMENT_NAMES;
+const cloths = CLOTH_NAMES;
 // What a coach, scout or medic wears around the neck, a rule of the job and the top (staffGear).
 const gearNames = { lanyard: 'Lanyard', stethoscope: 'Stethoscope', whistle: 'Whistle' };
-const tieNames = ['None', 'Club stripe', 'Club', 'Navy', 'Burgundy'];
-const necklaces = ['None', 'Chain', 'Pendant', 'Pearls'];
-const pockets = ['None', 'White', 'Club'];
+const tieNames = [...TIE_NAMES];
+const necklaces = [...NECKLACE_NAMES];
+const pockets = [...POCKET_NAMES];
 
 const beards = LABELS.beard;
 const SETS = ['rush', 'blackout', 'classic'] as const;

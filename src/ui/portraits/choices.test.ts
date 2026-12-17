@@ -9,6 +9,7 @@ import {
   LABELS,
   mouthOf,
   onlyChanges,
+  outfitOf,
   type Choices,
 } from './choices';
 import { eyeSpacing, features, greys, irises, leanJaw, piercingIds, tones } from './face';
@@ -81,5 +82,22 @@ describe('the studio choices', () => {
     for (const cut of ['braids', 'locs', 'puff', 'twa']) expect(cutsOffered(0, true)).not.toContain(cut);
     expect(cutsOffered(4, true)).toContain('braids');
     expect(cutsOffered(4, true)).toContain('curtain');
+  });
+
+  it('a man on the staff wears studs only; a woman any earrings', () => {
+    expect(allowedEdit({ earring: 3 }, staff, 0)).toEqual({});
+    expect(allowedEdit({ earring: 5 }, staff, 0)).toEqual({});
+    expect(allowedEdit({ earring: 4 }, staff, 0)).toEqual({ earring: 4 });
+    expect(allowedEdit({ earring: 3 }, { woman: true, player: false }, 0)).toEqual({ earring: 3 });
+    expect(allowedEdit({ earring: 3 }, player, 0)).toEqual({ earring: 3 });
+  });
+
+  it('reads the outfit out of a saved look', () => {
+    expect(outfitOf({ garment: 'suit', tie: 2, pin: true, cut: 'crew' })).toEqual({
+      garment: 'suit',
+      tailoring: { tie: 2, pin: true },
+    });
+    expect(outfitOf({ cut: 'crew', beard: 1 })).toEqual({});
+    expect(outfitOf({ garment: 'hoodie' })).toEqual({ garment: 'hoodie' });
   });
 });

@@ -1,23 +1,30 @@
 import { personalityRead } from '../../engine/personality';
-import type { Coach, FaceEdit, Game, GeneralManager, League, Medic, Player, Staff, Team } from '../../engine/types';
+import type {
+  Coach,
+  FaceEdit,
+  Game,
+  GeneralManager,
+  League,
+  Medic,
+  Player,
+  Staff,
+  StaffEdit,
+  Team,
+} from '../../engine/types';
 import { captainStreak } from '../captainPatch';
 import { FREE_AGENT, type TeamColors } from '../color';
 import { isOffseasonPhase } from '../format';
 import { coldGame, gearOf } from '../playerGear';
 import { STAFF_FAMILY } from '../staffLook';
 import { uniformFor } from '../uniform';
-import { choicesOf, drawnEdit, faceOf, mouthOf } from './choices';
-import { features, type Face } from './face';
+import { choicesOf, drawnEdit, faceOf, mouthOf, outfitOf, type Choices } from './choices';
+import { features, keepsScar, type Face } from './face';
 import type { FaceLook } from './GameFace';
-import { outfitFor, paletteFor } from './look';
+import { outfitFor, paletteFor, type Mouth } from './look';
 import type { StaffJob } from './staff';
 
 // Who wears which face in the game: the props `Portrait` draws for a player, a staff member or a general manager. Pure
 // readers of the league, so the same person draws the same way on every screen.
-
-/** The parts of a man's face you changed, as they may be drawn (the owner's rules hold over a saved look). */
-const editedFace = (look: FaceEdit, own: Face, identity: string, player: boolean) =>
-  faceOf(drawnEdit(look, { woman: false, player }, choicesOf(own)), own, identity);
 
 /** A player's saved look as his portrait draws it: the face and the expression you set. */
 function playerLook(look: FaceEdit, own: Face, identity: string): Pick<FaceLook, 'face' | 'mouth'> {
@@ -76,6 +83,60 @@ const JOB: Record<keyof typeof STAFF_RECORDS, StaffJob> = {
   medical: 'medic',
 };
 
+type StaffPerson = Coach | Medic | Staff | GeneralManager;
+
+/** A staff member's or GM's face before his own look: what the editor opens on and what his look is laid over. */
+export interface StaffOwn {
+  /** Whose face it is: `${records}:${id}`, a GM's `appearanceId`, or a coach who played's `'P' + playerId`. */
+  identity: string;
+  job: StaffJob;
+  woman: boolean;
+  face: Face;
+  own: Choices;
+  /** The expression set on a coach who played's player card. */
+  ownMouth?: Mouth;
+  /** A coach who played: the player he was. */
+  played?: Player;
+}
+
+/**
+ * His own face, as the portrait draws it before his look: rolled for his record (less a scar his job's picture
+ * drops), or, for a coach who played, the face he had as a player with the player card's edits and no glasses (a
+ * player never wore them, and what only a player wears, eye black or a piercing, stays off).
+ */
+export function staffOwn(league: League | null, person: StaffPerson): StaffOwn {
+  const gm = 'appearanceId' in person;
+  const family = gm ? null : STAFF_FAMILY[person.role];
+  const job: StaffJob = family ? JOB[family] : 'gm';
+  const woman = 'woman' in person && person.woman === true;
+  const playedAs = 'playerId' in person ? person.playerId : undefined;
+  if (playedAs !== undefined) {
+    const played = league?.players[playedAs];
+    const identity = 'P' + playedAs;
+    const rolled = features(identity, person.age, played?.weightLb ?? 225, false, false);
+    const edit = played?.look ? drawnEdit(played.look, { woman: false, player: false }, choicesOf(rolled)) : {};
+    const face = { ...rolled, ...faceOf(edit, rolled, identity), glasses: 0 };
+    return { identity, job, woman: false, face, own: choicesOf(face), ownMouth: mouthOf(edit), played };
+  }
+  const identity = gm ? person.appearanceId : `${STAFF_RECORDS[family!]}:${person.id}`;
+  const face = features(identity, person.age, 225, woman, true);
+  if (face.detail === 4 && !keepsScar(identity, job)) face.detail = 0;
+  return { identity, job, woman, face, own: choicesOf(face) };
+}
+
+/** His look laid over his own face, by the editor's rules: the parts you changed, the expression and the outfit. */
+function lookOn(o: StaffOwn, look: StaffEdit | undefined): Pick<FaceLook, 'face' | 'mouth' | 'garment' | 'tailoring'> {
+  const edit = look ? drawnEdit(look, { woman: o.woman, player: false }, o.own) : {};
+  const face = faceOf(edit, o.face, o.identity);
+  const mouth = mouthOf(edit) ?? o.ownMouth;
+  return {
+    // A coach who played wears his whole player face; anyone else only the parts you changed over his own roll.
+    ...(o.played || Object.keys(face).length ? { face: o.played ? { ...o.face, ...face } : face } : {}),
+    ...(mouth && { mouth }),
+    ...(look && outfitOf(look)),
+  };
+}
+
 /**
  * A coach, strength coach, scout, director or medic, in his team's colors (or the market's). A coach wears his headset
  * while he has a team and the season is on. A coach who played wears the face he had as a player: rolled as a player,
@@ -94,18 +155,14 @@ export function staffFace(league: League | null, person: Coach | Medic | Staff):
     headset: role === 'coach' && person.teamId !== null && league !== null && !isOffseasonPhase(league),
   };
   const playedAs = 'playerId' in person ? person.playerId : undefined;
-  if (playedAs === undefined) return look;
-  const player = league?.players[playedAs];
-  const identity = 'P' + playedAs;
-  const own = features(identity, person.age, player?.weightLb ?? 225, false, false);
+  // His own face is rolled only when he played or you changed his look, so a row of faces costs nothing more.
+  if (playedAs === undefined && !person.look) return look;
+  const own = staffOwn(league, person);
   return {
     ...look,
-    identity,
-    weight: player?.weightLb,
-    height: player?.heightIn,
-    // the generator rolls glasses for anyone past 30 and draws them on staff: a player never wore them. The face you
-    // set for him as a player stays, less what only a player wears (eye black, a nose strip, a piercing).
-    face: { ...own, ...(player?.look && editedFace(player.look, own, identity, false)), glasses: 0 },
+    identity: own.identity,
+    ...(playedAs !== undefined && { weight: own.played?.weightLb, height: own.played?.heightIn }),
+    ...lookOn(own, person.look),
   };
 }
 
@@ -117,5 +174,6 @@ export function gmFace(league: League, gm: GeneralManager): FaceLook {
     colors: colorsOf(gm.teamId === null ? null : league.teams[gm.teamId]),
     age: gm.age,
     woman: gm.woman === true,
+    ...(gm.look && lookOn(staffOwn(league, gm), gm.look)),
   };
 }

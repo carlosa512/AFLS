@@ -2,7 +2,7 @@
 // docs/superpowers/specs/2026-12-17-portraits-in-game-design.md). A saved edit holds only what was changed
 // (`FaceEdit`), each value an index into one of these lists, so every list is append-only: a saved look keeps its
 // number.
-import type { FaceEdit } from '../../engine/types';
+import type { FaceEdit, StaffEdit } from '../../engine/types';
 import { brows, eyeShapes } from './eyes';
 import {
   cutsFor,
@@ -29,6 +29,8 @@ import {
   type Face,
 } from './face';
 import type { Mouth } from './look';
+import type { Tailoring } from './office';
+import type { Garment } from './staff';
 
 /** Every choice of a face, the studio's meanings: see `LABELS` for each list. */
 export type Choices = Required<Omit<FaceEdit, 'cut'>> & { cut: Cut };
@@ -230,6 +232,8 @@ export function allowedEdit(edit: FaceEdit, who: Wearer, ownTone: number): FaceE
       if (cutsOffered(edit.tone ?? ownTone, who.woman).includes(value as Cut)) kept.cut = value as string;
       continue;
     }
+    // A staff look's outfit (and anything a hand-edited save adds) is not the face's: `outfitOf` reads the outfit.
+    if (!Object.hasOwn(LABELS, key)) continue;
     const n = value as number;
     const known =
       key === 'piercing'
@@ -240,6 +244,8 @@ export function allowedEdit(edit: FaceEdit, who: Wearer, ownTone: number): FaceE
     // Eye black, a nose strip and a piercing are for players in uniform; glasses for the staff.
     if (!who.player && ((key === 'detail' && (n === 2 || n === 3)) || key === 'tape' || key === 'piercing')) continue;
     if (who.player && (key === 'specs' || key === 'frame')) continue;
+    // A man on the staff keeps to studs (none, his left, both, his right), as the generator dresses him.
+    if (!who.player && !who.woman && key === 'earring' && ![0, 1, 2, 4].includes(n)) continue;
     // No Grin, ever (the owner): its number stays in `MOUTHS` only so saved looks keep theirs.
     if (key === 'mouth' && MOUTHS[n] === 'Grin') continue;
     kept[key] = n;
@@ -265,4 +271,52 @@ export function onlyChanges(choices: Choices, own: Choices): FaceEdit {
   for (const key of Object.keys(choices) as (keyof Choices)[])
     if (choices[key] !== own[key]) (edit as Record<string, unknown>)[key] = choices[key];
   return edit;
+}
+
+// A staff member's and GM's outfit, as the studio names it. Each list is in the order of its palette in `office.tsx`,
+// so a saved number keeps its meaning: append only.
+export const GARMENT_NAMES: Record<Garment, string> = {
+  jacket: 'Quarter zip',
+  polo: 'Club polo',
+  scrubs: 'Scrubs',
+  suit: 'Suit and tie',
+  opencollar: 'Open collar',
+  pantsuit: 'Suit',
+  blazerdress: 'Dress and blazer',
+  dress: 'Dress',
+  hoodie: 'Hoodie',
+  tee: 'Tee and whistle',
+  labcoat: 'Lab coat',
+};
+const SUIT_NAMES = ['Navy', 'Charcoal', 'Gray', 'Black'];
+export const CLOTH_NAMES: Partial<Record<Garment, readonly string[]>> = {
+  suit: SUIT_NAMES,
+  opencollar: SUIT_NAMES,
+  pantsuit: [...SUIT_NAMES, 'Burgundy'],
+  blazerdress: [
+    'Black on black',
+    'Navy over cream',
+    'Charcoal over burgundy',
+    'Gray over black',
+    'Burgundy over black',
+  ],
+  dress: ['Black', 'Navy', 'Burgundy', 'Emerald', 'Club color'],
+};
+export const TIE_NAMES = ['None', 'Club stripe', 'Club', 'Navy', 'Burgundy'] as const;
+export const NECKLACE_NAMES = ['None', 'Chain', 'Pendant', 'Pearls'] as const;
+export const POCKET_NAMES = ['None', 'White', 'Club'] as const;
+
+const TAILORING = ['cloth', 'tie', 'necklace', 'pin', 'pocket'] as const;
+
+/**
+ * The outfit a saved look picks: the top and, in a GM's suit or dress, what goes with it. Whether he may wear them is
+ * the portrait's to say (`staffGarment`, `tailorFor`): a top his job has not, or a tie on a dress, is drawn as his own.
+ */
+export function outfitOf(edit: StaffEdit): { garment?: Garment; tailoring?: Partial<Tailoring> } {
+  const out: { garment?: Garment; tailoring?: Partial<Tailoring> } = {};
+  if (edit.garment !== undefined) out.garment = edit.garment as Garment;
+  const tailoring: Partial<Tailoring> = {};
+  for (const key of TAILORING) if (edit[key] !== undefined) (tailoring as Record<string, unknown>)[key] = edit[key];
+  if (Object.keys(tailoring).length) out.tailoring = tailoring;
+  return out;
 }

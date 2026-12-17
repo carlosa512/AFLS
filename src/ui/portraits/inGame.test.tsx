@@ -11,10 +11,11 @@ import { GmAvatar } from '../gm';
 import { StaffAvatar } from '../staffAvatar';
 import { coldGame, gearOf } from '../playerGear';
 import { uniformFor } from '../uniform';
-import { choicesOf } from './choices';
+import { choicesOf, cutsOffered } from './choices';
 import { features } from './face';
 import { GameFace, samePortrait, type FaceLook } from './GameFace';
 import { gmFace, playerFace, staffFace } from './inGame';
+import { staffGarment } from './staff';
 import { watchNear } from './nearScreen';
 import { Portrait } from './Portrait';
 
@@ -233,5 +234,60 @@ describe('The game draws the edits (round 2)', () => {
     expect(f.face?.beard).toBe(1);
     expect(f.face?.detail).toBe(features('P' + pro.id, coach.age, pro.weightLb, false, false).detail);
     expect(f.face?.glasses).toBe(0);
+  });
+});
+
+describe('The game draws staff edits (round 3)', () => {
+  const l = createLeague({ seed: 'faces' });
+  const team = l.teams[l.userTeamId];
+  const pro = Object.values(l.players).find((p) => p.teamId === team.id)!;
+  const coach = Object.values(l.coaches).find((c) => c.teamId === team.id && c.playerId === undefined)!;
+  const scout = Object.values(l.staff).find((s) => s.role !== 'director' && !s.woman)!;
+  const gm = Object.values(l.gms).find((g) => !g.woman)!;
+  const scoutOwn = features(`staff:${scout.id}`, scout.age, 225, false, true);
+  const otherCut = (f: ReturnType<typeof features>) =>
+    cutsOffered(choicesOf(f).tone, f.woman).find((c) => c !== f.cut)!;
+
+  it("draws a scout's face, glasses and expression", () => {
+    const cut = otherCut(scoutOwn);
+    const f = staffFace(l, { ...scout, look: { cut, specs: 2, mouth: 4 } });
+    expect(f.face?.cut).toBe(cut);
+    expect(f.face?.glasses).toBe(2);
+    expect(f.mouth).toBe('smile');
+  });
+  it('draws his own top for one his job has not', () => {
+    const own = staffGarment('scout', `staff:${scout.id}`, undefined, false);
+    const html = renderToStaticMarkup(
+      <Portrait {...staffFace(l, { ...scout, look: { garment: 'suit' } })} size={160} />,
+    );
+    expect(html).toContain(`data-garment="${own}"`);
+  });
+  it("draws a GM's outfit and tailoring", () => {
+    const f = gmFace(l, { ...gm, look: { garment: 'suit', cloth: 2, tie: 3 } });
+    expect(f.garment).toBe('suit');
+    expect(f.tailoring).toEqual({ cloth: 2, tie: 3 });
+  });
+  it('never draws facial hair on a woman GM, nor hoops on a man of the staff', () => {
+    expect(gmFace(l, { ...gm, woman: true, look: { beard: 2 } }).face?.beard).toBeUndefined();
+    expect(staffFace(l, { ...scout, look: { earring: 3 } }).face?.earring).toBeUndefined();
+  });
+  it('rolls nothing more for a staff member with no look', () => {
+    const f = staffFace(l, scout);
+    expect(f.face).toBeUndefined();
+    expect(f.garment).toBeUndefined();
+    expect(gmFace(l, gm).face).toBeUndefined();
+  });
+  it("lays a coach's edit over his player face, and leaves the player card as it was", () => {
+    const played = features('P' + pro.id, coach.age, pro.weightLb, false, false);
+    const cut = otherCut(played);
+    const player = { ...pro, look: { beard: 1, mouth: 6 } };
+    const league = { ...l, players: { ...l.players, [pro.id]: player } };
+    const f = staffFace(league, { ...coach, playerId: pro.id, look: { cut } });
+    expect(f.face?.beard).toBe(1);
+    expect(f.face?.cut).toBe(cut);
+    expect(f.face?.glasses).toBe(0);
+    expect(f.mouth).toBe('easy');
+    expect(playerFace(league, player, team).face?.cut).toBeUndefined();
+    expect(staffFace(league, { ...coach, playerId: pro.id, look: { specs: 1 } }).face?.glasses).toBe(1);
   });
 });
