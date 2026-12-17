@@ -51,16 +51,16 @@ describe('rookies', () => {
     expect(isRookie(vet)).toBe(false);
     for (const p of all.filter((x) => x.scouting && !x.draft && x.teamId === null)) expect(isRookie(p)).toBe(false);
     // a red "R" beside his name in a list (with his picture), never in a sentence, never on the picture itself
-    const link = (p: typeof rookie, avatar?: number) =>
+    const link = (p: typeof rookie, avatar?: boolean) =>
       renderToStaticMarkup(
         <NavContext.Provider value={nav}>
           <PlayerLink league={l} player={p} avatar={avatar} />
         </NavContext.Provider>,
       );
-    expect(link(rookie, 32)).toContain('rookie-mark');
+    expect(link(rookie, true)).toContain('rookie-mark');
     expect(link(rookie)).not.toContain('rookie-mark');
-    expect(link(vet, 32)).not.toContain('rookie-mark');
+    expect(link(vet, true)).not.toContain('rookie-mark');
     const team = l.teams[rookie.teamId!];
-    expect(renderToStaticMarkup(<PlayerAvatar player={rookie} team={team} size={32} />)).not.toContain('#DC2626');
+    expect(renderToStaticMarkup(<PlayerAvatar player={rookie} team={team} />)).not.toContain('#DC2626');
   });
 });

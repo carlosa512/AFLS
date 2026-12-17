@@ -67,6 +67,9 @@ export interface TeamColors {
   secondary: string;
 }
 
+/** Free agents, prospects and staff on the market: the app's grey-green. */
+export const FREE_AGENT: TeamColors = { primary: '#4a554e', secondary: '#9aa59e' };
+
 export interface Kit {
   jersey: string;
   /** Number, nameplate, collar and the upper sleeve band. */

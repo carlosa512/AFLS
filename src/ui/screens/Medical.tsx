@@ -54,6 +54,7 @@ import {
   useSort,
 } from '../components';
 import { StaffAvatar } from '../staffAvatar';
+import { EditPencil, StaffLookForm, useLookDraft, wearing } from '../staffEditor';
 import { money, ordinal, resultsSeason, verdict, type Verdict } from '../format';
 import { conditionTone, FitnessCell, hurtList, InjuryTag, wornDown } from '../injuries';
 import { Ovr, seenOvr, StaffNum, StaffSkill } from '../scouting';
@@ -111,7 +112,7 @@ function Member({ league, m, open }: { league: League; m: Medic; open: boolean }
     <li className={`staff-card${expiring ? ' expiring' : ''}`}>
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={m} size={56} />
+          <StaffAvatar person={m} size="tile" />
           <div>
             <MedicLink m={m} />
             <span className="muted small">{MEDIC_ROLE_LABEL[m.role]}</span>
@@ -187,7 +188,7 @@ function MedicLink({ m, avatar = false }: { m: Medic; avatar?: boolean }) {
     >
       {avatar ? (
         <>
-          <StaffAvatar person={m} size={28} />
+          <StaffAvatar person={m} />
           <span>{medicName(m)}</span>
         </>
       ) : (
@@ -232,6 +233,7 @@ export function MedicCard({ league, medic: m, onClose }: { league: League; medic
   const teamId = league.userTeamId;
   const { him } = pron(m);
   const team = m.teamId !== null ? league.teams[m.teamId] : null;
+  const look = useLookDraft(m);
   const preview = m.teamId === null ? hirePreview(league, teamId, m) : undefined;
   return (
     <Sheet
@@ -240,7 +242,7 @@ export function MedicCard({ league, medic: m, onClose }: { league: League; medic
       onClose={onClose}
       head={
         <>
-          <StaffAvatar person={m} size={128} />
+          <StaffAvatar person={wearing(m, look.draft)} size="card" />
           <div style={{ minWidth: 0 }}>
             <span style={{ opacity: 0.85, fontSize: 'var(--step--1)' }}>
               {MEDIC_ROLE_LABEL[m.role]}
@@ -250,7 +252,19 @@ export function MedicCard({ league, medic: m, onClose }: { league: League; medic
           </div>
         </>
       }
+      actions={<EditPencil label="Edit face and outfit" open={look.draft !== null} onClick={look.toggle} />}
     >
+      {look.draft && (
+        <StaffLookForm
+          league={league}
+          who={{ kind: 'medic', id: m.id }}
+          person={m}
+          draft={look.draft}
+          onDraft={look.setDraft}
+          onDone={look.stop}
+          label="Edit face and outfit"
+        />
+      )}
       <div className="facts">
         <StaffSkill label="Physiotherapy" value={m.physio} />
         <StaffSkill label="Sports science" value={m.science} />
@@ -295,7 +309,7 @@ function Candidate({ league, m, open }: { league: League; m: Medic; open: boolea
     <li className="staff-card">
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={m} size={56} />
+          <StaffAvatar person={m} size="tile" />
           <div>
             <MedicLink m={m} />
             <span className="muted small">{MEDIC_ROLE_LABEL[m.role]}</span>
@@ -367,7 +381,7 @@ function InjuryReport({ league }: { league: League }) {
               {hurt.map((p) => (
                 <tr key={p.id}>
                   <td className="sticky-col">
-                    <PlayerLink league={league} player={p} avatar={32} pos />
+                    <PlayerLink league={league} player={p} avatar pos />
                   </td>
                   <td className="num">{p.age}</td>
                   <td className="num">
@@ -481,7 +495,7 @@ function LeagueInjuries({ league }: { league: League }) {
                   : (p.injury?.estimate[1] ?? 0),
   );
   const LIMIT = 15;
-  const name = (p: Player) => <PlayerLink league={league} player={p} avatar={32} pos />;
+  const name = (p: Player) => <PlayerLink league={league} player={p} avatar pos />;
   return (
     <>
       <Panel title="Who's banged up">

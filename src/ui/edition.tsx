@@ -19,6 +19,7 @@ import { inkOn } from './color';
 import { PlayerAvatar, PlayerLink, TeamChip, TeamLink } from './components';
 import { LinkedText, nameIndex, type MoveIndex, type Who } from './moves';
 import { StaffAvatar } from './staffAvatar';
+import type { FaceSize } from './portraits/GameFace';
 import { Icon } from './icons';
 
 const club = (league: League, id: number) => league.teams[id];
@@ -119,7 +120,7 @@ const about = (story: EditionStory): Who[] => story.cast.map((id) => ({ kind: 'p
 /** A coach's name (there is no card to link a coach to from a story). */
 const staffName = (x: { firstName: string; lastName: string }) => `${x.firstName} ${x.lastName}`;
 
-function Picture({ league, story, size }: { league: League; story: EditionStory; size: number }) {
+function Picture({ league, story, size }: { league: League; story: EditionStory; size: FaceSize }) {
   const p = story.picture.playerId === undefined ? undefined : league.players[story.picture.playerId];
   if (p) {
     const game =
@@ -187,7 +188,7 @@ function Front({
         </button>
       </div>
       <div className="ed-front-pic" style={{ color: ink, '--ed-ink': ink } as CSSProperties}>
-        <Picture league={league} story={story} size={96} />
+        <Picture league={league} story={story} size="card" />
         {story.numbers.length > 0 && (
           <div className="ed-front-stats">
             {story.numbers.map((n) => (
@@ -352,7 +353,7 @@ export function StoryBlock({
             </>
           )}
         </div>
-        {!chipsTwice && <Picture league={league} story={story} size={104} />}
+        {!chipsTwice && <Picture league={league} story={story} size="card" />}
       </div>
       {s && <h3 className="ed-headline">{story.headline}</h3>}
       {s && story.numbers.length > 0 && (
@@ -395,12 +396,12 @@ export function StoryBlock({
       ))}
       {story.quote && (
         <blockquote className="ed-quote" style={colours(league, story.yours ? league.userTeamId : story.clubId)}>
-          {coach && <StaffAvatar person={coach} size={48} />}
+          {coach && <StaffAvatar person={coach} size="tile" />}
           {speaker && (
             <PlayerAvatar
               player={speaker}
               team={speaker.teamId === null ? null : club(league, speaker.teamId)}
-              size={48}
+              size="tile"
             />
           )}
           <div>
@@ -482,7 +483,7 @@ export function DayList({ league, list }: { league: League; list: EditionList })
     const head = list.head[i];
     const p = row.playerId === undefined ? undefined : league.players[row.playerId];
     // His face with his number on it: a list of names reads faster with one.
-    if (head === 'Player' && p) return <PlayerLink league={league} player={p} pos avatar={32} />;
+    if (head === 'Player' && p) return <PlayerLink league={league} player={p} pos avatar />;
     // A game that was played opens its box score.
     if (head === 'Score' && row.gameId !== undefined)
       return (

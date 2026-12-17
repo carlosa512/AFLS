@@ -13,6 +13,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.8',
+    date: '2026-12-17',
+    title: 'Edit staff and GM faces',
+    text: 'Every staff and GM card has the pencil now. It edits the face and the outfit their job wears.',
+  },
+  {
+    version: '0.5.7',
+    date: '2026-12-17',
+    title: 'Edit a player’s face',
+    text: 'The pencil on a player’s card edits his face, hair and details, as the portrait studio does.',
+  },
+  {
+    version: '0.5.6',
+    date: '2026-12-17',
+    title: 'Faces in the game',
+    text: 'Players, coaches, scouts, medics and general managers wear their own portraits now, bigger in lists and on cards. The gear editor offers the sleeves a portrait shows.',
+  },
+  {
     version: '0.5.5',
     date: '2026-12-06',
     title: 'Where are they now, filled in',

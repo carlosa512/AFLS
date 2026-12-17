@@ -709,7 +709,7 @@ function RosterRow({
         </span>
       </td>
       <td className="sticky-col">
-        <PlayerLink league={league} player={p} avatar={32} bold={starter} />
+        <PlayerLink league={league} player={p} avatar bold={starter} />
         {fit && (fit.grade === 'Ideal' || fit.grade === 'Poor') && (
           <span
             className={`tag-pill name-sub ${fit.grade === 'Poor' ? 'tag-warn' : 'tag-good'}`}

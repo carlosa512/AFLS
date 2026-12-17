@@ -147,6 +147,7 @@ import {
   type GradesSort,
 } from '../components';
 import { StaffAvatar } from '../staffAvatar';
+import { EditPencil, StaffLookForm, useLookDraft, wearing } from '../staffEditor';
 import { POSITION_NAMES } from '../../engine/positions';
 import { ownerBudgetNote } from '../../engine/staff';
 import { StatsTable } from './PlayerCard';
@@ -565,7 +566,7 @@ export function CoachLink({ c, className, avatar }: { c: Coach; className?: stri
     >
       {avatar ? (
         <>
-          <StaffAvatar person={c} size={28} />
+          <StaffAvatar person={c} />
           <span>{coachName(c)}</span>
         </>
       ) : (
@@ -667,6 +668,7 @@ export function CoachCard({
   startTab?: 'bio' | 'career';
 }) {
   const nav = useNav();
+  const look = useLookDraft(c);
   const team = c.teamId !== null ? league.teams[c.teamId] : null;
   const coached = coachRecord(league, c).seasons.length > 0;
   // Out of football: kept on file for his record (`league.retiredCoaches`).
@@ -693,7 +695,7 @@ export function CoachCard({
       onClose={onClose}
       head={
         <>
-          <StaffAvatar person={c} size={128} />
+          <StaffAvatar person={wearing(c, look.draft)} size="card" />
           <div style={{ minWidth: 0 }}>
             <span style={{ opacity: 0.85, fontSize: 'var(--step--1)' }}>
               {c.interim ? 'Interim ' : ''}
@@ -704,7 +706,19 @@ export function CoachCard({
           </div>
         </>
       }
+      actions={<EditPencil label="Edit face and outfit" open={look.draft !== null} onClick={look.toggle} />}
     >
+      {look.draft && (
+        <StaffLookForm
+          league={league}
+          who={{ kind: 'coach', id: c.id }}
+          person={c}
+          draft={look.draft}
+          onDraft={look.setDraft}
+          onDone={look.stop}
+          label="Edit face and outfit"
+        />
+      )}
       <div className="facts">
         <StaffSkill label="Youth development" value={c.youth} />
         <StaffSkill label="Veteran care" value={c.veterans} />
@@ -992,7 +1006,7 @@ function Member({ league, c, open, outlook }: { league: League; c: Coach; open: 
     <li className={`staff-card coach-card${expiring ? ' expiring' : ''}`}>
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={c} size={56} />
+          <StaffAvatar person={c} size="tile" />
           <div>
             <CoachLink c={c} className="staff-name" />
             <span className="muted small">{subtitle(league, c)}</span>
@@ -1403,7 +1417,7 @@ function RoomRow({
           {coach ? (
             <>
               <span className="staff-who">
-                <StaffAvatar person={coach} size={28} />
+                <StaffAvatar person={coach} />
                 <b>{coachName(coach)}</b>
               </span>
               <Rates c={coach} />
@@ -1552,7 +1566,7 @@ function PoachCandidate({ league, c }: { league: League; c: Coach }) {
     <li className="staff-card coach-card">
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={c} size={56} />
+          <StaffAvatar person={c} size="tile" />
           <div>
             <CoachLink c={c} className="staff-name" />
             <span className="muted small">
@@ -1626,7 +1640,7 @@ function Candidate({ league, c, open }: { league: League; c: Coach; open: boolea
     <li className="staff-card coach-card">
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={c} size={56} />
+          <StaffAvatar person={c} size="tile" />
           <div>
             <CoachLink c={c} className="staff-name" />
             <span className="muted small">{coachTitle(c)}</span>

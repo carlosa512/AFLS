@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contrast } from '../ui/color';
 import { TEAM_SEEDS } from './data/teams';
 import { createLeague, SAVE_VERSION } from './generate';
 import { migrateLeague } from './migrate';
@@ -24,5 +25,20 @@ describe('club helmet designs', () => {
     expect(out.teams[0].helmet).toEqual(TEAM_SEEDS[0].helmet);
     expect(out.teams[0].helmet).not.toBe(TEAM_SEEDS[0].helmet);
     expect(out.teams[3].helmet).toBeUndefined();
+  });
+  it("reads every club's design so its stripe and number stand off the shell", () => {
+    for (const s of TEAM_SEEDS) {
+      const d = s.helmet!;
+      const stripe = Math.max(
+        contrast(d.shell, d.stripeA ?? d.shell),
+        contrast(d.shell, d.stripeB ?? d.stripeA ?? d.shell),
+      );
+      if (d.stripe !== 'none') expect(stripe, s.abbrev).toBeGreaterThanOrEqual(2);
+      if (d.number)
+        expect(
+          Math.max(contrast(d.shell, d.number.ink), contrast(d.shell, d.number.trim)),
+          s.abbrev,
+        ).toBeGreaterThanOrEqual(2.4);
+    }
   });
 });

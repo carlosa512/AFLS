@@ -318,7 +318,7 @@ export function GameDayPanel({ league, teamId }: { league: League; teamId: numbe
               ).map((p) => (
                 <tr key={p.id}>
                   <td>
-                    <PlayerLink league={league} player={p} avatar={32} />
+                    <PlayerLink league={league} player={p} avatar />
                   </td>
                   <td>{p.position}</td>
                   <td className="num">

@@ -2882,12 +2882,37 @@ main.wrap:has(.game-stage) {
   /* navy and black jerseys would sink into the dark theme's surface without it */
   box-shadow: 0 0 0 1px var(--avatar-edge);
 }
-/* Phones: the card's avatar steps down so the name keeps room (still big enough for the surname). */
+/* Every picture's size, the owner's from phone screenshots of the owner's save (2026-12-17): a row in a list or a
+   sentence, a tile (a staff or mail card), a card's header. A screen names one of the three, never pixels. */
+:root {
+  --face-row: 40px;
+  --face-tile: 64px;
+  --face-card: 160px;
+}
+/* Phones: a row steps down so long names keep room, and a card so its name stays beside the picture. */
 @media (max-width: 640px) {
-  .sheet-head .avatar {
-    width: 96px;
-    height: 96px;
+  :root {
+    --face-row: 36px;
+    --face-card: 112px;
   }
+}
+.avatar.face-row {
+  width: var(--face-row);
+  height: var(--face-row);
+}
+.avatar.face-tile {
+  width: var(--face-tile);
+  height: var(--face-tile);
+}
+.avatar.face-card {
+  width: var(--face-card);
+  height: var(--face-card);
+}
+/* a face waiting to be drawn until it nears the screen: the same ring, empty */
+.avatar[data-wait] {
+  background: var(--surface-2);
+}
+@media (max-width: 640px) {
   .sheet-head .captain-patch {
     height: 48px;
     width: 38px;
@@ -4993,8 +5018,8 @@ table.lineup tbody + tbody tr:first-child td {
 .jersey-input {
   max-width: 6ch;
 }
-/* the gear rows under name and number: a piece, then its arm and colour when it has them */
-.gear-edit {
+/* the face editor under name and number: the studio's tabs, a panel's dropdowns, then the sleeve rows */
+.face-edit {
   grid-column: 1 / -1;
   display: grid;
   gap: 10px;
@@ -5003,19 +5028,21 @@ table.lineup tbody + tbody tr:first-child td {
   border: 0;
   border-top: 1px solid var(--line);
 }
-.gear-edit legend {
-  padding: 0;
-  margin-bottom: 4px;
-}
-.gear-edit-row {
-  display: flex;
-  flex-wrap: wrap;
+.face-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
   gap: 10px;
 }
-.gear-edit-row label {
+.face-edit-grid[hidden] {
+  display: none;
+}
+.face-edit-grid label {
   display: grid;
   gap: 2px;
-  min-width: 130px;
+  min-width: 0;
+}
+.face-edit-grid select {
+  width: 100%;
 }
 /* a first-year pro: a red "R" on the line of his name, in lists and on his card */
 .rookie-mark {

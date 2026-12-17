@@ -171,13 +171,7 @@ export function Leaders({ league, scope }: { league: League; scope: StatScope })
                         {i + 1}
                       </td>
                       <td style={{ whiteSpace: 'normal' }}>
-                        <PlayerLink
-                          league={league}
-                          player={r.player}
-                          avatar={32}
-                          short
-                          sub={teamTag(league, r.player)}
-                        />
+                        <PlayerLink league={league} player={r.player} avatar short sub={teamTag(league, r.player)} />
                       </td>
                       <td className="num" style={{ fontWeight: 700 }}>
                         {cat.format ? cat.format(r.value) : r.value.toLocaleString()}
@@ -280,7 +274,7 @@ export function WinnerCell({
       <PlayerLink
         league={league}
         player={p}
-        avatar={32}
+        avatar
         short
         sub={`${p.position} · ${clubThen(league, w)}${numbers ? ` · ${numbers}` : ''}`}
       />
@@ -472,7 +466,7 @@ function Records({ league }: { league: League }) {
                         {i + 1}
                       </td>
                       <td>
-                        <PlayerLink league={league} player={r.player} avatar={32} short />
+                        <PlayerLink league={league} player={r.player} avatar short />
                       </td>
                       <td className="num muted">{r.season}</td>
                       <td className="num" style={{ fontWeight: 700 }}>
@@ -794,7 +788,7 @@ function PlayerStats({ league, scope }: { league: League; scope: StatScope }) {
               <tr key={p.id} className={p.teamId === league.userTeamId ? 'is-user' : ''}>
                 <td className="num muted">{i + 1}</td>
                 <td className="sticky-col">
-                  <PlayerLink league={league} player={p} avatar={32} />
+                  <PlayerLink league={league} player={p} avatar />
                 </td>
                 <td>{teamTag(league, p)}</td>
                 <td>{p.position}</td>

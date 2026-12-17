@@ -1,5 +1,6 @@
 # Generated or not ours to format
 package-lock.json
+portrait-studio.html
 docs/ATTRIBUTES.md
 # Markdown stays out of v1: remove this line to bring it in (keep docs/ATTRIBUTES.md above)
 *.md

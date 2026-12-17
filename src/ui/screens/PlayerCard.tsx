@@ -16,7 +16,7 @@ import {
 import { formNote } from '../../engine/quirks';
 import { pron } from '../../engine/pronouns';
 import { FOCUS_LABEL, FOCUS_OF, ROLE_LABEL, staffName } from '../../engine/staff';
-import { editPlayerGear, editPlayerIdentity, identityProblem, slotOf } from '../../engine/roster';
+import { editPlayerGear, editPlayerIdentity, editPlayerLook, identityProblem, slotOf } from '../../engine/roster';
 import { careerLine, passerRating } from '../../engine/stats';
 import { consensusRank } from '../../engine/offseason/draft';
 import {
@@ -32,17 +32,7 @@ import {
 } from '../../engine/training';
 import { targetsFor } from '../../engine/familiarity';
 import { tradeContext } from '../../engine/trade/context';
-import type {
-  Gear,
-  GearColor,
-  GearSide,
-  HelmetModel,
-  League,
-  Player,
-  Position,
-  SleeveLength,
-  StatLine,
-} from '../../engine/types';
+import type { League, Player, Position, StatLine } from '../../engine/types';
 import { OFFSEASON_PHASES } from '../../engine/types';
 import { MAX_COMPARE, useNav } from '../App';
 import { chairNoun, playerCoachLine } from '../coaching';
@@ -51,8 +41,7 @@ import { moraleView } from '../../engine/morale';
 import { MoodPill } from '../morale';
 import { LinkedText, type Who } from '../moves';
 import { store } from '../store';
-import { ownGear } from '../playerGear';
-import { HELMET_LABEL, helmetModelOf } from '../helmet';
+import { draftFor, FaceEditor, RESET, type LookDraft } from '../faceEditor';
 import { CaptainPatch, captainStreak } from '../captainPatch';
 import { TradeActions } from '../offers';
 import { ContractActions, ContractSummary, ContractYears, contractLabel } from '../contracts';
@@ -268,15 +257,9 @@ function ReadBy({ league, view, p }: { league: League; view: PlayerView; p: Play
   );
 }
 
-/** What the gear editor holds: the gear shown, and whether it's yours (false: his own, as the avatar picks it). */
-export interface GearDraft {
-  gear: Gear;
-  custom: boolean;
-}
-
 /**
- * Rename, renumber or re-dress a player. Cosmetic, so any player can be edited (a roster mod does the same in bulk);
- * the card's avatar shows the gear as you change it.
+ * Rename, renumber or change a player's face and sleeves. Cosmetic, so any player can be edited (a roster mod does the
+ * same in bulk); the card's portrait shows the face as you change it.
  */
 function IdentityEditor({
   league,
@@ -287,8 +270,8 @@ function IdentityEditor({
 }: {
   league: League;
   player: Player;
-  draft: GearDraft;
-  onDraft: (d: GearDraft) => void;
+  draft: LookDraft;
+  onDraft: (d: LookDraft) => void;
   onDone: () => void;
 }) {
   const [firstName, setFirst] = useState(p.firstName);
@@ -301,13 +284,14 @@ function IdentityEditor({
   return (
     <form
       className="identity-edit"
-      aria-label="Edit name, number and gear"
+      aria-label="Edit name, number and face"
       onSubmit={(e) => {
         e.preventDefault();
         if (problem) return;
         store.mutate((l) => {
           editPlayerIdentity(l, p.id, edit);
-          editPlayerGear(l, p.id, draft.custom ? draft.gear : null);
+          editPlayerLook(l, p.id, draft.look);
+          editPlayerGear(l, p.id, draft.gear ?? null);
         });
         onDone();
       }}
@@ -336,14 +320,16 @@ function IdentityEditor({
           onChange={(e) => setJersey(e.target.value.replace(/\D/g, ''))}
         />
       </label>
-      <GearEditor
-        gear={draft.gear}
-        custom={draft.custom}
-        ownHelmet={helmetModelOf({ ...p, gear: undefined })}
-        onChange={(gear) => onDraft({ gear, custom: true })}
-        onReset={() => onDraft({ gear: ownGear(p), custom: false })}
-      />
-      <div className="row" style={{ gap: 8, alignSelf: 'end' }}>
+      <FaceEditor league={league} player={p} draft={draft} onDraft={onDraft} />
+      <div className="row" style={{ gap: 8, gridColumn: '1 / -1', justifyContent: 'flex-end' }}>
+        <button
+          type="button"
+          className="btn btn-sm btn-ghost"
+          onClick={() => onDraft(RESET)}
+          disabled={!Object.keys(draft.look).length && !draft.gear}
+        >
+          Reset
+        </button>
         <button type="button" className="btn btn-sm btn-ghost" onClick={onDone}>
           Cancel
         </button>
@@ -357,228 +343,6 @@ function IdentityEditor({
         </p>
       )}
     </form>
-  );
-}
-
-const COLOR_LABEL: Record<GearColor, string> = {
-  black: 'Black',
-  white: 'White',
-  primary: 'Team color',
-  secondary: 'Second color',
-};
-const SIDE_LABEL: Record<GearSide, string> = { both: 'Both arms', left: 'Left arm', right: 'Right arm' };
-const SLEEVE_LABEL: Record<SleeveLength, string> = {
-  full: 'Full',
-  threeQuarter: 'Three-quarter',
-  half: 'Half',
-  forearm: 'Forearm',
-  shooter: 'Shooter',
-  padded: 'Padded',
-  paddedElbow: 'Padded elbow',
-};
-
-/** One labelled dropdown of the gear editor. */
-function GearSelect<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: Record<T, string>;
-  onChange: (v: T) => void;
-}) {
-  return (
-    <label>
-      <span className="eyebrow">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value as T)}>
-        {(Object.keys(options) as T[]).map((k) => (
-          <option key={k} value={k}>
-            {options[k]}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-/**
- * His gear, one row a piece: his helmet, a sleeve (or an undershirt sleeve), a play-call wristband, a band, elbow pads,
- * a shoulder brace. Anything goes, whatever his position; "Back to his own" returns him to what the avatar picks. A
- * cold game still pulls full sleeves on (`gearOf`).
- */
-export function GearEditor({
-  gear,
-  custom,
-  ownHelmet,
-  onChange,
-  onReset,
-}: {
-  gear: Gear;
-  custom: boolean;
-  /** The shell the game picks for him, named in the "His own" option. */
-  ownHelmet: HelmetModel;
-  onChange: (g: Gear) => void;
-  onReset: () => void;
-}) {
-  const set = (patch: Partial<Gear>, drop: (keyof Gear)[] = []) => {
-    const next: Gear = { ...gear, ...patch };
-    for (const k of drop) delete next[k];
-    onChange(next);
-  };
-  const sleeveKind = gear.sleeve?.length ?? (gear.undershirt ? 'undershirt' : 'none');
-  const sleeveColor = gear.sleeve?.color ?? gear.undershirt ?? 'black';
-  return (
-    <fieldset className="gear-edit">
-      <legend className="eyebrow">Gear</legend>
-      <div className="gear-edit-row">
-        <GearSelect
-          label="Helmet"
-          value={gear.helmet ?? 'own'}
-          options={{ own: `His own (${HELMET_LABEL[ownHelmet]})`, ...HELMET_LABEL }}
-          onChange={(v) => (v === 'own' ? set({}, ['helmet']) : set({ helmet: v }))}
-        />
-      </div>
-      <div className="gear-edit-row">
-        <GearSelect
-          label="Sleeve"
-          value={sleeveKind}
-          options={{ none: 'None', undershirt: 'Undershirt', ...SLEEVE_LABEL }}
-          onChange={(v) =>
-            v === 'none'
-              ? set({}, ['sleeve', 'undershirt'])
-              : v === 'undershirt'
-                ? set({ undershirt: sleeveColor }, ['sleeve'])
-                : set({ sleeve: { length: v, color: sleeveColor, side: gear.sleeve?.side ?? 'both' } }, ['undershirt'])
-          }
-        />
-        {gear.sleeve && (
-          <GearSelect
-            label="Arm"
-            value={gear.sleeve.side}
-            options={SIDE_LABEL}
-            onChange={(side) => set({ sleeve: { ...gear.sleeve!, side } })}
-          />
-        )}
-        {sleeveKind !== 'none' && (
-          <GearSelect
-            label="Colour"
-            value={sleeveColor}
-            options={COLOR_LABEL}
-            onChange={(color) =>
-              gear.sleeve ? set({ sleeve: { ...gear.sleeve, color } }) : set({ undershirt: color })
-            }
-          />
-        )}
-      </div>
-      <div className="gear-edit-row">
-        <GearSelect
-          label="Wristband"
-          value={gear.wristband?.side ?? 'none'}
-          options={{ none: 'None', left: 'Left wrist', right: 'Right wrist' }}
-          onChange={(v) =>
-            v === 'none'
-              ? set({}, ['wristband'])
-              : set({ wristband: { side: v, color: gear.wristband?.color ?? 'white' } })
-          }
-        />
-        {gear.wristband && (
-          <GearSelect
-            label="Colour"
-            value={gear.wristband.color}
-            options={COLOR_LABEL}
-            onChange={(color) => set({ wristband: { ...gear.wristband!, color } })}
-          />
-        )}
-      </div>
-      <div className="gear-edit-row">
-        <GearSelect
-          label="Band"
-          value={gear.band?.at ?? 'none'}
-          options={{ none: 'None', biceps: 'Biceps', forearm: 'Forearm' }}
-          onChange={(v) =>
-            v === 'none'
-              ? set({}, ['band'])
-              : set({
-                  band: {
-                    at: v,
-                    color: gear.band?.color ?? 'white',
-                    side: gear.band?.side ?? (v === 'biceps' ? 'both' : 'left'),
-                  },
-                })
-          }
-        />
-        {gear.band && (
-          <>
-            <GearSelect
-              label="Arm"
-              value={gear.band.side}
-              options={SIDE_LABEL}
-              onChange={(side) => set({ band: { ...gear.band!, side } })}
-            />
-            <GearSelect
-              label="Colour"
-              value={gear.band.color}
-              options={COLOR_LABEL}
-              onChange={(color) => set({ band: { ...gear.band!, color } })}
-            />
-          </>
-        )}
-      </div>
-      <div className="gear-edit-row">
-        <GearSelect
-          label="Elbow pads"
-          value={gear.elbowPads ? 'on' : 'none'}
-          options={{ none: 'None', on: 'On' }}
-          onChange={(v) =>
-            v === 'none' ? set({}, ['elbowPads']) : set({ elbowPads: { color: 'black', side: 'both' } })
-          }
-        />
-        {gear.elbowPads && (
-          <>
-            <GearSelect
-              label="Arm"
-              value={gear.elbowPads.side}
-              options={SIDE_LABEL}
-              onChange={(side) => set({ elbowPads: { ...gear.elbowPads!, side } })}
-            />
-            <GearSelect
-              label="Colour"
-              value={gear.elbowPads.color}
-              options={COLOR_LABEL}
-              onChange={(color) => set({ elbowPads: { ...gear.elbowPads!, color } })}
-            />
-          </>
-        )}
-      </div>
-      <div className="gear-edit-row">
-        <GearSelect
-          label="Shoulder brace"
-          value={gear.shoulderBrace?.side ?? 'none'}
-          options={{ none: 'None', left: 'Left shoulder', right: 'Right shoulder' }}
-          onChange={(v) =>
-            v === 'none'
-              ? set({}, ['shoulderBrace'])
-              : set({ shoulderBrace: { side: v, strap: gear.shoulderBrace?.strap ?? 'primary' } })
-          }
-        />
-        {gear.shoulderBrace && (
-          <GearSelect
-            label="Strap"
-            value={gear.shoulderBrace.strap}
-            options={{ primary: 'Team color', secondary: 'Second color' }}
-            onChange={(strap) => set({ shoulderBrace: { ...gear.shoulderBrace!, strap } })}
-          />
-        )}
-      </div>
-      <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-        <button type="button" className="btn btn-sm btn-ghost" onClick={onReset} disabled={!custom}>
-          Back to his own
-        </button>
-        <span className="small muted">{custom ? 'Your pick.' : 'His own, as the game picked it.'}</span>
-      </div>
-    </fieldset>
   );
 }
 
@@ -920,6 +684,9 @@ function RetiredCard({ league, player: p, onClose }: CardProps) {
   const honors = honorBadges(playerHonors(league, p.id));
   const coach = coachOfPlayer(league, p.id);
   const runs = teamRuns(p);
+  // The pencil is on every person's card: a retired player's face is his to edit too, as it is on an active card.
+  const [lookDraft, setLookDraft] = useState<LookDraft | null>(null);
+  const stopEditing = () => setLookDraft(null);
   return (
     <Sheet
       label={`${p.firstName} ${p.lastName}`}
@@ -927,7 +694,15 @@ function RetiredCard({ league, player: p, onClose }: CardProps) {
       onClose={onClose}
       head={
         <>
-          <PlayerAvatar player={p} team={null} size={128} />
+          <PlayerAvatar
+            player={
+              lookDraft
+                ? { ...p, look: Object.keys(lookDraft.look).length ? lookDraft.look : undefined, gear: lookDraft.gear }
+                : p
+            }
+            team={null}
+            size="card"
+          />
           <div style={{ minWidth: 0 }}>
             <span style={{ opacity: 0.85, fontSize: 'var(--step--1)' }}>
               {POSITION_NAMES[p.position]} · Retired
@@ -939,7 +714,21 @@ function RetiredCard({ league, player: p, onClose }: CardProps) {
           </div>
         </>
       }
+      actions={
+        <button
+          className="edit-x"
+          onClick={() => setLookDraft((d) => (d ? null : draftFor(p)))}
+          aria-label="Edit name, number and face"
+          aria-pressed={lookDraft !== null}
+          title="Edit name, number and face"
+        >
+          <Icon name="edit" />
+        </button>
+      }
     >
+      {lookDraft && (
+        <IdentityEditor league={league} player={p} draft={lookDraft} onDraft={setLookDraft} onDone={stopEditing} />
+      )}
       {coach && (
         <p className="small" style={{ margin: 0 }}>
           {league.coaches[coach.id] ? 'Now coaching: ' : 'Went on to coach: '}
@@ -1018,15 +807,15 @@ function ActiveCard({ league, player: p, onClose }: CardProps) {
     .sort((a, b) => b - a);
 
   const [editing, setEditing] = useState(false);
-  // the gear editor's pick while the editor is open: the card's avatar wears it as you change it
-  const [gearDraft, setGearDraft] = useState<GearDraft | null>(null);
+  // the face editor's draft while the editor is open: the card's portrait wears it as you change it
+  const [lookDraft, setLookDraft] = useState<LookDraft | null>(null);
   const toggleEditing = () => {
     setEditing((v) => !v);
-    setGearDraft((d) => (d ? null : { gear: p.gear ?? ownGear(p), custom: !!p.gear }));
+    setLookDraft((d) => (d ? null : draftFor(p)));
   };
   const stopEditing = () => {
     setEditing(false);
-    setGearDraft(null);
+    setLookDraft(null);
   };
   const streak = captainStreak(league, p);
   // His starting spot in his team's schemes (LT, SLOT, NT…), if he starts.
@@ -1051,7 +840,15 @@ function ActiveCard({ league, player: p, onClose }: CardProps) {
       onClose={onClose}
       head={
         <>
-          <PlayerAvatar player={gearDraft ? { ...p, gear: gearDraft.gear } : p} team={team} size={128} />
+          <PlayerAvatar
+            player={
+              lookDraft
+                ? { ...p, look: Object.keys(lookDraft.look).length ? lookDraft.look : undefined, gear: lookDraft.gear }
+                : p
+            }
+            team={team}
+            size="card"
+          />
           <div style={{ minWidth: 0 }}>
             <span style={{ opacity: 0.85, fontSize: 'var(--step--1)' }}>
               {spot ? `${spot} · ` : ''}
@@ -1084,16 +881,16 @@ function ActiveCard({ league, player: p, onClose }: CardProps) {
         <button
           className="edit-x"
           onClick={toggleEditing}
-          aria-label="Edit name, number and gear"
+          aria-label="Edit name, number and face"
           aria-pressed={editing}
-          title="Edit name, number and gear"
+          title="Edit name, number and face"
         >
           <Icon name="edit" />
         </button>
       }
     >
-      {editing && gearDraft && (
-        <IdentityEditor league={league} player={p} draft={gearDraft} onDraft={setGearDraft} onDone={stopEditing} />
+      {editing && lookDraft && (
+        <IdentityEditor league={league} player={p} draft={lookDraft} onDraft={setLookDraft} onDone={stopEditing} />
       )}
       <div className="facts">
         <span className="fact">
@@ -1409,7 +1206,7 @@ export function PublicPlayerCard({ league, player, onClose }: { league: League; 
       onClose={onClose}
       head={
         <>
-          <PlayerAvatar player={player} team={team} size={128} />
+          <PlayerAvatar player={player} team={team} size="card" />
           <h2>
             {player.firstName} {player.lastName}
           </h2>

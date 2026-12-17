@@ -233,7 +233,7 @@ export function Resign({ league, negotiate }: { league: League; negotiate: (p: P
                         return (
                           <tr key={p.id}>
                             <td className="sticky-col">
-                              <PlayerLink league={league} player={p} avatar={32} />
+                              <PlayerLink league={league} player={p} avatar />
                               {walk && <div className="muted small">{walk}</div>}
                             </td>
                             <td>{p.position}</td>
@@ -341,7 +341,7 @@ export function Resign({ league, negotiate }: { league: League; negotiate: (p: P
                 {options.map((p) => (
                   <tr key={p.id}>
                     <td>
-                      <PlayerLink league={league} player={p} avatar={32} />
+                      <PlayerLink league={league} player={p} avatar />
                     </td>
                     <td>{p.position}</td>
                     <td className="num">
@@ -402,7 +402,7 @@ export function Resign({ league, negotiate }: { league: League; negotiate: (p: P
                   return (
                     <tr key={p.id}>
                       <td>
-                        <PlayerLink league={league} player={p} avatar={32} />
+                        <PlayerLink league={league} player={p} avatar />
                       </td>
                       <td>{p.position}</td>
                       <td className="num">{p.age}</td>
@@ -488,7 +488,7 @@ export function FreeAgents({
               {pending.map((p) => (
                 <tr key={p.id}>
                   <td>
-                    <PlayerLink league={league} player={p} avatar={32} />
+                    <PlayerLink league={league} player={p} avatar />
                   </td>
                   <td>{p.position}</td>
                   <td className="num">{p.age}</td>
@@ -593,7 +593,7 @@ export function FreeAgents({
               return (
                 <tr key={p.id} className={view?.yours ? 'has-offer' : undefined}>
                   <td className="sticky-col">
-                    <PlayerLink league={league} player={p} avatar={32} />
+                    <PlayerLink league={league} player={p} avatar />
                   </td>
                   <td>{p.position}</td>
                   <td className="num">{p.age}</td>

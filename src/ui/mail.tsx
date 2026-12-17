@@ -149,6 +149,7 @@ import {
 } from './components';
 import { staffCall } from '../engine/staffCall';
 import { StaffAvatar } from './staffAvatar';
+import type { FaceSize } from './portraits/GameFace';
 import { band, money, ordinal, recordText, weekLabel } from './format';
 import { InjuryTag } from './injuries';
 import { ScoutButton, seenOvr } from './scouting';
@@ -1076,7 +1077,7 @@ const BoxCard = Card;
 function Who({ league, p, sub, side }: { league: League; p: Player; sub?: ReactNode; side?: ReactNode }) {
   return (
     <div className="mail-who">
-      <PlayerAvatar player={p} team={p.teamId !== null ? league.teams[p.teamId] : null} size={40} />
+      <PlayerAvatar player={p} team={p.teamId !== null ? league.teams[p.teamId] : null} size="tile" />
       <span style={{ minWidth: 0 }}>
         <PlayerLink league={league} player={p} className="mail-who-name" />
         {sub && (
@@ -1097,7 +1098,7 @@ function GmWho({ league, gm, sub, line }: { league: League; gm: GeneralManager; 
   const where = club ? `GM, ${club.city} · ${year === null ? 'first' : ordinalSeason(year)} season` : 'GM';
   return (
     <div className="mail-who">
-      <GmAvatar league={league} gm={gm} size={40} />
+      <GmAvatar league={league} gm={gm} size="tile" />
       <span style={{ minWidth: 0 }}>
         <GmLink league={league} gm={gm} />
         <span className="muted small" style={{ display: 'block' }}>
@@ -1432,7 +1433,7 @@ function WatchCard({ league, opp, season }: { league: League; opp: Team; season:
       <div className="watch-grid">
         {men.map((p) => (
           <div className="watch-man" key={p.id}>
-            <PlayerAvatar player={p} team={opp} size={52} />
+            <PlayerAvatar player={p} team={opp} size="tile" />
             <span className="watch-man-who">
               <span>
                 <span className="pos">{p.position}</span> <PlayerLink league={league} player={p} />
@@ -2426,7 +2427,7 @@ function RundownCards({ league, r }: { league: League; r: NonNullable<InboxMessa
         const p = league.players[id];
         return (
           <p key={id} className="small" style={{ margin: '6px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <PlayerAvatar player={p} team={team} size={32} /> <PlayerLink league={league} player={p} pos={false} />{' '}
+            <PlayerAvatar player={p} team={team} /> <PlayerLink league={league} player={p} pos={false} />{' '}
             <span className="muted">
               {p.position} · {p.age}
             </span>
@@ -2512,7 +2513,7 @@ export function Person({ row, confirming = false }: { row: PersonRow; confirming
   return (
     <div className="mail-person mail-person-line">
       <span className="staff-who">
-        <StaffAvatar person={row.person} size={28} />
+        <StaffAvatar person={row.person} />
         <span style={{ minWidth: 0 }}>
           <button className="linklike" style={{ fontWeight: 700 }} onClick={() => nav.openStaff(row.kind, row.id)}>
             {row.name}
@@ -2821,7 +2822,7 @@ function Option({
   return (
     <div className="mail-person">
       <span className="staff-who">
-        <StaffAvatar person={c} size={28} />
+        <StaffAvatar person={c} />
         <span style={{ minWidth: 0 }}>
           <button className="linklike" style={{ fontWeight: 700 }} onClick={() => nav.openStaff('coach', c.id)}>
             {coachName(c)}
@@ -2919,7 +2920,7 @@ function InterimCards({
   const ours = c.teamId === league.userTeamId && c.role === 'headCoach' && !c.interim;
   const who = (
     <span className="staff-who">
-      <StaffAvatar person={c} size={28} />
+      <StaffAvatar person={c} />
       <span style={{ minWidth: 0 }}>
         <button className="linklike" style={{ fontWeight: 700 }} onClick={() => nav.openStaff('coach', c.id)}>
           {coachName(c)}
@@ -3077,7 +3078,7 @@ function CarouselCards({ league, s }: { league: League; s: Extract<MailSubject, 
                 </td>
                 <td>
                   <span className="staff-who">
-                    <StaffAvatar person={x.coach} size={28} />
+                    <StaffAvatar person={x.coach} />
                     <span style={{ minWidth: 0 }}>
                       <button className="linklike" onClick={() => nav.openStaff('coach', x.coach.id)}>
                         {coachName(x.coach)}
@@ -3091,7 +3092,7 @@ function CarouselCards({ league, s }: { league: League; s: Extract<MailSubject, 
                 <td>
                   {x.replaced ? (
                     <span className="staff-who">
-                      <StaffAvatar person={x.replaced} size={28} />
+                      <StaffAvatar person={x.replaced} />
                       <span style={{ minWidth: 0 }}>
                         <button className="linklike" onClick={() => nav.openStaff('coach', x.replaced!.id)}>
                           {coachName(x.replaced)}
@@ -3546,9 +3547,8 @@ function SectionCard({
   );
 }
 
-/** A face big enough to read the number on it, wherever a letter's row or line is about one player. */
-const FACE = 36;
-function Face({ league, player, size = FACE }: { league: League; player: Player; size?: number }) {
+/** A player's face, wherever a letter's row or line is about one player: a row's size, a tile in the faces strip. */
+function Face({ league, player, size = 'row' }: { league: League; player: Player; size?: FaceSize }) {
   return (
     <span className="mail-face">
       <PlayerAvatar player={player} team={player.teamId !== null ? league.teams[player.teamId] : null} size={size} />
@@ -3569,7 +3569,7 @@ function Faces({ league, text }: { league: League; text: string }) {
   return (
     <div className="mail-faces">
       {ids.map((id) => (
-        <Face key={id} league={league} player={league.players[id]} size={44} />
+        <Face key={id} league={league} player={league.players[id]} size="tile" />
       ))}
     </div>
   );
@@ -3624,9 +3624,9 @@ function PeopleSection({
                 {(p || coach) && (
                   <span className="coach-person-face">
                     {p ? (
-                      <PlayerAvatar player={p} team={p.teamId !== null ? league.teams[p.teamId] : null} size={32} />
+                      <PlayerAvatar player={p} team={p.teamId !== null ? league.teams[p.teamId] : null} />
                     ) : (
-                      <StaffAvatar person={coach!} size={32} />
+                      <StaffAvatar person={coach!} />
                     )}
                   </span>
                 )}
@@ -3730,7 +3730,7 @@ function ReportSection({ league, section }: { league: League; section: MailSecti
                       {p && <Face league={league} player={p} />}
                       {!p && coach && (
                         <span className="mail-face">
-                          <StaffAvatar person={coach} size={FACE} />
+                          <StaffAvatar person={coach} />
                         </span>
                       )}
                       <span>
@@ -3789,9 +3789,9 @@ function LetterSection({
         const face = (p || coach) && (
           <span className="coach-letter-face">
             {p ? (
-              <PlayerAvatar player={p} team={p.teamId !== null ? league.teams[p.teamId] : null} size={32} />
+              <PlayerAvatar player={p} team={p.teamId !== null ? league.teams[p.teamId] : null} />
             ) : (
-              <StaffAvatar person={coach!} size={32} />
+              <StaffAvatar person={coach!} />
             )}
           </span>
         );

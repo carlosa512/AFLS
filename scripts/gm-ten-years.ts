@@ -15,16 +15,21 @@ import { gmRecord, formatRecord } from '../src/engine/records';
 import { capSheet } from '../src/engine/finance/cap';
 import { teamStaff } from '../src/engine/staff';
 import { CHAIRS, chairHolder, teamCoaches } from '../src/engine/coaching';
-import { gmLook } from '../src/ui/gm';
+import { gmFace } from '../src/ui/portraits/inGame';
 import { Rng } from '../src/engine/rng';
-import type { League } from '../src/engine/types';
+import type { GeneralManager, League } from '../src/engine/types';
 const args = process.argv.slice(2),
   value = (key: string) => args[args.indexOf(key) + 1];
 const output = resolve(args.includes('--output') ? value('--output') : '/workspace/work/gm-ten-years');
 mkdirSync(output, { recursive: true });
 const seasons = args.includes('--seasons') ? Number(value('--seasons')) : 10;
 assert.ok(Number.isInteger(seasons) && seasons >= 1 && seasons <= 20);
-const portrait = (l: League) => Object.fromEntries(Object.values(l.gms).map((g) => [g.id, gmLook(g)]));
+/** What must not change about a GM's picture: who he is (his face) and that he dresses as a GM. His colors follow his job. */
+const face = (l: League, g: GeneralManager) => {
+  const { identity, woman, role } = gmFace(l, g);
+  return { identity, woman, role };
+};
+const portrait = (l: League) => Object.fromEntries(Object.values(l.gms).map((g) => [g.id, face(l, g)]));
 if (args.includes('--worker')) {
   const label = value('--worker');
   let l = JSON.parse(readFileSync(resolve(output, 'baseline.json'), 'utf8')) as League;
@@ -124,9 +129,9 @@ if (args.includes('--worker')) {
       kickoff,
     };
     years.push(row);
-    for (const [id, shape] of Object.entries(shapes)) assert.deepEqual(gmLook(l.gms[Number(id)]), shape);
+    for (const [id, shape] of Object.entries(shapes)) assert.deepEqual(face(l, l.gms[Number(id)]), shape);
     for (const g of Object.values(l.gms)) {
-      assert.equal(gmLook(g).garment, 'blazer');
+      assert.equal(face(l, g).role, 'gm');
       if (g.scouting) assert.equal(g.appearanceId, `staff:${g.scouting.id}`);
     }
     shapes = portrait(l);

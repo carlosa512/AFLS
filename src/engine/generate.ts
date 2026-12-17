@@ -53,7 +53,7 @@ import { DRAFT_ROUNDS, MAX_FUTURE_DRAFT_YEARS } from './draftConstants';
 import type { Contract, DraftPick, GmTraits, League, Personality, Player, Position, Ratings, Team } from './types';
 import { ATTRIBUTES, POSITIONS } from './types';
 
-export const SAVE_VERSION = 107;
+export const SAVE_VERSION = 109;
 /** 2026 salary cap, in thousands of dollars. */
 export const SALARY_CAP = BASE_CAP;
 export { DRAFT_ROUNDS, MAX_FUTURE_DRAFT_YEARS };
