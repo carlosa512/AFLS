@@ -3,7 +3,7 @@ import { fumbleIn } from '../engine/field/fumble';
 import { createLeague } from '../engine/generate';
 import { playWeek } from '../engine/league';
 import { packActors } from '../engine/playActors';
-import type { League, PlayLogEntry, Team } from '../engine/types';
+import type { FieldRecord, League, PlayLogEntry, Team } from '../engine/types';
 import { buildPlayNames, type PlayNames } from './gameRead';
 import {
   BANNER_FLOOR,
@@ -75,6 +75,7 @@ describe('banners', () => {
       head: 'Touchdown',
       line: 'J.Back rush left end for 72 yards',
       side: '2 plays · 75 yds · 0:40',
+      faces: [30],
     });
   });
 
@@ -186,6 +187,75 @@ describe('banners', () => {
         entry({ text: 'Two-point try: J.Back rush, TOUCHDOWN — GOOD.', yardLine: 98, from: 98, to: 102, homeScore: 2 }),
       ]),
     ).toEqual([]);
+  });
+});
+
+describe('faces on a score', () => {
+  const faces = (plays: PlayLogEntry[], record?: FieldRecord) =>
+    (
+      momentsFor([...plays, entry({ clock: 1 })], plays.length - 1, BUF, NO, NAMES, { record }).find(
+        (m) => m.kind === 'banner',
+      ) as Extract<Moment, { kind: 'banner' }>
+    ).faces;
+  /** The home side's kicker is 7 and its passer 12; the away side's 8 and 13. */
+  const record = {
+    units: [
+      { qb: 12, k: 7 },
+      { qb: 13, k: 8 },
+    ],
+    scheme: [{}, {}],
+    jerseys: {},
+    changes: [],
+  } as unknown as FieldRecord;
+
+  it('a touchdown from scrimmage: the man who scored', () => {
+    expect(faces([entry({ text: 'J.Back rush left end for 72 yards, TOUCHDOWN', homeScore: 6 })])).toEqual([30]);
+  });
+
+  it('a touchdown catch: the passer, then the man who caught it', () => {
+    const td = entry({
+      kind: 'pass',
+      text: 'W.Out pass deep left to J.Back for 44 yards, TOUCHDOWN',
+      homeScore: 6,
+      who: packActors({ ball: 30 }),
+    });
+    expect(faces([td])).toEqual([19, 30]);
+    // With the units on the field kept, the passer is the man under center.
+    expect(faces([td], record)).toEqual([12, 30]);
+  });
+
+  it('a return: the man who ran it back', () => {
+    expect(faces([note('W.Out returns the kickoff 100 yards for a TOUCHDOWN!', { awayScore: 6 })])).toEqual([19]);
+    expect(faces([note('W.Out returns it 40 yards for a TOUCHDOWN!', { awayScore: 6 })])).toEqual([19]);
+  });
+
+  it('a field goal: the kicker on the field', () => {
+    const fg = entry({
+      kind: 'fg',
+      down: 4,
+      who: undefined,
+      text: 'K.Icker 42-yard field goal is GOOD.',
+      homeScore: 3,
+    });
+    expect(faces([fg], record)).toEqual([7]);
+    expect(faces([entry({ ...fg, offense: NO.id, homeScore: 0, awayScore: 3 })], record)).toEqual([8]);
+  });
+
+  it('none for a safety, nor for a game that kept no word of who scored', () => {
+    expect(
+      faces([
+        entry({ kind: 'sack', text: 'Q.B SACKED by D.End for -3 yards' }),
+        note('SAFETY! NO scores 2.', { awayScore: 2 }),
+      ]),
+    ).toBeUndefined();
+    expect(
+      faces([entry({ who: undefined, text: 'X.Nobody rush left end for 72 yards, TOUCHDOWN', homeScore: 6 })]),
+    ).toBeUndefined();
+    expect(
+      faces([
+        entry({ kind: 'fg', down: 4, who: undefined, text: 'K.Icker 42-yard field goal is GOOD.', homeScore: 3 }),
+      ]),
+    ).toBeUndefined();
   });
 });
 
@@ -325,6 +395,31 @@ describe('on real games', () => {
       }
     expect(wrong).toEqual([]);
     expect(scores).toBeGreaterThan(100);
+  });
+
+  it('puts a face on every touchdown and field goal, each a man of the side that scored', () => {
+    const wrong: string[] = [];
+    let passes = 0;
+    for (const league of worlds)
+      for (const g of league.games.filter((x) => x.result?.plays?.some((p) => !p.scoring))) {
+        const plays = g.result!.plays!;
+        const [home, away] = [league.teams[g.homeId], league.teams[g.awayId]];
+        const names = buildPlayNames(league, g);
+        plays.forEach((e, i) => {
+          const b = momentsFor(plays, i, home, away, names, { record: g.result!.field, over: true }).find(
+            (m): m is Extract<Moment, { kind: 'banner' }> => m.kind === 'banner',
+          );
+          if (b?.tone !== 'score' || b.head === 'Safety') return;
+          const where = `${league.seed} g${g.id} #${i} ${e.text.slice(0, 60)}`;
+          const want = b.head === 'Touchdown' && e.kind === 'pass' ? 2 : 1;
+          if (want === 2) passes++;
+          if (b.faces?.length !== want) wrong.push(`${b.faces?.length ?? 0} faces: ${where}`);
+          for (const id of b.faces ?? [])
+            if (g.result!.playerTeams[id] !== b.teamId) wrong.push(`not the scoring side's: ${where}`);
+        });
+      }
+    expect(wrong).toEqual([]);
+    expect(passes).toBeGreaterThan(20);
   });
 });
 

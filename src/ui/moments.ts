@@ -5,6 +5,7 @@
  * ahead of the picture. Spec: docs/superpowers/specs/2026-11-10-broadcast-field-and-moments-design.md §3.
  */
 import { fumbleIn } from '../engine/field/fumble';
+import { unitsAt } from '../engine/field/cast';
 import { actorsIn } from '../engine/playActors';
 import type { FieldRecord, PlayLogEntry, Team } from '../engine/types';
 import { gameClock } from './format';
@@ -13,8 +14,12 @@ import { flagCall, injuryCall } from './stage/calls';
 
 export type Tone = 'score' | 'turnover' | 'flag' | 'injury';
 export type Moment =
-  /** A block in a side's colours (none for a flag), a headline, a line under it, and a short note at the side. */
-  | { kind: 'banner'; tone: Tone; teamId: number | null; head: string; line: string; side?: string }
+  /**
+   * A block in a side's colours (none for a flag), a headline, a line under it, and a short note at the side. A score
+   * shows the faces of the men who made it (`faces`, by player id): the passer and the man who caught it, the man who
+   * ran it in or back, the kicker.
+   */
+  | { kind: 'banner'; tone: Tone; teamId: number | null; head: string; line: string; side?: string; faces?: number[] }
   /** A man's line so far, after a big gain: his number when the game kept the jerseys. */
   | { kind: 'player'; playerId: number; teamId: number; number?: number; line: string }
   | { kind: 'quarter'; head: string }
@@ -47,8 +52,51 @@ function driveNote(plays: readonly PlayLogEntry[], index: number, homeId: number
   return `${count(d.snaps, 'play')} · ${d.yards} yds · ${gameClock(Math.max(0, Math.round(d.end - d.start)))}`;
 }
 
+/**
+ * The men who made a score, by player id, as the log and the units on the field name them: a return's runner, the
+ * passer and the man who caught it, the man who ran it in, the kicker. None for a safety, nor where the game kept no
+ * word of who scored.
+ */
+function scorers(
+  plays: readonly PlayLogEntry[],
+  index: number,
+  sideId: number,
+  homeId: number,
+  head: string,
+  names: PlayNames,
+  record?: FieldRecord,
+): number[] | undefined {
+  const e = plays[index];
+  const named = (re: RegExp) => names.ids.get(re.exec(e.text)?.[1] ?? '');
+  const onField = (key: 'qb' | 'k' | 'kr' | 'pr') =>
+    record ? unitsAt(record, index)[sideId === homeId ? 0 : 1][key] : undefined;
+  // A return is told on a line of its own: the man named, else (a name two players share) the returner on the field,
+  // or the man who took the ball on the play before.
+  const back = / returns (it|the kickoff|the punt) /.exec(e.text)?.[1];
+  const returner = () =>
+    back === 'the kickoff' ? onField('kr') : back === 'the punt' ? onField('pr') : actorsIn(plays[index - 1] ?? e).take;
+  const ids: (number | undefined)[] =
+    head === 'Field goal'
+      ? [onField('k') ?? named(/^(\S+) \d+-yard field goal/)]
+      : head !== 'Touchdown'
+        ? []
+        : back
+          ? [named(/^(\S+) returns /) ?? returner()]
+          : e.kind === 'pass'
+            ? [onField('qb') ?? named(/^(\S+) pass /), actorsIn(e).ball]
+            : [actorsIn(e).ball];
+  return ids.length && ids.every((id) => id !== undefined) ? (ids as number[]) : undefined;
+}
+
 /** The banner the play at `index` makes, or none. One at most: a score before a giveaway before a flag. */
-function bannerFor(plays: readonly PlayLogEntry[], index: number, home: Team, away: Team): Moment | null {
+function bannerFor(
+  plays: readonly PlayLogEntry[],
+  index: number,
+  home: Team,
+  away: Team,
+  names: PlayNames,
+  record?: FieldRecord,
+): Moment | null {
   const e = plays[index];
   const before = plays[index - 1];
   const dh = e.homeScore - (before?.homeScore ?? 0);
@@ -60,14 +108,18 @@ function bannerFor(plays: readonly PlayLogEntry[], index: number, home: Team, aw
   const points = dh + da;
   if (points > 0 && e.kind !== 'xp' && !isTry(e)) {
     const side = dh > 0 ? home : away;
-    const score = (head: string, line: string): Moment => ({
-      kind: 'banner',
-      tone: 'score',
-      teamId: side.id,
-      head,
-      line,
-      ...(driveNote(plays, index, home.id) ? { side: driveNote(plays, index, home.id) } : {}),
-    });
+    const score = (head: string, line: string): Moment => {
+      const faces = scorers(plays, index, side.id, home.id, head, names, record);
+      return {
+        kind: 'banner',
+        tone: 'score',
+        teamId: side.id,
+        head,
+        line,
+        ...(driveNote(plays, index, home.id) ? { side: driveNote(plays, index, home.id) } : {}),
+        ...(faces ? { faces } : {}),
+      };
+    };
     if (points === 6) return score('Touchdown', e.text.replace(/[,.]? ?(?:for a )?TOUCHDOWN!?.*$/, ''));
     if (points === 3) return score('Field goal', kick(e.text));
     if (points === 2)
@@ -152,7 +204,7 @@ export function momentsFor(
   const e = plays[index];
   if (!e) return [];
   const out: Moment[] = [];
-  const banner = bannerFor(plays, index, home, away);
+  const banner = bannerFor(plays, index, home, away, names, opts.record);
   if (banner) out.push(banner);
   else if (e.kind && GAINERS.has(e.kind) && !isTry(e) && gainOf(e, home.id) >= BIG_GAIN) {
     // Only a man the log names: a game kept before it did has no line to show.

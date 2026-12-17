@@ -264,6 +264,7 @@ export function LiveGame({ league }: { league: League }) {
               )}
               <GameMoments
                 league={league}
+                game={game}
                 home={home}
                 away={away}
                 moments={pre ? [] : moments}

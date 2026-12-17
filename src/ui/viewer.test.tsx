@@ -1021,6 +1021,21 @@ describe('the moments over the field', () => {
     expect(html).toContain(home.colors[0]);
   });
 
+  it('puts the faces of the men who scored beside the call, in the order the play names them', () => {
+    const [a, b] = Object.keys(game.result!.playerTeams)
+      .map(Number)
+      .filter((id) => game.result!.playerTeams[id] === home.id);
+    const html = over([{ ...td, faces: [a, b] }]);
+    expect(html).toContain('class="moment-banner score with-faces"');
+    const strip = /<div class="mb-faces">([\s\S]*?)<div class="mb-what">/.exec(html)?.[1] ?? '';
+    expect(strip.match(/face-tile/g)).toHaveLength(2);
+    // Dressed for the game they scored in.
+    expect(strip).toContain('data-outfit="pro"');
+    // No faces, no strip: a flag, an injury, a game that kept no word of who scored.
+    expect(over([td])).not.toContain('mb-faces');
+    expect(over([flag])).not.toContain('mb-faces');
+  });
+
   it('marks a flag as a flag, on no team’s colours', () => {
     const html = over([flag]);
     expect(html).toContain('class="moment-banner flag"');

@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.10',
+    date: '2026-12-17',
+    title: 'Faces on the scoreboard',
+    text: "A score in a game now shows who made it: the passer and the receiver, the runner, the returner or the kicker, in that game's uniforms.",
+  },
+  {
     version: '0.5.9',
     date: '2026-12-17',
     title: 'Bigger faces on wide screens',

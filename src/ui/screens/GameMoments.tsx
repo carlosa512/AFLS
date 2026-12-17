@@ -6,8 +6,8 @@
  * docs/superpowers/specs/2026-11-10-broadcast-field-and-moments-design.md §3.
  */
 import { useEffect, useState } from 'react';
-import type { FieldRecord, League, PlayLogEntry, Team } from '../../engine/types';
-import { PlayerLink } from '../components';
+import type { FieldRecord, Game, League, Player, PlayLogEntry, Team } from '../../engine/types';
+import { PlayerAvatar, PlayerLink } from '../components';
 import {
   linesAt,
   lineWords,
@@ -34,29 +34,43 @@ export function shownMoments(moments: readonly Moment[], speed: number, own: rea
   });
 }
 
-/** A banner: the side's block (FLAG for a flag), the call, the line under it, and a note at the side. */
+/**
+ * A banner: the side's block (FLAG for a flag), the faces of the men who scored (dressed for `game`), the call, the
+ * line under it, and a note at the side.
+ */
 export function MomentBanner({
   tone,
   team,
   head,
   line,
   side,
+  faces = [],
+  game,
 }: {
   tone: Tone;
   team: Team | null;
   head: string;
   line: string;
   side?: string;
+  faces?: readonly Player[];
+  game?: Game;
 }) {
   const who = team ? team.abbrev : tone === 'flag' ? 'FLAG' : '';
   return (
-    <div className={`moment-banner ${tone}`}>
+    <div className={`moment-banner ${tone}${faces.length ? ' with-faces' : ''}`}>
       {who && (
         <div
           className="mb-who"
           style={team ? { background: team.colors[0], boxShadow: `inset 0 -4px 0 ${team.colors[1]}` } : undefined}
         >
           {who}
+        </div>
+      )}
+      {faces.length > 0 && (
+        <div className="mb-faces">
+          {faces.map((p) => (
+            <PlayerAvatar key={p.id} player={p} team={team} size="tile" game={game} />
+          ))}
         </div>
       )}
       <div className="mb-what">
@@ -200,6 +214,7 @@ function MomentCard({
 
 export function GameMoments({
   league,
+  game,
   home,
   away,
   moments,
@@ -214,6 +229,8 @@ export function GameMoments({
   onReplay,
 }: {
   league: League;
+  /** The game on screen: the faces on a banner wear its uniforms. */
+  game?: Game;
   home: Team;
   away: Team;
   /** The moments of the play on screen (`playMoments`): empty until its result has been shown. */
@@ -270,6 +287,8 @@ export function GameMoments({
               head={banner.head}
               line={banner.line}
               side={banner.side}
+              faces={(banner.faces ?? []).map((id) => league.players[id]).filter((p): p is Player => !!p)}
+              game={game}
             />
           )}
           {player && man && (

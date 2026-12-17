@@ -1894,6 +1894,23 @@ select {
     display: none;
   }
 }
+/* The men who scored, between the side's block and the call: a tile's face, a row's on a phone. */
+.moment-banner.with-faces {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+}
+.mb-faces {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 1vw, 8px);
+  padding: clamp(4px, 1vw, 8px) 0 clamp(4px, 1vw, 8px) clamp(8px, 1.6vw, 14px);
+  background: rgba(6, 10, 9, 0.8);
+}
+@media (max-width: 640px) {
+  .mb-faces .avatar.face-tile {
+    width: var(--face-row);
+    height: var(--face-row);
+  }
+}
 /* A player's line after a big gain: his number, his name, his numbers so far. */
 .moment-player {
   display: grid;

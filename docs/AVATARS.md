@@ -65,13 +65,17 @@ Three sizes, set once in `styles.css` (`--face-row`, `--face-tile`, `--face-card
 | Size | Wide (1200px or more) | Computer | Phone (640px or less) | Used in |
 | --- | --- | --- | --- | --- |
 | row | 48px | 40px | 36px | lists and tables: `PlayerLink`'s `avatar` flag, `StaffAvatar` and `GmAvatar` by default, the top bar's GM |
-| tile | 80px | 64px | 64px | a letter's people, SNN's quotes, contract talks, each person's box on the staff, medical and coaching screens, your GM career |
+| tile | 80px | 64px | 64px | a letter's people, SNN's quotes, contract talks, each person's box on the staff, medical and coaching screens, your GM career, a score's banner in a game (a row's size on a phone) |
 | card | 192px | 160px | 112px | the player card, the coach, scout, medic and GM cards, SNN's story pictures |
 
 A wide screen gets each size a step up, into the room a desktop has to spare at the sides (the owner, 2026-12-17). A
 name with a line under it (a leader's team, `PlayerLink`'s `sub`) sits as two lines together beside the face, centred
 on it, at every size (`.player-cell.with-face`); a note under a roster name starts past the face (`calc(var(--face-row)
 + 8px)`).
+
+A score's banner in a game shows the men who made it between the team's block and the call (`scorers` in
+`moments.ts`, drawn by `MomentBanner`): the passer and the man who caught it, the man who ran it in or back, the kicker.
+They wear that game's uniforms. A safety, or an old game that kept no word of who scored, shows no face.
 
 - **Drawn when it nears the screen.** A card draws at once. A row or a tile waits as an empty circle until it comes
   within 300px of the screen (`NEAR`), then draws once; one shared watcher looks after every waiting picture
