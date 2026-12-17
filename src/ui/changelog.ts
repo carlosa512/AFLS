@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.9',
+    date: '2026-12-17',
+    title: 'Bigger faces on wide screens',
+    text: "Faces are a step larger on a wide screen. A stat leader's name and team now sit together beside his face.",
+  },
+  {
     version: '0.5.8',
     date: '2026-12-17',
     title: 'Edit staff and GM faces',

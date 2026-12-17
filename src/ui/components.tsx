@@ -106,10 +106,7 @@ export function PlayerLink({
   );
   if (sub === undefined || sub === null || sub === '') return link;
   return (
-    <span
-      className="player-cell"
-      style={avatar ? ({ '--sub-indent': 'calc(var(--face-row) + 8px)' } as CSSProperties) : undefined}
-    >
+    <span className={avatar ? 'player-cell with-face' : 'player-cell'}>
       {link}
       <span className="player-sub">{sub}</span>
     </span>
