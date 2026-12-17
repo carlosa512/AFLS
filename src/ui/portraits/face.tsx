@@ -1566,9 +1566,10 @@ const EYE_BLACK = {
     Q81.95 72.2 81.95 71.5L82 70.5Q82.2 69.65 83.3 69.6Z`,
   crossSheen: 'M79.4 73.4Q80.5 73.25 81.4 73.35M82.85 70.9V72.1',
   // One strip from cheekbone to cheekbone. It bows down round the face and
-  // thins over the bridge.
+  // narrows only a little over the bridge: thinned to half, it read as a
+  // thread across the nose (the owner, v38, R287978).
   band: `M76.3 70.9Q83.3 71.6 90 73.2Q94 74.2 96.4 74.15Q100 73.75 103.6 74.15Q106 74.2 110 73.2Q116.7 71.6 123.7 70.9
-    L123.3 74.4Q116.9 76.6 110.2 77.15Q106.5 77.15 104 76.1Q100 75.5 96 76.1Q93.5 77.15 89.8 77.15Q83.1 76.6 76.7 74.4Z`,
+    L123.3 74.4Q116.9 76.6 110.2 77.15Q106.5 77.15 104 76.85Q100 76.5 96 76.85Q93.5 77.15 89.8 77.15Q83.1 76.6 76.7 74.4Z`,
   bandSheen: 'M77.8 72Q83.6 72.65 88.9 74',
 };
 // A shade lighter than ink, so the face's shadow can fall across it; the lit
@@ -1628,7 +1629,9 @@ export function mouthSize(f: Pick<Face, 'woman' | 'fullness' | 'shape' | 'lips' 
   const broad = f.woman ? 1 : 1 + Math.max(0, f.fullness) * 0.07 + (f.shape === 3 ? 0.03 : 0);
   const width = 0.98 * broad * (raised ? [0.925, 1, 1.057][f.lips] : [0.89, 1, 1.09][f.lips]);
   // A woman's thinnest lips read as no lips at all (the owner, v24).
-  const height = Math.max(f.woman ? 0.88 : 0, (raised ? [0.82, 0.95, 1.06] : [0.75, 1, 1.21])[f.volume]);
+  const full = Math.max(f.woman ? 0.88 : 0, (raised ? [0.82, 0.95, 1.06] : [0.75, 1, 1.21])[f.volume]);
+  // A man's narrowest mouth at full height read as a pout (the owner, v38, R165575).
+  const height = !f.woman && f.lips === 0 ? Math.min(full, 0.85) : full;
   // A smile already pulls its corners out. Stretched again by a heavy man's
   // cheeks, and thin, it read as a titan's grin (the owner, v38, R634135).
   if (!raised) return { width, height };
@@ -1870,7 +1873,7 @@ export function FaceArt({
           <path
             data-lines="light"
             d={
-              (marks.forehead === 0 ? 'M86 44Q100 42 114 44' : '') +
+              (marks.forehead === 0 && !f.woman ? 'M86 44Q100 42 114 44' : '') +
               (!f.woman && f.age >= 48 ? ' M88 82Q84 85 83 91M112 82Q116 85 117 91' : '')
             }
             fill="none"

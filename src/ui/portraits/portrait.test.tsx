@@ -1474,3 +1474,60 @@ describe('The grin (v39)', () => {
     expect(svg(5)).not.toContain('#FFFAF0');
   });
 });
+
+describe('The v38 marks (v39.2)', () => {
+  it('never inks a man’s Deep set eye with the heaviest liner: it drew eyeliner (R165575)', () => {
+    const eye = (woman: boolean, liner: number) =>
+      eyeGeometry({ eye: 4, spacing: eyeSpacing[1], woman, cut: woman ? 'bob' : 'crop', liner });
+    expect(eye(false, 1.16)).toEqual(eye(false, 1));
+    // A woman keeps her heaviest liner, and a man his on the other eyes.
+    expect(eye(true, 1.16)).not.toEqual(eye(true, 1));
+    const other = (liner: number) => eyeGeometry({ eye: 1, spacing: eyeSpacing[1], woman: false, cut: 'crop', liner });
+    expect(other(1.16)).not.toEqual(other(1));
+  });
+  it('keeps a man’s narrowest mouth thin: narrow and full read as a pout (R165575)', () => {
+    const man = { ...features('R165575', 28, 222), lips: 0 };
+    expect(mouthSize({ ...man, volume: 1 }, 'calm').height).toBeLessThanOrEqual(0.85);
+    expect(mouthSize({ ...man, volume: 2 }, 'focused').height).toBeLessThanOrEqual(0.85);
+    expect(mouthSize({ ...man, volume: 0 }, 'calm').height).toBe(0.75);
+    expect(mouthSize({ ...man, lips: 1, volume: 2 }, 'calm').height).toBe(1.21);
+    expect(mouthSize({ ...man, woman: true, volume: 2 }, 'calm').height).toBe(1.21);
+  });
+  it('draws no forehead line on a woman before sixty-two (W591175)', () => {
+    const line = 'M86 44Q100 42 114 44';
+    const at = (woman: boolean, age: number) =>
+      renderToStaticMarkup(<Portrait {...art({ ...references[1], woman, age }, 'medic', 320)} />);
+    expect(at(true, 52)).not.toContain(line);
+    expect(at(true, 40)).not.toContain(line);
+    // A man's light line from 35 stays.
+    expect(at(false, 40)).toContain(line);
+  });
+  it('keeps the eye black across the nose a strip, not a thread over the bridge (R287978)', () => {
+    const svg = renderToStaticMarkup(<Portrait {...art({ ...references[0], detail: 2, tape: 2 }, 'pro', 320)} />);
+    expect(svg).toContain('data-tape="Across the nose"');
+    const band = svg.match(/<path d="(M76\.3 70\.9[^"]+)"/)![1];
+    const [top, bottom] = Array.from(band.matchAll(/Q100 ([\d.]+)/g), (m) => Number(m[1]));
+    expect(bottom - top).toBeGreaterThanOrEqual(2.6);
+  });
+  it('gives a man on the staff with a long head a smaller head over broader shoulders (R401117)', () => {
+    const look = {
+      ...references[1],
+      woman: false,
+      age: 45,
+      weight: 216,
+      height: 73,
+      breadth: 2,
+      cut: 'quiff' as const,
+    };
+    const frames = (shape: number) => {
+      const svg = renderToStaticMarkup(<Portrait {...art({ ...look, shape }, 'medic', 320)} />);
+      const head = Number(svg.match(/rotate\([-\d.]+\) scale\(([\d.]+) [\d.]+\)/)![1]);
+      const body = Number(svg.match(/translate\(100 0\) scale\(([\d.]+) 1\)/)![1]);
+      return { head, body };
+    };
+    const long = frames(0);
+    const oval = frames(1);
+    expect(long.head).toBeLessThan(oval.head);
+    expect(long.body).toBeGreaterThanOrEqual(oval.body * 1.04);
+  });
+});

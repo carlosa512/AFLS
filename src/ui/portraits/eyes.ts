@@ -164,7 +164,9 @@ export function eyeGeometry(f: EyeLook) {
 
   // Ink the outer third firmly and end in a hairline at the tear duct.
   // The separate lash flick on a woman's profile replaces the outer tip.
-  const liner = f.liner ?? 1;
+  // The Deep set eye's long flicked tail under the heaviest liner drew a
+  // wing on a man, eyeliner with his lower rim (the owner, v38, R165575).
+  const liner = Math.min(!f.woman && f.eye === 4 ? 1 : 2, f.liner ?? 1);
   const w = d.weight * (f.woman ? 0.93 : 0.95) * liner;
   const tip = round(-half - (f.woman ? 0.72 : d.tail));
   const lid = `${top} L${round(half + 0.53)} ${round(inner - 0.04)}

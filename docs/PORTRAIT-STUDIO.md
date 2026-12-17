@@ -2,6 +2,16 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## v39.2 · The rest of the v38 marks
+
+The owner marked four more faces from v38.
+
+- **R165575, "the eye mouth combo here reads very fem".** The Deep set eye has the longest flick at its outer corner. Under the heaviest liner it drew a wing, and with its heavy lower rim it read as eyeliner. A man's Deep set eye now takes no more than the middle liner (`eyeGeometry` in `eyes.ts`), the same cap v30 put on a man's most tilted eye. His narrowest mouth at full height read as a pout: a man's narrowest lips are now never fuller than 0.85 of the drawing (`mouthSize`). A woman's eyes and mouth are unchanged.
+- **R401117, "massive head here with the small shoulders".** A man of the staff with the long head now has a head 3.6% smaller and shoulders 5% broader (`LONG_STAFF` in `Portrait.tsx`). Other staff are unchanged, and players are unchanged.
+- **R287978, "eye tape reads a bit thin on the nose".** The strip across the nose thinned to half its width over the bridge. It now keeps about three quarters of it, so it reads as one strip.
+- **W591175, marked bad with no note.** A light forehead line was drawn on everyone from 35 who had no deeper lines, women included, which broke v38's rule that a woman's lines come later. A woman now has no forehead line before 62.
+- The Review 20 set and its marks are kept.
+
 ## v39.1 · The lanyard at the neck
 
 The owner marked three scouts (W332776, R542030, R554605): the credential's cord cut into the neck or left a gap beside it. On a quarter zip and a blazer it hung from behind the neck, and it rose above the collar beside the neck, its end cut off over the background. On a blazer it ran up the sides of the neck to the jaw.
