@@ -639,11 +639,23 @@ describe('save v108', () => {
   it('a v107 save loads unchanged at 108', () => {
     const l = createLeague({ seed: 'v108-a' });
     l.version = 107;
-    const before = JSON.stringify({ ...l, version: 108 });
+    const before = JSON.stringify({ ...l, version: SAVE_VERSION });
     const up = migrateLeague(l)!;
     expect(up.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(108);
     expect(JSON.stringify(up)).toBe(before);
     expect(Object.values(up.players).every((p) => p.look === undefined)).toBe(true);
+  });
+});
+
+describe('save v109', () => {
+  it('a v108 save loads unchanged at 109', () => {
+    const l = createLeague({ seed: 'v109-a' });
+    l.version = 108;
+    const before = JSON.stringify({ ...l, version: 109 });
+    const up = migrateLeague(l)!;
+    expect(up.version).toBe(SAVE_VERSION);
+    expect(SAVE_VERSION).toBe(109);
+    expect(JSON.stringify(up)).toBe(before);
+    expect(Object.values(up.staff).every((s) => s.look === undefined)).toBe(true);
   });
 });

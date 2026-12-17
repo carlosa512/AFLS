@@ -241,6 +241,8 @@ export function appointDirectorAsGm(league: League, teamId: number, staffId: num
     ...(scouting.woman ? { woman: true } : {}),
     age: scouting.age,
     appearanceId: `staff:${scouting.id}`,
+    // His face follows him from the scouting department, with the look you gave him there.
+    ...(scouting.look ? { look: { ...scouting.look } } : {}),
     teamId: null,
     origin: 'director',
     scouting,

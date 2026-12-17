@@ -468,6 +468,9 @@ export function migrateLeague(league: League): League | null {
   }
   // v108: a player keeps the parts of his face you changed (`Player.look`). Nothing to convert: the field is new.
   if (league.version < 108) league.version = 108;
+  // v109: a coach, scout, medic or general manager keeps the parts of his look you changed (`look`). Nothing to
+  // convert: the field is new.
+  if (league.version < 109) league.version = 109;
   return league;
 }
 
