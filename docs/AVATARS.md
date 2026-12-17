@@ -47,6 +47,8 @@ A face is rolled from an identity, so the same identity is the same face everywh
   home and away, the special uniforms, the number's font and the sleeve stripes; section 6); a prospect in his school's
   colors through his college season, in combine wear from the season's end through free agency, and in his draft-day
   look while his class is on the board. A free agent wears the app's grey-green (`FREE_AGENT` in `color.ts`).
+- **The number sits on his chest** (`NumberPatch` in `kits.tsx`): each digit is bent around a rounded chest and its sides
+  shaded as they turn away (`chestWrap`, `CHEST`; the bend itself is `warpPath` in `wrap.ts`), so it never reads as a flat sticker.
 - **His gear** (`gearOf`, section 7): the portrait shows his sleeve (full, three-quarter, half or padded:
   `DRAWN_SLEEVES` in `portraits/kits.tsx`) and his undershirt sleeve; the other pieces are picked and kept the same
   way and wait for the player editor (round 2).

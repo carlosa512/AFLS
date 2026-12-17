@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import type { Gear, GearColor, NumberFont, SleeveLength, SleeveStyle } from '../../engine/types';
 import { contrast, mix, shade, tint, type Kit, type TeamColors } from '../color';
 import { ink, rim, type Face } from './face';
+import { warpPath, type Warp } from './wrap';
 
 // Block lettering as paths keeps the digits intact in exported SVGs and at thumbnail size.
 const digits = [
@@ -36,6 +37,22 @@ const varsity = [
 export const DRAWN_SLEEVES: readonly SleeveLength[] = ['full', 'threeQuarter', 'half', 'padded'];
 
 export const NUMBER = { height: 1.5, top: 155, tallDrop: 2.5, span: 82 };
+/**
+ * The chest a number wraps round, in the portrait's units: a front this round (`radius`), seen from a face a little
+ * above it (`tilt`, the sine of the angle down), so the digits draw in and turn away toward the arms. Flat, the number
+ * read as a sticker on the shirt (the owner, 0.5.11).
+ */
+export const CHEST = { radius: 58, tilt: 0.17 };
+/** Where a point of a number drawn flat (its own units, `width` and `height` to the portrait's) lands on the chest. */
+export function chestWrap(width: number, height: number): Warp {
+  return (x, y) => {
+    const turn = (x * width) / CHEST.radius;
+    return [
+      +((CHEST.radius * Math.sin(turn)) / width).toFixed(4),
+      +(y - (CHEST.radius * (1 - Math.cos(turn)) * CHEST.tilt) / height).toFixed(4),
+    ];
+  };
+}
 export const NUMBER_WIDTH: Record<NumberFont, number> = {
   wide: 1.28,
   standard: 1.18,
@@ -63,33 +80,50 @@ function NumberPatch({
   // Give a trailing 1 a broad flag in the empty space beside the first digit.
   const trailingOne = 'M0 8Q7 7 14 0H18V33H24V42H0V33H8V14H0Z';
   const width = small ? 0.56 : NUMBER_WIDTH[font];
+  const height = small ? 0.63 : NUMBER.height;
+  const wrap = chestWrap(width, height);
+  const shade = useId();
+  // Each digit laid out flat, then bent onto the chest.
+  const paths = label.split('').map((c, i) => {
+    const left =
+      (i - (label.length - 1) / 2) * 32 -
+      14 +
+      // A leading 1 is narrow, so the pair closes up a little; pulled in
+      // six, the next digit touched it and read squeezed (the owner, v38).
+      (!block && label.length === 2 && label[0] === '1' ? (i ? -2 : 1) : 0);
+    const d = block ? digits[Number(c)] : c === '1' && i ? trailingOne : varsity[Number(c)];
+    return warpPath(d, (x, y) => wrap(x + left, y));
+  });
+  // The sides turn away from the light: the cloth, and the number on it, darken toward the arms.
+  const reach = CHEST.radius / width;
+  const stroke = small ? 3.6 : 3.28;
   return (
     <g
-      transform={
-        'translate(100 ' + (small ? 151 : top) + ') scale(' + width + ' ' + (small ? 0.63 : NUMBER.height) + ')'
-      }
+      data-number={number}
+      transform={'translate(100 ' + (small ? 151 : top) + ') scale(' + width + ' ' + height + ')'}
       fill={color}
       stroke={edge}
-      strokeWidth={small ? 3.6 : 3.28}
+      strokeWidth={stroke}
       paintOrder="stroke"
       strokeLinejoin="round"
       fillRule="evenodd"
     >
-      {label.split('').map((c, i) => (
-        <path
-          key={i}
-          d={block ? digits[Number(c)] : c === '1' && i ? trailingOne : varsity[Number(c)]}
-          transform={
-            'translate(' +
-            ((i - (label.length - 1) / 2) * 32 -
-              14 +
-              // A leading 1 is narrow, so the pair closes up a little; pulled in
-              // six, the next digit touched it and read squeezed (the owner, v38).
-              (!block && label.length === 2 && label[0] === '1' ? (i ? -2 : 1) : 0)) +
-            ' 0)'
-          }
-        />
+      <defs>
+        <linearGradient id={shade} gradientUnits="userSpaceOnUse" x1={-reach} x2={reach} y1="0" y2="0">
+          <stop offset="0" stopColor={ink} stopOpacity=".26" />
+          <stop offset=".34" stopColor={ink} stopOpacity="0" />
+          <stop offset=".6" stopColor={ink} stopOpacity="0" />
+          <stop offset="1" stopColor={ink} stopOpacity=".34" />
+        </linearGradient>
+      </defs>
+      {paths.map((d, i) => (
+        <path key={i} d={d} />
       ))}
+      <g data-number-shade="" fill={`url(#${shade})`} stroke={`url(#${shade})`}>
+        {paths.map((d, i) => (
+          <path key={i} d={d} />
+        ))}
+      </g>
     </g>
   );
 }

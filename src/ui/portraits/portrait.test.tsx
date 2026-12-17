@@ -1435,9 +1435,13 @@ describe('Young faces (v38)', () => {
 describe('Jersey numbers (v38)', () => {
   it('keeps the digits after a leading 1 apart: pulled 6 in, they touched (R366012)', () => {
     const svg = renderToStaticMarkup(<Portrait {...art({ ...references[7], number: 12 }, 'pro', 320)} />);
-    const xs = Array.from(svg.matchAll(/<path d="[^"]+" transform="translate\((-?[\d.]+) 0\)"/g), (m) => Number(m[1]));
+    // The digits are drawn bent around the chest (0.5.11), so the gap is read off the paths themselves.
+    const digits = svg.match(/<g data-number="12"[^>]*>([\s\S]*?)<g data-number-shade/)![1];
+    const xs = Array.from(digits.matchAll(/<path d="([^"]+)"/g), (m) =>
+      Array.from(m[1].matchAll(/(-?[\d.]+) -?[\d.]+/g), (p) => Number(p[1])),
+    );
     expect(xs).toHaveLength(2);
-    expect(xs[1] - xs[0]).toBeGreaterThanOrEqual(29);
+    expect(Math.min(...xs[1]) - Math.max(...xs[0])).toBeGreaterThanOrEqual(2);
   });
 });
 
