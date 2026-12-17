@@ -13,8 +13,8 @@ skipping what the person can't have. The card's editor keeps a draft (`LookDraft
 **Tech Stack:** TypeScript, React 19, Vitest (`renderToStaticMarkup`), the existing `Portrait` renderer.
 
 **Spec:** `docs/superpowers/specs/2026-12-17-portraits-in-game-design.md` (sections 4 to 6). The owner's latest word
-(2026-12-17, after round 1) overrides the spec where they differ: "import the editor we have into the pencil editor, and
-remove all the previous stuff as that was for our old system." So the editor uses the studio's layout and labels.
+(2026-12-17, after round 1): "import the editor we have into the pencil editor, and
+remove all the previous stuff as that was for our old system." So the editor offers the studio's options, with its layout and labels, and gear is only what the portrait draws.
 
 ## Global Constraints
 
@@ -25,8 +25,8 @@ remove all the previous stuff as that was for our old system." So the editor use
 - Sleeve rows as the studio's: **Sleeves** (Bare arms, Undershirt, Compression), **Arm** (Both, Right, Left: his own arms,
   `Gear` already counts them so), **Color** (White, Black, Club, Accent). No length row: the four lengths the portrait
   draws look the same in the circle. A new sleeve is `full`; changing the arm or color of a sleeve keeps its length.
-- Expression offers **Auto** (stores nothing; the face follows the scouts' read) then Calm, Focused, Wry, Smile, Easy.
-  Never **Grin** (the owner: "No grin at all").
+- Expression offers the studio's list: **Auto** (stores nothing; the face follows the scouts' read), Calm, Focused, Wry,
+  Smile, Grin, Easy.
 - A player is never offered glasses, a frame or a woman's cut. The owner's cut rules hold (`cutsFor`): a cut a skin tone
   never rolls is not offered for that tone.
 - Only changes are stored: an edit equal to his own value is not saved, and an empty edit removes `look`.
@@ -225,7 +225,7 @@ remove all the previous stuff as that was for our old system." So the editor use
     `onlyChanges(next, choicesOf(own))`. Fields by tab:
     - **Shape:** Head shape, Head width, Cheeks, Chin length, Chin width, Eye spacing (in `SPACING_ORDER`), Brows, Brow height.
     - **Face:** Skin tone, Eyes, Eye shape, Eye tilt, Nose width, Nose bridge, Lip width, Lip fullness, Expression
-      (Auto, Calm, Focused, Wry, Smile, Easy).
+      (Auto, Calm, Focused, Wry, Smile, Grin, Easy).
     - **Hair:** Hair style (`cutsOffered(tone, false)`), Hair color, Greying, Facial hair, Moustache (shown only with the
       Moustache facial hair).
     - **Details:** Face detail, Eye black (disabled unless the detail is Eye black), Earrings (the studio's order,
@@ -246,7 +246,7 @@ remove all the previous stuff as that was for our old system." So the editor use
 - [ ] **Step 1: Tests** in `src/ui/faceEditor.test.tsx` (a league from `createLeague({ seed: 'face-editor' })`):
   - "offers the studio's tabs and fields": the markup has Shape, Face, Hair, Details, and every field label above.
   - "keeps none of the old form": no "Gear", "Your pick.", "His own, as the game picked it.", "Back to his own",
-    "Colour", "Helmet", "Wristband", "Grin", "Glasses", "Personality".
+    "Colour", "Helmet", "Wristband", "Glasses", "Personality".
   - "offers the sleeves as the studio does": Bare arms, Undershirt, Compression; Both, Right, Left; White, Black, Club, Accent.
   - "opens on his own face": a player with no look has `<option value="<own shape>" selected` in Head shape; with
     `look: { shape: 4 }` it is 4.
