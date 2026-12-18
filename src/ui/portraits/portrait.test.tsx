@@ -1436,7 +1436,8 @@ describe('Jersey numbers (v38)', () => {
   it('keeps the digits after a leading 1 apart: pulled 6 in, they touched (R366012)', () => {
     const svg = renderToStaticMarkup(<Portrait {...art({ ...references[7], number: 12 }, 'pro', 320)} />);
     // The digits are drawn bent around the chest (0.5.11), so the gap is read off the paths themselves.
-    const digits = svg.match(/<g data-number="12"[^>]*>([\s\S]*?)<g data-number-shade/)![1];
+    // The digits as drawn: past the definitions (which copy them for the sheen's clip), before the sheen and stitches.
+    const digits = svg.match(/<g data-number="12"[\s\S]*?<\/defs>([\s\S]*?)<rect data-number-sheen/)![1];
     const xs = Array.from(digits.matchAll(/<path d="([^"]+)"/g), (m) =>
       Array.from(m[1].matchAll(/(-?[\d.]+) -?[\d.]+/g), (p) => Number(p[1])),
     );

@@ -15,8 +15,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     version: '0.5.11',
     date: '2026-12-17',
-    title: 'Numbers that sit on the chest',
-    text: 'The number on a jersey now bends around the chest and darkens toward the arms, so it reads as cloth rather than a flat sticker.',
+    title: 'Numbers sewn onto the chest',
+    text: 'Jersey numbers now bend around the chest, with a stitched edge and a soft sheen, so they read as sewn-on cloth. Tall numbers are a little wider, with more room between the digits.',
   },
   {
     version: '0.5.10',

@@ -72,4 +72,29 @@ describe('a jersey number on a rounded chest', () => {
     expect(number).not.toMatch(/ d="[^"]*[HV]/);
     expect(svg).toMatch(/data-number-shade/);
   });
+
+  it('sews the number on: a stitched edge and a sheen kept inside the digits, holes and all (the owner, 0.5.11)', () => {
+    const colors = { primary: '#4f2683', secondary: '#ffc62f' };
+    const svg = renderToStaticMarkup(<Portrait identity="R123456" role="pro" colors={colors} age={27} number={40} />);
+    const number = /<g data-number="40"[\s\S]*?data-number-shade/.exec(svg)?.[0] ?? '';
+    expect(number).toMatch(/data-number-stitch="" fill="none"[^>]*stroke-dasharray/);
+    const sheen = /data-number-sheen="" clip-path="url\(#([^)]+)\)"/.exec(number)?.[1];
+    expect(sheen).toBeTruthy();
+    // The clip follows the digits' even-odd rule, so the 0's hole stays the jersey's colour.
+    expect(number).toContain(`<clipPath id="${sheen}" clip-rule="evenodd">`);
+  });
+
+  it('leaves the combine shirt’s small number printed flat', () => {
+    const svg = renderToStaticMarkup(
+      <Portrait
+        identity="R123456"
+        role="combine"
+        colors={{ primary: '#4f2683', secondary: '#ffc62f' }}
+        age={21}
+        number={40}
+      />,
+    );
+    expect(svg).toMatch(/data-number="40"/);
+    expect(svg).not.toMatch(/data-number-(stitch|sheen)/);
+  });
 });

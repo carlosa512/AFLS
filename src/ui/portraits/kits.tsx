@@ -54,8 +54,12 @@ export function chestWrap(width: number, height: number): Warp {
     ];
   };
 }
-/** Trial switches for the number's texture (options sheet only; the pick is hard-coded once chosen). */
-export const NUMBER_TEXTURE = { sheen: 0, stitch: false, raised: 0, twill: 0 };
+/**
+ * A number sewn on, not printed: a soft sheen down the middle of the twill and a stitched edge (`sheen` the highlight's
+ * strongest opacity). Smooth, it still read flat on the bent chest (the owner, 0.5.11). Raised edges read as stray lines
+ * at a card's size, and a weave as noise, so neither is drawn.
+ */
+export const NUMBER_TEXTURE = { sheen: 0.2 };
 export const NUMBER_WIDTH: Record<NumberFont, number> = {
   wide: 1.28,
   standard: 1.18,
@@ -101,10 +105,10 @@ function NumberPatch({
   // The sides turn away from the light: the cloth, and the number on it, darken toward the arms.
   const reach = CHEST.radius / width;
   const stroke = small ? 3.6 : NUMBER.stroke;
-  const tex = small ? { sheen: 0, stitch: false, raised: 0, twill: 0 } : NUMBER_TEXTURE;
+  // The combine shirt's small number is printed, so it stays flat.
+  const sewn = !small;
   const light = contrast(color, '#000000') > contrast(color, '#FFFFFF');
-  const all = (props: Record<string, string | number> = {}) => paths.map((d, i) => <path key={i} d={d} {...props} />);
-  const box = { x: -60, y: -20, width: 120, height: 90 };
+  const all = () => paths.map((d, i) => <path key={i} d={d} />);
   return (
     <g
       data-number={number}
@@ -123,60 +127,36 @@ function NumberPatch({
           <stop offset=".6" stopColor={ink} stopOpacity="0" />
           <stop offset="1" stopColor={ink} stopOpacity=".34" />
         </linearGradient>
-        {tex.sheen > 0 && (
-          <linearGradient id={id + 'h'} gradientUnits="userSpaceOnUse" x1={-reach} x2={reach} y1="0" y2="0">
-            <stop offset=".25" stopColor="#FFFFFF" stopOpacity="0" />
-            <stop offset=".47" stopColor="#FFFFFF" stopOpacity={tex.sheen} />
-            <stop offset=".7" stopColor="#FFFFFF" stopOpacity="0" />
-          </linearGradient>
-        )}
-        {(tex.sheen > 0 || tex.raised > 0 || tex.twill > 0) && (
-          <clipPath id={id + 'c'} clipRule="evenodd">
-            {all()}
-          </clipPath>
-        )}
-        {tex.raised > 0 && (
+        {sewn && (
           <>
-            <mask id={id + 'u'} maskUnits="userSpaceOnUse" {...box}>
-              <g fill="#FFFFFF" stroke="none">
-                {all()}
-              </g>
-              <g fill="#000000" stroke="none" transform="translate(0 .9)">
-                {all()}
-              </g>
-            </mask>
-            <mask id={id + 'd'} maskUnits="userSpaceOnUse" {...box}>
-              <g fill="#FFFFFF" stroke="none">
-                {all()}
-              </g>
-              <g fill="#000000" stroke="none" transform="translate(0 -1)">
-                {all()}
-              </g>
-            </mask>
+            <linearGradient id={id + 'h'} gradientUnits="userSpaceOnUse" x1={-reach} x2={reach} y1="0" y2="0">
+              <stop offset=".25" stopColor="#FFFFFF" stopOpacity="0" />
+              <stop offset=".47" stopColor="#FFFFFF" stopOpacity={NUMBER_TEXTURE.sheen} />
+              <stop offset=".7" stopColor="#FFFFFF" stopOpacity="0" />
+            </linearGradient>
+            {/* Even-odd like the digits, so a 0's or 8's hole keeps the jersey's colour. */}
+            <clipPath id={id + 'c'} clipRule="evenodd">
+              {all()}
+            </clipPath>
           </>
         )}
-        {tex.twill > 0 && (
-          <pattern id={id + 't'} patternUnits="userSpaceOnUse" width="2.2" height="2.2" patternTransform="rotate(40)">
-            <rect width="2.2" height="1" fill={light ? '#000000' : '#FFFFFF'} />
-          </pattern>
-        )}
       </defs>
-      {tex.raised > 0 && (
-        <g fill={ink} stroke={ink} opacity={tex.raised * 0.13} transform="translate(.4 1)">
-          {all()}
-        </g>
-      )}
       {all()}
-      {(tex.sheen > 0 || tex.raised > 0 || tex.twill > 0) && (
-        <g stroke="none" clipPath={`url(#${id}c)`}>
-          {tex.twill > 0 && <rect {...box} fill={`url(#${id}t)`} opacity={tex.twill} />}
-          {tex.raised > 0 && <rect {...box} fill="#FFFFFF" opacity={0.32 * tex.raised} mask={`url(#${id}u)`} />}
-          {tex.raised > 0 && <rect {...box} fill={ink} opacity={0.2 * tex.raised} mask={`url(#${id}d)`} />}
-          {tex.sheen > 0 && <rect {...box} fill={`url(#${id}h)`} />}
-        </g>
+      {sewn && (
+        <rect
+          data-number-sheen=""
+          clipPath={`url(#${id}c)`}
+          x={-reach}
+          y="-10"
+          width={2 * reach}
+          height="60"
+          fill={`url(#${id}h)`}
+          stroke="none"
+        />
       )}
-      {tex.stitch && (
+      {sewn && (
         <g
+          data-number-stitch=""
           fill="none"
           stroke={light ? shade(color, 0.42) : tint(color, 0.45)}
           strokeWidth=".5"
