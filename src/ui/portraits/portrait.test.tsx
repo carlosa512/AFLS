@@ -1399,11 +1399,11 @@ describe('Older women (v38)', () => {
 });
 
 describe('The long head (v38)', () => {
-  it('runs long without reading massive: within 3% of the next shape in height, 1% wider', () => {
+  it('runs long without reading massive: within 1% of oval height and narrower', () => {
     const man = features('R441561', 22, 247);
-    expect(profileHeight({ ...man, shape: 0 }) / profileHeight({ ...man, shape: 1 })).toBeLessThanOrEqual(1.03);
+    expect(profileHeight({ ...man, shape: 0 }) / profileHeight({ ...man, shape: 1 })).toBeLessThanOrEqual(1.01);
     expect(profileHeight({ ...man, shape: 0 })).toBe(LONG_HEAD.tall);
-    expect(LONG_HEAD.wide).toBeLessThanOrEqual(1.01);
+    expect(LONG_HEAD.wide).toBeLessThanOrEqual(0.98);
   });
 });
 

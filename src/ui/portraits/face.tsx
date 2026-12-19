@@ -1404,9 +1404,9 @@ const CHIN_STEP = [-1.45, 0, 1.16];
 export const LONG_LONG = 0.8;
 export const EYE_RAISE = 1.2;
 export const HEAD_SIZE = 1.012;
-// The long head drawn 7% taller and 2% wider than the rest read massive on a
-// player and a medic alike (the owner, v38: R441561, R366012, R826916, R428543).
-export const LONG_HEAD = { tall: 1.045, wide: 1.008 };
+// Keep the long silhouette through a narrower jaw and temples, with
+// only a small height increase over oval, even on wide builds.
+export const LONG_HEAD = { tall: 1.025, wide: 0.975 };
 export function profileHeight(f: Face) {
   // Long faces in the archive carry the extra height through the entire
   // face, including the distance from the hairline to the eyes.
