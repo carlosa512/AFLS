@@ -105,10 +105,12 @@ retire", and `memberTitle` learns the new subjects.
   starting season, concussions, coaching next) and, in Part 3, `elected`. Every line goes through `letterRules.ts`
   (the file joins `LETTER_FILES` with `quotes: true`).
 - **His voice must be saved at retirement.** He is slimmed in the same `beginOffseason` call he retires in
-  (`offseason/index.ts`), so his traits are gone by the time mail is delivered. Keep a small record on the player,
-  added to `RETIRED_KEEP`: the personality name at retirement (`personalityOf(trueCharacter(p))`) and the league year
-  he retired. Nothing reads it but the letter writers. Old saves have none: they use the plain voice, and the league
-  year is read from his last season. Players who leave from camp (`personnel/futures.ts`) are recorded the same way.
+  (`offseason/index.ts`), so his traits are gone by the time mail is delivered. Keep one small object on the player,
+  added to `RETIRED_KEEP`: `farewell?: { voice: PersonalityName; season: number }`, his personality at retirement
+  (`personalityOf(trueCharacter(p))`) and the league year he retired. Nothing reads it but the letter writers. Old
+  saves have none: they use the plain voice, and the league year is read from his last season with games. Players who
+  leave football from camp (`personnel/futures.ts`) get their `farewell` too, but no retirement letter or note: they
+  left your team by a cut. Their voice waits for a Hall letter.
 
 ### SNN
 
@@ -134,7 +136,8 @@ Fame's pages) with the source noted beside it:
   receptions, receiving yards and TDs, sacks (official since 1982), interceptions, field goals. Rate categories,
   tackles, pressures and punting stay the league's own (the NFL's are unofficial or ruled differently).
 - **Depth**: the top five of each, single season and career, ties kept.
-- **Each entry**: the value, position, jersey number (the one he wore for most of that season or career), the cities
+- **Each entry**: the value, position, jersey number (a season record: the one he wore that season; a career record:
+  the one from his longest stint), the cities
   (as they were then: Houston, Oakland, St. Louis keep their old city), the year or span, and for colors the league's
   team in that city if there is one, else a neutral color. No name, anywhere, including comments in the file: a key
   such as `wr80sf` is enough.
@@ -163,9 +166,15 @@ record (23), a separate call for the owner.
 The retired holders of the records at the top of Part 2's categories (career and single season, about a dozen people:
 the record holders still playing are not members). Each has a plaque: picture slot (the jersey tile until art
 exists), position, cities, years, his record lines, titles (league championships, never "Super Bowl") and first-team
-All-League picks and MVPs where they count (the AP's first team as the standard). Static data, never in the save. The
+All-League picks and MVPs where they count (the AP's first team as the standard). These honors are a second
+compilation in the same data file, each with its own source noted. Static data, never in the save. The
 owner will add placeholder art: the plaque takes an optional image path (`public/hall/<key>.png` or similar) and falls
 back to the tile.
+
+A founder is not a league person: there is no `Player` behind him. He appears only on the Hall of Fame tab, in the
+Records tab's real rows and in SNN's record stories (by number, city and year), never through `PlayerLink`, and the
+gold pill and HOF tag are for league people only. A real record row whose holder is a founder opens the Hall tab at his
+plaque (my call).
 
 ### Eligibility
 
@@ -184,7 +193,8 @@ Read from public records only (awards, All-League teams, titles, the box scores'
 - **Players**: season awards (MVP heaviest, then OPOY and DPOY, the final's MVP, the rookie and comeback awards
   lightest), All-League first and second teams, players of the month and week a little, titles (on the champion with
   eight or more games that season), seasons as a starter, captaincies a little, his place among the league's careers
-  at his position's main stat, and seasons before the league's record counted for longevity only (a fraction of a
+  at his position's main stat (league players and the seasons on record only: the real history never enters a case or
+  shares a ranking with one), and seasons before the league's record counted for longevity only (a fraction of a
   starting season each, since we know he played them but not how).
 - **Head coaches**: titles heaviest, playoff wins, regular-season wins and winning seasons, a losing career weighed
   down (`coachRecord`).
@@ -195,7 +205,8 @@ The weights are a tuning step (below); the scratch model the examples used is a 
 
 ### The vote
 
-- **When**: the week of the final, once the matchup is set, so the class is known before the game. It runs on its own
+- **When**: the week of the final, when `scheduleNextRound` sets the final (`league.ts`), so the class is known before
+  the game. Season awards are voted when the regular season ends, so every honor a candidate could have already exists. It runs on its own
   stream (`${seed}:hall:${season}`) and is stored, since it draws. Nothing else in the sim draws differently.
 - **The ballot**: up to 15 players (the strongest eligible cases above a floor, first-year candidates included), and a
   separate short ballot for head coaches and general managers (up to 5).
@@ -274,6 +285,15 @@ the thirteen members were punters (six or more first-team All-League picks each)
 mature league and too generous to specialists: an All-League pick at kicker or punter needs to count for less, or
 specialists need a higher bar. The seven-season example league (`hof-preview`) put its first class at season 9.
 
+**The starting point** (the scratch model, not in the repo, written down here): award points MVP 10, OPOY and DPOY 7,
+the final's MVP 3, rookie awards 1.5, comeback 1, All-League first team 4 and second team 2, a player of the month 0.3
+and of the week 0.05; a title 1.5; a season as a starter (600 or more scrimmage snaps, or 12 games for a kicker or
+punter) 0.5; a season before the league's record 0.25; a captaincy 0.3; his rank among the league's careers at his
+position's main stat (passing yards, rushing yards, receiving yards for receivers and tight ends, sacks for linemen
+on defense, tackles for linebackers, interceptions for the secondary, field goals, punts) first 4, top three 3, top ten
+1.5; offensive linemen get no rank term. The vote curve: a yes chance of `1 / (1 + e^-((case - 20) / 3.5))`, a ballot
+floor of a case of 8.
+
 **Stop rule**: tune the case weights and the vote curve with a fast probe (two 20-season leagues), stop once three
 seeds in a row sit inside the targets, and report the numbers to the owner before the PR. A preview script
 (`npm run hall [-- seed] [--seasons n] [--counts]`) plays seasons and writes every ballot, class and Hall letter to
@@ -300,4 +320,3 @@ part stands on the last:
   every moment and every case has at least one line somewhere.
 - Where earlier classes live on the tab (a picker or a scroll).
 - The founders' exact list once the record data is compiled (one plaque per retired holder of a top record).
-- Whether a click on a real record row opens the founder's plaque.
