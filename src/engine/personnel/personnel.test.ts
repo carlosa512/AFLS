@@ -280,12 +280,14 @@ describe('migration and collection', () => {
     const l = createLeague({ seed: 'personnel-compat' });
     const result = simulateGame(l, l.games[0], { keepPlays: false });
     const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
-    // Fields added after this baseline (service, origin, playsBig, morale) are left out; everything else must match main.
+    // Fields added after this baseline (service, origin, playsBig, morale, portraitVersion) are left out; everything
+    // else must match main. `portraitVersion` (2026-12-19) only says which portrait rolls a new face uses: no draw.
     for (const p of Object.values(l.players)) {
       delete p.service;
       delete p.origin;
       delete p.playsBig;
       delete p.morale;
+      delete p.portraitVersion;
     }
     // Special uniforms (0.2.40) stamp a game's set on their own stream: the schedule itself still matches main.
     for (const g of l.games) delete g.uniform;
