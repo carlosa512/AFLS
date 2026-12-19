@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import type { Gear, GearColor, NumberFont, SleeveLength, SleeveStyle } from '../../engine/types';
 import { contrast, mix, shade, tint, type Kit, type TeamColors } from '../color';
-import { frameShape, ink, rim, type Face } from './face';
+import { portraitPick, frameShape, ink, rim, type Face } from './face';
 import { warpPath, type Warp } from './wrap';
 
 // Block lettering as paths keeps the digits intact in exported SVGs and at thumbnail size.
@@ -360,7 +360,7 @@ export function collarEdges(at: number, cut: CollarCut = COLLAR_DEFAULT) {
 // of the outside edge is cropped, so the biceps also need a visible inner
 // contour where the arm separates from the jersey.
 const outerArm = 'M10 132Q11 139 9 144C3 154 5 173 11 191';
-const arm = outerArm + 'H46Q51 168 46 140Z';
+const arm = outerArm + 'H49Q52 168 46 140Z';
 const cuff = 'M7 135L48 141L47 153.6Q27 145.9 6.4 147.8Z';
 
 function ShoulderPad({ kit, sleeves, clip, far }: { kit: Kit; sleeves?: SleeveStyle; clip: string; far: boolean }) {
@@ -400,7 +400,102 @@ function ShoulderPad({ kit, sleeves, clip, far }: { kit: Kit; sleeves?: SleeveSt
   );
 }
 
+// Below the pads, the badge crops the outside of the arm. Shape the inside
+// too, with a separate upper-arm sweep and a crease under the deltoid.
+function armProfile(id: string, width: number) {
+  const mass = Math.max(-1, Math.min(1, (width - 1) * 9.7));
+  const definition = Math.max(
+    0,
+    Math.min(1, 0.45 + portraitPick(id, 'definition', 100) / 145 - Math.max(0, mass) * 0.68),
+  );
+  const flex = (portraitPick(id, 'arm-flex', 100) - 50) / 45;
+  const bulk = 3.8 * mass + flex;
+  const inside = 43.3 + bulk;
+  const peak = 163 + flex * 2;
+  return {
+    definition,
+    mass,
+    peak,
+    inside,
+    seam: `M46.5 144 Q${inside - 1.5} 150 ${inside - 1.25} 155 C${inside + 2.35} ${peak} ${inside + 0.5} 174 ${inside - 4} 187 L58 207 L55 147Z`,
+  };
+}
+type ArmProfile = ReturnType<typeof armProfile>;
+function BareArm({ profile: p, face: f, far }: { profile: ArmProfile; face: Face; far: boolean }) {
+  const d = p.definition;
+  const end = p.inside;
+  const ridge = 20 + p.mass * 2;
+  const high = 151 + p.mass * 1.5;
+  const sun = mix(f.light, '#ffd49d', 0.14);
+  return (
+    <g data-layer="biceps">
+      {/* The cap casts a broad wedge of shadow. On a heavy build the
+        crease softens into one rounded plane. */}
+      <path
+        d={`M9 140L44 144 Q30 ${high - 3} ${ridge} ${158 + 3 * d} Q17 155 9 154Z`}
+        fill={f.shadow}
+        opacity={0.39 + 0.32 * d}
+      />
+      <path d={`M12 148Q19 146 29 148L23 149Q21 151 18 155Z`} fill={sun} opacity={far ? 0.1 : 0.24} />
+      <path
+        d={`M${end - 1} 144 Q${end - 5} 151 ${end - 5} ${p.peak - 6} Q${end - 2} 166 ${end - 12} 178 L${end - 6} 188H51V144Z`}
+        fill={f.shadow}
+        opacity={far ? 0.94 : 0.82}
+      />
+      <path
+        d={`M${end} 148Q${end - 5} 154 ${end - 2} 163 Q${end - 1} 171 ${end - 7} 181 L50 183V146Z`}
+        fill={ink}
+        opacity={far ? 0.45 : 0.32}
+      />
+      <path
+        d={`M${ridge} 161 Q${ridge + 4} ${high - 1} ${end - 7} ${high - 1} Q${end - 13} ${high + 2} ${ridge + 4} 163Z`}
+        fill={sun}
+        opacity={(far ? 0.2 : 0.42) * (0.65 + d * 0.6)}
+      />
+      <path
+        d={`M${ridge + 6} 163Q${ridge + 9} 156 ${end - 7} 154L${end - 11} 158L${end - 10} 158L${ridge + 8} 165Z`}
+        fill={sun}
+        opacity={d * (far ? 0.15 : 0.31)}
+      />
+      {d > 0.45 && (
+        <path
+          d={`M${end - 3} 149 Q${end - 7} 154 ${end - 7} 159L${end - 10} 162 Q${end - 9} 155 ${end - 3} 149Z M${end - 6} 161Q${end - 6} 166 ${end - 13} 171L${end - 10} 167Z`}
+          fill={f.shadow}
+          opacity={0.7 * d}
+        />
+      )}
+      <path
+        d={`M15 162L22 162 Q29 177 ${end - 8} 168 Q${end - 11} 174 30 175L32 185Z`}
+        fill={f.shadow}
+        opacity={0.4 + 0.28 * d}
+      />
+      {far && <path d="M9 142L23 145L27 155L26 154L32 165L29 164L39 182H9Z" fill={ink} opacity=".13" />}
+    </g>
+  );
+}
+// For matching colours, separate the two materials with a change in value.
+// Keep the pad's cast shadow and use a single soft gleam over the muscle.
+function sleeveTone(fill: string, jersey: string) {
+  if (contrast(fill, jersey) >= 1.3) return fill;
+  if (contrast(fill, '#000000') < 1.65) return mix(fill, '#778596', 0.32);
+  return contrast(fill, '#000000') > 4.4 ? shade(fill, 0.2) : tint(fill, 0.155);
+}
+function Compression({ profile, fill, far }: { profile: ArmProfile; fill: string; far: boolean }) {
+  const x = profile.inside;
+  return (
+    <g data-layer="compression">
+      <path
+        d={`M${x - 2} 144 Q${x - 7} 153 ${x - 5} 159 Q${x - 3} 168 ${x - 13} 179L52 186V144Z`}
+        fill={shade(fill, 0.41)}
+        opacity={far ? 0.95 : 0.82}
+      />
+      <path d={`M18 158 Q23 148 ${x - 7} 148 Q27 152 24 164Z`} fill={tint(fill, 0.23)} opacity={far ? 0.29 : 0.57} />
+    </g>
+  );
+}
+
 interface JerseyProps {
+  identity: string;
   face: Face;
   fit: ReturnType<typeof uniformFit>;
   colors: TeamColors;
@@ -414,6 +509,7 @@ interface JerseyProps {
   collarCut?: CollarCut;
 }
 export function Jersey({
+  identity,
   face: f,
   fit,
   colors,
@@ -435,10 +531,9 @@ export function Jersey({
   const { armWidth, padWidth } = fit;
   // The badge crops the outside of a large arm. Carry a little of the
   // change in girth into the inner seam so it is still visible.
-  const inset = (armWidth - 1) * 13;
-  const belly = 43.8 + inset;
-  const armhole = `M46.1 144Q${belly - 3.7} 151 ${belly - 1.3} 157
-    C${belly + 1.7} 164 ${belly} 172 ${belly - 5.2} 185L55 203L54 147Z`;
+  const profile = armProfile(identity, armWidth);
+  const armhole = profile.seam;
+  const inset = (profile.inside - 43.3) * 0.9;
   // Pivot at the neck so the pad always meets the collar.
   const slope = padSlope(fit.slope);
   const armScale = `translate(46 0) scale(${armWidth} 1) translate(-46 0)`;
@@ -463,48 +558,29 @@ export function Jersey({
           sleeve &&
           DRAWN_SLEEVES.includes(sleeve.length) &&
           (sleeve.side === 'both' || sleeve.side === (side ? 'left' : 'right'));
-        const fill = covered ? textile(sleeve.color) : f.skin;
+        const fill = covered ? sleeveTone(textile(sleeve.color), jersey) : f.skin;
         return (
           <g key={side} transform={side ? mirror : undefined}>
             <g data-arm={side ? 'left' : 'right'} transform={slope + ' ' + armScale}>
               <path d={outerArm} stroke={rim} strokeWidth="4" fill="none" />
               <path d={arm} fill={fill} stroke={ink} strokeWidth="1.25" />
-              {/* The deltoid tapers into the upper arm. Light rounds the
-                  biceps before it turns under, above the ring crop. */}
-              <g data-layer={covered ? 'compression' : 'biceps'}>
-                <path
-                  d="M11 141Q17 151 21 155Q25 147 38 145L31 141Z"
-                  fill={covered ? shade(fill, 0.25) : f.shadow}
-                  opacity={side ? 0.59 : 0.38}
-                />
-                <path
-                  d="M40.8 143Q41.5 149.8 38.8 153.8C41.3 160 39.5 170.5 33 178L39 184L46 174V145Z"
-                  fill={covered ? shade(fill, 0.32) : f.shadow}
-                />
-                <path
-                  d="M43.5 147Q38 151.7 41 158.5Q44 166 38.4 179L45.8 184V146Z"
-                  fill={ink}
-                  opacity={side ? 0.26 : 0.17}
-                />
-                <path
-                  d="M21.8 159.4Q25.7 151 34 150.4Q27 153.6 23.8 161.7Z"
-                  fill={covered ? tint(fill, 0.55) : f.light}
-                  opacity={side ? 0.15 : 0.35}
-                />
-                {covered && (
-                  <path
-                    d="M18 146L28 149L24 146L34 147L24 143Z M38 162Q39 169 33 173L35 170L34 170Z"
-                    fill={tint(fill, 0.54)}
-                    opacity=".58"
-                  />
-                )}
-              </g>
+              {covered ? (
+                <Compression profile={profile} fill={fill} far={!!side} />
+              ) : (
+                <BareArm profile={profile} face={f} far={!!side} />
+              )}
               {gear?.undershirt && (
                 <>
                   <path d={cuff} fill={textile(gear.undershirt)} stroke={ink} strokeWidth="1.08" />
                   <path
                     d="M13 145.7Q29 144.4 46 151.9L35 147.6L26 146.2L32 146.4Q22 144.5 13 145.7Z"
                     fill={shade(textile(gear.undershirt), 0.29)}
+                  />
+                  <path
+                    d="M11 146Q29 144 45 151.25"
+                    fill="none"
+                    stroke={tint(textile(gear.undershirt), 0.4)}
+                    strokeWidth=".85"
                   />
                   <path d="M40 142L38.8 150.3L46 152.8L47 144Z" fill={ink} opacity=".23" />
                 </>

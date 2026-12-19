@@ -230,6 +230,7 @@ export function Portrait({
             )}
             {padded ? (
               <Jersey
+                identity={identity}
                 face={f}
                 fit={fit}
                 colors={colors}
