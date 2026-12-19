@@ -259,15 +259,17 @@ describe('The staff editor (round 3)', () => {
 });
 
 describe('Shuffle', () => {
-  it('both editors offer Shuffle, its menu closed at first', () => {
+  it('both editors pick what to shuffle in a dropdown, then roll on a button', () => {
     const coach = Object.values(l.coaches).find((c) => c.playerId === undefined)!;
     for (const html of [
       editor(pro),
       renderToStaticMarkup(<StaffFaceEditor league={l} person={coach} draft={{}} onDraft={noop} />),
     ]) {
-      expect(html).toContain('aria-haspopup="menu"');
-      expect(words(html)).toContain('Shuffle');
-      expect(html).not.toContain('role="menu"');
+      const at = html.indexOf('aria-label="What to shuffle"');
+      expect(at).toBeGreaterThan(-1);
+      const picker = html.slice(at, html.indexOf('</select>', at));
+      expect(words(picker)).toEqual(['Whole face', 'Shape tab only']);
+      expect(html).toMatch(/<button type="button"[^>]*>Shuffle<\/button>/);
     }
   });
 });

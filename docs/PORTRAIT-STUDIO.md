@@ -16,7 +16,7 @@ New players and staff carry `portraitVersion: 2`. A missing version keeps the or
 
 ## Shuffle in the face editor (0.5.12)
 
-The game's face editor has a **Shuffle** menu beside its tabs: **Whole face**, or only the open tab. Each pick rolls a new face with the generator on the person's own skin tone (`src/ui/portraits/shuffle.ts`), then keeps it to what the dropdowns offer that person. Skin tone, expression, sleeves and outfit stay. **Undo** steps back through every change in the edit, Reset included. Spec: `docs/superpowers/specs/2026-12-19-face-editor-shuffle-design.md`.
+The game's face editor has a dropdown and a **Shuffle** button beside its tabs: the dropdown picks **Whole face** or only the open tab, and each press of Shuffle rolls a new face with the generator on the person's own skin tone (`src/ui/portraits/shuffle.ts`), then keeps it to what the dropdowns offer that person. Skin tone, expression, sleeves and outfit stay. **Undo** steps back through every change in the edit, Reset included. Spec: `docs/superpowers/specs/2026-12-19-face-editor-shuffle-design.md`.
 
 ## v40 · No grin, an easy look, smaller heads on linemen and coaches
 

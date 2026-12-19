@@ -5066,7 +5066,7 @@ table.lineup tbody + tbody tr:first-child td {
   border: 0;
   border-top: 1px solid var(--line);
 }
-/* the tabs, and Shuffle at the right with its menu under it */
+/* the tabs, and at the right what Shuffle rolls and the button that rolls it */
 .face-edit-bar {
   display: flex;
   flex-wrap: wrap;
@@ -5074,37 +5074,15 @@ table.lineup tbody + tbody tr:first-child td {
   justify-content: space-between;
   gap: 8px;
 }
-.shuffle-menu {
-  position: relative;
+.face-edit-shuffle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.shuffle-menu [role='menu'] {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 10;
-  display: grid;
-  min-width: 100%;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-.shuffle-menu [role='menuitem'] {
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: inherit;
+.face-edit-shuffle select {
+  min-height: 32px;
+  padding: 4px 8px;
   font-size: var(--step--1);
-  font-weight: 700;
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.shuffle-menu [role='menuitem']:hover,
-.shuffle-menu [role='menuitem']:focus-visible {
-  background: var(--line);
 }
 .face-edit-grid {
   display: grid;

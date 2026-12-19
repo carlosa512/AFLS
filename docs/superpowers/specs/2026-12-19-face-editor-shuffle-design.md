@@ -14,6 +14,14 @@ hair).
 - Two kinds of shuffle: the **whole face**, or **the section** (the tab that is open: Shape, Face, Hair or Details).
 - One **Shuffle** button with a small menu holding both (approach B below).
 
+**Changed after the build (the owner, 2026-12-19):** the menu became a selection. A dropdown beside the tabs picks
+what to shuffle (Whole face, or "{Tab} tab only"), and a separate **Shuffle** button rolls it, so repeated shuffles are
+one click each on the same choice. The dropdown keeps its pick across tabs.
+
+```
+[Shape] [Face] [Hair] [Details]          [Whole face ▾] [Shuffle]
+```
+
 ## Approaches considered
 
 - **A. Two buttons by the tabs** ("Shuffle hair", "Shuffle face"): one click each. Not picked.
