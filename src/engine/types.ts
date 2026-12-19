@@ -297,7 +297,7 @@ export const MAX_STATS: ReadonlySet<StatKey> = new Set(['rushLong', 'recLong', '
 
 import type { CoachScheme, CoverageId, FrontId, OffSchemeId, Personnel } from './schemes';
 
-/** The avatar's arm gear (`ui/playerGear.ts` picks it, `ui/gearArt.tsx` draws it). Cosmetic: never read by play. */
+/** A player's arm gear (`ui/playerGear.ts` picks it, the portrait draws it). Cosmetic: never read by play. */
 export type GearColor = 'black' | 'white' | 'primary' | 'secondary';
 /** Seen from behind: his left arm is on the viewer's left. */
 export type GearSide = 'left' | 'right' | 'both';
@@ -316,6 +316,60 @@ export interface Gear {
   helmet?: HelmetModel;
   /** The quarterback's play-call wristband, the card behind its window: always one wrist. */
   wristband?: { side: 'left' | 'right'; color: GearColor };
+}
+
+/**
+ * A face's edited parts as the portrait studio names its choices (`src/ui/portraits/choices.ts`): only what differs from
+ * the generated face is kept, so the rest follows the generator. Small numbers (list positions) and a cut's name; never
+ * a face's measures. The engine never reads it.
+ */
+export interface FaceEdit {
+  shape?: number;
+  breadth?: number;
+  cheek?: number;
+  chin?: number;
+  jaw?: number;
+  spacing?: number;
+  brow?: number;
+  browHeight?: number;
+  tone?: number;
+  iris?: number;
+  eye?: number;
+  tilt?: number;
+  nose?: number;
+  bridge?: number;
+  lips?: number;
+  volume?: number;
+  mouth?: number;
+  cut?: string;
+  hair?: number;
+  grey?: number;
+  beard?: number;
+  stache?: number;
+  detail?: number;
+  tape?: number;
+  earring?: number;
+  piercing?: number;
+  stud?: number;
+  studSize?: number;
+  metal?: number;
+  specs?: number;
+  frame?: number;
+}
+
+/**
+ * A staff member's or general manager's edited look: his face's edited parts and the outfit you picked (`garment`, a
+ * top his job's wardrobe holds) and, in a GM's suit or dress, its tailoring (`cloth`, `tie`, `necklace`, `pin`,
+ * `pocket`, as `src/ui/portraits/office.tsx` numbers them). Only what differs from his own is kept. The engine never
+ * reads it.
+ */
+export interface StaffEdit extends FaceEdit {
+  garment?: string;
+  cloth?: number;
+  tie?: number;
+  necklace?: number;
+  pin?: boolean;
+  pocket?: number;
 }
 
 /** The number font a club's jerseys use (`ui/uniform.ts` maps each to a face); every classic uses `slab`. */
@@ -499,6 +553,11 @@ export interface Player {
   portrait?: string;
   /** The gear you chose for his avatar (the card's pencil); without it the avatar picks his own. Never read by play. */
   gear?: Gear;
+  /**
+   * The parts of his face you changed (the card's pencil), as the studio names them; without it his face is the
+   * generator's. Never read by play.
+   */
+  look?: FaceEdit;
   /** The league years he was named a captain, oldest first (his avatar's patch counts the ones in a row). */
   captainSeasons?: number[];
   /** A player who retired over his concussions: how many he had, kept for his retirement letter after his injuries go. */
@@ -1163,6 +1222,8 @@ export interface Staff {
   role: StaffRole;
   /** Set once at creation with the name (`newIdentity`), so the name, the avatar and the text agree. Absent = a man. */
   woman?: true;
+  /** The parts of his look you changed (`StaffEdit`); unset, all his own. */
+  look?: StaffEdit;
   age: number;
   /** Reading what a player is today (1–20). */
   evaluation: number;
@@ -1352,6 +1413,8 @@ export interface Coach {
   interimAppointments?: { season: number; teamId: number; week: number }[];
   /** A former player: his playing career is that player's record in `league.players`. */
   playerId?: number;
+  /** The parts of his look you changed (`StaffEdit`), over his player face if he played; unset, all his own. */
+  look?: StaffEdit;
   /** Salary in $K per league year, through the end of league year `through`. null while on the market. */
   contract: { salary: number; through: number } | null;
   /** His character (`coachTraits.ts`), packed as [ambition, loyalty, adaptability, discipline] to keep saves small; a
@@ -1371,6 +1434,8 @@ export interface Medic {
   role: MedicRole;
   /** Set once at creation with the name (`newIdentity`), so the name, the avatar and the text agree. Absent = a man. */
   woman?: true;
+  /** The parts of his look you changed (`StaffEdit`); unset, all his own. */
+  look?: StaffEdit;
   age: number;
   /** Physiotherapy (1–20): rehab that gets injured players back sooner. */
   physio: number;
@@ -1769,6 +1834,8 @@ export interface GeneralManager {
   age: number;
   /** Stable across scouting promotions, team changes, unemployment and retirement. */
   appearanceId: string;
+  /** The parts of his look you changed (`StaffEdit`); unset, all his own. */
+  look?: StaffEdit;
   teamId: number | null;
   retired?: true;
   /** While employed, tendencies live in their club's `gm`; on departure they move here. */
@@ -2829,7 +2896,7 @@ export interface League {
   /** The user's persistent identity; does not change when a different team is viewed or managed. */
   userGmId: number;
   gms: Record<number, GeneralManager>;
-  /** Players' agents (`agents.ts`): named people with clients. Absent on saves before v108 until migrated. */
+  /** Players' agents (`agents.ts`): named people with clients. Absent on saves before v110 until migrated. */
   agents?: Record<number, Agent>;
   /** Your team's contract talks as threads, kept two league years after they end. */
   threads?: ContractThread[];

@@ -467,10 +467,15 @@ export function migrateLeague(league: League): League | null {
     toV107(league);
     league.version = 107;
   }
-  // v108: players' agents (`agents.ts`), made on their own streams as a new league of the seed makes them.
-  if (league.version < 108) {
+  // v108: a player keeps the parts of his face you changed (`Player.look`). Nothing to convert: the field is new.
+  if (league.version < 108) league.version = 108;
+  // v109: a coach, scout, medic or general manager keeps the parts of his look you changed (`look`). Nothing to
+  // convert: the field is new.
+  if (league.version < 109) league.version = 109;
+  // v110: players' agents (`agents.ts`), made on their own streams as a new league of the seed makes them.
+  if (league.version < 110) {
     if (!league.agents) generateAgents(league);
-    league.version = 108;
+    league.version = 110;
   }
   return league;
 }

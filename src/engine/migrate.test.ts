@@ -636,14 +636,39 @@ describe('save v107', () => {
 });
 
 describe('save v108', () => {
-  it('a v107 save gets the agents a new league of its seed would have', () => {
-    const fresh = createLeague({ seed: 'v108-a' });
-    const old = createLeague({ seed: 'v108-a' });
+  it('a v107 save loads unchanged at 108', () => {
+    const l = createLeague({ seed: 'v108-a' });
+    l.version = 107;
+    const before = JSON.stringify({ ...l, version: SAVE_VERSION });
+    const up = migrateLeague(l)!;
+    expect(up.version).toBe(SAVE_VERSION);
+    expect(JSON.stringify(up)).toBe(before);
+    expect(Object.values(up.players).every((p) => p.look === undefined)).toBe(true);
+  });
+});
+
+describe('save v109', () => {
+  it('a v108 save loads unchanged at 109', () => {
+    const l = createLeague({ seed: 'v109-a' });
+    l.version = 108;
+    const before = JSON.stringify({ ...l, version: SAVE_VERSION });
+    const up = migrateLeague(l)!;
+    expect(up.version).toBe(SAVE_VERSION);
+    expect(JSON.stringify(up)).toBe(before);
+    expect(Object.values(up.staff).every((s) => s.look === undefined)).toBe(true);
+  });
+});
+
+describe('save v110', () => {
+  it('a v109 save gets the agents a new league of its seed would have', () => {
+    const fresh = createLeague({ seed: 'v110-a' });
+    const old = createLeague({ seed: 'v110-a' });
     delete old.agents;
     for (const p of Object.values(old.players)) delete p.agentId;
-    old.version = 107;
+    old.version = 109;
     const up = migrateLeague(old)!;
     expect(up.version).toBe(SAVE_VERSION);
+    expect(SAVE_VERSION).toBe(110);
     expect(Object.keys(up.agents!)).toHaveLength(Object.keys(fresh.agents!).length);
     for (const p of Object.values(fresh.players)) expect(up.players[p.id].agentId).toBe(p.agentId);
   });

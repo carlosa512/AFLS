@@ -1021,6 +1021,24 @@ describe('the moments over the field', () => {
     expect(html).toContain(home.colors[0]);
   });
 
+  it('puts the face of the player who made the play beside the call, in a light ring', () => {
+    const man = Object.keys(game.result!.playerTeams)
+      .map(Number)
+      .find((id) => game.result!.playerTeams[id] === home.id)!;
+    const html = over([{ ...td, face: man }]);
+    expect(html).toContain('class="moment-banner score with-face"');
+    const ring = /<div class="mb-face">([\s\S]*?)<div class="mb-what">/.exec(html)?.[1] ?? '';
+    expect(ring.match(/face-tile/g)).toHaveLength(1);
+    // Dressed for the game he played in.
+    expect(ring).toContain('data-outfit="pro"');
+    // No face, no ring: a flag, an injury, a game that kept no word of who made the play.
+    expect(over([td])).not.toContain('mb-face');
+    expect(over([flag])).not.toContain('mb-face');
+    expect(readFileSync('src/styles.css', 'utf8')).toMatch(
+      /\.mb-face \.avatar \{[^}]*box-shadow: 0 0 0 2px rgba\(255, 255, 255/,
+    );
+  });
+
   it('marks a flag as a flag, on no team’s colours', () => {
     const html = over([flag]);
     expect(html).toContain('class="moment-banner flag"');

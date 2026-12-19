@@ -43,6 +43,7 @@ import type { League, ScoutFocus, Staff, StaffRole } from '../../engine/types';
 import { useNav } from '../App';
 import { Exact, GradesTable, Panel, Section, Sheet, TeamPicker } from '../components';
 import { StaffAvatar } from '../staffAvatar';
+import { EditPencil, StaffLookForm, useLookDraft, wearing } from '../staffEditor';
 import { band, money, ordinal } from '../format';
 import { StaffNum, StaffSkill } from '../scouting';
 import { leavesOverBudget, movesClosed, reSigns } from '../staffCopy';
@@ -116,7 +117,7 @@ function Member({ league, s, open, outlook }: { league: League; s: Staff; open: 
     <li className={`staff-card${expiring ? ' expiring' : ''}`}>
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={s} size={56} />
+          <StaffAvatar person={s} size="tile" />
           <div>
             <ScoutLink s={s} />
             <span className="muted small">{roleLine(s)}</span>
@@ -266,7 +267,7 @@ function ScoutLink({
     >
       {avatar ? (
         <>
-          <StaffAvatar person={s} size={28} />
+          <StaffAvatar person={s} />
           <span>{name}</span>
         </>
       ) : (
@@ -290,6 +291,7 @@ export function ScoutCard({ league, scout: s, onClose }: { league: League; scout
   const teamId = league.userTeamId;
   const { him } = pron(s);
   const team = s.teamId !== null ? league.teams[s.teamId] : null;
+  const look = useLookDraft(s);
   const preview = s.teamId === null ? previewText(previewHire(league, teamId, s, 2)) : null;
   return (
     <Sheet
@@ -298,7 +300,7 @@ export function ScoutCard({ league, scout: s, onClose }: { league: League; scout
       onClose={onClose}
       head={
         <>
-          <StaffAvatar person={s} size={128} />
+          <StaffAvatar person={wearing(s, look.draft)} size="card" />
           <div style={{ minWidth: 0 }}>
             <span style={{ opacity: 0.85, fontSize: 'var(--step--1)' }}>
               {roleLine(s)}
@@ -308,7 +310,19 @@ export function ScoutCard({ league, scout: s, onClose }: { league: League; scout
           </div>
         </>
       }
+      actions={<EditPencil label="Edit face and outfit" open={look.draft !== null} onClick={look.toggle} />}
     >
+      {look.draft && (
+        <StaffLookForm
+          league={league}
+          who={{ kind: 'scout', id: s.id }}
+          person={s}
+          draft={look.draft}
+          onDraft={look.setDraft}
+          onDone={look.stop}
+          label="Edit face and outfit"
+        />
+      )}
       <div className="facts">
         <StaffSkill label="Evaluation" value={s.evaluation} />
         <StaffSkill label="Projection" value={s.projection} />
@@ -353,7 +367,7 @@ function Candidate({ league, s, open }: { league: League; s: Staff; open: boolea
     <li className="staff-card">
       <div className="staff-head">
         <div className="staff-who">
-          <StaffAvatar person={s} size={56} />
+          <StaffAvatar person={s} size="tile" />
           <div>
             <ScoutLink s={s} />
             <span className="muted small">{roleLine(s)}</span>

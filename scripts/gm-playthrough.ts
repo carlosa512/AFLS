@@ -12,7 +12,8 @@ import { gmRecord, teamSeasonRecord } from '../src/engine/records';
 import { activeRoster } from '../src/engine/roster';
 import { Rng } from '../src/engine/rng';
 import type { League } from '../src/engine/types';
-import { gmLook, gmName } from '../src/ui/gm';
+import { gmName } from '../src/ui/gm';
+import { gmFace } from '../src/ui/portraits/inGame';
 
 interface PlaythroughYear {
   season: number;
@@ -39,9 +40,9 @@ mkdirSync(output, { recursive: true });
 const shape = (league: League) =>
   Object.fromEntries(
     Object.values(league.gms).map((gm) => {
-      const look = gmLook(gm);
-      assert.equal(look.garment, 'blazer');
-      return [gm.id, { appearanceId: gm.appearanceId, head: look.head, hair: look.hair, woman: look.woman }];
+      const face = gmFace(league, gm);
+      assert.equal(face.role, 'gm');
+      return [gm.id, { appearanceId: gm.appearanceId, identity: face.identity, woman: face.woman }];
     }),
   );
 

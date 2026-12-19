@@ -1894,6 +1894,26 @@ select {
     display: none;
   }
 }
+/* The player who made the play, between the side's block and the call: a tile's face (a row's on a phone) in a light
+   ring, so the picture sits in the banner rather than on it. */
+.moment-banner.with-face {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+}
+.mb-face {
+  display: flex;
+  align-items: center;
+  padding: clamp(4px, 1vw, 8px) 0 clamp(4px, 1vw, 8px) clamp(8px, 1.6vw, 14px);
+  background: rgba(6, 10, 9, 0.8);
+}
+.mb-face .avatar {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+@media (max-width: 640px) {
+  .mb-face .avatar.face-tile {
+    width: var(--face-row);
+    height: var(--face-row);
+  }
+}
 /* A player's line after a big gain: his number, his name, his numbers so far. */
 .moment-player {
   display: grid;
@@ -2882,12 +2902,45 @@ main.wrap:has(.game-stage) {
   /* navy and black jerseys would sink into the dark theme's surface without it */
   box-shadow: 0 0 0 1px var(--avatar-edge);
 }
-/* Phones: the card's avatar steps down so the name keeps room (still big enough for the surname). */
-@media (max-width: 640px) {
-  .sheet-head .avatar {
-    width: 96px;
-    height: 96px;
+/* Every picture's size, the owner's from phone screenshots of the owner's save (2026-12-17): a row in a list or a
+   sentence, a tile (a staff or mail card), a card's header. A screen names one of the three, never pixels. */
+:root {
+  --face-row: 40px;
+  --face-tile: 64px;
+  --face-card: 160px;
+}
+/* Wide screens: each a step up, into the room a desktop has to spare at the sides (the owner, 2026-12-17). */
+@media (min-width: 1200px) {
+  :root {
+    --face-row: 48px;
+    --face-tile: 80px;
+    --face-card: 192px;
   }
+}
+/* Phones: a row steps down so long names keep room, and a card so its name stays beside the picture. */
+@media (max-width: 640px) {
+  :root {
+    --face-row: 36px;
+    --face-card: 112px;
+  }
+}
+.avatar.face-row {
+  width: var(--face-row);
+  height: var(--face-row);
+}
+.avatar.face-tile {
+  width: var(--face-tile);
+  height: var(--face-tile);
+}
+.avatar.face-card {
+  width: var(--face-card);
+  height: var(--face-card);
+}
+/* a face waiting to be drawn until it nears the screen: the same ring, empty */
+.avatar[data-wait] {
+  background: var(--surface-2);
+}
+@media (max-width: 640px) {
   .sheet-head .captain-patch {
     height: 48px;
     width: 38px;
@@ -2901,15 +2954,25 @@ main.wrap:has(.game-stage) {
   text-decoration: none;
 }
 /* A name with a second line (PlayerLink's sub): the line sits under the name, past his picture, and never wraps
-   under it. */
+   under it. With his picture, the two lines sit together beside it, centred on it, whatever size a row's face is. */
 .player-cell {
   display: inline-flex;
   flex-direction: column;
   min-width: 0;
 }
+.player-cell.with-face {
+  position: relative;
+  padding-left: calc(var(--face-row) + 8px);
+  min-height: var(--face-row);
+  justify-content: center;
+}
+.player-cell.with-face .avatar {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
 .player-sub {
-  padding-left: var(--sub-indent, 0);
-  margin-top: -6px;
   color: var(--muted);
   font-size: var(--step--1);
   line-height: 1.3;
@@ -4432,12 +4495,12 @@ table.lineup tbody + tbody tr:first-child td {
 .pill-row .tag-pill {
   margin-left: 0;
 }
-/* A note under a player's name in a table, lined up with the name rather than the avatar (30px + 8px gap).
+/* A note under a player's name in a table, lined up with the name rather than the avatar (its face and the 8px gap).
    Beside the name it would widen the sticky Player column and crowd the rest of the table off a phone. */
 .tag-pill.name-sub {
   display: block;
   width: fit-content;
-  margin: -3px 0 0 38px;
+  margin: -3px 0 0 calc(var(--face-row) + 8px);
   line-height: 1.5;
 }
 /* Position work (docs/TRAINING.md §9): several notes under a roster name share one wrapping row; the "Play at…"
@@ -4447,7 +4510,7 @@ table.lineup tbody + tbody tr:first-child td {
   flex-wrap: wrap;
   gap: 4px;
   max-width: 15rem;
-  margin: -3px 0 0 38px;
+  margin: -3px 0 0 calc(var(--face-row) + 8px);
   white-space: normal;
 }
 .name-sub-row .tag-pill {
@@ -4993,8 +5056,8 @@ table.lineup tbody + tbody tr:first-child td {
 .jersey-input {
   max-width: 6ch;
 }
-/* the gear rows under name and number: a piece, then its arm and colour when it has them */
-.gear-edit {
+/* the face editor under name and number: the studio's tabs, a panel's dropdowns, then the sleeve rows */
+.face-edit {
   grid-column: 1 / -1;
   display: grid;
   gap: 10px;
@@ -5003,19 +5066,21 @@ table.lineup tbody + tbody tr:first-child td {
   border: 0;
   border-top: 1px solid var(--line);
 }
-.gear-edit legend {
-  padding: 0;
-  margin-bottom: 4px;
-}
-.gear-edit-row {
-  display: flex;
-  flex-wrap: wrap;
+.face-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
   gap: 10px;
 }
-.gear-edit-row label {
+.face-edit-grid[hidden] {
+  display: none;
+}
+.face-edit-grid label {
   display: grid;
   gap: 2px;
-  min-width: 130px;
+  min-width: 0;
+}
+.face-edit-grid select {
+  width: 100%;
 }
 /* a first-year pro: a red "R" on the line of his name, in lists and on his card */
 .rookie-mark {

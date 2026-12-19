@@ -11,61 +11,19 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import type { Game, League, Player, Position, SleeveStyle, Team } from '../engine/types';
+import type { Game, League, Player, Position, Team } from '../engine/types';
 import { POSITIONS } from '../engine/types';
 import { isProspect } from '../engine/scouting';
 import { type Forecast, type Weather } from '../engine/weather';
-import { inkOn, kitFor, shade, tint, type TeamColors } from './color';
+import { inkOn } from './color';
 import { band, gameWeatherText, playerName, severityText, shortName } from './format';
 import { useNav } from './nav';
-import { GearLayer } from './gearArt';
-import { coldGame, gearOf } from './playerGear';
-import { BUILD_MIN_PX, buildOf, playerLook, type Figure } from './playerLook';
-import { flagsOf, greenDotOf, helmetDesignOf, helmetModelOf, maskOf, wearsHelmet } from './helmet';
-import { HelmetLayer, helmetTransform, MaskLayer } from './helmetArt';
 import { store } from './store';
+import { GameFace, type FaceSize } from './portraits/GameFace';
+import { playerFace } from './portraits/inGame';
 
-/** Free agents, prospects and staff on the market: the app's grey-green. */
-export const FREE_AGENT: TeamColors = { primary: '#4a554e', secondary: '#9aa59e' };
-/** Below this the digits turn to mush. Every list draws him at this size or more, so his number is always on him. */
-export const NUMBER_MIN_PX = 32;
-const NAMEPLATE_MIN_PX = 96; // below this the surname is too small to read
-/** From this size the helmet carries its decals (the flags and the green dot): below it they'd be a pixel of noise. */
-export const DECALS_MIN_PX = 56;
-const PLATE_EM = 0.52; // width of a capital per unit of font size: Big Shoulders Display 800, measured, spacing included
-export const SKIN = '#3E4A59'; // neutral mannequin: no faces or skin tones to generate
-import { NUMBER_FONTS, uniformFor } from './uniform';
 import { Icon } from './icons';
 import type { Route } from './routes';
-export { HOT_KICKOFF_F, wearsWhite } from './uniform';
-
-/**
- * The stripes on the shoulder pads' outer face: today's two (the number's colour over the accent), the classic's three
- * thin ones, or the colour rush's one wide band (the accent edged in the number's colour).
- */
-function SleeveStripes({ f, style, ink, accent }: { f: Figure; style: SleeveStyle; ink: string; accent: string }) {
-  if (style === 'three')
-    return (
-      <>
-        <path d={f.bandsUpper} transform="translate(0 -1.2)" stroke={ink} strokeWidth={1.2} fill="none" />
-        <path d={f.bandsUpper} transform="translate(0 1.5)" stroke={accent} strokeWidth={1.2} fill="none" />
-        <path d={f.bandsLower} transform="translate(0 1.6)" stroke={ink} strokeWidth={1.2} fill="none" />
-      </>
-    );
-  if (style === 'wide')
-    return (
-      <>
-        <path d={f.bandsUpper} transform="translate(0 1.6)" stroke={ink} strokeWidth={4} fill="none" />
-        <path d={f.bandsUpper} transform="translate(0 1.6)" stroke={accent} strokeWidth={2.4} fill="none" />
-      </>
-    );
-  return (
-    <>
-      <path d={f.bandsUpper} stroke={ink} strokeWidth={2} fill="none" />
-      <path d={f.bandsLower} stroke={accent} strokeWidth={2} fill="none" />
-    </>
-  );
-}
 
 /** A first-year pro (drafted or signed, never a prospect): a red "R" sits beside his name in lists and on his card. */
 export const isRookie = (p: Player) => p.experience === 0 && !p.retired && !isProspect(p);
@@ -81,229 +39,28 @@ export function RookieMark() {
 }
 
 /**
- * A player's picture slot. Until a portrait exists (a roster mod can set `player.portrait`), it draws him
- * from behind in his team's jersey: his build, head and number from 32px, which is the smallest a screen draws him
- * (`NUMBER_MIN_PX`; under it only the plain figure is left); the surname and his height from 96px (`playerLook`).
- * Decorative: the name is always shown beside it. Pass `game` to dress him for that game instead of this week's.
+ * A player's picture: his Sunday Ink portrait (`portraits/`), dressed for the league's phase and his club's game, at the
+ * size the place names (`styles.css`). A roster mod's `player.portrait` replaces it. Decorative: the name is always
+ * shown beside it. Pass `game` to dress him for that game instead of this week's.
  */
 export function PlayerAvatar({
   player,
   team,
-  size = 32,
+  size = 'row',
   game,
 }: {
   player: Player;
   team: Team | null;
-  size?: number;
+  size?: FaceSize;
   game?: Game;
 }) {
-  const id = useId();
-  if (player.portrait) {
-    return <img className="avatar" src={player.portrait} alt="" width={size} height={size} loading="lazy" />;
-  }
-  const url = (part: string) => `url(#${id}${part})`;
-  const colors = team ? { primary: team.colors[0], secondary: team.colors[1] } : FREE_AGENT;
-  const { primary } = colors;
-  // what he wears today: the plain kit, or the special set the schedule stamped on his home game (`uniform.ts`)
-  const dressed = team ? uniformFor(store.get(), team, game) : null;
-  const kit = dressed?.kit ?? kitFor(colors);
-  const { jersey, ink, trim, accent } = kit;
-  const numbers = NUMBER_FONTS[dressed?.font ?? 'standard'];
-  const look = playerLook(player, size);
-  const { figure: f, head, transform } = look;
-  // his gear from 32px, like his build: sleeves in a cold game follow the kit's game
-  const gear = size >= BUILD_MIN_PX ? gearOf(player, team !== null && coldGame(store.get(), team.id, game)) : null;
-  // his club's helmet (free agents, prospects and retired players go bareheaded): the shell at every size, its details
-  // from 32px like his gear, its decals from 56px
-  const helmet =
-    team && wearsHelmet(player, team)
-      ? (() => {
-          const model = helmetModelOf(player);
-          const league = store.get();
-          return {
-            model,
-            design: dressed?.helmet ?? helmetDesignOf(team),
-            place: helmetTransform(model, look.build ? buildOf(player.weightLb).traps : null),
-            decals:
-              size >= DECALS_MIN_PX
-                ? { flags: flagsOf(player), dot: league !== null && greenDotOf(league, team, player) }
-                : null,
-          };
-        })()
-      : null;
-  const plate = player.lastName.toUpperCase();
-  // long names shrink, and textLength holds the estimate even if the font hasn't loaded and a wider one stands in
-  const plateSize = Math.min(9.5, f.plateMax / (plate.length * PLATE_EM));
-  // 15% wider around x = 50 (the condensed display face is narrower than block jersey numerals), less on a narrow back
-  const numberX = numbers.stretch * f.numberWidth;
-  return (
-    <svg
-      className="avatar"
-      width={size}
-      height={size}
-      viewBox="0 0 100 100"
-      fontFamily={numbers.family}
-      aria-hidden="true"
-    >
-      <defs>
-        <clipPath id={`${id}c`}>
-          <circle cx="50" cy="50" r="45" />
-        </clipPath>
-        <radialGradient id={`${id}bg`} cx="50" cy="38" r="56" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={tint(primary, 0.82)} />
-          <stop offset="1" stopColor={tint(primary, 0.5)} />
-        </radialGradient>
-        <radialGradient id={`${id}sk`} cx="44" cy="20" r="34" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={tint(SKIN, 0.18)} />
-          <stop offset="1" stopColor={shade(SKIN, 0.35)} />
-        </radialGradient>
-        <radialGradient id={`${id}arm`} cx="0.45" cy="0.3" r="0.75">
-          <stop offset="0" stopColor={tint(SKIN, 0.16)} />
-          <stop offset="1" stopColor={shade(SKIN, 0.4)} />
-        </radialGradient>
-        <linearGradient id={`${id}j`} x1="0" y1="44" x2="0" y2="100" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={tint(jersey, 0.14)} />
-          <stop offset="1" stopColor={shade(jersey, 0.22)} />
-        </linearGradient>
-        {f.pants && (
-          // the pants' sheen: light over each side of the seat, darker at the seam and where they turn away
-          <linearGradient
-            id={`${id}p`}
-            x1={50 - f.pants.halfWidth}
-            y1="0"
-            x2={50 + f.pants.halfWidth}
-            y2="0"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0" stopColor={shade(kit.pants, 0.32)} />
-            <stop offset="0.24" stopColor={tint(kit.pants, 0.12)} />
-            <stop offset="0.5" stopColor={shade(kit.pants, 0.16)} />
-            <stop offset="0.76" stopColor={tint(kit.pants, 0.12)} />
-            <stop offset="1" stopColor={shade(kit.pants, 0.32)} />
-          </linearGradient>
-        )}
-      </defs>
-      <circle cx="50" cy="50" r="45" fill={url('bg')} />
-      <g clipPath={url('c')}>
-        <g transform={transform}>
-          <path d={f.armL} fill={url('arm')} />
-          <path d={f.armR} fill={url('arm')} />
-          {gear && <GearLayer id={id} figure={f} gear={gear} colors={colors} />}
-          {helmet && (
-            <g transform={helmet.place}>
-              <MaskLayer model={helmet.model} mask={maskOf(player.position)} color={helmet.design.mask} />
-            </g>
-          )}
-          <path d={f.neck} fill={url('sk')} />
-          <path d={f.neckSides} fill="#000" fillOpacity={0.08} />
-          <path d={f.neckShade} fill="#000" fillOpacity={0.16} />
-          {!helmet && (
-            <>
-              <path d={head.ears} fill={url('sk')} />
-              <path d={head.d} fill={url('sk')} />
-            </>
-          )}
-          {/* a soft outline keeps a white jersey off a pale backdrop */}
-          <path
-            d={f.jersey}
-            fill={url('j')}
-            stroke="#0F172A"
-            strokeOpacity={0.35}
-            strokeWidth={1}
-            vectorEffect="non-scaling-stroke"
-          />
-          {/* the head's shadow below the collar, the pad shelf, the folds where the body turns away, gloss on the pads */}
-          <ellipse cx="50" cy={f.shadow.cy} rx={f.shadow.rx} ry="2.4" fill="#000" fillOpacity={0.16} />
-          <path d={f.padShelf} fill="#000" fillOpacity={0.1} />
-          <path d={f.folds} fill="#000" fillOpacity={0.14} />
-          {f.pants && (
-            <>
-              <path
-                d={f.pants.pants}
-                fill={url('p')}
-                stroke="#0F172A"
-                strokeOpacity={0.35}
-                strokeWidth={1}
-                vectorEffect="non-scaling-stroke"
-              />
-              <path d={f.pants.stripes} fill={kit.stripe} />
-              <path d={f.pants.stripesThin} fill={kit.stripeThin} />
-              <path d={f.pants.seam} stroke="#000" strokeOpacity={0.18} strokeWidth={0.6} />
-              <path d={f.pants.belt} fill={kit.belt} />
-              <path d={f.pants.tuck} fill={url('j')} />
-              <path d={f.pants.tuck} fill="#000" fillOpacity={0.12} />
-            </>
-          )}
-          <path
-            d={f.padGloss}
-            stroke="#FFFFFF"
-            strokeOpacity={0.35}
-            strokeWidth={1.3}
-            strokeLinecap="round"
-            fill="none"
-          />
-          <path d={f.sleeveShadow} fill="#000" fillOpacity={0.28} />
-          <path d={f.collar} stroke={ink} strokeWidth={2.4} fill="none" />
-          {helmet && (
-            <g transform={helmet.place}>
-              <HelmetLayer
-                id={`${id}h`}
-                model={helmet.model}
-                design={helmet.design}
-                number={player.jersey}
-                detail={size >= BUILD_MIN_PX}
-                decals={helmet.decals}
-              />
-            </g>
-          )}
-          {size >= NUMBER_MIN_PX && (
-            <>
-              <SleeveStripes f={f} style={dressed?.sleeves ?? 'two'} ink={ink} accent={accent} />
-              <text
-                x="50"
-                y="78"
-                transform={`translate(${+(50 * (1 - numberX)).toFixed(2)} 0) scale(${+numberX.toFixed(3)} 1)`}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={32 * numbers.scale}
-                fontWeight={900}
-                fill={ink}
-                stroke={trim}
-                strokeWidth={kit.outline}
-                paintOrder="stroke"
-                strokeLinejoin="round"
-              >
-                {player.jersey}
-              </text>
-            </>
-          )}
-          {size >= NAMEPLATE_MIN_PX && (
-            <text
-              x="50"
-              y="56.2"
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={plateSize}
-              fontWeight={800}
-              letterSpacing={0.3}
-              fill={ink}
-              textLength={plate.length * PLATE_EM * plateSize}
-              lengthAdjust="spacingAndGlyphs"
-            >
-              {plate}
-            </text>
-          )}
-        </g>
-      </g>
-      <circle cx="50" cy="50" r="46.5" fill="none" stroke={shade(primary, 0.35)} strokeWidth={5} />
-      <circle cx="50" cy="50" r="43.6" fill="none" stroke={tint(primary, 0.45)} strokeWidth={0.6} strokeOpacity={0.8} />
-    </svg>
-  );
+  if (player.portrait) return <img className={'avatar face-' + size} src={player.portrait} alt="" loading="lazy" />;
+  return <GameFace size={size} look={() => playerFace(store.get(), player, team, game)} />;
 }
 
 /**
- * A player's name, and it always opens his card. The one way a screen shows a player: `avatar` (a size in
- * px, 32 or more so his number shows) in tables and lists, none in a sentence; `short` ("J. Smith") for tight cells, `surname` ("Smith")
+ * A player's name, and it always opens his card. The one way a screen shows a player: `avatar` (his face at a row's
+ * size) in tables and lists, none in a sentence; `short` ("J. Smith") for tight cells, `surname` ("Smith")
  * where the picture or the sentence already says who; `pos` only where the table has no position column.
  */
 export function PlayerLink({
@@ -319,7 +76,7 @@ export function PlayerLink({
 }: {
   league: League;
   player: Player;
-  avatar?: number;
+  avatar?: boolean;
   short?: boolean;
   surname?: boolean;
   pos?: boolean;
@@ -338,7 +95,7 @@ export function PlayerLink({
       style={bold ? { fontWeight: 700 } : undefined}
       onClick={() => nav.openPlayer(player.id)}
     >
-      {avatar ? <PlayerAvatar player={player} team={team} size={avatar} /> : null}
+      {avatar ? <PlayerAvatar player={player} team={team} /> : null}
       <span>
         {pos ? `${player.position} ` : ''}
         {surname ? player.lastName : short ? shortName(player) : playerName(player)}
@@ -349,7 +106,7 @@ export function PlayerLink({
   );
   if (sub === undefined || sub === null || sub === '') return link;
   return (
-    <span className="player-cell" style={avatar ? ({ '--sub-indent': `${avatar + 8}px` } as CSSProperties) : undefined}>
+    <span className={avatar ? 'player-cell with-face' : 'player-cell'}>
       {link}
       <span className="player-sub">{sub}</span>
     </span>

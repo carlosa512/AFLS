@@ -13,10 +13,46 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
-    version: '0.5.6',
-    date: '2026-12-15',
+    version: '0.5.12',
+    date: '2026-12-19',
     title: 'Agents with long memories',
     text: 'Contract talks are email threads now, with agents who remember how you treated their other clients. “Forget what my agent sent back,” a player may write. “Give me my number and I sign today.”',
+  },
+  {
+    version: '0.5.11',
+    date: '2026-12-17',
+    title: 'Numbers sewn onto the chest',
+    text: 'Jersey numbers now bend around the chest, with a stitched edge and a soft sheen, so they read as sewn-on cloth. Tall numbers are a little wider, with more room between the digits.',
+  },
+  {
+    version: '0.5.10',
+    date: '2026-12-17',
+    title: 'Faces on the game banners',
+    text: 'A banner in a game now shows the player who made the play: the scorer (the passer on a deep throw), the kicker, or the defender who took the ball or made the stop.',
+  },
+  {
+    version: '0.5.9',
+    date: '2026-12-17',
+    title: 'Bigger faces on wide screens',
+    text: "Faces are a step larger on a wide screen. A stat leader's name and team now sit together beside his face.",
+  },
+  {
+    version: '0.5.8',
+    date: '2026-12-17',
+    title: 'Edit staff and GM faces',
+    text: 'Every staff and GM card has the pencil now. It edits the face and the outfit their job wears.',
+  },
+  {
+    version: '0.5.7',
+    date: '2026-12-17',
+    title: 'Edit a player’s face',
+    text: 'The pencil on a player’s card edits his face, hair and details, as the portrait studio does.',
+  },
+  {
+    version: '0.5.6',
+    date: '2026-12-17',
+    title: 'Faces in the game',
+    text: 'Players, coaches, scouts, medics and general managers wear their own portraits now, bigger in lists and on cards. The gear editor offers the sleeves a portrait shows.',
   },
   {
     version: '0.5.5',

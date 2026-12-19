@@ -343,7 +343,7 @@ I want to finish my career here. I also know what I'm worth.
 - **Meetings:** nothing.
 - **AI clubs:** nothing. They have no threads, and agents remember only you. Agents are assigned to every player so
   names show on cards and the race reads memory.
-- **Save:** `SAVE_VERSION` 108. The upgrade makes a league's agents and assigns every active player one (or none) from
+- **Save:** `SAVE_VERSION` 110 (written as 108; portraits took 108 and 109 first). The upgrade makes a league's agents and assigns every active player one (or none) from
   his own stream, so a save upgrades the same way every time; threads start empty. A deal ask already open in an old
   save stays in the head coach's letter until it is answered.
 

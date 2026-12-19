@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { fumbleIn } from '../engine/field/fumble';
 import { createLeague } from '../engine/generate';
 import { playWeek } from '../engine/league';
-import { packActors } from '../engine/playActors';
-import type { League, PlayLogEntry, Team } from '../engine/types';
+import { actorsIn, packActors } from '../engine/playActors';
+import type { FieldRecord, League, PlayLogEntry, Team } from '../engine/types';
 import { buildPlayNames, type PlayNames } from './gameRead';
 import {
   BANNER_FLOOR,
@@ -75,6 +75,7 @@ describe('banners', () => {
       head: 'Touchdown',
       line: 'J.Back rush left end for 72 yards',
       side: '2 plays · 75 yds · 0:40',
+      face: 30,
     });
   });
 
@@ -176,16 +177,174 @@ describe('banners', () => {
     });
   });
 
-  it('an ordinary play makes none, nor an extra point or a two-point try', () => {
+  it('an ordinary play makes none, nor a missed extra point or a two-point try that failed', () => {
     expect(of([entry()])).toEqual([]);
     expect(
-      of([entry({ kind: 'xp', down: 0, who: undefined, text: 'K.Icker extra point is GOOD.', homeScore: 1 })]),
+      of([entry({ kind: 'xp', down: 0, who: undefined, text: 'K.Icker extra point is NO GOOD.', homeScore: 0 })]),
     ).toEqual([]);
     expect(
       of([
-        entry({ text: 'Two-point try: J.Back rush, TOUCHDOWN — GOOD.', yardLine: 98, from: 98, to: 102, homeScore: 2 }),
+        entry({
+          text: 'Two-point try: J.Back rush up the middle for 1 yard — NO GOOD.',
+          yardLine: 98,
+          from: 98,
+          to: 99,
+        }),
       ]),
     ).toEqual([]);
+  });
+
+  it('an extra point and a two-point try made: the side that scored, and who', () => {
+    expect(
+      banner([entry({ kind: 'xp', down: 0, who: undefined, text: 'K.Icker extra point is GOOD.', homeScore: 1 })]),
+    ).toMatchObject({ tone: 'score', teamId: BUF.id, head: 'Extra point', line: 'K.Icker' });
+    expect(
+      banner([
+        entry({ text: 'Two-point try: J.Back rush, TOUCHDOWN — GOOD.', yardLine: 98, from: 98, to: 102, homeScore: 2 }),
+      ]),
+    ).toMatchObject({ tone: 'score', teamId: BUF.id, head: 'Two points', line: 'J.Back rush, TOUCHDOWN' });
+  });
+});
+
+describe('the face on a banner: the one player who made the play', () => {
+  const faceOf = (plays: PlayLogEntry[], record?: FieldRecord) =>
+    (
+      momentsFor([...plays, entry({ clock: 1 })], plays.length - 1, BUF, NO, NAMES, { record }).find(
+        (m) => m.kind === 'banner',
+      ) as Extract<Moment, { kind: 'banner' }>
+    ).face;
+  /** The home side's kicker is 7 and its passer 12; the away side's 8 and 13. */
+  const record = {
+    units: [
+      { qb: 12, k: 7 },
+      { qb: 13, k: 8 },
+    ],
+    scheme: [{}, {}],
+    jerseys: {},
+    changes: [],
+  } as unknown as FieldRecord;
+  /** A touchdown pass from the 40 (field 40): the ball comes down at `air`, he scores at 102. */
+  const tdPass = (air: number) =>
+    entry({
+      kind: 'pass',
+      yardLine: 40,
+      from: 40,
+      air,
+      to: 102,
+      text: 'W.Out pass to J.Back for 60 yards, TOUCHDOWN',
+      homeScore: 6,
+      who: packActors({ ball: 30 }),
+    });
+
+  it('a touchdown run: the man who ran it in', () => {
+    expect(faceOf([entry({ text: 'J.Back rush left end for 72 yards, TOUCHDOWN', homeScore: 6 })])).toBe(30);
+  });
+
+  it('a touchdown pass: the man who caught it, unless the throw is what made it', () => {
+    // A short pass he took the rest of the way: his.
+    expect(faceOf([tdPass(46)])).toBe(30);
+    // A long throw that carried most of the way: the passer's, named in the play or under center.
+    expect(faceOf([tdPass(95)])).toBe(19);
+    expect(faceOf([tdPass(95)], record)).toBe(12);
+    // A short throw into the end zone is the catch's.
+    expect(
+      faceOf([entry({ ...tdPass(102), yardLine: 94, from: 94, text: 'W.Out pass to J.Back for 8 yards, TOUCHDOWN' })]),
+    ).toBe(30);
+  });
+
+  it('a return: the man who ran it back', () => {
+    expect(faceOf([note('W.Out returns the kickoff 100 yards for a TOUCHDOWN!', { awayScore: 6 })])).toBe(19);
+    expect(faceOf([note('W.Out returns it 40 yards for a TOUCHDOWN!', { awayScore: 6 })])).toBe(19);
+  });
+
+  it('a kick that scores: the kicker on the field', () => {
+    const fg = entry({
+      kind: 'fg',
+      down: 4,
+      who: undefined,
+      text: 'K.Icker 42-yard field goal is GOOD.',
+      homeScore: 3,
+    });
+    expect(faceOf([fg], record)).toBe(7);
+    expect(faceOf([entry({ ...fg, offense: NO.id, homeScore: 0, awayScore: 3 })], record)).toBe(8);
+    const xp = entry({ kind: 'xp', down: 0, who: undefined, text: 'K.Icker extra point is GOOD.', homeScore: 1 });
+    expect(faceOf([xp], record)).toBe(7);
+  });
+
+  it('a two-point try made: the man who scored it', () => {
+    const two = entry({
+      text: 'Two-point try: J.Back rush, TOUCHDOWN — GOOD.',
+      yardLine: 98,
+      from: 98,
+      to: 102,
+      homeScore: 2,
+      who: packActors({ ball: 30 }),
+    });
+    expect(faceOf([two])).toBe(30);
+  });
+
+  it('a takeaway: the defender who took it', () => {
+    const pick = entry({
+      kind: 'int',
+      text: 'Q.B pass deep left INTERCEPTED by W.Out at the NO 30',
+      who: packActors({ ball: 30, cover: 19, take: 19 }),
+    });
+    expect(faceOf([pick])).toBe(19);
+  });
+
+  it('names the defender who stopped a fourth down under the call', () => {
+    const b = banner([
+      entry({
+        down: 4,
+        distance: 2,
+        text: 'J.Back rush up the middle for 1 yard (W.Out)',
+        who: packActors({ ball: 30, tackle: 19 }),
+      }),
+      note('Turnover on downs.'),
+    ]);
+    expect(b).toMatchObject({ head: 'Turnover on downs', line: 'Stopped by W.Out', face: 19 });
+  });
+
+  it('a fourth down stopped: the defender who stopped it, none when nobody did', () => {
+    const short = (e: Partial<PlayLogEntry>) =>
+      faceOf([entry({ down: 4, distance: 2, ...e }), note('Turnover on downs.')]);
+    // Tackled short, or sacked.
+    expect(
+      short({ text: 'J.Back rush up the middle for 1 yard (W.Out)', who: packActors({ ball: 30, tackle: 19 }) }),
+    ).toBe(19);
+    expect(short({ kind: 'sack', text: 'Q.B SACKED by W.Out for -6 yards', who: packActors({ rush: 19 }) })).toBe(19);
+    // A pass broken up is the man who broke it up; one thrown away or that just fell is nobody's.
+    expect(
+      short({
+        kind: 'incomplete',
+        text: 'Q.B pass short left to J.Back incomplete, broken up by W.Out',
+        who: packActors({ ball: 30 }),
+      }),
+    ).toBe(19);
+    expect(
+      short({ kind: 'incomplete', text: 'Q.B pass short left to J.Back incomplete', who: packActors({ ball: 30 }) }),
+    ).toBeUndefined();
+    expect(short({ kind: 'incomplete', text: 'Q.B throws it away', who: undefined })).toBeUndefined();
+  });
+
+  it('a safety: the defender who made it', () => {
+    expect(
+      faceOf([
+        entry({ kind: 'sack', text: 'Q.B SACKED by W.Out for -3 yards', who: packActors({ rush: 19 }) }),
+        note('SAFETY! NO scores 2.', { awayScore: 2 }),
+      ]),
+    ).toBe(19);
+  });
+
+  it('none for a flag, nor for a game that kept no word of who made the play', () => {
+    expect(
+      faceOf([entry({ who: undefined, text: 'X.Nobody rush left end for 72 yards, TOUCHDOWN', homeScore: 6 })]),
+    ).toBeUndefined();
+    expect(
+      faceOf([
+        entry({ kind: 'fg', down: 4, who: undefined, text: 'K.Icker 42-yard field goal is GOOD.', homeScore: 3 }),
+      ]),
+    ).toBeUndefined();
   });
 });
 
@@ -325,6 +484,39 @@ describe('on real games', () => {
       }
     expect(wrong).toEqual([]);
     expect(scores).toBeGreaterThan(100);
+  });
+
+  it('puts one face on every score and takeaway, a player of the side the banner is for', () => {
+    const wrong: string[] = [];
+    const seen = { score: 0, passer: 0, takeaway: 0, stop: 0 };
+    for (const league of worlds)
+      for (const g of league.games.filter((x) => x.result?.plays?.some((p) => !p.scoring))) {
+        const plays = g.result!.plays!;
+        const [home, away] = [league.teams[g.homeId], league.teams[g.awayId]];
+        const names = buildPlayNames(league, g);
+        plays.forEach((e, i) => {
+          const b = momentsFor(plays, i, home, away, names, { record: g.result!.field, over: true }).find(
+            (m): m is Extract<Moment, { kind: 'banner' }> => m.kind === 'banner',
+          );
+          if (!b || b.tone === 'flag' || b.tone === 'injury') return;
+          const where = `${league.seed} g${g.id} #${i} ${b.head}: ${e.text.slice(0, 60)}`;
+          if (b.face !== undefined && g.result!.playerTeams[b.face] !== b.teamId)
+            wrong.push(`not a player of the banner's side: ${where}`);
+          if (b.head === 'Turnover on downs' || b.head === 'Safety' || b.head === 'No good') {
+            if (b.face !== undefined) seen.stop++;
+            return;
+          }
+          if (b.face === undefined) wrong.push(`no face: ${where}`);
+          if (b.tone === 'score') seen.score++;
+          else seen.takeaway++;
+          if (b.head === 'Touchdown' && e.kind === 'pass' && b.face !== actorsIn(e).ball) seen.passer++;
+        });
+      }
+    expect(wrong).toEqual([]);
+    expect(seen.score).toBeGreaterThan(200);
+    expect(seen.takeaway).toBeGreaterThan(10);
+    expect(seen.passer).toBeGreaterThan(0);
+    expect(seen.stop).toBeGreaterThan(0);
   });
 });
 
