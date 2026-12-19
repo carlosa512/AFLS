@@ -282,14 +282,16 @@ check.
 
 ## How it ships
 
-Three pull requests, in order, each one a patch bump with a changelog entry, each one useful alone:
+One pull request (the owner's call), one patch bump with one changelog entry. Inside it, build in this order so each
+part stands on the last:
 
 1. **Retirement letters**: the saved voice, the letter and its card, the head coach's note, SNN's retirement tile, the
    ",," fix.
 2. **The record book**: the history data, the Records tab's career view and real rows, SNN's record story.
 3. **The Hall of Fame**: founders, eligibility, the vote, `League.hall`, the three moments, the tab, the pill and tag,
-   the Hall line on the retirement card, and the preview script. `docs/MVP.md` gains a line for it, and
-   `docs/GAME_DESIGN.md`'s "Later" list loses "a hall of fame".
+   the Hall line on the retirement card, and the preview script.
+
+`docs/MVP.md` gains a line for it, and `docs/GAME_DESIGN.md`'s "Later" list loses "a hall of fame".
 
 ## Left to the builder
 
