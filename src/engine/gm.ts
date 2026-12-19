@@ -102,6 +102,7 @@ export function initializeGms(league: League, newWorld = false): void {
       ...newIdentity(rng, { kind: 'scout', role: 'director' }),
       age: rng.int(40, 62),
       appearanceId: `gm:${id}`,
+      portraitVersion: 2,
       teamId: team.id,
       origin: 'opening',
       appointments: [
@@ -241,6 +242,7 @@ export function appointDirectorAsGm(league: League, teamId: number, staffId: num
     ...(scouting.woman ? { woman: true } : {}),
     age: scouting.age,
     appearanceId: `staff:${scouting.id}`,
+    portraitVersion: scouting.portraitVersion,
     // His face follows him from the scouting department, with the look you gave him there.
     ...(scouting.look ? { look: { ...scouting.look } } : {}),
     teamId: null,

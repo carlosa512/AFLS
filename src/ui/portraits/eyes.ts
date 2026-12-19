@@ -4,7 +4,7 @@
 // Each tuple holds the outer control (x, height fraction), two x
 // coordinates tangent to the apex, and the far control (x, height fraction).
 // Trace the upper lid inwards and return along the lower lid.
-const drawings = [
+const originals = [
   {
     name: 'Narrow',
     half: 6.42,
@@ -117,6 +117,44 @@ const drawings = [
   },
 ];
 
+// Keep saved indices stable. Each variant inherits its iris and rim from the closest original.
+const drawings = [
+  ...originals,
+  {
+    ...originals[3],
+    name: 'Heavy lid',
+    lift: 1.57,
+    lower: 1.78,
+    peak: -2.3,
+    weight: 1.85,
+    upper: [-5.7, 0.85, -4.7, 2.8, 5.95, 0.7],
+    fold: 'M-7 -1Q-5 -5.9 4 -2.6Q-4 -4.2 -7 -1Z',
+  },
+  {
+    ...originals[1],
+    name: 'Round almond',
+    half: 6.1,
+    lift: 2.45,
+    lower: 2.28,
+    outer: 0.5,
+    inner: 0.65,
+    upper: [-5, 0.91, -3.6, 3.4, 4.9, 0.89],
+    bottom: [5.04, 0.67, 3.5, -3.35, -5.1, 0.74],
+    fold: 'M-6.8 -1.2Q-3.6 -6.7 4.2 -3.4Q-3.7 -5.6 -6.8 -1.2Z',
+  },
+  {
+    ...originals[0],
+    name: 'Downturned',
+    half: 6.79,
+    outer: 1.45,
+    inner: 0.1,
+    lift: 2.25,
+    lower: 1.74,
+    peak: 1.4,
+    upper: [-4.3, 0.56, -1.6, 3.6, 5.5, 0.79],
+    fold: 'M-7.4 -.4Q-3.15 -5.85 4.4 -3.42Q-3.3 -4.94 -7.4 -.4Z',
+  },
+];
 export const eyeShapes = drawings.map((d) => d.name);
 // Close, medium, wide, then closer: a rarer, slightly close-set pair for
 // flavor, kept last so saved looks keep their spacing (the owner, v29).

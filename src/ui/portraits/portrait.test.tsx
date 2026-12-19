@@ -126,7 +126,13 @@ describe('Sunday Ink portraits', () => {
     for (const look of eyeCases) {
       // The closer pair (v30) comes only out of a close one, as on R402443.
       // A look saved before v34 wears no eye black style, jewelry or metal of its own.
-      const { tape, earring, piercing, metal, stud, studSize, ...rolled } = roll(references[0], false, look.id);
+      const { tape, earring, piercing, metal, stud, studSize, lipShape, ...rolled } = roll(
+        references[0],
+        false,
+        look.id,
+        1,
+      );
+      expect(lipShape).toBe(0);
       expect([tape, earring, piercing, metal, stud, studSize].every((v) => typeof v === 'number')).toBe(true);
       expect(look).toEqual({ ...rolled, spacing: rolled.spacing === 3 ? 0 : rolled.spacing });
       expect(art(look, 'pro', 360).face).toMatchObject({ eye: look.eye, shape: look.shape });
@@ -304,8 +310,32 @@ describe('Sunday Ink portraits', () => {
     expect(seen.size).toBeGreaterThanOrEqual(18);
     for (const cut of straightCuts) expect(seen.has(cut)).toBe(true);
   });
+  it('keeps all four lip shapes distinct across expressions and draws every contour with finite coordinates', () => {
+    for (const role of ['pro', 'coach', 'scout'] as const) {
+      for (const shape of [5, 6, 7]) {
+        const look = {
+          ...samples[0],
+          role,
+          shape,
+          eye: shape + 1,
+          woman: role === 'scout',
+          beard: 0,
+          specs: role === 'pro' ? 0 : 1,
+        };
+        for (const mouth of [1, 2, 3, 4, 5, 6]) {
+          const drawings = [0, 1, 2, 3].map((lipShape) => {
+            const svg = renderToStaticMarkup(<Portrait {...art({ ...look, mouth, lipShape }, role, 200)} />);
+            expect(svg).not.toMatch(/NaN|Infinity|undefined/);
+            return svg;
+          });
+          expect(new Set(drawings).size).toBe(4);
+        }
+      }
+    }
+  });
   it('carries generated features and stature through to the editor', () => {
     const looks = Array.from({ length: 160 }, (_, i) => roll(references[0], false, 'R' + (600000 + i)));
+    expect(new Set(looks.map((a) => a.lipShape))).toEqual(new Set([0, 1, 2, 3]));
     for (const key of ['height', 'weight', 'eye', 'nose', 'lips'] as const)
       expect(new Set(looks.map((a) => a[key])).size).toBeGreaterThanOrEqual(3);
     for (const look of looks) {
@@ -319,8 +349,8 @@ describe('Sunday Ink portraits', () => {
       Array.from({ length: 200 }, (_, i) => roll(references[index], false, 'R' + (801000 + i)));
     const players = batch(0);
     const scouts = batch(4);
-    expect(new Set(players.map((l) => l.shape))).toEqual(new Set([0, 1, 2, 3, 4]));
-    expect(new Set(scouts.map((l) => l.shape))).toEqual(new Set([0, 1, 2, 3]));
+    expect(new Set(players.map((l) => l.shape))).toEqual(new Set([0, 1, 2, 3, 4, 5, 6, 7]));
+    expect(new Set(scouts.map((l) => l.shape))).toEqual(new Set([0, 1, 2, 3, 5, 6, 7]));
     expect(scouts.some((l) => l.hair === 5)).toBe(true);
     for (const l of [...players, ...scouts]) expect(art(l, l.role, 200).face?.hairIndex).toBe(l.hair);
   });
@@ -402,7 +432,7 @@ describe('Sunday Ink portraits', () => {
   it('draws a different lid, opening and crease for each shape, with the glint inside the eye', () => {
     const eyes = eyeShapes.map((_, eye) => eyeGeometry({ eye, spacing: eyeSpacing[1], woman: false, cut: 'buzz' }));
     for (const key of ['aperture', 'lid', 'lash', 'fold'] as const)
-      expect(new Set(eyes.map((e) => e[key])).size).toBe(6);
+      expect(new Set(eyes.map((e) => e[key])).size).toBe(eyeShapes.length);
     for (const e of eyes) expect(e.lift).toBeGreaterThan(0.92 + 0.52);
   });
   it('keeps facial proportions, gaze and brow selection when a generated look changes roles', () => {
@@ -416,7 +446,7 @@ describe('Sunday Ink portraits', () => {
       const player = art(look, 'pro', 320);
       expect(player.face).toMatchObject({ eye, brow, breadth, browHeight, bridge, volume });
       expect(art(look, 'medic', 56).face).toEqual(player.face);
-      expect(player.face?.width).toEqual(features(look.id, look.age, look.weight).width);
+      expect(player.face?.width).toEqual(features(look.id, look.age, look.weight, false, false, 2).width);
     }
   });
   it('avoids runs of the same features on consecutively numbered players', () => {

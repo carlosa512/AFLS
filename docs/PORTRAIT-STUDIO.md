@@ -2,6 +2,18 @@
 
 This is a reconstruction from the Sunday Ink screenshots. The v13 editor source and its standalone build were previously stored under ignored work/ and are unavailable in this checkout. Do not put unique source, presets, or decision notes there. Keep the editable files, tests, and this record under version control. A local commit still needs a remote or a separate download to survive replacement of a workspace.
 
+## Long heads, locs and nine new face options
+
+The Long head on men is about 2% shorter and 3.3% narrower than in v40. Two overlapping strands fill the centre of the locs. Both drawing changes apply when an existing save opens.
+
+The game editor and Portrait Studio offer three more choices in each of these controls.
+
+- **Eye shape** adds Heavy lid, Round almond and Downturned.
+- **Head shape** adds Diamond, Broad oval and Angular jaw. Each uses the oval frame with its own cheeks, jaw corners and chin.
+- **Lip shape** adds Full lower lip, Cupid’s bow and Thin upper lip alongside Classic. Width, fullness and expression still work independently.
+
+New players and staff carry `portraitVersion: 2`. A missing version keeps the original feature rolls. Both versions accept the new editor choices. A retired player keeps his version, a former player who coaches draws from his player record, and a director who becomes a GM keeps the same version and identity.
+
 ## v40 · No grin, an easy look, smaller heads on linemen and coaches
 
 The owner reviewed the expressions again: "the open mouth grin still needed work", and asked for more looks so personalities read on the face.

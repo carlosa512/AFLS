@@ -1,4 +1,4 @@
-import { eyeSpacing, eyeGeometry, eyeTilts } from './eyes';
+import { eyeSpacing, eyeGeometry, eyeTilts, eyeShapes } from './eyes';
 export { eyeSpacing, eyeGeometry, eyeTilts } from './eyes';
 import { Cornrows, Plaits, plaitsTop, rowsTop, FadeTop, Locs, locksTop, LongHair, scallop } from './texture';
 import { contrast, mix, shade, tint } from '../color';
@@ -159,9 +159,14 @@ export function portraitPick(id: string, key: string, count: number) {
 export const keepsScar = (id: string, role: string) =>
   role === 'pro' || role === 'college' || portraitPick(id, 'staff-scar', 3) === 0;
 
+// Diamond, broad oval and angular jaw change the lower face. Keep the oval
+// framing for the hair, temples, neck and chin height, as in the studio studies.
+export const frameShape = (shape: number) => (shape >= 5 ? 1 : shape);
+
 // Roundness comes from the cheek and jaw silhouette. Reserve space for
 // the width selector even when a broad head and heavy build coincide.
 export function faceWidth(shape: number, breadth: number, fullness: number, woman: boolean) {
+  shape = frameShape(shape);
   // A round face at the broadest setting read as a melon (the owner, v24).
   if (woman)
     return Math.min(
@@ -199,7 +204,14 @@ export function ageMarks(f: { woman: boolean; age: number; skin: string }) {
 // The closer pair (index 3) comes only from the close roll, so every other
 // face keeps its spacing.
 const closeSet = (spacing: number, closer: number) => (spacing === 0 && closer === 0 ? 3 : spacing);
-export function features(id: string, age: number, weight: number, woman = false, staff = false) {
+export function features(
+  id: string,
+  age: number,
+  weight: number,
+  woman = false,
+  staff = false,
+  portraitVersion: 1 | 2 = 1,
+) {
   const roll = (key: string, n: number) => portraitPick(id, key, n);
   const tone = roll('skin', tones.length);
   const [skin, shadow, light] = tones[tone];
@@ -281,7 +293,17 @@ export function features(id: string, age: number, weight: number, woman = false,
   const beard = drawn === 4 && (age < 25 || roll('lone-stache', 2) === 0) ? 6 : drawn;
   const iris = rolledIris(tone, roll('iris', 12));
   const fullness = Math.max(-0.6, Math.min(1, (weight - 235) / 115));
-  const shape = roll('outline', 6) === 0 ? (woman ? 3 : 4) : woman ? roll('soft', 3) : roll('shape', 4);
+  // The three new jaw contours share the oval frame. Roll them on one in four new faces.
+  const shape =
+    portraitVersion === 2 && roll('jaw-contour', 4) === 0
+      ? 5 + roll('jaw-style', 3)
+      : roll('outline', 6) === 0
+        ? woman
+          ? 3
+          : 4
+        : woman
+          ? roll('soft', 3)
+          : roll('shape', 4);
   const breadth = roll('breadth', 3);
   // The square head with the fullest cheek and the widest jaws drew a
   // lineman's face on a 226 lb quarterback (the owner, v39 in game, P3320): a
@@ -297,7 +319,7 @@ export function features(id: string, age: number, weight: number, woman = false,
     light,
     hair,
     hairIndex,
-    eye: roll('eye-shape', 6),
+    eye: roll('eye-shape', portraitVersion === 2 ? eyeShapes.length : 6),
     // How big the eye is, how wide it opens and how heavy its liner: the
     // six drawings alone left faces looking alike (the owner, v23).
     // The ends of each range stacked into tiny or saucer eyes on the owner's v24
@@ -312,6 +334,7 @@ export function features(id: string, age: number, weight: number, woman = false,
     browHeight: roll('brow-height', 3),
     tilt,
     nose: roll('nose', 3),
+    lipShape: portraitVersion === 2 ? roll('lip-shape', 4) : 0,
     lips: roll('lips', 3),
     cut,
     beard,
@@ -745,36 +768,55 @@ const mouthInk = {
   // An easy look keeps the mouth shut, the corners just lifted (v40).
   easy: 'M85.3 89.2Q92.2 90.55 100 90.75Q107.8 90.55 114.7 89.05Q112.3 91.25 106 91.95L100 92.45L94 91.95Q87.7 91.3 85.3 89.2Z',
 };
+// Each pair follows the corners of its expression. The ink seam and the teeth
+// stay with the expression, independent of lip shape, width and fullness.
+const lipPaths = {
+  neutral: [
+    [
+      'M86.5 90.55L95.42 87.2L100.22 88.02L104.73 87.02L113 89.68L104.05 90.2L95 90Z',
+      'M89 90.2L100 89.68L111.7 89.6L104.6 93.15Q100.34 94.1 96.74 93.46Z',
+    ],
+    ['M85 90Q92 89 96 87.7L100 88.4L104 87.7L115 90L100 91Z', 'M86 90Q100 91 114 90Q109 96.6 100 96Q91 96 86 90'],
+    [
+      'M85 90Q91 89 96.5 85.9L100 87.9L103.5 85.9Q110 89 115 90L100 91Z',
+      'M88 90L112 90Q106 94.6 100 94Q94 94.6 88 90Z',
+    ],
+    ['M85 90L96 88.8L100 89.2L104 88.8L115 90L100 91Z', 'M88 90L112 90Q100 96.2 88 90Z'],
+  ],
+  raised: [
+    [
+      'M84.9 88Q89.44 89.13 95.73 87.56L100 88.61L104.05 87.58Q109.43 89 115 87.76L106 91.55H94Z',
+      'M86 88.9Q99 94.55 114.3 88.2Q107.9 94.71 99.12 94.23Q92.5 94.32 86 88.9Z',
+    ],
+    ['M85 88Q91 89 96 88L100 89L104 88Q109 89 115 88L104 91H96Z', 'M85 88Q100 93 115 88Q109 96 100 96Q91 96 85 88'],
+    [
+      'M85 88Q92 89 96 86.2L100 88.2L104 86.2Q108 89 115 88L104 91H96Z',
+      'M86 88Q100 93 114 88Q110 94 100 94Q90 94 86 88',
+    ],
+    ['M85 88L96 89L100 89.6L104 89L115 88L104 91H96Z', 'M86 88Q100 93 114 88Q100 99 86 88'],
+  ],
+  wry: [
+    [
+      'M86.4 90.2L95.8 87.84L100.28 88.65L105.36 87.57Q111.7 88.3 115.4 86.95L110 89.3L100 91.03Z',
+      'M87.5 90L102 91.1L113.7 88.46L105 93.42L97.54 93.98Z',
+    ],
+    ['M85 90L96 88.1L100 89L105 88L115 87L102 91Z', 'M86 90L102 91L114 87.5Q109 95 100 95.6Q92 96 86 90'],
+    ['M85 90Q92 89 96 86.4L100 88.2L104 86Q109 88.3 115 87L102 91Z', 'M87 90L102 91L114 87.5Q108 94 99 94Q93 94 87 90'],
+    ['M85 90L96 89L100 89.4L105 88.8L115 87L102 91Z', 'M87 90L102 91L114 87.5Q100 98 87 90'],
+  ],
+};
 function Lips({ f, mouth }: { f: Face; mouth: Mouth }) {
   const grin = mouth === 'grin';
   const smile = mouth === 'smile' || grin;
   const wry = mouth === 'wry';
+  const paths = smile ? lipPaths.raised : wry ? lipPaths.wry : lipPaths.neutral;
+  const [upper, lower] = paths[f.lipShape] ?? paths[0];
   const lip = mix(f.shadow, '#AB2841', f.woman ? 0.46 : 0.12);
   const edge = mix(ink, '#2B0F17', 0.55);
   return (
     <>
-      <path
-        d={
-          smile
-            ? 'M84.9 88Q89.44 89.13 95.73 87.56L100 88.61L104.05 87.58Q109.43 89 115 87.76L106 91.55H94Z'
-            : wry
-              ? 'M86.4 90.2L95.8 87.84L100.28 88.65L105.36 87.57Q111.7 88.3 115.4 86.95L110 89.3L100 91.03Z'
-              : 'M86.5 90.55L95.42 87.2L100.22 88.02L104.73 87.02L113 89.68L104.05 90.2L95 90Z'
-        }
-        fill={lip}
-        opacity={f.woman ? 0.98 : 0.78}
-      />
-      <path
-        d={
-          smile
-            ? 'M86 88.9Q99 94.55 114.3 88.2Q107.9 94.71 99.12 94.23Q92.5 94.32 86 88.9Z'
-            : wry
-              ? 'M87.5 90L102 91.1L113.7 88.46L105 93.42L97.54 93.98Z'
-              : 'M89 90.2L100 89.68L111.7 89.6L104.6 93.15Q100.34 94.1 96.74 93.46Z'
-        }
-        fill={lip}
-        opacity={f.woman ? 0.77 : 0.5}
-      />
+      <path d={upper} fill={lip} opacity={f.woman ? 0.98 : 0.78} />
+      <path d={lower} fill={lip} opacity={f.woman ? 0.77 : 0.5} />
       <path d={mouthInk[mouth]} fill={edge} />
       {grin ? (
         <>
@@ -804,11 +846,13 @@ function Lips({ f, mouth }: { f: Face; mouth: Mouth }) {
           />
         </>
       ) : (
-        <path
-          d="M89.93 92.15Q99.64 93.16 109.91 92.11L104.14 93.62Q100.27 94.24 95.9 93.65Z"
-          fill={f.woman ? tint(f.skin, 0.43) : f.light}
-          opacity=".83"
-        />
+        f.lipShape === 0 && (
+          <path
+            d="M89.93 92.15Q99.64 93.16 109.91 92.11L104.14 93.62Q100.27 94.24 95.9 93.65Z"
+            fill={f.woman ? tint(f.skin, 0.43) : f.light}
+            opacity=".83"
+          />
+        )
       )}
       {(smile || wry) && <path d="M114.38 86.34Q116.43 86.66 116.44 89.54L115.38 87.88Z" fill={lip} opacity=".68" />}
       {smile && <path d="M85 86.6Q82.91 87.53 83.2 89.62L84 88.2Z" fill={lip} opacity=".7" />}
@@ -1163,7 +1207,7 @@ function cheekPlanes(
   const ridge = 75.86 + (eye.lower - 1.8) - lean * 0.66;
   const outer = 100 + eye.distance + eye.half;
   const lip = 100 + bone - 4.8 - lean * 0.32;
-  const temple = 100 + eye.distance + [3.1, 3.4, 2.5, 4.7, 4.25][f.shape];
+  const temple = 100 + eye.distance + [3.1, 3.4, 2.5, 4.7, 4.25][frameShape(f.shape)];
   const under = 100 + eye.distance - eye.half;
   const jawX = 100 + corner - (f.woman ? 2.28 : 3.5) + lean * 0.7;
   const shade = `M${temple - 1} 19L${temple + 0.2} ${51.1 - raise}L${under - 2.05} ${59 - raise}
@@ -1190,7 +1234,25 @@ function cheekPlanes(
 // (measured against the owner's originals, v27). `bone` is the half width at
 // the cheekbone; the lean face keeps the width every face had before.
 const BONE = { man: [-0.3, 1.1, 2.3], woman: [0, 1.1, 2.2] };
+const contours = [
+  { bone: 33.4, cheek: 31.2, corner: 21.5, chinWidth: 10.45 },
+  { bone: 32.6, cheek: 33, corner: 26.1, chinWidth: 13.8 },
+  { bone: 31.9, cheek: 31.8, corner: 28.8, chinWidth: 16.5 },
+];
 export function jawProfile({ woman, shape, cheek, jaw, fullness }: Face) {
+  const contour = contours[shape - 5];
+  if (contour) {
+    // Start from the medium jaw and natural cheek. Keep room for the cheek and
+    // chin controls without letting a wide jaw overtake the cheekbone.
+    const chin = jaw - (woman ? 19 : 20);
+    const bone = contour.bone + cheek * 0.85 + fullness * 0.4 - (woman ? 0.5 : 0);
+    return {
+      bone,
+      cheek: Math.min(bone + 1.4, contour.cheek + cheek * 1.15 + fullness * 0.7 - (woman ? 0.8 : 0)),
+      corner: Math.min(bone - 2, contour.corner + chin * 0.57 + cheek * 0.65 - (woman ? 1 : 0)),
+      chinWidth: Math.max(9.8, contour.chinWidth + chin * 0.43 + cheek * 0.25 - (woman ? 0.5 : 0)),
+    };
+  }
   const step = cheek + 1;
   // Long, oval, tapered, round and square. Carry the corner *down* on
   // the long and square heads, and *out* on the round head. The cheek
@@ -1291,6 +1353,7 @@ function outline(
       Q${100 - taper} ${bottom - 8.31} ${100 - corner} ${j}
       Q${100 - cheek} ${j - 7.1} ${100 - bone} 72Z`;
   }
+  shape = frameShape(shape);
   const bend = [0.43, 0.43, 0.34, 0.45, 0.65][shape] * chinWidth;
   const side = [3.45, 3.8, 4.3, 3.25, 2.55][shape];
   const mid = (bottom + turn) / 2 - 0.8;
@@ -1316,7 +1379,7 @@ function outline(
 const CHEEK_Y = [86, 83.7, 82, 85.1, 89];
 const CHEEK_EASE = [0.3, 0.52, 0.48, 0.78, 0.23];
 const jawTurn = (f: Face, bottom: number) =>
-  Math.min(bottom - 9.2, [94.8, 93, 90.8, 94.8, 96.15][f.shape] + f.cheek * 0.65);
+  Math.min(bottom - 9.2, [94.8, 93, 90.8, 94.8, 96.15][frameShape(f.shape)] + f.cheek * 0.65);
 const quad = (a: number, b: number, c: number, t: number) => (1 - t) ** 2 * a + 2 * (1 - t) * t * b + t * t * c;
 // x on a quadratic at height y, the curve running one way in y.
 function quadX(p: number[], y: number) {
@@ -1337,10 +1400,10 @@ function cheekEdge(f: Face, staff: boolean, y: number) {
   const bottom = jawBottom(f, staff);
   const turn = jawTurn(f, bottom);
   if (f.shape === 0) return quadX([100 - bone, 72, 100 - cheek, turn + 0.28 - 7.1, 100 - corner, turn + 0.28], y);
-  const ease = CHEEK_EASE[f.shape];
+  const ease = CHEEK_EASE[frameShape(f.shape)];
   const before = corner + (cheek - corner) * ease;
-  const y1 = turn + (CHEEK_Y[f.shape] - turn) * ease;
-  return quadX([100 - bone, 73, 100 - cheek, CHEEK_Y[f.shape], 100 - before, y1], y);
+  const y1 = turn + (CHEEK_Y[frameShape(f.shape)] - turn) * ease;
+  return quadX([100 - bone, 73, 100 - cheek, CHEEK_Y[frameShape(f.shape)], 100 - before, y1], y);
 }
 
 // The ear's lobe, in the ear's own drawing: its outer edge runs down this curve
@@ -1410,13 +1473,13 @@ export const LONG_HEAD = { tall: 1.025, wide: 0.975 };
 export function profileHeight(f: Face) {
   // Long faces in the archive carry the extra height through the entire
   // face, including the distance from the hairline to the eyes.
-  if (f.woman) return [1.034, 1.014, 1.01, 1, 1][f.shape];
-  return [LONG_HEAD.tall, 1.021, 1.017, 1, 1][f.shape];
+  if (f.woman) return [1.034, 1.014, 1.01, 1, 1][frameShape(f.shape)];
+  return [LONG_HEAD.tall, 1.021, 1.017, 1, 1][frameShape(f.shape)];
 }
 export const earInset = (f: Face) => (f.woman ? 1.24 : 1.21) - (jawProfile(f).bone - 31) * 0.65;
 
 export function jawBottom(f: Face, staff: boolean) {
-  if (f.woman) return 105.35 + 1.18 * f.chin + [0.52, 0, -0.12, -1.15, -0.65][f.shape];
+  if (f.woman) return 105.35 + 1.18 * f.chin + [0.52, 0, -0.12, -1.15, -0.65][frameShape(f.shape)];
 
   const chin = CHIN_STEP[f.chin + 1] ?? f.chin * 2;
   // A staff face sits a little longer, but not on top of the longest chin.
@@ -1426,7 +1489,7 @@ export function jawBottom(f: Face, staff: boolean) {
   // A staff face already gives back some of its extra length on that chin.
   const stacked = !staff && f.shape === 0 && f.chin === 1 ? LONG_LONG : 0;
   // A round head lost too much: with a short chin it left a short jaw over a long neck.
-  return 106.75 + chin + sit - stacked + [3.51, 0.67, 0.23, -1.95, -0.85][f.shape];
+  return 106.75 + chin + sit - stacked + [3.51, 0.67, 0.23, -1.95, -0.85][frameShape(f.shape)];
 }
 
 // A symmetrical outline from its left half: the start, then lines [x, y] and
@@ -1697,12 +1760,13 @@ export function FaceArt({
   // The lower lip's lowest point, before the mouth is scaled about y 90.
   const lowerLip =
     mouth === 'grin' ? 96.95 : mouth === 'wry' ? 94.12 : mouth === 'smile' ? 94.14 : f.woman ? 95.75 : 94.3;
-  const lipShadow = mouthY + (lowerLip - 90) * mouthHeight + 1.5;
+  const lipBottom = f.lipShape === 1 && mouth !== 'grin' ? 96 : lowerLip;
+  const lipShadow = mouthY + (lipBottom - 90) * mouthHeight + 1.5;
   const profile = jawProfile(f);
   const { bone, cheek, corner, chinWidth } = profile;
   const bottom = jawBottom(f, staff);
   const turn = jawTurn(f, bottom);
-  const slope = [0.51, 0.61, 0.51, 0.62, 0.58][f.shape];
+  const slope = [0.51, 0.61, 0.51, 0.62, 0.58][frameShape(f.shape)];
   const taper = slope * corner + (1 - slope) * chinWidth;
   // Ears sat about two units further out than the originals' on a player.
   // A wider cheekbone carries the ears out with it, or it covers them.

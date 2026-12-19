@@ -319,6 +319,11 @@ export interface Gear {
   wristband?: { side: 'left' | 'right'; color: GearColor };
 }
 
+/** Absent in older saves. Keeps the original feature rolls while all versions share drawing fixes. */
+export interface PortraitGeneration {
+  portraitVersion?: 2;
+}
+
 /**
  * A face's edited parts as the portrait studio names its choices (`src/ui/portraits/choices.ts`): only what differs from
  * the generated face is kept, so the rest follows the generator. Small numbers (list positions) and a cut's name; never
@@ -339,6 +344,7 @@ export interface FaceEdit {
   tilt?: number;
   nose?: number;
   bridge?: number;
+  lipShape?: number;
   lips?: number;
   volume?: number;
   mouth?: number;
@@ -447,7 +453,7 @@ export interface ConductEntry {
   teamId?: number;
 }
 
-export interface Player {
+export interface Player extends PortraitGeneration {
   /** His trouble record; `lean.by` multiplies his trouble odds until the step clock reaches `until`. Gone when he retires. */
   discipline?: {
     entries: ConductEntry[];
@@ -1075,7 +1081,7 @@ export interface StaffAppointment {
 export type ScoutFocus = 'skill' | 'line' | 'front' | 'back';
 
 /** A member of a front office's scouting department (or a candidate on the market). */
-export interface Staff {
+export interface Staff extends PortraitGeneration {
   id: number;
   firstName: string;
   lastName: string;
@@ -1211,7 +1217,7 @@ export interface CoachTraits {
 /** `CoachTraits` as a save stores it (`packTraits`): ambition, loyalty, adaptability, discipline. */
 export type CoachTraitsPacked = [ambition: number, loyalty: number, adaptability: number, discipline: number];
 
-export interface Coach {
+export interface Coach extends PortraitGeneration {
   teachingBlock?: string;
   teachingNote?: {
     season: number;
@@ -1287,7 +1293,7 @@ export interface Coach {
 export type MedicRole = 'doctor' | 'physio' | 'scientist';
 
 /** A member of a team's medical staff (or a candidate on the market). Ratings are public, like coaches'. */
-export interface Medic {
+export interface Medic extends PortraitGeneration {
   id: number;
   firstName: string;
   lastName: string;
@@ -1685,7 +1691,7 @@ export interface GmSeason {
 }
 
 /** A GM's identity outlives any one club, including their former scouting career. */
-export interface GeneralManager {
+export interface GeneralManager extends PortraitGeneration {
   id: number;
   firstName: string;
   lastName: string;

@@ -153,6 +153,7 @@ export interface Look {
   // Index into eyeTilts: Down, Level, Slight up, Up, Cat.
   tilt: number;
   nose: number;
+  lipShape?: number;
   lips: number;
   shape: number;
   cheek: number;
@@ -195,7 +196,7 @@ export interface Look {
   collar?: CollarCut;
 }
 // The v17 inputs stay fixed when New face probabilities change.
-export const proportions = { breadth: 1, browHeight: 1, bridge: 1, volume: 1 };
+export const proportions = { breadth: 1, browHeight: 1, bridge: 1, volume: 1, lipShape: 0 };
 export const reviewCases = [R889656, R873131, R124461, R202660, R110942].map((a) => ({
   ...proportions,
   ...a,
@@ -516,6 +517,7 @@ export function roll(
   a: Look,
   keepBuild = false,
   id = 'R' + String(Math.floor(Math.random() * 1000000)).padStart(6, '0'),
+  portraitVersion: 1 | 2 = 2,
 ): Look {
   const player = stages.includes(a.role);
   const height = keepBuild
@@ -537,6 +539,7 @@ export function roll(
     weight,
     a.woman,
     staffs.includes(a.role) || a.role === 'coach' || a.role === 'strength',
+    portraitVersion,
   );
   const own = choicesOf(f);
   return {
@@ -586,6 +589,7 @@ const edit = (a: Look): FaceEdit => ({
   tilt: a.tilt,
   nose: a.nose,
   bridge: a.bridge,
+  lipShape: a.lipShape ?? 0,
   lips: a.lips,
   volume: a.volume,
   cut: a.cut,

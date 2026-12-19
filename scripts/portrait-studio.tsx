@@ -427,6 +427,8 @@ function Studio() {
         !brows[b.brow] ||
         !Number.isInteger(b.tilt) ||
         eyeTilts[b.tilt] === undefined ||
+        !Number.isInteger(b.lipShape) ||
+        !LABELS.lipShape[b.lipShape] ||
         !Number.isInteger(b.shape) ||
         !shapes[b.shape] ||
         ![b.breadth, b.browHeight, b.bridge, b.volume, b.nose, b.lips, b.cheek, b.chin, b.jaw].every(
@@ -573,6 +575,7 @@ function Studio() {
                   {numeric('Eye tilt', 'tilt', LABELS.tilt)}
                   {numeric('Nose width', 'nose', widths)}
                   {numeric('Nose bridge', 'bridge', LABELS.bridge)}
+                  {numeric('Lip shape', 'lipShape', LABELS.lipShape)}
                   {numeric('Lip width', 'lips', widths)}
                   {numeric('Lip fullness', 'volume', LABELS.volume)}
                   {choose('Personality', characters, characters.indexOf(a.character), (i) =>

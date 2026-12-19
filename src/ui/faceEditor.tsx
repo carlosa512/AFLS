@@ -97,7 +97,7 @@ export function pickTone(choices: Choices, tone: number, own: Choices, woman = f
 
 /** His face as the game draws it, as choices: the generator's roll, less a scar his outfit doesn't keep. */
 function ownChoices(league: League, p: Player): Choices {
-  const own = choicesOf(features('P' + p.id, p.age, p.weightLb, false, false));
+  const own = choicesOf(features('P' + p.id, p.age, p.weightLb, false, false, p.portraitVersion));
   if (own.detail === 4 && !keepsScar('P' + p.id, outfitFor(league, p))) own.detail = 0;
   return own;
 }
@@ -200,6 +200,7 @@ function FaceTabs({
       {pick('Eye tilt', 'tilt')}
       {pick('Nose width', 'nose')}
       {pick('Nose bridge', 'bridge')}
+      {pick('Lip shape', 'lipShape')}
       {pick('Lip width', 'lips')}
       {pick('Lip fullness', 'volume')}
       {pick('Expression', 'mouth', { order: EXPRESSIONS })}

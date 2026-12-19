@@ -139,6 +139,25 @@ describe('Who wears which face (round 1)', () => {
   const medic = Object.values(l.medics)[0];
   const gm = l.gms[l.userGmId];
 
+  it('expands rolls for new people and keeps older faces editable with their original rolls', () => {
+    for (const look of [
+      playerFace(l, pro, team),
+      staffFace(l, coach),
+      staffFace(l, director),
+      staffFace(l, medic),
+      gmFace(l, gm),
+    ])
+      expect(look.portraitVersion).toBe(2);
+    const saved = { ...pro, portraitVersion: undefined, look: { shape: 0, cut: 'crew' } };
+    expect(playerFace(l, saved, team).portraitVersion).toBeUndefined();
+    expect(playerFace(l, saved, team).face?.shape).toBe(0);
+    for (const i of [0, 1, 2]) {
+      const edit = { shape: 5 + i, eye: 6 + i, lipShape: i + 1 };
+      expect(playerFace(l, { ...saved, look: edit }, team).face).toMatchObject(edit);
+      expect(staffFace(l, { ...coach, portraitVersion: undefined, look: edit }).face).toMatchObject(edit);
+      expect(gmFace(l, { ...gm, look: edit }).face).toMatchObject(edit);
+    }
+  });
   it("dresses a pro in his club's uniform, numbered, with your scouts' read of him", () => {
     const f = playerFace(l, pro, team);
     expect(f).toMatchObject({
@@ -178,7 +197,10 @@ describe('Who wears which face (round 1)', () => {
   it('draws a coach who played with the face he had as a player', () => {
     const f = staffFace(l, { ...coach, playerId: pro.id });
     expect(f).toMatchObject({ identity: 'P' + pro.id, role: 'coach', weight: pro.weightLb, height: pro.heightIn });
-    expect(f.face).toEqual({ ...features('P' + pro.id, coach.age, pro.weightLb, false, false), glasses: 0 });
+    expect(f.face).toEqual({
+      ...features('P' + pro.id, coach.age, pro.weightLb, false, false, pro.portraitVersion),
+      glasses: 0,
+    });
   });
   it('never puts glasses on a coach who played: a player never wore them', () => {
     // the generator rolls glasses past 30 for anyone, and draws them on staff
@@ -223,7 +245,7 @@ describe('The game draws the edits (round 2)', () => {
   const team = l.teams[l.userTeamId];
   const pro = Object.values(l.players).find((p) => p.teamId === team.id)!;
   const coach = Object.values(l.coaches).find((c) => c.teamId === team.id)!;
-  const own = (p: Player) => features('P' + p.id, p.age, p.weightLb, false, false);
+  const own = (p: Player) => features('P' + p.id, p.age, p.weightLb, false, false, p.portraitVersion);
 
   it("draws a player's edits", () => {
     const edited = { ...pro, look: { beard: 1, mouth: 4 } };
@@ -251,7 +273,9 @@ describe('The game draws the edits (round 2)', () => {
     const player = { ...pro, look: { beard: 1, detail: 2 } };
     const f = staffFace({ ...l, players: { ...l.players, [pro.id]: player } }, { ...coach, playerId: pro.id });
     expect(f.face?.beard).toBe(1);
-    expect(f.face?.detail).toBe(features('P' + pro.id, coach.age, pro.weightLb, false, false).detail);
+    expect(f.face?.detail).toBe(
+      features('P' + pro.id, coach.age, pro.weightLb, false, false, pro.portraitVersion).detail,
+    );
     expect(f.face?.glasses).toBe(0);
   });
 });
@@ -263,7 +287,7 @@ describe('The game draws staff edits (round 3)', () => {
   const coach = Object.values(l.coaches).find((c) => c.teamId === team.id && c.playerId === undefined)!;
   const scout = Object.values(l.staff).find((s) => s.role !== 'director' && !s.woman)!;
   const gm = Object.values(l.gms).find((g) => !g.woman)!;
-  const scoutOwn = features(`staff:${scout.id}`, scout.age, 225, false, true);
+  const scoutOwn = features(`staff:${scout.id}`, scout.age, 225, false, true, scout.portraitVersion);
   const otherCut = (f: ReturnType<typeof features>) =>
     cutsOffered(choicesOf(f).tone, f.woman).find((c) => c !== f.cut)!;
 
@@ -297,7 +321,7 @@ describe('The game draws staff edits (round 3)', () => {
     expect(gmFace(l, gm).face).toBeUndefined();
   });
   it("lays a coach's edit over his player face, and leaves the player card as it was", () => {
-    const played = features('P' + pro.id, coach.age, pro.weightLb, false, false);
+    const played = features('P' + pro.id, coach.age, pro.weightLb, false, false, pro.portraitVersion);
     const cut = otherCut(played);
     const player = { ...pro, look: { beard: 1, mouth: 6 } };
     const league = { ...l, players: { ...l.players, [pro.id]: player } };

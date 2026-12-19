@@ -483,6 +483,7 @@ export function seedFoundingTrees(league: League, strength?: (teamId: number) =>
     const { firstName, lastName } = newIdentity(rng, { kind: 'coach', role: 'headCoach' });
     const legend: Coach = {
       id: league.nextCoachId++,
+      portraitVersion: 2,
       firstName,
       lastName,
       role: 'headCoach',

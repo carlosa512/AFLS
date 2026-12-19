@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import type { Gear, GearColor, NumberFont, SleeveLength, SleeveStyle } from '../../engine/types';
 import { contrast, mix, shade, tint, type Kit, type TeamColors } from '../color';
-import { ink, rim, type Face } from './face';
+import { frameShape, ink, rim, type Face } from './face';
 import { warpPath, type Warp } from './wrap';
 
 // Block lettering as paths keeps the digits intact in exported SVGs and at thumbnail size.
@@ -233,7 +233,7 @@ export function playerNeckPath(left: number, right: number) {
 // No player's neck is thinner than this at the collar, whatever his face.
 export const NECK_FLOOR = 21.3;
 const neckHalf = (f: Face, neck: number) =>
-  Math.max(NECK_FLOOR, neck + (f.width - 1) * 12 + [3.34, 0.89, -0.84, 0.58, 0.95][f.shape]);
+  Math.max(NECK_FLOOR, neck + (f.width - 1) * 12 + [3.34, 0.89, -0.84, 0.58, 0.95][frameShape(f.shape)]);
 function PlayerNeck({ face: f, neck, base }: { face: Face; neck: number; base?: string }) {
   // Turn out into the traps only at the collar. Both ends of the neck
   // share the jersey's coordinate system, including the body scale.

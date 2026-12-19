@@ -12,7 +12,7 @@ import { staffGarment } from './portraits/staff';
 const l = createLeague({ seed: 'face-editor' });
 const players = Object.values(l.players).filter((p) => p.teamId !== null && !p.retired);
 const pro = players[0];
-const ownOf = (p: Player) => choicesOf(features('P' + p.id, p.age, p.weightLb, false, false));
+const ownOf = (p: Player) => choicesOf(features('P' + p.id, p.age, p.weightLb, false, false, p.portraitVersion));
 const toned = (tone: number) => players.find((p) => ownOf(p).tone === tone)!;
 const noop = () => {};
 const editor = (p: Player) =>
@@ -48,6 +48,7 @@ describe('The face editor (round 2)', () => {
       'Eye tilt',
       'Nose width',
       'Nose bridge',
+      'Lip shape',
       'Lip width',
       'Lip fullness',
       'Expression',
@@ -219,7 +220,9 @@ describe('The staff editor (round 3)', () => {
   });
   it('a coach who played is offered studs only, his hoops among them as a stud in each ear', () => {
     const base = Object.values(l.coaches)[0];
-    const played = players.find((p) => features('P' + p.id, base.age, p.weightLb, false, false).earring === 3)!;
+    const played = players.find(
+      (p) => features('P' + p.id, base.age, p.weightLb, false, false, p.portraitVersion).earring === 3,
+    )!;
     const html = staff({ ...base, playerId: played.id });
     expect(options(html, 'Earrings')).toEqual(['None', 'Left stud', 'Right stud', 'Both studs']);
     expect(/<option value="\d+" selected="">([^<]+)</.exec(select(html, 'Earrings'))?.[1]).toBe('Both studs');
@@ -234,7 +237,7 @@ describe('The staff editor (round 3)', () => {
   it('a coach who played: no stud rows for a nose stud staff never wear', () => {
     const base = Object.values(l.coaches)[0];
     const played = players.find((p) => {
-      const f = features('P' + p.id, base.age, p.weightLb, false, false);
+      const f = features('P' + p.id, base.age, p.weightLb, false, false, p.portraitVersion);
       return f.piercing && !f.earring;
     })!;
     const html = staff({ ...base, playerId: played.id });

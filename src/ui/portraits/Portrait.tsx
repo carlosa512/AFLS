@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { Gear, NumberFont, SleeveStyle } from '../../engine/types';
+import type { PortraitGeneration, Gear, NumberFont, SleeveStyle } from '../../engine/types';
 import { kitFor, type Kit, type TeamColors } from '../color';
 import { pick } from '../staffLook';
 import {
@@ -41,7 +41,7 @@ import { CoachJacket, Headset } from './sideline';
 import { Blazer, cutFor, Dress, Necklace, showsSkin, SUIT_CLOTH, tailorFor, type Tailoring } from './office';
 
 export type Role = Outfit | StaffJob;
-export interface PortraitProps {
+export interface PortraitProps extends PortraitGeneration {
   identity: string;
   role: Role;
   colors: TeamColors;
@@ -81,6 +81,7 @@ export const LONG_STAFF = { head: 0.93, shoulders: 1.05 };
 
 export function Portrait({
   identity,
+  portraitVersion,
   role,
   colors,
   age,
@@ -106,7 +107,7 @@ export function Portrait({
 }: PortraitProps) {
   const uid = useId();
   const staff = role === 'coach' || role === 'strength' || role === 'scout' || role === 'medic' || role === 'gm';
-  const rolled = features(identity, age, weight, woman, staff);
+  const rolled = features(identity, age, weight, woman, staff, portraitVersion);
   if (rolled.detail === 4 && !keepsScar(identity, role)) rolled.detail = 0;
   const given = { ...rolled, ...face };
   const f = { ...given, width: settledWidth(given) };

@@ -173,6 +173,7 @@ export function generatePlayer(rng: Rng, spec: PlayerSpec): Player {
   const build = rollSize(rng, position, spec.founding ? 'founding' : 'arrival');
   const player: Player = {
     id: spec.id,
+    portraitVersion: 2,
     firstName,
     lastName,
     position,
