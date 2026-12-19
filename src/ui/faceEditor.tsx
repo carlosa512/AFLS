@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   Coach,
   FaceEdit,
@@ -12,6 +12,7 @@ import type {
   Staff,
   StaffEdit,
 } from '../engine/types';
+import { Icon } from './icons';
 import { ownGear } from './playerGear';
 import {
   choicesOf,
@@ -35,6 +36,7 @@ import { DRAWN_SLEEVES } from './portraits/kits';
 import { staffOwn } from './portraits/inGame';
 import { outfitFor } from './portraits/look';
 import { showsSkin, tailorFor, tailoring, type Tailoring } from './portraits/office';
+import { rollChoices, shuffledLook } from './portraits/shuffle';
 import { staffGarment, wardrobeFor, type Garment, type StaffJob } from './portraits/staff';
 
 // The card's pencil: the portrait studio's editor cut down to one person (spec
@@ -140,6 +142,56 @@ function Pick({
 const STUDS = [0, 1, 4, 2];
 
 /**
+ * The Shuffle button and its menu: the whole face, or the open tab. The menu stays open after a pick, so one face after
+ * another is one click each, and closes on Escape or a press outside it.
+ */
+function ShuffleMenu({ tab, onShuffle }: { tab: string; onShuffle: (part: 'all' | 'tab') => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+  return (
+    <div
+      className="shuffle-menu"
+      ref={box}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) {
+          e.stopPropagation();
+          setOpen(false);
+        }
+      }}
+    >
+      <button
+        type="button"
+        className="btn btn-sm"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        Shuffle
+        <Icon name="chevron-down" />
+      </button>
+      {open && (
+        <div role="menu" aria-label="Shuffle">
+          <button type="button" role="menuitem" onClick={() => onShuffle('all')}>
+            Whole face
+          </button>
+          <button type="button" role="menuitem" onClick={() => onShuffle('tab')}>
+            {tab} tab only
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * A face as the portrait studio edits it, in four tabs, with what makes sense for who wears it; `children` sit under the
  * tabs (a player's sleeves, the staff's outfit). Every dropdown opens on what his portrait shows; a change keeps only
  * what differs from his own. `kit`: he is in pads, so eye black and a nose strip are drawn.
@@ -148,6 +200,7 @@ function FaceTabs({
   who,
   own,
   kit,
+  body,
   look,
   onLook,
   children,
@@ -155,6 +208,8 @@ function FaceTabs({
   who: Wearer;
   own: Choices;
   kit: boolean;
+  /** His age and weight, for a shuffle's roll. */
+  body: { age: number; weight: number };
   look: FaceEdit;
   onLook: (look: FaceEdit) => void;
   children: ReactNode;
@@ -167,6 +222,11 @@ function FaceTabs({
   const set = (patch: Partial<Choices>) => {
     const next = { ...shown, ...patch };
     onLook(onlyChanges(patch.tone === undefined ? next : pickTone(next, patch.tone, own, who.woman), own));
+  };
+  // A fresh face, or the open tab of one, on his skin tone: his expression and outfit stay.
+  const shuffle = (part: 'all' | 'tab') => {
+    const fresh = rollChoices({ ...body, woman: who.woman, staff: !who.player }, shown.tone);
+    onLook(shuffledLook(shown, own, fresh, part === 'all' ? 'all' : tab, who, kit));
   };
   const pick = (
     label: string,
@@ -245,12 +305,16 @@ function FaceTabs({
   ];
   return (
     <fieldset className="face-edit">
-      <div className="seg seg-sm" role="group" aria-label="Face editor">
-        {TABS.map((name, i) => (
-          <button key={name} type="button" aria-pressed={tab === i} onClick={() => setTab(i)}>
-            {name}
-          </button>
-        ))}
+      <div className="face-edit-bar">
+        <div className="seg seg-sm" role="group" aria-label="Face editor">
+          {TABS.map((name, i) => (
+            <button key={name} type="button" aria-pressed={tab === i} onClick={() => setTab(i)}>
+              {name}
+            </button>
+          ))}
+        </div>
+        {/* Keyed by the tab: a new tab closes the menu. */}
+        <ShuffleMenu key={tab} tab={TABS[tab]} onShuffle={shuffle} />
       </div>
       {panels.map((panel, i) => (
         <div key={TABS[i]} className="face-edit-grid" hidden={tab !== i}>
@@ -290,6 +354,7 @@ export function FaceEditor({
       who={PLAYER}
       own={ownChoices(league, player)}
       kit={['pro', 'college'].includes(outfitFor(league, player))}
+      body={{ age: player.age, weight: player.weightLb }}
       look={draft.look}
       onLook={(look) => onDraft({ ...draft, look })}
     >
@@ -378,6 +443,7 @@ export function StaffFaceEditor({
       who={{ woman: o.woman, player: false }}
       own={o.own}
       kit={false}
+      body={{ age: person.age, weight: o.played?.weightLb ?? 225 }}
       look={face}
       onLook={(look) => onDraft({ ...draftOutfit(draft), ...look })}
     >

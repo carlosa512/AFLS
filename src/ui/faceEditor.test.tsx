@@ -256,3 +256,17 @@ describe('The staff editor (round 3)', () => {
     expect(outfitChanges('gm', id, false, { garment: 'suit', tailoring: { ...trim, tie } })).toMatchObject({ tie });
   });
 });
+
+describe('Shuffle', () => {
+  it('both editors offer Shuffle, its menu closed at first', () => {
+    const coach = Object.values(l.coaches).find((c) => c.playerId === undefined)!;
+    for (const html of [
+      editor(pro),
+      renderToStaticMarkup(<StaffFaceEditor league={l} person={coach} draft={{}} onDraft={noop} />),
+    ]) {
+      expect(html).toContain('aria-haspopup="menu"');
+      expect(words(html)).toContain('Shuffle');
+      expect(html).not.toContain('role="menu"');
+    }
+  });
+});

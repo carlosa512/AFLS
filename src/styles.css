@@ -5066,6 +5066,46 @@ table.lineup tbody + tbody tr:first-child td {
   border: 0;
   border-top: 1px solid var(--line);
 }
+/* the tabs, and Shuffle at the right with its menu under it */
+.face-edit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.shuffle-menu {
+  position: relative;
+}
+.shuffle-menu [role='menu'] {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  display: grid;
+  min-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.shuffle-menu [role='menuitem'] {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font-size: var(--step--1);
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.shuffle-menu [role='menuitem']:hover,
+.shuffle-menu [role='menuitem']:focus-visible {
+  background: var(--line);
+}
 .face-edit-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
