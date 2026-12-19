@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import type { Gear, GearColor, NumberFont, SleeveLength, SleeveStyle } from '../../engine/types';
 import { contrast, mix, shade, tint, type Kit, type TeamColors } from '../color';
 import { ink, rim, type Face } from './face';
+import { warpPath, type Warp } from './wrap';
 
 // Block lettering as paths keeps the digits intact in exported SVGs and at thumbnail size.
 const digits = [
@@ -35,13 +36,37 @@ const varsity = [
 /** The sleeves a portrait draws, and so the ones the card's gear editor offers. */
 export const DRAWN_SLEEVES: readonly SleeveLength[] = ['full', 'threeQuarter', 'half', 'padded'];
 
-export const NUMBER = { height: 1.5, top: 155, tallDrop: 2.5, span: 82 };
+// Digits a pitch of 35 apart: at 32 the outlines all but met, and a tall number read squeezed (the owner, 0.5.11).
+export const NUMBER = { height: 1.5, top: 155, tallDrop: 2.5, span: 82, pitch: 35, stroke: 3.28 };
+/**
+ * The chest a number wraps round, in the portrait's units: a front this round (`radius`), seen from a face a little
+ * above it (`tilt`, the sine of the angle down), so the digits draw in and turn away toward the arms. Flat, the number
+ * read as a sticker on the shirt (the owner, 0.5.11).
+ */
+export const CHEST = { radius: 68, tilt: 0.135 };
+/** Where a point of a number drawn flat (its own units, `width` and `height` to the portrait's) lands on the chest. */
+export function chestWrap(width: number, height: number): Warp {
+  return (x, y) => {
+    const turn = (x * width) / CHEST.radius;
+    return [
+      +((CHEST.radius * Math.sin(turn)) / width).toFixed(4),
+      +(y - (CHEST.radius * (1 - Math.cos(turn)) * CHEST.tilt) / height).toFixed(4),
+    ];
+  };
+}
+/**
+ * A number sewn on, not printed: a soft sheen down the middle of the twill and a stitched edge (`sheen` the highlight's
+ * strongest opacity). Smooth, it still read flat on the bent chest (the owner, 0.5.11). Raised edges read as stray lines
+ * at a card's size, and a weave as noise, so neither is drawn.
+ */
+export const NUMBER_TEXTURE = { sheen: 0.2 };
 export const NUMBER_WIDTH: Record<NumberFont, number> = {
   wide: 1.28,
   standard: 1.18,
   squared: 1.18,
   slab: 1.2,
-  tall: 1.06,
+  // Wider than its first 1.06, which read tight with the outline in its holes (the owner, 0.5.11).
+  tall: 1.14,
 };
 function NumberPatch({
   number,
@@ -63,33 +88,86 @@ function NumberPatch({
   // Give a trailing 1 a broad flag in the empty space beside the first digit.
   const trailingOne = 'M0 8Q7 7 14 0H18V33H24V42H0V33H8V14H0Z';
   const width = small ? 0.56 : NUMBER_WIDTH[font];
+  const height = small ? 0.63 : NUMBER.height;
+  const wrap = chestWrap(width, height);
+  const id = useId();
+  // Each digit laid out flat, then bent onto the chest.
+  const paths = label.split('').map((c, i) => {
+    const left =
+      (i - (label.length - 1) / 2) * NUMBER.pitch -
+      14 +
+      // A leading 1 is narrow, so the pair closes up a little; pulled in
+      // six, the next digit touched it and read squeezed (the owner, v38).
+      (!block && label.length === 2 && label[0] === '1' ? (i ? -2 : 1) : 0);
+    const d = block ? digits[Number(c)] : c === '1' && i ? trailingOne : varsity[Number(c)];
+    return warpPath(d, (x, y) => wrap(x + left, y));
+  });
+  // The sides turn away from the light: the cloth, and the number on it, darken toward the arms.
+  const reach = CHEST.radius / width;
+  const stroke = small ? 3.6 : NUMBER.stroke;
+  // The combine shirt's small number is printed, so it stays flat.
+  const sewn = !small;
+  const light = contrast(color, '#000000') > contrast(color, '#FFFFFF');
+  const all = () => paths.map((d, i) => <path key={i} d={d} />);
   return (
     <g
-      transform={
-        'translate(100 ' + (small ? 151 : top) + ') scale(' + width + ' ' + (small ? 0.63 : NUMBER.height) + ')'
-      }
+      data-number={number}
+      transform={'translate(100 ' + (small ? 151 : top) + ') scale(' + width + ' ' + height + ')'}
       fill={color}
       stroke={edge}
-      strokeWidth={small ? 3.6 : 3.28}
+      strokeWidth={stroke}
       paintOrder="stroke"
       strokeLinejoin="round"
       fillRule="evenodd"
     >
-      {label.split('').map((c, i) => (
-        <path
-          key={i}
-          d={block ? digits[Number(c)] : c === '1' && i ? trailingOne : varsity[Number(c)]}
-          transform={
-            'translate(' +
-            ((i - (label.length - 1) / 2) * 32 -
-              14 +
-              // A leading 1 is narrow, so the pair closes up a little; pulled in
-              // six, the next digit touched it and read squeezed (the owner, v38).
-              (!block && label.length === 2 && label[0] === '1' ? (i ? -2 : 1) : 0)) +
-            ' 0)'
-          }
+      <defs>
+        <linearGradient id={id + 's'} gradientUnits="userSpaceOnUse" x1={-reach} x2={reach} y1="0" y2="0">
+          <stop offset="0" stopColor={ink} stopOpacity=".26" />
+          <stop offset=".34" stopColor={ink} stopOpacity="0" />
+          <stop offset=".6" stopColor={ink} stopOpacity="0" />
+          <stop offset="1" stopColor={ink} stopOpacity=".34" />
+        </linearGradient>
+        {sewn && (
+          <>
+            <linearGradient id={id + 'h'} gradientUnits="userSpaceOnUse" x1={-reach} x2={reach} y1="0" y2="0">
+              <stop offset=".25" stopColor="#FFFFFF" stopOpacity="0" />
+              <stop offset=".47" stopColor="#FFFFFF" stopOpacity={NUMBER_TEXTURE.sheen} />
+              <stop offset=".7" stopColor="#FFFFFF" stopOpacity="0" />
+            </linearGradient>
+            {/* Even-odd like the digits, so a 0's or 8's hole keeps the jersey's colour. */}
+            <clipPath id={id + 'c'} clipRule="evenodd">
+              {all()}
+            </clipPath>
+          </>
+        )}
+      </defs>
+      {all()}
+      {sewn && (
+        <rect
+          data-number-sheen=""
+          clipPath={`url(#${id}c)`}
+          x={-reach}
+          y="-10"
+          width={2 * reach}
+          height="60"
+          fill={`url(#${id}h)`}
+          stroke="none"
         />
-      ))}
+      )}
+      {sewn && (
+        <g
+          data-number-stitch=""
+          fill="none"
+          stroke={light ? shade(color, 0.42) : tint(color, 0.45)}
+          strokeWidth=".5"
+          strokeDasharray="1.1 .9"
+        >
+          {all()}
+        </g>
+      )}
+      <g data-number-shade="" fill={`url(#${id}s)`} stroke={`url(#${id}s)`}>
+        {all()}
+      </g>
     </g>
   );
 }

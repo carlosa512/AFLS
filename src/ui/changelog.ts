@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.11',
+    date: '2026-12-17',
+    title: 'Numbers sewn onto the chest',
+    text: 'Jersey numbers now bend around the chest, with a stitched edge and a soft sheen, so they read as sewn-on cloth. Tall numbers are a little wider, with more room between the digits.',
+  },
+  {
     version: '0.5.10',
     date: '2026-12-17',
     title: 'Faces on the game banners',
