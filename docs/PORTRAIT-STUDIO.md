@@ -14,6 +14,10 @@ The game editor and Portrait Studio offer three more choices in each of these co
 
 New players and staff carry `portraitVersion: 2`. A missing version keeps the original feature rolls. Both versions accept the new editor choices. A retired player keeps his version, a former player who coaches draws from his player record, and a director who becomes a GM keeps the same version and identity.
 
+## Shuffle in the face editor (0.5.12)
+
+The game's face editor has a **Shuffle** menu beside its tabs: **Whole face**, or only the open tab. Each pick rolls a new face with the generator on the person's own skin tone (`src/ui/portraits/shuffle.ts`), then keeps it to what the dropdowns offer that person. Skin tone, expression, sleeves and outfit stay. **Undo** steps back through every change in the edit, Reset included. Spec: `docs/superpowers/specs/2026-12-19-face-editor-shuffle-design.md`.
+
 ## v40 · No grin, an easy look, smaller heads on linemen and coaches
 
 The owner reviewed the expressions again: "the open mouth grin still needed work", and asked for more looks so personalities read on the face.

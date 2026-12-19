@@ -4,6 +4,7 @@ import type { Coach, GeneralManager, League, Medic, Staff, StaffEdit } from '../
 import { StaffFaceEditor } from './faceEditor';
 import { Icon } from './icons';
 import { store } from './store';
+import { useUndo } from './undo';
 
 // The pencil on a coach's, scout's, medic's or general manager's card (spec
 // docs/superpowers/specs/2026-12-17-portraits-in-game-design.md, round 3): the face and outfit editor, and the card's
@@ -73,6 +74,7 @@ export function StaffLookForm({
   problem?: string | null;
   onSave?: (l: League) => void;
 }) {
+  const { change, undo, canUndo } = useUndo(draft, onDraft);
   return (
     <form
       className="identity-edit"
@@ -88,12 +90,21 @@ export function StaffLookForm({
       }}
     >
       {head}
-      <StaffFaceEditor league={league} person={person} draft={draft} onDraft={onDraft} />
+      <StaffFaceEditor league={league} person={person} draft={draft} onDraft={change} />
       <div className="row" style={{ gap: 8, gridColumn: '1 / -1', justifyContent: 'flex-end' }}>
         <button
           type="button"
           className="btn btn-sm btn-ghost"
-          onClick={() => onDraft({})}
+          onClick={undo}
+          disabled={!canUndo}
+          style={{ marginRight: 'auto' }}
+        >
+          Undo
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-ghost"
+          onClick={() => change({})}
           disabled={!Object.keys(draft).length}
         >
           Reset

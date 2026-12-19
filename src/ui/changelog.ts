@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.12',
+    date: '2026-12-19',
+    title: 'Shuffle a face',
+    text: 'The face editor has a Shuffle menu: roll a whole new face or just the tab you are on, keeping the skin tone and expression. Undo brings back one you passed.',
+  },
+  {
     version: '0.5.11',
     date: '2026-12-17',
     title: 'Numbers sewn onto the chest',

@@ -7,6 +7,7 @@ import { draftFor, FaceEditor, outfitChanges, pickTone, sleeveRows, StaffFaceEdi
 import { choicesOf, cutsOffered, GARMENT_NAMES } from './portraits/choices';
 import { features } from './portraits/face';
 import { tailoring } from './portraits/office';
+import { StaffLookForm } from './staffEditor';
 import { staffGarment } from './portraits/staff';
 
 const l = createLeague({ seed: 'face-editor' });
@@ -268,5 +269,23 @@ describe('Shuffle', () => {
       expect(words(html)).toContain('Shuffle');
       expect(html).not.toContain('role="menu"');
     }
+  });
+});
+
+describe('Undo', () => {
+  it('the edit form opens with Undo off: nothing to step back to yet', () => {
+    const coach = Object.values(l.coaches).find((c) => c.playerId === undefined)!;
+    const html = renderToStaticMarkup(
+      <StaffLookForm
+        league={l}
+        who={{ kind: 'coach', id: coach.id }}
+        person={coach}
+        draft={{}}
+        onDraft={noop}
+        onDone={noop}
+        label="Edit face"
+      />,
+    );
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Undo<\/button>/);
   });
 });
