@@ -466,7 +466,9 @@ export function signPlayer(
   if (walkedFrom !== undefined) noteDeparture(league, player, walkedFrom, 'walked');
   player.contract = prospectiveContract(league, player, teamId, offer, kind);
   setTeam(league, player, teamId);
-  assignAgent(league, player);
+  // A player new to the league (a street free agent) gets his agent here, weighted by the deal he just signed: reading
+  // the pay market instead would fill its cache mid-phase and move what the AI's later pay reads see.
+  assignAgent(league, player, offer.apy / league.caps[league.season]);
   // Paid over a starter in his room who's still on an older deal: it may not go down well.
   if (own && kind !== 'tag') snubCheck(league, player);
   if (kind !== 'tag') player.tagCount = 0; // a new deal ends any run of consecutive tags
