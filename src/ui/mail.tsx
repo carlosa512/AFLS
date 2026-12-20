@@ -7,7 +7,7 @@
 import { useState, type ReactNode } from 'react';
 import { tagYours } from '../engine/yourMoves';
 import { focusMatchups, type MatchupFact } from '../engine/opposition';
-import { periodLine, playerOfTheGame } from '../engine/awards';
+import { honorBadges, periodLine, playerHonors, playerOfTheGame } from '../engine/awards';
 import {
   asPromoted,
   chairHolder,
@@ -114,7 +114,7 @@ import { capSheet } from '../engine/finance/cap';
 import { userGame } from '../engine/league';
 import { allSeeds, PLAYOFF_ROUNDS, ROUND_NAMES } from '../engine/season/playoffs';
 import { computeRecords, divisionStandings } from '../engine/season/standings';
-import { statLine } from '../engine/stats';
+import { bestSeason, CAREER_TOTALS, careerLine, MAIN_STAT, statLine, statWords } from '../engine/stats';
 import type {
   AdviceRow,
   GazetteTable,
@@ -1681,26 +1681,67 @@ function ContractCards({
   );
 }
 
+const ROUND_WORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'];
+
+/**
+ * His career under his retirement letter: the numbers he never says himself. His years with the team he wrote to and
+ * how he came, his games and totals ("Since 2026" when his career began before the league's record), his best season
+ * and his season honors.
+ */
 function RetirementCards({ league, s }: { league: League; s: Extract<MailSubject, { kind: 'retirement' }> }) {
   const p = league.players[s.playerId];
   if (!p) return null;
-  const last = statLine(p, s.season - 1);
+  const teamId = p.statTeams?.[s.season - 1]?.at(-1) ?? league.userTeamId;
+  const team = league.teams[teamId];
+  const all = Object.keys(p.statTeams ?? {})
+    .map(Number)
+    .sort((a, b) => a - b);
+  const ours = all.filter((x) => p.statTeams![x].includes(teamId));
+  const years = ours.length ? (ours.length > 1 ? `${ours[0]}–${ours.at(-1)}` : `${ours[0]}`) : '';
+  const came =
+    p.draft?.teamId === teamId
+      ? `${ROUND_WORD[p.draft.round] ?? `round ${p.draft.round}`} round, ${p.draft.season}`
+      : '';
+  const line = careerLine(p);
+  const totals = [
+    `${line.gp ?? 0} games`,
+    ...CAREER_TOTALS[p.position].filter((k) => (line[k] ?? 0) > 0).map((k) => statWords(k, line[k]!)),
+  ].join(' · ');
+  const main = MAIN_STAT[p.position];
+  const best = main ? bestSeason(p, main) : null;
+  const honors = honorBadges(playerHonors(league, p.id))
+    .filter((h) => h.label !== 'Player of the Week' && h.label !== 'Player of the Month')
+    .map((h) => `${h.label} ${h.seasons.join(', ')}`)
+    .join(' · ');
+  const before = all.length > 0 && p.experience > all.length;
   return (
-    <Card>
+    <Card title={`His career · ${p.position} · No. ${p.jersey}`}>
       <Who
         league={league}
         p={p}
-        sub={`${p.position} · age ${p.age} · ${p.experience} seasons`}
+        sub={[`${team.city} ${years}`.trim(), came].filter(Boolean).join(' · ')}
         side={<span className="tag-pill">Retired</span>}
       />
-      {last && (
-        <>
-          <div className="eyebrow" style={{ marginTop: 10 }}>
-            Last season · {last.gp ?? 0} games
-          </div>
-          <StatTiles line={honorLine(p, last)} />
-        </>
-      )}
+      <div className="mail-kv">
+        <span>
+          <span className="eyebrow">{before ? `Since ${all[0]}` : 'Career'}</span>
+          <b>{totals}</b>
+        </span>
+        {best && (
+          <span>
+            <span className="eyebrow">Best season</span>
+            <b>
+              {statWords(main!, best.value)} ({best.season})
+            </b>
+          </span>
+        )}
+        {honors && (
+          <span>
+            <span className="eyebrow">Honors</span>
+            <b>{honors}</b>
+          </span>
+        )}
+      </div>
     </Card>
   );
 }

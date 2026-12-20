@@ -11,7 +11,8 @@ import { meetingMail, meetingNeedsYou } from './meetings/mail';
 import { conductLetters } from './conductMail';
 import { disputeMail, disputeNeedsYou } from './disputeMail';
 import { promiseMail, promisesNeedYou } from './promiseMail';
-import { director, doctor, headCoach, type Draft } from './senders';
+import { director, doctor, headCoach, playerSender, type Draft } from './senders';
+import { backupNote, heldRole, retirementLetter, saidIn } from './farewell';
 import { waiverLetterNeedsYou, waiverMail } from './waiverMail';
 import { draftNotesMail } from './draftNotes';
 import { watchAlertMail } from './watchMail';
@@ -37,9 +38,7 @@ import {
   AWARD_NAMES,
   FINAL_MVP_NAME,
   HONOR_SLOTS,
-  honorBadges,
   MONTHS,
-  playerHonors,
   playerOfTheGame,
   seasonAwards,
   weeklyAwards,
@@ -121,7 +120,6 @@ import {
 } from './staff';
 import { talentRanks } from './ownerBag';
 import { ordinal } from './opposition';
-import { careerLine } from './stats';
 import { isDeadlineDay, openOffers, pickLabel, TRADE_DEADLINE_WEEK } from './trade';
 import { activeLearning, formerPositions, moveProblem, reasonWords, suggestMove } from './training';
 import { leadPlayer, tradeIdentity } from './tradeNews';
@@ -529,66 +527,62 @@ function setbackMail(league: League, have: Set<string>): Draft[] {
   return out;
 }
 
-/** The start of the league year: players who retired. */
+/**
+ * The start of the league year: players who retired after finishing last season with us. A player who held a role here
+ * writes his own letter (`farewell.ts`); the rest are named in one note from the head coach. A player who left football
+ * from camp gets neither: he left us by a cut.
+ */
 function newYearMail(league: League, have: Set<string>): Draft[] {
   const out: Draft[] = [];
   const { season } = league;
-  const team = league.teams[league.userTeamId];
+  const teamId = league.userTeamId;
   // Expiring deals go in the director's contracts letter (`contractMail.ts`); old saves keep their agents' letters.
   const last = season - 1;
-  for (const p of Object.values(league.players)) {
-    // Retired this offseason after finishing last season with us.
-    if (!p.retired || p.statTeams?.[last]?.at(-1) !== team.id) continue;
-    const id = `retirement:${season}:${p.id}`;
-    if (have.has(id)) continue;
+  const gone = Object.values(league.players).filter(
+    (p) =>
+      p.retired &&
+      p.statTeams?.[last]?.at(-1) === teamId &&
+      !p.farewell?.camp &&
+      !have.has(`retirement:${season}:${p.id}`),
+  );
+  const said = saidIn(league, 'retirement:');
+  const role = gone.filter((p) => heldRole(league, p, teamId));
+  for (const p of role) {
+    const { subject, body } = retirementLetter(league, p, teamId, said);
     out.push({
-      id,
+      id: `retirement:${season}:${p.id}`,
       season,
       phase: 'resign',
       week: 0,
-      from: fullName(p),
+      ...playerSender(p),
       category: 'retirement',
-      subject: `${fullName(p)} retires`,
-      body: p.retiredConcussions
-        ? `After ${plural(p.experience, 'season')} in the league and ${p.retiredConcussions} concussions, I've decided my health has to come first. Thank you to everyone in the ${teamName(team)} organization, my teammates and our fans.`
-        : `After ${plural(p.experience, 'season')} in the league${careerWords(league, p)}, I've decided it's time to retire. Thank you to everyone in the ${teamName(team)} organization, my teammates and our fans.`,
+      subject,
+      body,
       actions: [{ kind: 'player', playerId: p.id }],
     });
   }
+  const rest = gone.filter((p) => !role.includes(p));
+  const noteId = `retired:${season}`;
+  if (rest.length && !have.has(noteId)) {
+    const { subject, body } = backupNote(
+      league,
+      rest,
+      teamId,
+      role.length > 0 || [...have].some((id) => id.startsWith(`retirement:${season}:`)),
+    );
+    out.push({
+      id: noteId,
+      season,
+      phase: 'resign',
+      week: 0,
+      ...headCoach(league),
+      category: 'retirement',
+      subject,
+      body,
+      actions: [],
+    });
+  }
   return out;
-}
-
-/**
- * What a career added up to, for a retirement letter (", 38,412 passing yards and 241 touchdowns,
- * and two All-League teams"): his totals by position and his honors, or nothing when neither says much.
- */
-function careerWords(league: League, p: Player): string {
-  const s = careerLine(p);
-  const n = (k: keyof StatLine) => (s[k] as number | undefined) ?? 0;
-  const big = (x: number) => x.toLocaleString('en-US');
-  let totals = '';
-  if (p.position === 'QB' && n('passYds') >= 5000)
-    totals = `${big(n('passYds'))} passing yards and ${plural(n('passTd'), 'touchdown')}`;
-  else if (p.position === 'RB' && n('rushYds') >= 2000)
-    totals = `${big(n('rushYds'))} rushing yards and ${plural(n('rushTd'), 'touchdown')}`;
-  else if ((p.position === 'WR' || p.position === 'TE') && n('rec') >= 150)
-    totals = `${big(n('rec'))} catches for ${big(n('recYds'))} yards`;
-  else if (['DT', 'EDGE'].includes(p.position) && n('sacks') >= 20)
-    totals = `${n('sacks') % 1 ? n('sacks').toFixed(1) : n('sacks')} sacks`;
-  else if (['LB', 'CB', 'S'].includes(p.position) && n('tackles') >= 300)
-    totals = `${big(n('tackles'))} tackles${n('defInt') >= 5 ? ` and ${plural(n('defInt'), 'interception')}` : ''}`;
-  const honors = honorBadges(playerHonors(league, p.id)).filter(
-    (h) => h.label !== 'Player of the Week' && h.label !== 'Player of the Month',
-  );
-  const honored = honors.length
-    ? list(
-        honors
-          .slice(0, 2)
-          .map((h) => `${small(h.seasons.length)} ${h.label} honor${h.seasons.length === 1 ? '' : 's'}`),
-      )
-    : '';
-  if (!totals && !honored) return '';
-  return `, ${[totals, honored].filter(Boolean).join(', and ')},`;
 }
 
 /** The combine report, the day free agency opens: as in the NFL, the combine wraps up just before it. */
@@ -788,6 +782,7 @@ export type MailSubject =
   | { kind: 'award'; season: number; playerId: number; period: 'week' | 'month' | 'year'; weeks: [number, number] }
   | { kind: 'contract'; season: number; playerId: number }
   | { kind: 'retirement'; season: number; playerId: number }
+  | { kind: 'retiredNote'; season: number }
   | { kind: 'combine'; season: number }
   | { kind: 'draftDay'; season: number }
   | { kind: 'draftClass'; season: number }
@@ -886,6 +881,8 @@ export function mailSubject(m: InboxMessage): MailSubject | null {
   // Where are they now: the yearly letter `former:{season}`, a note `former:{season}:n:{person}:{moment}`.
   if (category === 'former') return { kind: 'former', season };
   if (category === 'gazette') return { kind: 'gazette', season };
+  // The head coach's note for the players who retired without a role here: `retired:{season}`.
+  if (category === 'retired') return { kind: 'retiredNote', season };
   // SNN's weekly edition: `snn:{season}:w{week}`, or `snn:{season}:p{round}` in the playoffs; a big day's is
   // `snn:{season}:d:{day}`.
   if (category === 'snn') return { kind: 'edition', season, week: m.week };
@@ -3386,6 +3383,8 @@ export function threadLabel(t: MailThread): { from: string; subject: string } {
 
 /** One person's line inside a folded thread: the subject without what the thread already says. */
 export function memberTitle(m: InboxMessage): string {
+  // A retirement letter's subject is in his own words ("I'm retiring"): the fold names him instead.
+  if (m.id.startsWith('retirement:') && !/ retires$/.test(m.subject)) return m.from.replace(/, [A-Z]+$/, '');
   return m.subject
     .replace(/'s contract is up$/, '')
     .replace(/ is cleared to play$/, '')

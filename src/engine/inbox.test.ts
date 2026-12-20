@@ -1,3 +1,4 @@
+import { heldRole } from './farewell';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DAYS } from './snnDays';
 import {
@@ -334,9 +335,16 @@ describe('inbox', () => {
     expect(deals).toHaveLength(expiringPlayers(league, league.userTeamId).length ? 1 : 0);
     for (const m of deals) expect(needsYou(league, m)).toBe(true);
     const retired = Object.values(league.players).filter(
-      (p) => p.retired && p.statTeams?.[league.season - 1]?.at(-1) === league.userTeamId,
+      (p) => p.retired && p.statTeams?.[league.season - 1]?.at(-1) === league.userTeamId && !p.farewell?.camp,
     );
-    expect(year.filter((m) => m.category === 'retirement')).toHaveLength(retired.length);
+    // A letter from each player who held a role here, one note from the head coach for the rest.
+    const role = retired.filter((p) => heldRole(league, p, league.userTeamId));
+    expect(year.filter((m) => m.id.startsWith('retirement:'))).toHaveLength(role.length);
+    expect(year.filter((m) => m.id === `retired:${league.season}`)).toHaveLength(role.length < retired.length ? 1 : 0);
+    for (const m of year.filter((m) => m.category === 'retirement')) {
+      expect(m.body).not.toMatch(/,,/);
+      expect(needsYou(league, m)).toBe(false);
+    }
     // The NFL's combine wraps up just before free agency opens: not yet.
     expect(league.inbox!.some((m) => m.id === `scouting:${league.season}:combine`)).toBe(false);
     // Our GM's deal is up: the owner's extension offer must be answered before the window closes.

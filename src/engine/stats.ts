@@ -1,4 +1,4 @@
-import type { League, Player, StatKey, StatLine } from './types';
+import type { League, Player, Position, StatKey, StatLine } from './types';
 import { qualifies, RATES, type RateKey } from './qualify';
 import { MAX_STATS } from './types';
 
@@ -17,6 +17,68 @@ export function careerLine(p: Player): StatLine {
   const total: StatLine = {};
   for (const line of Object.values(p.stats)) addStats(total, line);
   return total;
+}
+
+/** The totals a career is told by at each position (a retirement card, SNN's retirement story). Linemen have none. */
+export const CAREER_TOTALS: Record<Position, StatKey[]> = {
+  QB: ['passYds', 'passTd'],
+  RB: ['rushYds', 'rushTd'],
+  WR: ['rec', 'recYds', 'recTd'],
+  TE: ['rec', 'recYds', 'recTd'],
+  OL: [],
+  DT: ['sacks'],
+  EDGE: ['sacks'],
+  LB: ['tackles', 'sacks'],
+  CB: ['defInt'],
+  S: ['defInt'],
+  K: ['fgMade'],
+  P: ['punts'],
+};
+
+/** The one stat a position's careers are ranked by (a best season, the Hall's place among careers). Linemen have none. */
+export const MAIN_STAT: Record<Position, StatKey | null> = {
+  QB: 'passYds',
+  RB: 'rushYds',
+  WR: 'recYds',
+  TE: 'recYds',
+  OL: null,
+  DT: 'sacks',
+  EDGE: 'sacks',
+  LB: 'tackles',
+  CB: 'defInt',
+  S: 'defInt',
+  K: 'fgMade',
+  P: 'punts',
+};
+
+/** A total in words after its number: "61 sacks", "7,880 rushing yards". */
+export const STAT_WORDS: Partial<Record<StatKey, [one: string, many: string]>> = {
+  passYds: ['passing yard', 'passing yards'],
+  passTd: ['touchdown pass', 'touchdown passes'],
+  rushYds: ['rushing yard', 'rushing yards'],
+  rushTd: ['rushing touchdown', 'rushing touchdowns'],
+  rec: ['catch', 'catches'],
+  recYds: ['receiving yard', 'receiving yards'],
+  recTd: ['receiving touchdown', 'receiving touchdowns'],
+  sacks: ['sack', 'sacks'],
+  tackles: ['tackle', 'tackles'],
+  defInt: ['interception', 'interceptions'],
+  fgMade: ['field goal', 'field goals'],
+  punts: ['punt', 'punts'],
+};
+
+/** "7,880 rushing yards", "61.5 sacks". */
+export const statWords = (key: StatKey, n: number) =>
+  `${n.toLocaleString('en-US', { maximumFractionDigits: 1 })} ${STAT_WORDS[key]?.[n === 1 ? 0 : 1] ?? key}`;
+
+/** His best regular season at one stat, or null when he never recorded it. */
+export function bestSeason(p: Player, key: StatKey): { season: number; value: number } | null {
+  let best: { season: number; value: number } | null = null;
+  for (const [s, line] of Object.entries(p.stats)) {
+    const v = line[key] ?? 0;
+    if (v > 0 && (!best || v > best.value)) best = { season: Number(s), value: v };
+  }
+  return best;
 }
 
 export function statLine(p: Player, scope: StatScope): StatLine | undefined {

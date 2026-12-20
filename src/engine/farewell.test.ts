@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { coachOfPlayer } from './coaching';
-import { backupNote, farewellFacts, farewellVoice, retirementLetter } from './farewell';
+import { backupNote, farewellFacts, farewellVoice, heldRole, retirementLetter } from './farewell';
+import { deliverMail } from './inbox';
 import { FAREWELL_LINES, FAREWELL_PLAIN, type FarewellCase, type FarewellSlot } from './farewellLines';
 import { letterBreaks } from './letterRules';
 import { createLeague } from './generate';
@@ -129,5 +130,42 @@ describe('the farewell words', () => {
     expect(one.subject).toBe(`${four[0].firstName} ${four[0].lastName} retires`);
     expect(one.body).toContain('has retired.');
     expect(letterBreaks(one.body)).toEqual([]);
+  });
+});
+
+describe('an old save', () => {
+  it('writes an old save veteran in the plain voice', () => {
+    const p = Object.values(l.players).find((x) => x.retired && x.statTeams?.[l.season - 1])!;
+    const veteran = { ...p, farewell: undefined, experience: 11 };
+    const { subject, body } = retirementLetter(l, veteran, lastTeam(p), []);
+    expect(letterBreaks(body, { quotes: true })).toEqual([]);
+    expect(`${subject} ${body}`).not.toMatch(/,,/);
+    expect(farewellFacts(l, veteran, lastTeam(p)).seasons).toBe(11);
+  });
+});
+
+describe('the new league year mail', () => {
+  it('files a letter for each player with a role and one note for the rest', () => {
+    const last = l.season - 1;
+    const gone = Object.values(l.players).filter((p) => p.retired && p.statTeams?.[last]);
+    // A team that lost both kinds of player.
+    const teamId = l.teams.findIndex((t) => {
+      const ours = gone.filter((p) => p.statTeams![last].at(-1) === t.id);
+      return ours.some((p) => heldRole(l, p, t.id)) && ours.some((p) => !heldRole(l, p, t.id));
+    });
+    expect(teamId).toBeGreaterThanOrEqual(0);
+    const m = structuredClone(l);
+    m.userTeamId = teamId;
+    m.inbox = [];
+    deliverMail(m);
+    const ours = gone.filter((p) => p.statTeams![last].at(-1) === teamId);
+    const role = ours.filter((p) => heldRole(l, p, teamId));
+    const letters = m.inbox!.filter((x) => x.id.startsWith('retirement:'));
+    expect(letters.map((x) => x.id).sort()).toEqual(role.map((p) => `retirement:${l.season}:${p.id}`).sort());
+    for (const x of letters) expect(x.from).toMatch(/, [A-Z]+$/);
+    const note = m.inbox!.filter((x) => x.id === `retired:${l.season}`);
+    expect(note).toHaveLength(1);
+    expect(note[0].subject).toMatch(/more players? retire|retires$/);
+    for (const p of ours.filter((p) => !role.includes(p))) expect(note[0].body).toContain(p.lastName);
   });
 });
