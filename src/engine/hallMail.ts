@@ -5,7 +5,7 @@
  * in the sim reads them. The words are `hallVoice.ts` and the players' own `farewellLines.ts`.
  */
 import { electedLetter, heldRole, saidIn } from './farewell';
-import { HALL, hallMember, lastSeason, playerCase, type HallCandidate, type HallVote } from './hall';
+import { ballotBar, HALL, hallMember, lastSeason, playerCase, type HallCandidate, type HallVote } from './hall';
 import { ballotLine, classOpening, posWord, staffElected } from './hallVoice';
 import { playerSender, type Draft } from './senders';
 import type { League, MailSection, Player } from './types';
@@ -162,5 +162,5 @@ export function hallLine(league: League, p: Player): string | null {
   if (last === null) return null;
   const firstVote = last + HALL.wait;
   if (latest && latest.season >= firstVote) return null;
-  return playerCase(league, p) >= HALL.floor ? `Eligible for the Class of ${firstVote + 1}` : null;
+  return playerCase(league, p) >= ballotBar(league) ? `Eligible for the Class of ${firstVote + 1}` : null;
 }

@@ -2,7 +2,17 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createLeague } from './generate';
-import { electFrom, HALL, hallMember, holdVote, yesChance, type HallCandidate, type HallVote } from './hall';
+import {
+  ballotBar,
+  electFrom,
+  HALL,
+  hallMember,
+  holdVote,
+  playerCase,
+  yesChance,
+  type HallCandidate,
+  type HallVote,
+} from './hall';
 import { playWeek, simToEndOfRegularSeason } from './league';
 import { activePlayers, retirePlayer, setTeam } from './roster';
 import { playoffGames } from './season/playoffs';
@@ -96,6 +106,24 @@ describe('the Hall of Fame vote', () => {
       return onBallot(holdVote(l), 'player', p.id)!.votes;
     };
     expect(votesAfter(4)).toBeGreaterThan(votesAfter(0));
+  });
+
+  it('sets the bar to make a ballot at the weakest case on a full one', () => {
+    const l = createLeague({ seed: 'hall-bar' });
+    expect(ballotBar(l)).toBe(HALL.floor);
+    const last = l.season;
+    const spots: Position[] = ['QB', 'RB', 'WR', 'EDGE'];
+    const full = Array.from({ length: HALL.ballotPlayers }, (_, i) => retiree(l, last, 2 + (i % 3), spots[i % 4]));
+    l.hall = [
+      {
+        season: last + 3,
+        classOf: last + 4,
+        ballot: full.map((p) => ({ kind: 'player' as const, id: p.id, votes: 10, year: 1 })),
+        elected: [],
+      },
+    ];
+    expect(ballotBar(l)).toBe(Math.min(...full.map((p) => playerCase(l, p))));
+    expect(ballotBar(l)).toBeGreaterThan(HALL.floor);
   });
 
   it('caps a class and breaks ties', () => {

@@ -1,6 +1,14 @@
 import { useEffect, type CSSProperties } from 'react';
 import { cityColor, FOUNDERS, realMarks, REAL_CATEGORIES, type Founder } from '../../engine/data/history';
-import { HALL, hallMembers, lastSeason, playerCase, type HallCandidate, type HallVote } from '../../engine/hall';
+import {
+  ballotBar,
+  HALL,
+  hallMembers,
+  lastSeason,
+  playerCases,
+  type HallCandidate,
+  type HallVote,
+} from '../../engine/hall';
 import { LEADER_CATEGORIES } from '../../engine/stats';
 import type { Coach, GeneralManager, League, Player } from '../../engine/types';
 import { Panel, PlayerLink } from '../components';
@@ -23,9 +31,12 @@ const yearsOf = (from: number, to: number) => (from === to ? String(from) : `${f
 const ordinal = (n: number) =>
   `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 
-/** A run of seasons with one team, as "DAL 2026–2031". */
-const runsText = (league: League, runs: { teamId: number; from: number; to: number }[]) =>
-  runs.map((r) => `${league.teams[r.teamId].abbrev} ${yearsOf(r.from, r.to)}`).join(' · ');
+/** His teams in order and his years, as "PIT, DAL · 2026–2042". */
+function runsText(league: League, runs: { teamId: number; from: number; to: number }[]): string {
+  if (!runs.length) return '';
+  const teams = [...new Set(runs.map((r) => league.teams[r.teamId].abbrev))].join(', ');
+  return `${teams} · ${yearsOf(Math.min(...runs.map((r) => r.from)), Math.max(...runs.map((r) => r.to)))}`;
+}
 
 /** A coach's (as head coach) or GM's teams, in order, from his career. */
 function staffRuns(kind: 'coach' | 'gm', person: Coach | GeneralManager) {
@@ -157,10 +168,15 @@ function teamsOf(league: League, c: HallCandidate): string {
 const posOf = (league: League, c: HallCandidate) =>
   c.kind === 'player' ? (league.players[c.id]?.position ?? '') : c.kind === 'coach' ? 'Head coach' : 'General manager';
 
-/** Retired players whose first vote is still to come and whose case would make a ballot, by the class they can join. */
+/**
+ * Retired players whose first vote is still to come and whose case would make a ballot today (`ballotBar`), the
+ * strongest a ballot holds, by the class they can join.
+ */
 function eligibleSoon(league: League): { p: Player; classOf: number }[] {
   const latest = hallVotes(league)[0];
   const seen = new Set((league.hall ?? []).flatMap((v) => v.ballot.map((c) => `${c.kind}:${c.id}`)));
+  const read = playerCases(league);
+  const bar = ballotBar(league);
   const out: { p: Player; classOf: number; score: number }[] = [];
   for (const p of Object.values(league.players)) {
     if (!p.retired || seen.has(`player:${p.id}`)) continue;
@@ -168,10 +184,14 @@ function eligibleSoon(league: League): { p: Player; classOf: number }[] {
     if (last === null) continue;
     const firstVote = last + HALL.wait;
     if (latest && latest.season >= firstVote) continue;
-    const score = playerCase(league, p);
-    if (score >= HALL.floor) out.push({ p, classOf: firstVote + 1, score });
+    const score = read(p);
+    if (score >= bar) out.push({ p, classOf: firstVote + 1, score });
   }
-  return out.sort((a, b) => a.classOf - b.classOf || b.score - a.score).map(({ p, classOf }) => ({ p, classOf }));
+  return out
+    .sort((a, b) => b.score - a.score)
+    .slice(0, HALL.ballotPlayers)
+    .sort((a, b) => a.classOf - b.classOf || b.score - a.score)
+    .map(({ p, classOf }) => ({ p, classOf }));
 }
 
 function BallotTable({ league, vote, kinds }: { league: League; vote: HallVote; kinds: 'player' | 'staff' }) {

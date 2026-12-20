@@ -162,6 +162,32 @@ export function playerCase(league: League, p: Player): number {
   return caseReader(league)(p);
 }
 
+/** Every player's case from one read of the league's careers, for a screen that weighs many. */
+export const playerCases = (league: League): ((p: Player) => number) => caseReader(league);
+
+const barCache = new WeakMap<HallVote, number>();
+/**
+ * The weakest case that would make a ballot now: the weakest player on the latest ballot when it was full, else the
+ * floor. "Eligible soon" and a retirement's "eligible for the Class of" read it, so a mature league names only players
+ * who would be voted on.
+ */
+export function ballotBar(league: League): number {
+  const latest = (league.hall ?? []).reduce<HallVote | undefined>(
+    (best, v) => (!best || v.season > best.season ? v : best),
+    undefined,
+  );
+  if (!latest) return HALL.floor;
+  const kept = barCache.get(latest);
+  if (kept !== undefined) return kept;
+  const players = latest.ballot.flatMap((c) =>
+    c.kind === 'player' && league.players[c.id] ? [league.players[c.id]] : [],
+  );
+  const read = caseReader(league);
+  const bar = players.length < HALL.ballotPlayers ? HALL.floor : Math.max(HALL.floor, Math.min(...players.map(read)));
+  barCache.set(latest, bar);
+  return bar;
+}
+
 /** Seasons his team finished above .500 in the regular season. */
 const winningSeasons = (r: { seasons: { regular: { w: number; l: number } }[] }) =>
   r.seasons.filter((s) => s.regular.w > s.regular.l).length;

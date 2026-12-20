@@ -105,6 +105,10 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
 - `npm run former-letters [-- seed] [--seasons n] [--counts]` — a preview, not a check: seasons of the director's
   "where are they now" letters and notes in `.check/former-letters.md`; `--counts` heads it with key people, letter rows
   and notes a season for three seeds, the figures `FORMER`, `LETTER` and `NOTES` are tuned from.
+- `npm run hall [-- seed] [--seasons n] [--counts] [--save out.json]` — a preview, not a check: seasons of Hall of Fame
+  votes, every ballot and class and the Hall's letters in `.check/hall.md` (about 30 seconds a season); `--counts` heads
+  it with each class against the targets `HALL` (`hall.ts`) is tuned to. `--from save.json` replays every vote on a
+  played league in seconds, the fast probe for tuning.
 - `npm run letters [-- name]` — a preview, not a check: every line the letters in the inbox can say, read from the
   source of the files that word them (`LETTER_FILES` in `letterRules.ts`), by file and line in `.check/letters.txt`,
   with the lines that break a house rule at the top (`docs/NEWS.md`, "Words in a letter"). Run it after adding or
@@ -364,6 +368,13 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
     can check (`letterBreaks`, `wordBreaks`) and `letterRules.test.ts` holds every line of `LETTER_FILES` to it, so a
     new file that words a letter goes in that list. `npm run mail-preview` builds saves at each moment and
     `npm run screens -- --mail <prefixes>` shoots the letters
+  - `farewell.ts`, `hall.ts`, `hallMail.ts` retirement and the Hall of Fame (spec
+    `docs/superpowers/specs/2026-12-19-retirement-and-hall-of-fame-design.md`, `docs/NEWS.md`): a retiring player's
+    letter in his own voice (`Player.farewell`, saved as he retires; words in `farewellLines.ts`), the NFL's real marks
+    and the Hall's founders by number, city and years (`data/history.ts`, never a name), and the Hall's yearly vote the
+    week of the final (`holdVote`, its own `${seed}:hall:${season}` stream, kept in `League.hall`; `HALL` the numbers,
+    tuned with `npm run hall`). Screens read a member through `hallMember` (the gold pill and HOF tag, `ui/hall.tsx`).
+    Record-keeping only: nothing in the sim reads it (`hall.test.ts` holds who may import it)
   - `formerPeople.ts`, `formerNews.ts`, `formerMail.ts` where are they now (spec
     `docs/superpowers/specs/2026-12-04-where-are-they-now-design.md`): your key people, worked out from records each
     time (`keyPeople`: starters, picks, captains, big moves and coordinators under your GM, wherever he worked, who have
