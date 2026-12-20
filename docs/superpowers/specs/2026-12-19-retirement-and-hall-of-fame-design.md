@@ -104,6 +104,10 @@ retire", and `memberTitle` learns the new subjects.
   `playerQuoteLines.ts` does. New moments: `retired` (with narrower cases for one team, a title, a captaincy, a
   starting season, concussions, coaching next) and, in Part 3, `elected`. Every line goes through `letterRules.ts`
   (the file joins `LETTER_FILES` with `quotes: true`).
+- **One voice per player across the game.** The letter uses the per-personality voices of `playerQuoteLines.ts` (the
+  ones his SNN quotes use), not the three money-talk voices of the contract threads (`voiceOf` in `threadVoice.ts`:
+  proud, loyal, plain). A retired player has no agent (`Player.agent` is absent once retired), so no agent writes for
+  him.
 - **His voice must be saved at retirement.** He is slimmed in the same `beginOffseason` call he retires in
   (`offseason/index.ts`), so his traits are gone by the time mail is delivered. Keep one small object on the player,
   added to `RETIRED_KEEP`: `farewell?: { voice: PersonalityName; season: number }`, his personality at retirement
@@ -218,7 +222,7 @@ The weights are a tuning step (below); the scratch model the examples used is a 
 
 ### What is kept
 
-`League.hall` (save format 110, with a migration that adds it empty and needs nothing else): one entry a season voted,
+`League.hall` (save format 111, with a migration that adds it empty and needs nothing else): one entry a season voted,
 each with its ballot (kind, id, votes, his year on the ballot) and who was elected. Members, the current ballot, who
 dropped off and first-ballot status are all read from it. Founders are not stored. Retired players, coaches and GMs
 are already kept whole enough to show (`RETIRED_KEEP`, `retiredCoaches`, `gms`).
@@ -268,7 +272,7 @@ Words follow "Words on a screen": no paragraph describing the panel; the 80% rul
   same games.
 - **House rules** (`docs/NEWS.md`, "Words in a letter" and SNN's rules) for every letter, note and story. American
   football English on every screen.
-- **Save**: `SAVE_VERSION` 110, a `migrate.ts` step, `League` stays plain JSON.
+- **Save**: `SAVE_VERSION` 111 (main is at 110 with agents), a `migrate.ts` step, `League` stays plain JSON.
 
 ## Calibration
 
@@ -302,7 +306,7 @@ check.
 
 ## How it ships
 
-One pull request (the owner's call), one patch bump with one changelog entry. Inside it, build in this order so each
+One pull request (the owner's call), one patch bump (0.5.12 on main, so 0.5.13) with one changelog entry. Inside it, build in this order so each
 part stands on the last:
 
 1. **Retirement letters**: the saved voice, the letter and its card, the head coach's note, SNN's retirement tile, the
