@@ -18,6 +18,12 @@ New players and staff carry `portraitVersion: 2`. A missing version keeps the or
 
 The game's face editor has a dropdown and a **Shuffle** button beside its tabs: the dropdown picks **Whole face** or only the open tab, and each press of Shuffle rolls a new face with the generator on the person's own skin tone (`src/ui/portraits/shuffle.ts`), then keeps it to what the dropdowns offer that person. Skin tone, expression, sleeves and outfit stay. **Undo** steps back through every change in the edit, Reset included. Spec: `docs/superpowers/specs/2026-12-19-face-editor-shuffle-design.md`.
 
+## Softer arms (0.5.13)
+
+The owner on the arms shaped by build: the variety is good, but the shading "reads like a juiced up body builder".
+Every shading layer on a bare arm is now lighter, and the definition each player rolls is capped, so the crease under
+the biceps is never drawn (`ARM_TONE` in `kits.tsx`). The arm's shape still follows his build and his own roll.
+
 ## v40 · No grin, an easy look, smaller heads on linemen and coaches
 
 The owner reviewed the expressions again: "the open mouth grin still needed work", and asked for more looks so personalities read on the face.
