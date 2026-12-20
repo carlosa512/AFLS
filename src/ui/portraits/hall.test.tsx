@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { art, samples, stages } from '../../../scripts/portrait-looks';
+import { HALL as HALL_SET, modes, reviewLook } from '../../../scripts/portrait-review';
 import type { Player } from '../../engine/types';
 import { shade, tint } from '../color';
 import { keepsScar } from './face';
@@ -106,5 +108,25 @@ describe('the gold jacket', () => {
     expect(svg).toContain('data-trim="crest"');
     expect(svg).toContain(`fill="${HALL.blouse}"`);
     for (const trim of ['necklace', 'pin', 'pocket']) expect(svg).not.toContain(`data-trim="${trim}"`);
+  });
+
+  it("dresses the studio's fifth stage in the club's colors", () => {
+    expect(stages.at(-1)).toBe('hall');
+    expect(art(samples[0], 'hall', 200).colors).toEqual({ primary: '#00338d', secondary: '#c60c30' });
+    expect(art({ ...samples[2], hall: true }, 'coach', 200).hall).toBe(true);
+  });
+
+  it('fills the Hall of Fame review set with players, coaches and women GMs in the jacket', () => {
+    expect(modes[HALL_SET]).toBe('Hall of Fame');
+    const ids = Array.from({ length: 200 }, (_, i) => (i % 5 === 4 ? 'W' : 'R') + String(300000 + i));
+    const looks = ids.map((id) => reviewLook(id, HALL_SET));
+    const men = looks.filter((l) => !l.woman);
+    for (const l of looks.filter((l) => l.woman)) expect([l.role, l.hall]).toEqual(['gm', true]);
+    for (const l of men) expect(l.role === 'hall' || (['coach', 'gm'].includes(l.role) && l.hall === true)).toBe(true);
+    const players = men.filter((l) => l.role === 'hall');
+    expect(players.length / men.length).toBeGreaterThanOrEqual(0.6);
+    expect(players.length / men.length).toBeLessThanOrEqual(0.85);
+    expect(men.some((l) => l.role === 'coach')).toBe(true);
+    for (const l of players) expect(l.age).toBeGreaterThanOrEqual(36);
   });
 });

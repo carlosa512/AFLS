@@ -44,6 +44,7 @@ import {
   hairNames,
   staffs,
   allRoles,
+  schoolDays,
   stages,
   references,
   reviewCases,
@@ -151,7 +152,7 @@ function Studio() {
       ? a.role
       : undefined;
   const tops = job ? [...new Set(wardrobeFor(job, a.woman))] : [];
-  const rolesMenu = a.woman ? staffs : [...allRoles, ...stages.slice(0, 3)];
+  const rolesMenu = a.woman ? staffs : [...allRoles, ...stages.filter((r) => r !== 'pro')];
   const kit = a.role === 'pro' || a.role === 'college';
   // Players in uniform may wear eye black or a nose strip; only staff wear glasses.
   const marks = kit ? [0, 1, 2, 3, 4, 5] : [0, 1, 4, 5];
@@ -527,7 +528,7 @@ function Studio() {
             </div>
             <div>
               <div className="controls">
-                {stages.includes(a.role) && a.role !== 'pro'
+                {schoolDays.includes(a.role)
                   ? school
                   : choose(
                       'Team',
@@ -636,9 +637,11 @@ function Studio() {
                     height and weight for new faces
                   </label>
                   {a.role === 'pro' && <div className="staff">{school}</div>}
-                  {a.role === 'coach' && (
+                  {job && (
                     <div className="staff">
-                      {choose('Headset', ['Off', 'On'], Number(headset), (i) => edit({ headset: !!i }))}
+                      {a.role === 'coach' &&
+                        choose('Headset', ['Off', 'On'], Number(headset), (i) => edit({ headset: !!i }))}
+                      {choose('Hall of Fame', ['Off', 'On'], Number(!!a.hall), (i) => edit({ hall: !!i }))}
                     </div>
                   )}
                   <div className="file">
