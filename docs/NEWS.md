@@ -445,9 +445,10 @@ Hall's vote is the one new draw, on its own stream (`${seed}:hall:${season}`), a
 - **The record book** opens with the NFL's real marks (`data/history.ts`): a key, a position, a jersey number, the
   cities as they were then and the years, never a name. SNN's weekly edition tells a record falling (`recordStory`),
   naming the mark he passed by number, city and year.
-- **The Hall of Fame** (`hall.ts`): the founders are the real first-place holders, retired. Each season, the week of
+- **The Hall of Fame** (`hall.ts`): it opens with real members of the NFL's Hall (`REAL_MEMBERS`, up to 20 a position,
+  every inducted holder of a mark among them), each with his class. Each season, the week of
   the final, 48 voters vote on up to 15 retired players and 5 retired head coaches and general managers, eligible
-  three seasons after their last for ten ballots, off after a vote under 5%. 80% elects, at most 7 players and 2
+  three seasons after their last for ten ballots, off after a vote under 5%. 80% elects, at most 5 players and 2
   coaches or general managers a class. A case is read from public records only (awards, All-League teams, titles,
   seasons as a starter, his place among his position's careers), and voters warm to a name a little with each ballot
   it has been on (`HALL.momentum`). Your own general manager is never a candidate.

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { FOUNDERS } from '../engine/data/history';
+import { REAL_MEMBERS } from '../engine/data/history';
 import { createLeague } from '../engine/generate';
 import { activePlayers, retirePlayer, setTeam } from '../engine/roster';
 import type { Coach, League, Player } from '../engine/types';
@@ -11,6 +11,7 @@ import { NavContext, type Nav } from './nav';
 import { CoachCard, CoachLink } from './screens/Coaches';
 import { GmCard } from './screens/GeneralManagers';
 import { PlayerCard } from './screens/PlayerCard';
+import { askForPlaque } from './screens/HallOfFame';
 import { Stats } from './screens/Stats';
 
 const nav = {
@@ -65,10 +66,28 @@ function withVote() {
 }
 
 describe('the Hall of Fame tab', () => {
-  it("shows every founder's plaque before a down is played", () => {
+  it('shows the earlier members a position at a time, quarterbacks first, each with his class', () => {
     const html = render(<Stats league={createLeague({ seed: 'hall-tab' })} tab="hall" />);
-    for (const f of FOUNDERS) expect(html).toContain(`id="plaque-${f.key}"`);
+    expect(html).toContain('Earlier members');
+    expect(html).not.toContain('Founding');
+    expect(html).toContain('aria-label="Filter by position"');
+    for (const m of REAL_MEMBERS) {
+      if (m.position === 'QB') {
+        expect(html).toContain(`id="plaque-${m.key}"`);
+        expect(html).toContain(`Class of ${m.inducted}`);
+      } else expect(html).not.toContain(`id="plaque-${m.key}"`);
+    }
     expect(html).not.toContain('Stats appear once the first week is played.');
+  });
+
+  it("opens at a record holder's position when his record row asks for his plaque", () => {
+    const corner = REAL_MEMBERS.find((m) => m.position === 'CB')!;
+    askForPlaque(corner.key);
+    const html = render(<Stats league={createLeague({ seed: 'hall-tab' })} tab="hall" />);
+    // No effect runs on the server, so the request is still standing: clear it for the tests after this one.
+    askForPlaque('');
+    expect(html).toContain(`id="plaque-${corner.key}"`);
+    expect(html).not.toContain(`id="plaque-${REAL_MEMBERS.find((m) => m.position === 'QB')!.key}"`);
   });
 
   it('shows no class and no ballot while every vote has had nobody to vote on', () => {
@@ -78,7 +97,7 @@ describe('the Hall of Fame tab', () => {
       { season: 2027, classOf: 2028, ballot: [], elected: [] },
     ];
     const html = render(<Stats league={l} tab="hall" />);
-    expect(html).toContain('Founding members');
+    expect(html).toContain('Earlier members');
     expect(html).not.toContain('Class of 2027');
     expect(html).not.toContain('The ballot');
     expect(html).not.toContain('aria-label="Class"');

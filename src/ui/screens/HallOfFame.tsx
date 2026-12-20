@@ -1,5 +1,5 @@
-import { useEffect, type CSSProperties } from 'react';
-import { cityColor, FOUNDERS, realMarks, REAL_CATEGORIES, type Founder } from '../../engine/data/history';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { holderColor, realMarks, REAL_CATEGORIES, REAL_MEMBERS, type RealMember } from '../../engine/data/history';
 import {
   ballotBar,
   HALL,
@@ -10,8 +10,8 @@ import {
   type HallVote,
 } from '../../engine/hall';
 import { LEADER_CATEGORIES } from '../../engine/stats';
-import type { Coach, GeneralManager, League, Player } from '../../engine/types';
-import { Panel, PlayerLink } from '../components';
+import type { Coach, GeneralManager, League, Player, Position } from '../../engine/types';
+import { Panel, PlayerLink, PositionFilter } from '../components';
 import { GmLink } from '../gm';
 import { CoachLink } from './Coaches';
 import { teamRuns } from './PlayerCard';
@@ -85,8 +85,8 @@ function VoteBar({ votes, elected }: { votes: number; elected: boolean }) {
   );
 }
 
-/** The records a founder holds: first place in a real category. */
-function recordsOf(f: Founder): string[] {
+/** The records a member holds: first place in a real category. */
+function recordsOf(f: RealMember): string[] {
   return REAL_CATEGORIES.flatMap((cat) =>
     (['season', 'career'] as const).flatMap((span) =>
       realMarks(cat, span)[0]?.holder === f.key
@@ -96,13 +96,7 @@ function recordsOf(f: Founder): string[] {
   );
 }
 
-/** The city his key names (his longest stint), else his first. */
-function keyCity(league: League, f: Founder): string {
-  const tag = f.key.replace(/^[a-z]+\d+/, '');
-  return league.teams.find((t) => t.abbrev.toLowerCase() === tag && f.cities.includes(t.city))?.city ?? f.cities[0];
-}
-
-function Plaque({ league, f }: { league: League; f: Founder }) {
+function Plaque({ league, f }: { league: League; f: RealMember }) {
   const times = (n: number, what: string) => (n === 1 ? what : `${n}× ${what}`);
   const honors = [
     f.titles ? `${f.titles} ${f.titles === 1 ? 'title' : 'titles'}` : '',
@@ -117,7 +111,7 @@ function Plaque({ league, f }: { league: League; f: Founder }) {
       ) : (
         <span
           className="chip chip-jersey plaque-picture"
-          style={{ '--c1': cityColor(league, keyCity(league, f)) } as CSSProperties}
+          style={{ '--c1': holderColor(league, f.key, f.cities) } as CSSProperties}
           aria-hidden="true"
         >
           {f.jersey}
@@ -130,6 +124,7 @@ function Plaque({ league, f }: { league: League; f: Founder }) {
         <span className="muted small">
           {f.cities.join(', ')} · {yearsOf(f.from, f.to)}
         </span>
+        <span className="small">Class of {f.inducted}</span>
         {honors.length > 0 && <span className="small">{honors.join(' · ')}</span>}
         <span className="pill-row">
           {recordsOf(f).map((r) => (
@@ -277,8 +272,12 @@ function ClassTable({
   );
 }
 
-/** The Hall of Fame: the founders, the class picked (the newest by default), its ballot, who is next, the staff. */
+/** The Hall of Fame: the real members it opens with, the class picked (the newest by default), its ballot, who is next, the staff. */
 export function HallOfFame({ league, classOf }: { league: League; classOf?: number }) {
+  // A position at a time, up to twenty plaques: the quarterbacks first, or the position of the plaque a record asked for.
+  const [pos, setPos] = useState<Position | 'ALL'>(
+    () => REAL_MEMBERS.find((m) => m.key === plaqueWanted)?.position ?? 'QB',
+  );
   useEffect(() => {
     const key = plaqueWanted;
     if (!key) return;
@@ -297,9 +296,9 @@ export function HallOfFame({ league, classOf }: { league: League; classOf?: numb
     .reverse();
   return (
     <>
-      <Panel title={<h3>Founding members</h3>}>
+      <Panel title={<h3>Earlier members</h3>} action={<PositionFilter value={pos} onChange={setPos} />}>
         <div className="plaques">
-          {FOUNDERS.map((f) => (
+          {REAL_MEMBERS.filter((m) => pos === 'ALL' || m.position === pos).map((f) => (
             <Plaque key={f.key} league={league} f={f} />
           ))}
         </div>

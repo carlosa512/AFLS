@@ -529,12 +529,12 @@ main.wrap {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A real row whose holder is a founder of the Hall opens his plaque: the tile and cities are the link. */
-.linklike.real-founder {
+/* A real row whose holder is in the real Hall opens his plaque: the tile and cities are the link. */
+.linklike.real-member {
   max-width: 100%;
   text-decoration: none;
 }
-.linklike.real-founder .real-cities {
+.linklike.real-member .real-cities {
   text-decoration: underline;
   text-decoration-color: var(--line);
   text-underline-offset: 3px;
@@ -586,7 +586,7 @@ main.wrap {
     display: none;
   }
 }
-/* The Hall of Fame tab (screens/HallOfFame.tsx): the founders' plaques, a picture or his number in his city's colors. */
+/* The Hall of Fame tab (screens/HallOfFame.tsx): the earlier members' plaques, a picture or his number in his city's colors. */
 .plaques {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));

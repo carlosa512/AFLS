@@ -175,6 +175,11 @@ compilation in the same data file, each with its own source noted. Static data, 
 owner will add placeholder art: the plaque takes an optional image path (`public/hall/<key>.png` or similar) and falls
 back to the tile.
 
+**Changed in review (owner):** no founders. The Hall opens with real members of the NFL's Hall, up to 20 a position
+(fewer where the real Hall has fewer, as at kicker and punter), modern careers (from 1950), every inducted holder of a
+mark among them and the rest the most decorated; each plaque says his real class. A record holder the real Hall has not
+elected keeps his marks and has no plaque. Below, "founder" means one of these earlier members.
+
 A founder is not a league person: there is no `Player` behind him. He appears only on the Hall of Fame tab, in the
 Records tab's real rows and in SNN's record stories (by number, city and year), never through `PlayerLink`, and the
 gold pill and HOF tag are for league people only. A real record row whose holder is a founder opens the Hall tab at his
@@ -216,7 +221,7 @@ The weights are a tuning step (below); the scratch model the examples used is a 
   separate short ballot for head coaches and general managers (up to 5).
 - **Votes**: 48 voters. Each votes yes with a chance read from the candidate's case (a smooth curve, so a strong case
   is near-certain and a borderline one is a coin), drawn as one binomial per candidate. 80% (39 of 48) elects.
-- **The class**: at most 7 players and 2 coaches or general managers. If more clear 80%, the most votes go in and the
+- **The class**: at most 5 players and 2 coaches or general managers (7 at first; the owner set 5 in review). If more clear 80%, the most votes go in and the
   rest stay on the ballot. A class may be empty.
 - **First ballot** is noted when elected in his first year on it.
 

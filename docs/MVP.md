@@ -87,7 +87,8 @@ Not needed for alpha. Some are already built; each one shows the MVP item it hoo
       players and coaches you have worked with, wherever you have worked, and tells you where they are now: a letter
       after the title game and a short note when one of them wins an award, retires, gets a head coaching job or comes
       back to face you. A retiring player writes to you in his own voice, the record book opens with the NFL's real
-      marks (by number, city and year, never a name), and a Hall of Fame of real founders grows by a class voted each
+      marks (by number, city and year, never a name), and a Hall of Fame that opens with the real Hall's members (up to
+      20 a position) grows by a class voted each
       year from the league's retired players, head coaches and general managers, with letters, an SNN story and a gold
       pill on every member (0.5.13, `farewell.ts`, `hall.ts`). Contract talks with your own players run all year as email threads with named agents who
       remember how you treated their other clients, the player speaking at the moments that matter and now and then

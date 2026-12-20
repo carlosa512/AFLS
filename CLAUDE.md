@@ -371,7 +371,8 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   - `farewell.ts`, `hall.ts`, `hallMail.ts` retirement and the Hall of Fame (spec
     `docs/superpowers/specs/2026-12-19-retirement-and-hall-of-fame-design.md`, `docs/NEWS.md`): a retiring player's
     letter in his own voice (`Player.farewell`, saved as he retires; words in `farewellLines.ts`), the NFL's real marks
-    and the Hall's founders by number, city and years (`data/history.ts`, never a name), and the Hall's yearly vote the
+    and the real Hall's members it opens with (`REAL_MEMBERS`, up to 20 a position) by number, city and years
+    (`data/history.ts`, never a name), and the Hall's yearly vote the
     week of the final (`holdVote`, its own `${seed}:hall:${season}` stream, kept in `League.hall`; `HALL` the numbers,
     tuned with `npm run hall`). Screens read a member through `hallMember` (the gold pill and HOF tag, `ui/hall.tsx`).
     Record-keeping only: nothing in the sim reads it (`hall.test.ts` holds who may import it)

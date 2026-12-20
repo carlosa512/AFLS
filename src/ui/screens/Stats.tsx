@@ -13,7 +13,7 @@ import {
   weeklyAwards,
   type AwardWinner,
 } from '../../engine/awards';
-import { cityColor, FOUNDERS, type RealMark } from '../../engine/data/history';
+import { holderColor, REAL_MEMBERS, type RealMark } from '../../engine/data/history';
 import {
   leaders,
   LEADER_CATEGORIES,
@@ -134,7 +134,7 @@ export function Stats({ league, tab = 'leaders' }: { league: League; tab?: Stats
         // The record book opens with the NFL's marks, before the league has played a down.
         <Records league={league} span={span} />
       ) : tab === 'hall' ? (
-        // So does the Hall, with its founders.
+        // So does the Hall, with the real Hall's members.
         <HallOfFame league={league} classOf={hallPick} />
       ) : seasons.length === 0 ? (
         <Panel title="Stats">
@@ -485,18 +485,18 @@ function Awards({ league, season }: { league: League; season: number | undefined
 const yearsOf = (from: number, to: number) => (from === to ? String(from) : `${from}–${to}`);
 
 /**
- * One of the NFL's marks: his number on a tile in the colors of the league's team in his city, his cities. A founder of
- * the Hall opens his plaque there.
+ * One of the NFL's marks: his number on a tile in the colors of the league's team in his city, his cities. A holder in
+ * the real Hall opens his plaque on the Hall tab.
  */
 function RealCells({ league, mark }: { league: League; mark: RealMark }) {
   const nav = useNav();
   const where = mark.cities.join(', ');
-  const founder = FOUNDERS.some((f) => f.key === mark.holder);
+  const member = REAL_MEMBERS.some((f) => f.key === mark.holder);
   const tile = (
     <span className="real-mark" title={`${mark.position} · No. ${mark.jersey} · ${where}`}>
       <span
         className="chip chip-jersey"
-        style={{ '--c1': cityColor(league, mark.cities[0]) } as CSSProperties}
+        style={{ '--c1': holderColor(league, mark.holder, [mark.cities[0]]) } as CSSProperties}
         aria-label={`No. ${mark.jersey}`}
       >
         {mark.jersey}
@@ -507,10 +507,10 @@ function RealCells({ league, mark }: { league: League; mark: RealMark }) {
   return (
     <>
       <td>
-        {founder ? (
+        {member ? (
           <button
             type="button"
-            className="linklike real-founder"
+            className="linklike real-member"
             onClick={() => {
               askForPlaque(mark.holder);
               nav.go({ view: 'stats', tab: 'hall' });

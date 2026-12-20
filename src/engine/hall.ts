@@ -3,7 +3,7 @@
  * voted each year, the week the final is set, from the league's retired players, head coaches and general managers.
  * A case is read from public records only (awards, All-League teams, titles, seasons, the box scores' totals), never a
  * rating or a trait. The vote is the one draw, on its own stream (`${seed}:hall:${season}`), and it is kept in
- * `League.hall`. Record-keeping only: nothing in the sim reads it. The founders (the NFL's record holders) are
+ * `League.hall`. Record-keeping only: nothing in the sim reads it. The real Hall's members it opens with are
  * constants in `data/history.ts`, never here.
  */
 import { AWARD_KEYS, type AwardKey } from './awards';
@@ -26,7 +26,7 @@ export const HALL = {
   elect: 39,
   ballotPlayers: 15,
   ballotStaff: 5,
-  classPlayers: 7,
+  classPlayers: 5,
   classStaff: 2,
   /** The weakest case a ballot takes. */
   floor: 8,
@@ -34,7 +34,7 @@ export const HALL = {
   mid: 18.5,
   spread: 3.5,
   /** Case points a voter adds for each earlier ballot a candidate has been on. */
-  momentum: 1,
+  momentum: 1.5,
   weights: {
     mvp: 10,
     opoy: 7,

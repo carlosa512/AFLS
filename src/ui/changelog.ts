@@ -16,7 +16,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     version: '0.5.13',
     date: '2026-12-20',
     title: 'A Hall of Fame, and real goodbyes',
-    text: 'Players retire in their own words now. Each year the league votes on its Hall of Fame, founded by real NFL legends whose marks fill the record book, and members wear a gold HOF tag.',
+    text: 'Players retire in their own words now. Each year the league votes new members into a Hall of Fame that opens with real NFL greats, and members wear a gold HOF tag.',
   },
   {
     version: '0.5.12',

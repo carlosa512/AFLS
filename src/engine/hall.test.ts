@@ -126,13 +126,14 @@ describe('the Hall of Fame vote', () => {
     expect(ballotBar(l)).toBeGreaterThan(HALL.floor);
   });
 
-  it('caps a class and breaks ties', () => {
+  it('caps a class at five players and breaks ties', () => {
+    expect(HALL.classPlayers).toBe(5);
     const at = (id: number, votes: number, score: number) => ({ kind: 'player' as const, id, votes, year: 1, score });
-    // Six clear the bar alone, then two tie for seventh: the stronger case goes in, the other waits.
-    const ballot = [at(1, 48, 30), at(2, 47, 30), at(3, 46, 30), at(4, 45, 30), at(5, 44, 30), at(6, 43, 30)];
-    const elected = electFrom([...ballot, at(8, 41, 22), at(7, 41, 28)]);
+    // Four clear the bar alone, then two tie for fifth: the stronger case goes in, the other waits.
+    const ballot = [at(1, 48, 30), at(2, 47, 30), at(3, 46, 30), at(4, 45, 30)];
+    const elected = electFrom([...ballot, at(6, 41, 22), at(5, 41, 28)]);
     expect(elected).toHaveLength(HALL.classPlayers);
-    expect(elected.map((c) => c.id)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(elected.map((c) => c.id)).toEqual([1, 2, 3, 4, 5]);
     // An equal case: the lower id.
     expect(electFrom([...ballot, at(9, 41, 25), at(8, 41, 25)]).at(-1)!.id).toBe(8);
     // Coaches and general managers have their own cap.
