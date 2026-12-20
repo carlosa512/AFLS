@@ -250,14 +250,16 @@ are already kept whole enough to show (`RETIRED_KEEP`, `retiredCoaches`, `gms`).
 
 On the Stats screen beside Awards (`#/stats/hall`), following `docs/UI.md`:
 
-1. **Founding members**: the plaques, record holders first.
-2. **The newest class**: faces (`PlayerAvatar`), position, teams and years, vote share, a gold "First ballot" pill.
+1. **The newest class**: faces (`PlayerAvatar`), position, teams and years, vote share, a gold "First ballot" pill.
    Earlier classes follow, newest first, or behind a class picker in the header (`PageHeader` aside), the builder's
    call.
-3. **The ballot**: the last vote's names with their year on the ballot and a bar to the 80% line; your former players'
+2. **The ballot**: the last vote's names with their year on the ballot and a bar to the 80% line; your former players'
    rows are `tr.is-user`.
-4. **Eligible soon**: retired players whose case would make a ballot, with the class they are eligible for.
-5. **Coaches and general managers**: their members and ballot, or one plain sentence when there are none.
+3. **Eligible soon**: retired players whose case would make a ballot, with the class they are eligible for.
+4. **Coaches and general managers**: their members and ballot, or one plain sentence when there are none.
+5. **Earlier members**: the real Hall's plaques, a position at a time (quarterbacks first, or the position of the
+   plaque a record row asked for). Last, so the league's own Hall leads once it has a class (changed in review: up to
+   20 a position fills a screen).
 
 Words follow "Words on a screen": no paragraph describing the panel; the 80% rule sits on the bar's label or tooltip.
 

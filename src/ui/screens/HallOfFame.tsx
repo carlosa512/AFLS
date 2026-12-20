@@ -272,7 +272,7 @@ function ClassTable({
   );
 }
 
-/** The Hall of Fame: the real members it opens with, the class picked (the newest by default), its ballot, who is next, the staff. */
+/** The Hall of Fame: the class picked (the newest by default), its ballot, who is next, the staff, then the real members it opened with. */
 export function HallOfFame({ league, classOf }: { league: League; classOf?: number }) {
   // A position at a time, up to twenty plaques: the quarterbacks first, or the position of the plaque a record asked for.
   const [pos, setPos] = useState<Position | 'ALL'>(
@@ -296,13 +296,6 @@ export function HallOfFame({ league, classOf }: { league: League; classOf?: numb
     .reverse();
   return (
     <>
-      <Panel title={<h3>Earlier members</h3>} action={<PositionFilter value={pos} onChange={setPos} />}>
-        <div className="plaques">
-          {REAL_MEMBERS.filter((m) => pos === 'ALL' || m.position === pos).map((f) => (
-            <Plaque key={f.key} league={league} f={f} />
-          ))}
-        </div>
-      </Panel>
       {vote && (
         <div className="grid-2">
           <Panel title={<h3>Class of {vote.classOf}</h3>}>
@@ -366,6 +359,13 @@ export function HallOfFame({ league, classOf }: { league: League; classOf?: numb
             <BallotTable league={league} vote={vote} kinds="staff" />
           </>
         )}
+      </Panel>
+      <Panel title={<h3>Earlier members</h3>} action={<PositionFilter value={pos} onChange={setPos} />}>
+        <div className="plaques">
+          {REAL_MEMBERS.filter((m) => pos === 'ALL' || m.position === pos).map((f) => (
+            <Plaque key={f.key} league={league} f={f} />
+          ))}
+        </div>
       </Panel>
     </>
   );

@@ -113,6 +113,14 @@ describe('the Hall of Fame tab', () => {
     expect(html).toContain(waiting.lastName);
     expect(html).toContain('42%');
   });
+
+  it("puts the league's own Hall first and the earlier members after it", () => {
+    const { l } = withVote();
+    const html = render(<Stats league={l} tab="hall" />);
+    const earlier = html.indexOf('Earlier members');
+    expect(html.indexOf('Class of 2035')).toBeLessThan(earlier);
+    expect(html.indexOf('Coaches and general managers')).toBeLessThan(earlier);
+  });
 });
 
 describe('the mark', () => {
