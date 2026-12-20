@@ -54,6 +54,8 @@ export const LETTER_FILES: readonly { file: string; quotes?: true }[] = [
   { file: 'src/engine/playerQuote.ts', quotes: true },
   { file: 'src/engine/playerQuoteLines.ts', quotes: true },
   { file: 'src/engine/threadVoice.ts', quotes: true },
+  { file: 'src/engine/farewell.ts' },
+  { file: 'src/engine/farewellLines.ts', quotes: true },
 ];
 
 /** A word no letter uses, whoever is writing or speaking. Matched whole-word, any case. */

@@ -1,17 +1,21 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { farewellVoice } from './farewell';
+import { coachOfPlayer } from './coaching';
+import { backupNote, farewellFacts, farewellVoice, retirementLetter } from './farewell';
+import { FAREWELL_LINES, FAREWELL_PLAIN, type FarewellCase, type FarewellSlot } from './farewellLines';
+import { letterBreaks } from './letterRules';
 import { createLeague } from './generate';
+import { simToEndOfSeason } from './league';
 import { beginOffseason } from './offseason/index';
 import { retireCastoffs } from './personnel/futures';
 import { PERSONALITIES } from './playerQuote';
-import type { League } from './types';
+import type { League, Player } from './types';
 
 let l: League;
 beforeAll(() => {
   l = createLeague({ seed: 'farewell-1' });
-  l.phase = 'complete';
+  simToEndOfSeason(l);
   beginOffseason(l);
-});
+}, 120_000);
 
 describe('the voice saved at retirement', () => {
   it('keeps the voice through slimming', () => {
@@ -43,5 +47,87 @@ describe('the voice saved at retirement', () => {
     const p = Object.values(l.players).find((x) => x.retired)!;
     expect(farewellVoice({ ...p, farewell: undefined })).toBeNull();
     expect(farewellVoice(p)).toBe(p.farewell!.voice);
+  });
+});
+
+const CASES: FarewellCase[] = ['hurt', 'coaching', 'oneTeam', 'title', 'captain', 'starter', 'drafted'];
+const SLOTS: FarewellSlot[] = ['subject', 'open', 'moment', 'close', 'elected', 'electedMoment', 'electedClose'];
+const plainOf = (entries: readonly unknown[] = []) => entries.filter((e) => typeof e === 'string');
+const casesIn = (entries: readonly unknown[] = []) =>
+  entries.filter((e): e is [string, string] => Array.isArray(e)).map((e) => e[0]);
+/** A retiree written to the team he finished with. */
+const lastTeam = (p: Player) => p.statTeams?.[l.season - 1]?.at(-1) ?? 0;
+
+describe('the farewell words', () => {
+  it('covers every voice and case', () => {
+    for (const v of PERSONALITIES) {
+      for (const slot of ['subject', 'open', 'close'] as const)
+        expect(plainOf(FAREWELL_LINES[v][slot]).length, `${v} ${slot}`).toBeGreaterThan(0);
+      // Health first in every voice: its own line, or the plain voice's.
+      expect(casesIn(FAREWELL_LINES[v].open).includes('hurt') || casesIn(FAREWELL_PLAIN.open).includes('hurt')).toBe(
+        true,
+      );
+    }
+    for (const slot of SLOTS)
+      expect(plainOf(FAREWELL_PLAIN[slot]).length + casesIn(FAREWELL_PLAIN[slot]).length).toBeGreaterThan(0);
+    for (const slot of ['subject', 'open', 'close', 'elected', 'electedClose'] as const)
+      expect(plainOf(FAREWELL_PLAIN[slot]).length, slot).toBeGreaterThan(0);
+    const moments = [
+      ...casesIn(FAREWELL_PLAIN.moment),
+      ...PERSONALITIES.flatMap((v) => casesIn(FAREWELL_LINES[v].moment)),
+    ];
+    for (const c of CASES.filter((c) => c !== 'hurt')) expect(moments, c).toContain(c);
+    expect(casesIn(FAREWELL_PLAIN.open)).toContain('hurt');
+  });
+
+  it('writes every built letter to the house rules', () => {
+    const gone = Object.values(l.players).filter((p) => p.retired && p.statTeams?.[l.season - 1]);
+    expect(gone.length).toBeGreaterThan(10);
+    for (const voice of [...PERSONALITIES, null]) {
+      let said: string[] = [];
+      for (const [i, p] of gone.entries()) {
+        // One team's retirements in a league year: a handful, each stepping around the ones before it.
+        if (i % 6 === 0) said = [];
+        const q = { ...p, farewell: voice ? { voice, season: l.season } : undefined };
+        const { subject, body } = retirementLetter(l, q, lastTeam(p), said);
+        const where = `${voice} ${p.id}: ${subject} / ${body}`;
+        expect(letterBreaks(body, { quotes: true }), where).toEqual([]);
+        expect(body, where).not.toMatch(/,,|\.\.|\{|\}/);
+        expect(body.split('\n\n').length, where).toBeLessThanOrEqual(3);
+        expect(subject, where).not.toContain(p.lastName);
+        expect(body, where).toMatch(/\bI\b/);
+        expect(body.split('\n\n')[0], where).toMatch(/retir|done|out\b/i);
+        expect(body, where).not.toMatch(/\b(He|he) (was|played|retires|has)\b/);
+      }
+    }
+  });
+
+  it('puts health first', () => {
+    const p = Object.values(l.players).find((x) => x.retired && x.statTeams?.[l.season - 1])!;
+    for (const voice of PERSONALITIES) {
+      const q = { ...p, retiredConcussions: 3, farewell: { voice, season: l.season } };
+      const first = retirementLetter(l, q, lastTeam(p), []).body.split('\n\n')[0];
+      expect(first, voice).toContain('three concussions');
+    }
+  });
+
+  it('says coaching next only when he coaches', () => {
+    for (const p of Object.values(l.players).filter((x) => x.retired && x.statTeams?.[l.season - 1]))
+      expect(farewellFacts(l, p, lastTeam(p)).cases.includes('coaching')).toBe(!!coachOfPlayer(l, p.id));
+  });
+
+  it('writes one note for the backups', () => {
+    const four = Object.values(l.players)
+      .filter((p) => p.retired)
+      .slice(0, 4);
+    const note = backupNote(l, four, 0, true);
+    expect(note.subject).toBe('Four more players retire');
+    const first = note.body.split('. ')[0];
+    for (const p of four) expect(first).toContain(`${p.firstName} ${p.lastName}`);
+    expect(letterBreaks(note.body)).toEqual([]);
+    const one = backupNote(l, four.slice(0, 1), 0);
+    expect(one.subject).toBe(`${four[0].firstName} ${four[0].lastName} retires`);
+    expect(one.body).toContain('has retired.');
+    expect(letterBreaks(one.body)).toEqual([]);
   });
 });
