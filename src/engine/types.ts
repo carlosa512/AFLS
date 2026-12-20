@@ -2973,6 +2973,8 @@ export interface League {
   nextCoachId: number;
   /** Coaches who left football (retired, or never hired again) after coaching a season: kept for records. */
   retiredCoaches: Record<number, Coach>;
+  /** The Hall of Fame's votes, one a season (`hall.ts`): members, ballots and who dropped off are read from it. */
+  hall?: HallVote[];
   /** Every member of a medical staff, employed or on the market (see `medical.ts`). */
   medics: Record<number, Medic>;
   nextMedicId: number;
@@ -2980,4 +2982,22 @@ export interface League {
   crews: Crew[];
   /** The trade market's memory (`trade/market.ts`). Unset until the first market moment. */
   market?: TradeMarket;
+}
+
+export type HallKind = 'player' | 'coach' | 'gm';
+
+/** One name on a Hall of Fame ballot (`hall.ts`): his votes of `HALL.voters` and his year on the ballot (1 is his first). */
+export interface HallCandidate {
+  kind: HallKind;
+  id: number;
+  votes: number;
+  year: number;
+}
+
+/** A season's Hall of Fame vote, held the week of its final: the ballot and who it elected, the Class of `classOf`. */
+export interface HallVote {
+  season: number;
+  classOf: number;
+  ballot: HallCandidate[];
+  elected: HallCandidate[];
 }

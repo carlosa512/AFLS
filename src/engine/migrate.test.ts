@@ -668,8 +668,22 @@ describe('save v110', () => {
     old.version = 109;
     const up = migrateLeague(old)!;
     expect(up.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(110);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(110);
     expect(Object.keys(up.agents!)).toHaveLength(Object.keys(fresh.agents!).length);
     for (const p of Object.values(fresh.players)) expect(up.players[p.id].agentId).toBe(p.agentId);
+  });
+});
+
+describe('save v111', () => {
+  it('a v110 save gets an empty Hall of Fame and nothing else', () => {
+    const l = createLeague({ seed: 'v111-a' });
+    delete l.hall;
+    l.version = 110;
+    const before = JSON.stringify({ ...l, version: SAVE_VERSION, hall: [] });
+    const up = migrateLeague(l)!;
+    expect(up.version).toBe(SAVE_VERSION);
+    expect(SAVE_VERSION).toBe(111);
+    expect(up.hall).toEqual([]);
+    expect(JSON.stringify(up)).toBe(before);
   });
 });

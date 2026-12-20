@@ -477,6 +477,11 @@ export function migrateLeague(league: League): League | null {
     if (!league.agents) generateAgents(league);
     league.version = 110;
   }
+  // v111: the Hall of Fame (`hall.ts`). A save in the final's week that missed the vote holds it when its season ends.
+  if (league.version < 111) {
+    league.hall ??= [];
+    league.version = 111;
+  }
   return league;
 }
 
