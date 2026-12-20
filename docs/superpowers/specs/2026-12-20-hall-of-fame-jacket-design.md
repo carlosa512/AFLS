@@ -19,13 +19,18 @@ retired player has no team and wears a plain grey jersey, which says nothing abo
 
 ## What gets built now
 
-- **The jacket**: a mustard-gold jacket with lapels shaded from the gold, a white shirt and a tie striped in his
-  team's two colors (the draft-day suit's club tie). A small Hall crest sits on the breast pocket. It is an original
-  shield with a football on it, never the real Hall's crest. The circle behind him is in his team's colors, like every
-  portrait.
+- **The jacket**: a mustard-gold jacket (`#C4983A`), a white shirt and a tie striped in his team's two colors (the
+  draft-day suit's club tie). The circle behind him is in his team's colors, like every portrait.
+- **Its shading** (the owner picked option E from a mockup): the navy suits' near-black shadows turned muddy on gold
+  and "read like weird coloring". The gold jacket's folds and shadows mix toward a warm brown (`#7B5414`) and its
+  lapels and highlights toward a pale gold (`#F6DE93`), lighter than the navy suits' (lapel 0.08, shoulder fold 0.22,
+  under the lapel 0.15, collar highlight 0.25, lapel line 0.35, a woman's seam 0.2). The navy suits don't change.
+- **The crest**: a small navy shield with a light gold rim on the breast pocket. It is original, never the real Hall's
+  crest. The owner dropped the football that was on it in the mockup.
 - **His own build**: the jacket follows his build the way the suits already do. A lineman's is broader.
 - **Coaches and general managers** wear the same jacket over their own faces: a man in the suit's cut, a woman in the
-  blazer's cut. They wear no headset, whistle, lanyard or jewelry with it.
+  blazer's cut over a white blouse (the cream one blended into the gold and read like a robe). They wear no headset,
+  whistle, lanyard or jewelry with it.
 - **The Portrait Studio** gets "Hall of Fame" after "Draft day" and "Player" in its stage row and role menu, so the
   same person can be compared at college, the combine, draft day, in uniform and in the Hall.
 - **The saved-drawings check** (`scripts/portrait-looks.test.ts`) gets a few Hall portraits, so a later change to the
@@ -61,6 +66,14 @@ Hall knows who is enshrined.
    already large, and the look would wait behind everything else.
 3. **Build it after the Hall merges.** This is the cleanest, but nothing happens until then.
 
+## The mockup round (2026-12-20)
+
+A throwaway mockup came first. The owner marked the jacket's shoulders as too dark, the woman's jacket as off and the
+crest's football as one thing too many, and picked option E of two warm-shadow versions. The same round softened the
+arms shaped by build on the Shuffle branch (`ARM_TONE`, "Middle 2"). A double chin the owner circled was the mockup's
+own bug: every portrait on its page shared one set of SVG ids and borrowed the first face's paint. The game gives each
+face its own.
+
 ## How the owner judges it
 
 Screenshots from the Portrait Studio: the same person across the five stages, and a row of builds and skin tones in
@@ -69,7 +82,7 @@ as with the earlier portrait reviews.
 
 ## Left to the builder
 
-- The exact gold and crest, tuned in review.
 - How the code names the look (a fifth player outfit, and a Hall garment for staff, is the expected shape).
 - Which few portraits join the saved-drawings list.
-- The version: a patch bump on top of the Shuffle branch, renumbered at merge if the Hall's pull request takes it first.
+- The version: no bump (my call). A player sees nothing new until the Hall switches the jacket on, so the Hall's
+  changelog entry names it then.

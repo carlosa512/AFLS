@@ -50,19 +50,28 @@ for staff and a review set.
 - Test: `src/ui/portraits/hall.test.tsx`
 
 **Interfaces:**
-- Produces: `HALL_GOLD = '#C4983A'` (a starting point that the review tunes) and
-  `HallCrest({ x, y }: { x: number; y: number })` in `hall.tsx`. The crest is a `<g data-trim="crest">`: a navy shield
-  about 12 wide and 14 tall, centred on (x, y), with a light gold rim and a small brown football with a white lace.
+- Produces, in `hall.tsx`:
+  - `HALL = { gold: '#C4983A', shadow: '#7B5414', glow: '#F6DE93', blouse: '#FCFAF3' }`;
+  - `HallCrest({ x, y }: { x: number; y: number })`, a `<g data-trim="crest">`: a navy (`#1C2A44`) shield about 12
+    wide and 14 tall, centred on (x, y), with a light gold (`#E9CB78`) rim and no football (the owner);
+  - `clothTone(jacket: string, hall: boolean, cut: 'suit' | 'blazer')`, returning `{ lapel, fold, under, hi, line,
+    seam }` colors. Off the Hall these are today's values exactly, so no saved drawing moves: lapel `tint 0.14`,
+    fold `shade 0.65` (blazer 0.6), under `shade 0.31` (blazer 0.3), highlight `tint 0.36`, line `tint 0.48` (blazer
+    0.45), seam `shade 0.35`. In the Hall they `mix` toward `HALL.shadow` (fold 0.22, under 0.15, seam 0.2) and
+    `HALL.glow` (lapel 0.08, highlight 0.25, line 0.35).
 - Produces: `Outfit` gains `'hall'`, so `Role` does too. `paletteFor(p, 'hall', club)` returns `club`.
-- Produces: `Suit` gains `crest?: boolean`, which draws `<HallCrest x={142} y={170} />` after the pocket welt.
+- Produces: `Suit` gains `hall?: boolean`. It shades with `clothTone(jacket, hall)` and draws
+  `<HallCrest x={142} y={170} />` after the pocket welt.
 - Produces: the portrait `<svg>` carries `data-hall=""` when the person is in the Hall, and nothing otherwise.
 
 - [ ] **Step 1: Write the failing tests** in `hall.test.tsx`. Use one helper:
   `draw(props) = renderToStaticMarkup(<Portrait identity="P42" role="hall" age={44} weight={240} size={200} colors={{ primary: '#0B2265', secondary: '#A71930' }} {...props} />)`.
   - `dresses a Hall of Famer in the gold jacket, the crest and his team's tie`. The markup has `data-hall=""` and
-    `data-outfit="hall"`. It matches `new RegExp('data-part="coat"[^>]*fill="' + HALL_GOLD + '"')`. It contains
-    `data-trim="crest"`, `data-tie="club"` and `fill="#0B2265"`. It has no `data-trim="pocket"`, no
+    `data-outfit="hall"`. It matches `new RegExp('data-part="coat"[^>]*fill="' + HALL.gold + '"')`. It contains
+    `data-trim="crest"`, `data-tie="club"` and `fill="#0B2265"`, and the crest has no `<ellipse`. It has no `data-trim="pocket"`, no
     `data-trim="pin"` and no `data-layer="collar"` (the jersey's). `draw({ role: 'pro' })` has no `data-hall`.
+  - `shades the gold with warm browns, never toward black`. No fill in the jacket is a `shade()` of `HALL.gold`, and
+    `clothTone('#19283D', false, 'suit')` equals today's values for the navy suit.
   - `cuts a heavier man's jacket broader`. Read the `scale(N 1)` in the `data-layer="outline"` group's transform:
     N at weight 320 is greater than N at weight 200.
   - `keeps the scar he wore in uniform`. `keepsScar('P' + n, 'hall')` is true for n from 1 to 60.
@@ -74,10 +83,10 @@ for staff and a review set.
   - `look.ts`: `Outfit = 'college' | 'combine' | 'draft' | 'pro' | 'hall'`. `paletteFor` returns `club` for `'pro'`
     and `'hall'`.
   - `face.tsx`: `keepsScar` is also true for `'hall'`.
-  - `kits.tsx`: add the `crest` prop to `Suit`.
+  - `kits.tsx`: add the `hall` prop to `Suit` and shade through `clothTone`.
   - `Portrait.tsx`: `const inHall = role === 'hall'` (Task 2 widens it). The collar fits `staff || role === 'draft'
     || role === 'hall'`. Next to the draft-day branch, draw
-    `<Suit colors={colors} jacket={HALL_GOLD} open={collar.open} gm={false} tie={1} pin={false} pocket={0} crest />`.
+    `<Suit colors={colors} jacket={HALL.gold} open={collar.open} gm={false} tie={1} pin={false} pocket={0} hall />`.
     Add `data-hall={inHall ? '' : undefined}` to the `<svg>`.
   - `scripts/portrait-looks.ts`: `names.hall = 'Hall of Fame'`, which the `Record<Role, string>` type needs.
 
@@ -93,12 +102,12 @@ for staff and a review set.
 - Test: `src/ui/portraits/hall.test.tsx`
 
 **Interfaces:**
-- Consumes: `HALL_GOLD`, `HallCrest` and the `Suit` `crest` prop from Task 1.
+- Consumes: `HALL`, `HallCrest`, `clothTone` and the `Suit` `hall` prop from Task 1.
 - Produces: `PortraitProps.hall?: boolean`, documented as "A coach, strength coach, scout, medic or GM in the Hall of
   Fame: the gold jacket over his own face. A player in the Hall is `role: 'hall'`." On a player role, the prop does
   nothing.
-- Produces: `Blazer` gains `jacket?: string` (it replaces the cloth's color) and `crest?: boolean`
-  (`<HallCrest x={142} y={167} />` after the pocket welt).
+- Produces: `Blazer` gains `hall?: boolean`: the jacket is `HALL.gold`, the blouse `HALL.blouse`, it shades through
+  `clothTone` and it draws `<HallCrest x={142} y={167} />` after the pocket welt.
 
 - [ ] **Step 1: Write the failing tests.**
   - `puts a coach in the jacket without his headset`. `draw({ role: 'coach', identity: 'coaches:7', hall: true,
@@ -111,7 +120,7 @@ for staff and a review set.
     `tailoring: { tie: 3, pin: true, pocket: 2 }, hall: true` has `data-tie="club"`, no pin and no pocket.
   - `dresses a woman general manager in the gold blazer`. `draw({ role: 'gm', woman: true, identity: 'staff:3',
     hall: true, tailoring: { necklace: 2, pin: true, pocket: 2 } })` has `data-garment="pantsuit"`, the gold coat and
-    the crest, and no `data-trim="necklace"`, `"pin"` or `"pocket"`.
+    the crest, the white blouse (`fill="#FCFAF3"`), and no `data-trim="necklace"`, `"pin"` or `"pocket"`.
 
 - [ ] **Step 2: Run** `npx vitest run src/ui/portraits/hall.test.tsx`. Expected: the four new tests FAIL.
 
@@ -120,7 +129,7 @@ for staff and a review set.
   - A staff member in the Hall wears `woman ? 'pantsuit' : 'suit'`, in place of `staffGarment(...)`.
   - When `inHall`: no headset, no `neckGear`, no `Necklace`.
   - Before the other staff branches, draw a woman's jacket as
-    `<Blazer colors garment="pantsuit" cloth={0} jacket={HALL_GOLD} open={collar.open} pin={false} pocket={0} crest />`
+    `<Blazer colors garment="pantsuit" cloth={0} open={collar.open} pin={false} pocket={0} hall />`
     and a man's as Task 1's `Suit`.
 
 - [ ] **Step 4: Run** the tests from Task 1, Step 4. Expected: all pass, and the saved drawings are unchanged.
