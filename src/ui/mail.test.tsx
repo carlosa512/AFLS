@@ -1150,7 +1150,7 @@ describe('the head coach’s weekly letter on screen', () => {
   function weekLetter() {
     const l = createLeague({ seed: 'coach-letter-ui' });
     const p = activeRoster(l, l.userTeamId)[0];
-    p.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'deal', at: l.moraleAt! } } };
+    p.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'snaps', at: l.moraleAt! } } };
     const s = requestMeeting(l, 'DL')!;
     deliverMail(l);
     const m = l.inbox!.find((x) => x.id.startsWith('coach:'))!;

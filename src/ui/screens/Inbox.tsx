@@ -20,7 +20,7 @@ import { useNav } from '../App';
 import { PHASE_LABELS, weekLabel } from '../format';
 import { InjuryTag } from '../injuries';
 import { cardLeads, MailCards, MailSections } from '../mail';
-import { NegotiationDialog } from '../negotiation';
+import { ThreadView, TalksDialog } from '../thread';
 import { LinkedText, nameIndex, type MoveIndex, type Who } from '../moves';
 import { store } from '../store';
 import { Icon } from '../icons';
@@ -495,7 +495,9 @@ export function Inbox({ league, messageId }: { league: League; messageId?: strin
                     </span>
                   )}
                 </div>
-                {open.messages.length === 1 ? (
+                {open.kind === 'thread' ? (
+                  <ThreadPane league={league} t={open} />
+                ) : open.messages.length === 1 ? (
                   <Message
                     league={league}
                     m={open.messages[0]}
@@ -516,10 +518,17 @@ export function Inbox({ league, messageId }: { league: League; messageId?: strin
         </div>
       </section>
       {talking !== null && league.players[talking] && (
-        <NegotiationDialog league={league} player={league.players[talking]} onClose={() => setTalking(null)} />
+        <TalksDialog league={league} player={league.players[talking]} onClose={() => setTalking(null)} />
       )}
     </NegotiateContext.Provider>
   );
+}
+
+/** A contract thread opens as its chain, with the answers under it (`ThreadView`). */
+function ThreadPane({ league, t }: { league: League; t: MailThread }) {
+  const s = mailSubject(t.messages[0]);
+  if (s?.kind !== 'thread') return null;
+  return <ThreadView league={league} playerId={s.playerId} threadId={s.threadId} />;
 }
 
 /** What search reads: the subject, the sender, the letter and its tables. */

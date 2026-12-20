@@ -1,4 +1,6 @@
 import { offMarketMail } from './offMarketMail';
+import { owesYou } from './threadAnswers';
+import { threadMail } from './threadMail';
 import { raceWarningOpen } from './offseason/race';
 import { raceMail as freeAgencyRaceMail } from './raceMail';
 import { headCoachesOffStaff, lockerMail, recapAside } from './lockerMail';
@@ -791,6 +793,8 @@ export type MailSubject =
   | { kind: 'draftClass'; season: number }
   | { kind: 'trade'; season: number; text: string }
   | { kind: 'offer'; season: number; offerId: number; root: number }
+  // A contract thread's message (`threadMail.ts`): `ct:{season}:{playerId}:{n}:{entry}`.
+  | { kind: 'thread'; season: number; threadId: string; playerId: number; entry: number }
   | { kind: 'recap'; season: number; gameId: number }
   | { kind: 'cleared'; season: number; week: number; playerId: number; type: string }
   | { kind: 'deadline'; season: number; weeksLeft: number | 'day' }
@@ -889,6 +893,8 @@ export function mailSubject(m: InboxMessage): MailSubject | null {
   if (category === 'coach') return { kind: 'coachWeek', season, clock: Number(a) };
   if (category === 'interim') return { kind: 'interim', season, coachId: Number(a) };
   if (category === 'gm-offer') return { kind: 'gmOffer', season, teamId: Number(a) };
+  if (category === 'ct')
+    return { kind: 'thread', season, threadId: `ct:${s}:${a}:${b}`, playerId: Number(a), entry: Number(rest[0]) };
   const player = m.actions.find((x) => x.kind === 'player');
   const playerId = player?.kind === 'player' ? player.playerId : -1;
   switch (category) {
@@ -1062,6 +1068,14 @@ export function needsYou(league: League, m: InboxMessage): boolean {
   if (!s || s.season !== league.season) return false;
   const user = league.userTeamId;
   switch (s.kind) {
+    case 'thread': {
+      // The newest message of a thread that waits on your answer.
+      const t = league.threads?.find((x) => x.id === s.threadId);
+      if (!t || !owesYou(league, t)) return false;
+      let last = t.entries.length - 1;
+      while (last >= 0 && t.entries[last].from === 'you') last--;
+      return s.entry === last;
+    }
     case 'gmOffer':
       return (
         league.phase === 'resign' &&
@@ -3171,6 +3185,7 @@ export function deliverMail(league: League): void {
       ...disputeMail(league, have),
       ...conductLetters(league, have),
       ...promiseMail(league, have),
+      ...threadMail(league, have),
     );
     if (league.phase === 'resign')
       fresh.push(
@@ -3337,6 +3352,7 @@ export interface MailThread {
 export function threadKey(m: InboxMessage): string {
   const subject = mailSubject(m);
   if (subject?.kind === 'offer') return `offer:${subject.season}:${subject.root}`;
+  if (subject?.kind === 'thread') return subject.threadId;
   const kind = subject?.kind;
   return kind && FOLDED.has(kind) ? `${kind}:${m.season}:${m.phase}:${m.week}` : m.id;
 }
@@ -3361,6 +3377,8 @@ export function threadLabel(t: MailThread): { from: string; subject: string } {
       return { from: lead.from, subject: `${n} players change position` };
     case 'offer':
       return { from: lead.from, subject: `${lead.subject} (${n} messages)` };
+    case 'thread':
+      return { from: lead.from, subject: lead.subject };
     default:
       return { from: lead.from, subject: `${lead.subject} and ${n - 1} more` };
   }

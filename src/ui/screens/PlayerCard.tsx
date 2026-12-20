@@ -46,6 +46,7 @@ import { CaptainPatch, captainStreak } from '../captainPatch';
 import { TradeActions } from '../offers';
 import { ContractActions, ContractSummary, ContractYears, contractLabel } from '../contracts';
 import { TalkContractButton } from '../negotiation';
+import { agentName, agentOf } from '../../engine/agents';
 import { band, heightFt } from '../format';
 import {
   familiarityTone,
@@ -1171,6 +1172,7 @@ function ActiveCard({ league, player: p, onClose }: CardProps) {
             </span>
           </div>
           <ContractSummary league={league} player={p} />
+          <AgentLine league={league} player={p} />
           <ContractYears player={p} />
         </Section>
       )}
@@ -1218,5 +1220,16 @@ export function PublicPlayerCard({ league, player, onClose }: { league: League; 
       </p>
       <StatsTable league={league} player={player} />
     </Sheet>
+  );
+}
+
+/** Who speaks for him in contract talks: his agent, or himself. Nothing before he has either. */
+function AgentLine({ league, player }: { league: League; player: Player }) {
+  const agent = agentOf(league, player);
+  if (agent === undefined) return null;
+  return (
+    <p className="muted small" style={{ margin: '4px 0 0' }}>
+      {agent ? `Agent: ${agentName(agent)}` : 'Represents himself'}
+    </p>
   );
 }
