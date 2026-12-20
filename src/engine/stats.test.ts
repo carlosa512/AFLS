@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createLeague } from './generate';
-import { careerLine, leaders, LEADER_CATEGORIES, seasonRecords, statLine, statSeasons } from './stats';
+import {
+  careerLine,
+  careerRecords,
+  leaders,
+  LEADER_CATEGORIES,
+  recordBook,
+  seasonRecords,
+  statLine,
+  statSeasons,
+} from './stats';
+import { retirePlayer } from './roster';
 import { qualifies, RATES } from './qualify';
 import type { GameResult, Player } from './types';
 
@@ -114,5 +124,44 @@ describe('records in the first weeks (0.4.16 review)', () => {
     oneGame.stats[l.season] = { gp: 1, rec: 2, recYds: 82 };
     const rows = seasonRecords(l, LEADER_CATEGORIES.find((c) => c.key === 'ypr')!);
     expect(rows.map((r) => r.player.id)).toEqual([deep.id]);
+  });
+});
+
+describe('the record book (0.5.13)', () => {
+  const cat = (key: string) => LEADER_CATEGORIES.find((c) => c.key === key)!;
+  const league = createLeague({ seed: 'record-book' });
+  const players = Object.values(league.players);
+  const [a, b, c] = players;
+  for (const p of players) p.stats = {};
+  a.stats = { 2026: { gp: 17, passYds: 4000 }, 2027: { gp: 17, passYds: 4100 } };
+  b.stats = { 2026: { gp: 17, passYds: 5477 } };
+  c.stats = { 2026: { gp: 17, passYds: 3000 }, 2027: { gp: 17, passYds: 3000 }, 2028: { gp: 17, passYds: 3000 } };
+  retirePlayer(league, c);
+
+  it('ranks careers by their totals, retired players among them', () => {
+    expect(careerRecords(league, cat('passYds')).map((r) => [r.player.id, r.value, r.from, r.to])).toEqual([
+      [c.id, 9000, 2026, 2028],
+      [a.id, 8100, 2026, 2027],
+      [b.id, 5477, 2026, 2026],
+    ]);
+    // A rate has no career board.
+    expect(careerRecords(league, cat('rating'))).toEqual([]);
+  });
+
+  it('opens with the real marks, a league season equal to one right after it', () => {
+    const book = recordBook(league, cat('passYds'), 'season');
+    expect(book[0]).toMatchObject({ real: { value: 5477, from: 2013 } });
+    expect(book[1]).toMatchObject({ season: { value: 5477, season: 2026 } });
+    expect(book).toHaveLength(10);
+    const career = recordBook(league, cat('passYds'), 'career', 7);
+    expect(career.slice(0, 5).every((r) => 'real' in r)).toBe(true);
+    expect(career.slice(5)).toMatchObject([{ career: { value: 9000 } }, { career: { value: 8100 } }]);
+  });
+
+  it('keeps the categories the NFL counts differently to the league', () => {
+    a.stats[2026].tackles = 150;
+    const book = recordBook(league, cat('tackles'), 'season');
+    expect(book.some((r) => 'real' in r)).toBe(false);
+    expect(book[0]).toMatchObject({ season: { value: 150 } });
   });
 });

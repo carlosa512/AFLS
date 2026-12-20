@@ -507,6 +507,24 @@ main.wrap {
 .chip-lg {
   font-size: var(--step-1);
 }
+/* A real record holder's number, in the colors of the league's team in his city. */
+.chip-jersey {
+  width: 1.9em;
+  height: 1.9em;
+  box-shadow: none;
+}
+.real-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.real-cities {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .team-inline {
   display: inline-flex;
   align-items: center;

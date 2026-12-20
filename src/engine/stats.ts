@@ -1,6 +1,7 @@
 import type { League, Player, Position, StatKey, StatLine } from './types';
 import { qualifies, RATES, type RateKey } from './qualify';
 import { MAX_STATS } from './types';
+import { REAL_CATEGORIES, realMarks, type RealCategory, type RealMark } from './data/history';
 
 /** One season's regular-season totals, or a whole career's. */
 export type StatScope = number | 'career';
@@ -189,6 +190,51 @@ export function seasonRecords(league: League, category: LeaderCategory, limit = 
     }
   }
   return rows.sort((a, b) => b.value - a.value || a.season - b.season || a.player.id - b.player.id).slice(0, limit);
+}
+
+export interface CareerRecordRow {
+  player: Player;
+  value: number;
+  from: number;
+  to: number;
+}
+
+/** The best careers ever recorded in a count category, retired players among them. A rate has no career board. */
+export function careerRecords(league: League, category: LeaderCategory, limit = 10): CareerRecordRow[] {
+  if (category.rate) return [];
+  const rows: CareerRecordRow[] = [];
+  for (const player of Object.values(league.players)) {
+    const seasons = Object.keys(player.stats).map(Number);
+    if (!seasons.length) continue;
+    const value = category.stat(careerLine(player));
+    if (value > 0) rows.push({ player, value, from: Math.min(...seasons), to: Math.max(...seasons) });
+  }
+  // A tie: the one who got there first.
+  return rows.sort((a, b) => b.value - a.value || a.to - b.to || a.player.id - b.player.id).slice(0, limit);
+}
+
+/** A row of the record book: one of the NFL's marks through 2025, or a league season or career. */
+export type BookRow = { real: RealMark } | { season: RecordRow } | { career: CareerRecordRow };
+
+const bookValue = (r: BookRow) => ('real' in r ? r.real.value : 'season' in r ? r.season.value : r.career.value);
+/** When a row's mark was set: a season's year, a career's last. */
+const bookYear = (r: BookRow) => ('real' in r ? r.real.to : 'season' in r ? r.season.season : r.career.to);
+
+/**
+ * The record book: the NFL's marks through 2025 in the categories it counts as the league does
+ * (`REAL_CATEGORIES`), and the league's own, ranked together by value. A tie puts the earlier one first, so a real
+ * mark comes before a league player's equal.
+ */
+export function recordBook(league: League, category: LeaderCategory, span: 'season' | 'career', limit = 10): BookRow[] {
+  const real = (REAL_CATEGORIES as readonly string[]).includes(category.key)
+    ? realMarks(category.key as RealCategory, span).map((m): BookRow => ({ real: m }))
+    : [];
+  const own: BookRow[] =
+    span === 'season'
+      ? seasonRecords(league, category, limit).map((r) => ({ season: r }))
+      : careerRecords(league, category, limit).map((r) => ({ career: r }));
+  // Each list is already in order: a stable sort keeps each one's own tie-breaks.
+  return [...real, ...own].sort((a, b) => bookValue(b) - bookValue(a) || bookYear(a) - bookYear(b)).slice(0, limit);
 }
 
 /** Team's leader in a stat this season (players currently on the team). */
