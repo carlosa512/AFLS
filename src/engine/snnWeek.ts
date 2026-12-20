@@ -36,6 +36,8 @@ import type {
 import { collegeCandidates, type CollegeFacts } from './snnCollege';
 import { conductCandidates, NO_LEAD, type ConductFacts } from './snnConduct';
 import { seasonSaid, stableHash, toldKeys } from './voice';
+import { careerLine, LEADER_CATEGORIES, recordBook, type BookRow, type LeaderCategory } from './stats';
+import { REAL_CATEGORIES, realMarks, type RealCategory } from './data/history';
 
 /** Something the week made that an edition could tell. */
 export interface Candidate {
@@ -68,6 +70,18 @@ export interface Candidate {
   conduct?: ConductFacts;
   /** The class's college semifinals or title game (`snnCollege.ts`): a tile, never the lead. */
   college?: CollegeFacts;
+  /**
+   * A league player moving into the record book's top five (`recordCandidates`): his total, where it ranks (0 is
+   * first) and the best row he moved past.
+   */
+  record?: {
+    playerId: number;
+    category: LeaderCategory;
+    span: 'season' | 'career';
+    value: number;
+    rank: number;
+    passed: BookRow;
+  };
   /** One of the reader's club's public storylines: the beat it tells, and the story's men. */
   storyline?: {
     beat: BeatKind;
@@ -80,6 +94,97 @@ export interface Candidate {
     now: boolean;
     coach?: { name: string; side: string };
   };
+}
+
+// ───────── records ─────────
+
+/**
+ * The categories a record story is told in: those the NFL's history counts the way the league does (`data/history.ts`).
+ * A book of the league's own alone starts in 2026, and its top five turns over every week for years.
+ */
+const RECORD_CATEGORIES = LEADER_CATEGORIES.filter((c) => (REAL_CATEGORIES as readonly string[]).includes(c.key));
+/** How high in the book a player must climb for a story. */
+const RECORD_TOP = 5;
+const bookValue = (r: BookRow) => ('real' in r ? r.real.value : 'season' in r ? r.season.value : r.career.value);
+
+/**
+ * A league player moving into the record book's top five (spec Part 2, "SNN"): a career the week he gets there, a
+ * season in the edition of the regular season's last week, when it is whole. Tier 1 when he takes first place. The
+ * story names the best row he moved past, so there must be one: a real mark, or a league season or career that was
+ * already there. One story a record a season (the key), whoever sets it.
+ */
+export function recordCandidates(l: League, week: number, have: Set<string>): Candidate[] {
+  const games = played(l, week).filter((g) => !g.playoffRound);
+  if (!games.length) return [];
+  const pct = stakesIn(l, week);
+  const teamOf = (p: Player) => p.teamId ?? p.statTeams?.[l.season]?.at(-1) ?? null;
+  const out: Candidate[] = [];
+  const push = (
+    span: 'season' | 'career',
+    category: LeaderCategory,
+    p: Player,
+    value: number,
+    rank: number,
+    passed: BookRow,
+  ) => {
+    const clubId = teamOf(p);
+    if (clubId === null) return;
+    out.push({
+      key: `record:${l.season}:${span}:${category.key}`,
+      kind: 'record',
+      angle: 'record',
+      tier: rank === 0 ? 1 : 3,
+      clubId,
+      teams: [clubId],
+      stakes: pct(clubId),
+      record: { playerId: p.id, category, span, value, rank, passed },
+    });
+  };
+
+  const last = Math.max(...l.games.filter((g) => g.season === l.season && !g.playoffRound).map((g) => g.week));
+  if (week === last)
+    for (const c of RECORD_CATEGORIES) {
+      if (have.has(`record:${l.season}:season:${c.key}`)) continue;
+      const book = recordBook(l, c, 'season', 50);
+      const rank = book.slice(0, RECORD_TOP).findIndex((r) => 'season' in r && r.season.season === l.season);
+      if (rank < 0) continue;
+      const row = (book[rank] as { season: { player: Player; value: number } }).season;
+      // The best season of an earlier year below his: this year's other seasons are still being played.
+      const passed = book.find(
+        (r) => bookValue(r) < row.value && ('real' in r || ('season' in r && r.season.season < l.season)),
+      );
+      if (passed) push('season', c, row.player, row.value, rank, passed);
+    }
+
+  // A career: only the players who played this week can have moved, and only past the book's fifth real mark.
+  const lines = new Map<number, StatLine>();
+  for (const g of games) for (const [id, line] of Object.entries(g.result!.playerStats)) lines.set(Number(id), line);
+  const careers = new Map<number, StatLine>();
+  const careerOf = (id: number) => {
+    if (!careers.has(id)) careers.set(id, careerLine(l.players[id]));
+    return careers.get(id)!;
+  };
+  for (const c of RECORD_CATEGORIES) {
+    if (have.has(`record:${l.season}:career:${c.key}`)) continue;
+    const floor = realMarks(c.key as RealCategory, 'career')[RECORD_TOP - 1]?.value ?? 0;
+    const near = [...lines.keys()].filter((id) => l.players[id] && c.stat(careerOf(id)) >= floor);
+    if (!near.length) continue;
+    const book = recordBook(l, c, 'career', 50);
+    for (const [rank, r] of book.slice(0, RECORD_TOP).entries()) {
+      if (!('career' in r) || !near.includes(r.career.player.id)) continue;
+      const now = r.career.value;
+      const before = now - c.stat(lines.get(r.career.player.id)!);
+      const others = book.filter((x) => x !== r);
+      // Where he stood before this week: a tie put him behind, his career being the later one.
+      const was = others.filter((x) => bookValue(x) >= before).length;
+      // Into the top five, or up to first place: a climb inside it is not news.
+      if (was < RECORD_TOP && !(rank === 0 && was > 0)) continue;
+      const passed = others.find((x) => bookValue(x) < now && bookValue(x) >= before);
+      if (passed) push('career', c, r.career.player, now, rank, passed);
+      break;
+    }
+  }
+  return out;
 }
 
 /**
@@ -758,6 +863,7 @@ export function buildEdition(l: League, week: number): Edition | null {
       ...newsCandidates(l, week, have),
       ...conductCandidates(l, week, have, stakesIn(l, week)),
       ...collegeCandidates(l, week, have),
+      ...recordCandidates(l, week, have),
       // Not in the playoffs: there is no race or page for them there, and the season's questions are closed.
       ...(week <= 18 ? storylineCandidates(l, week, have) : []),
       ...(bye ? [bye] : []),

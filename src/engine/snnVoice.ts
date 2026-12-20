@@ -23,7 +23,18 @@ import { collegeStory } from './snnCollegeVoice';
 import { conductStory } from './snnConductVoice';
 import { gmPiece } from './snnGmVoice';
 import type { Candidate } from './snnWeek';
-import type { EditionScore, EditionStory, Game, GameResult, InboxAction, League, Player, StatLine } from './types';
+import { STAT_WORDS, statWords } from './stats';
+import type {
+  EditionScore,
+  EditionStory,
+  Game,
+  GameResult,
+  InboxAction,
+  League,
+  Player,
+  StatKey,
+  StatLine,
+} from './types';
 import { around, say, sentencesOf, stableHash, toldKeys, type Line } from './voice';
 
 // ───────── names as tokens ─────────
@@ -1958,8 +1969,105 @@ function write(l: League, cand: Candidate, at: Wording, opt: StoryOptions): Edit
   if (cand.kind === 'storyline') return storylineStory(l, cand, at);
   if (cand.kind === 'run') return runStory(l, cand, at);
   if (cand.kind === 'starOut') return starOutStory(l, cand, at);
+  if (cand.kind === 'record') return recordStory(l, cand, at);
   if (cand.angle === 'bye') return byeStory(l, cand, at);
   return gameStory(l, cand, at, opt);
+}
+
+// ───────── a record ─────────
+
+/** What a holder did to set a mark, as in "the 5,477 passing yards No. 18 threw for in Denver". */
+const RECORD_VERB: Partial<Record<StatKey, string>> = {
+  passYds: 'threw for',
+  passTd: 'threw',
+  rushYds: 'ran for',
+  rushTd: 'scored',
+  rec: 'made',
+  recYds: 'had',
+  recTd: 'caught',
+  sacks: 'had',
+  defInt: 'had',
+  fgMade: 'kicked',
+};
+/** "Denver", "New England and Tampa Bay", "Houston, Tennessee and Denver". */
+const cityList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+
+/**
+ * A league player moving into the record book's top five (`recordCandidates`): his total and where it ranks, then the
+ * mark he moved past. A real mark is told by its jersey, its cities and its years, never a name (spec Part 2); a
+ * league mark by the player who set it.
+ */
+function recordStory(l: League, cand: Candidate, at: Wording): EditionStory {
+  const r = cand.record!;
+  const p = l.players[r.playerId];
+  const id = cand.clubId;
+  const key = r.category.key as StatKey;
+  const words = (n: number) => statWords(key, n);
+  const many = STAT_WORDS[key]?.[1] ?? r.category.label.toLowerCase();
+  const verb = RECORD_VERB[key] ?? 'had';
+  const season = r.span === 'season';
+  const unit = season ? 'season' : 'player';
+  const first = [
+    season
+      ? `${N(id)} ${POSITION[p.position] ?? 'player'} ${M(p.id)} finished the regular season with ${words(r.value)}.`
+      : `${N(id)} ${POSITION[p.position] ?? 'player'} ${M(p.id)} now has ${words(r.value)} in his career.`,
+    r.rank === 0
+      ? `No ${unit} in the record book has more ${many}.`
+      : `Only ${w(r.rank)} ${plural(r.rank, unit)} in the record book ${r.rank === 1 ? 'has' : 'have'} more ${many}.`,
+  ];
+  const second: string[] = [];
+  const others: number[] = [];
+  const passed = r.passed;
+  if ('real' in passed) {
+    const m = passed.real;
+    second.push(`He passed the ${words(m.value)} No. ${m.jersey} ${verb} in ${cityList(m.cities)}.`);
+    second.push(season ? `That mark had stood since ${m.from}.` : `That career ran from ${m.from} to ${m.to}.`);
+  } else if ('season' in passed) {
+    const x = passed.season;
+    const team = x.player.statTeams?.[x.season]?.at(-1);
+    const where = team === undefined ? '' : ` in ${l.teams[team].city}`;
+    if (x.player.id === p.id) second.push(`He passed the ${words(x.value)} he ${verb}${where} in ${x.season}.`);
+    else {
+      others.push(x.player.id);
+      second.push(`He passed the ${words(x.value)} ${M(x.player.id)} ${verb}${where} in ${x.season}.`);
+    }
+  } else {
+    const x = passed.career;
+    others.push(x.player.id);
+    second.push(`He passed the ${words(x.value)} ${M(x.player.id)} ${verb} in his career.`);
+    second.push(`${M(x.player.id)} played from ${x.from} to ${x.to}.`);
+  }
+  const ref = referrer(l, { playerIds: [p.id, ...others] });
+  const paragraphs = prose(first, second).map((x) => resolve(x, ref));
+  at.said.push(...paragraphs.flatMap((x) => sentencesOf(x)));
+  const set = `${p.lastName} sets the ${season ? 'single-season' : 'career'} record for ${many}`;
+  return {
+    key: cand.key,
+    kind: 'record',
+    angle: 'record',
+    tier: cand.tier,
+    clubId: id,
+    kicker: 'Record book',
+    headline:
+      r.rank > 0
+        ? `${p.lastName} has the ${nth(r.rank + 1)}-best ${unit === 'player' ? 'career' : 'season'} in ${many}`
+        : set.length <= 70
+          ? set
+          : `${p.lastName} sets a ${many} record`,
+    summary: sentencesOf(paragraphs[0])[0],
+    picture: { playerId: p.id },
+    cast: [p.id, ...others],
+    numbers: [
+      { value: r.value.toLocaleString('en-US', { maximumFractionDigits: 1 }), label: r.category.label },
+      { value: `No. ${r.rank + 1}`, label: season ? 'Season, all time' : 'Career, all time' },
+    ],
+    paragraphs,
+    links: [
+      { kind: 'player', playerId: p.id },
+      ...others.map((x) => ({ kind: 'player' as const, playerId: x })),
+      { kind: 'team', teamId: id },
+    ],
+  };
 }
 
 // ───────── the Column ─────────

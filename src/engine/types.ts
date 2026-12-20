@@ -2384,6 +2384,8 @@ export type EditionKind =
   | 'day'
   /** The season's awards, told in the final's edition (`snnTitle.ts`). */
   | 'award'
+  /** A league player moving into the record book's top five (`recordCandidates` in `snnWeek.ts`). */
+  | 'record'
   /** The draft class's college semifinals and title game, buzz only (`snnCollege.ts`). */
   | 'college';
 
