@@ -15,8 +15,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     version: '0.5.13',
     date: '2026-12-20',
-    title: 'Shuffle a face',
-    text: 'Pick the whole face or just the tab you are on, then hit Shuffle for a new look that keeps the skin tone and expression. Undo brings back one you passed.',
+    title: 'New face shapes and a Shuffle button',
+    text: 'Faces get new eye, head and lip shapes, fuller locs and arms shaped by build. In the face editor, pick the whole face or one tab and hit Shuffle, and Undo brings back one you passed.',
   },
   {
     version: '0.5.12',
