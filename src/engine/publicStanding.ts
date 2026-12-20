@@ -20,6 +20,8 @@ export const STANDING = {
   highRounds: 2,
   /** …in one of the last this many drafts, the league year's own among them. */
   highYears: 3,
+  /** Seasons as a starter that make a career a name without a star season: a long run in one job is news when it ends. */
+  careerStarts: 6,
 };
 
 /** The marks that make a star in public, as the weekly edition's (`STAR_STATS` in `snnWeek.ts`). */
@@ -101,3 +103,40 @@ export function draftedHigh(l: League, p: Player): boolean {
   const d = p.draft;
   return !!d && d.round <= STANDING.highRounds && d.season <= l.season && d.season > l.season - STANDING.highYears;
 }
+
+/** What a whole career says in public, read season by season from the same record (`publicRecord`). */
+export interface CareerStanding {
+  /** A name: one season made him a star, or he started `STANDING.careerStarts` of them. */
+  named: boolean;
+  /** His seasons' worths added up, for putting the bigger career first. Never shown. */
+  worth: number;
+}
+
+/**
+ * A reader of careers: each season's record is built once, the first time a career reaches it, so a loop over a
+ * year's retirees reads every season at most once.
+ */
+export function careerReader(l: League): (p: Player) => CareerStanding {
+  const seasons = new Map<number, PublicRecord>();
+  const record = (s: number) => {
+    let r = seasons.get(s);
+    if (!r) seasons.set(s, (r = publicRecord(l, s)));
+    return r;
+  };
+  return (p) => {
+    let stars = 0;
+    let starts = 0;
+    let worth = 0;
+    for (const s of Object.keys(p.stats ?? {}).map(Number)) {
+      const r = record(s);
+      const standing = r.standing(p);
+      if (standing === 'star') stars++;
+      if (standing !== 'depth') starts++;
+      worth += r.worth(p);
+    }
+    return { named: stars > 0 || starts >= STANDING.careerStarts, worth };
+  };
+}
+
+/** One player's career in public. In a loop, build `careerReader` once instead. */
+export const careerStanding = (l: League, p: Player): CareerStanding => careerReader(l)(p);
