@@ -47,6 +47,7 @@ export const names: Record<Role, string> = {
   college: 'College',
   combine: 'Combine',
   draft: 'Draft day',
+  hall: 'Hall of Fame',
 };
 export const staffs: Role[] = ['scout', 'medic', 'gm'];
 export const allRoles: Role[] = ['pro', 'coach', 'strength', ...staffs];

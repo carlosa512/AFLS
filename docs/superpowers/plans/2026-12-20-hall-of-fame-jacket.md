@@ -17,7 +17,7 @@ for staff and a review set.
 
 ## Global Constraints
 
-- Nothing from the real Hall or the NFL: no crest, logo or wording. The crest is an original shield with a football.
+- Nothing from the real Hall or the NFL: no crest, logo or wording. The crest is an original shield (no football).
 - No change to play, the save or any game screen. `outfitFor` never returns `'hall'` in this plan.
 - Every portrait drawn today stays the same: `scripts/portrait-looks.test.ts` only gains new keys, and no old hash
   changes.

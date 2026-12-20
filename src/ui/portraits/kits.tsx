@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import type { Gear, GearColor, NumberFont, SleeveLength, SleeveStyle } from '../../engine/types';
 import { contrast, mix, shade, tint, type Kit, type TeamColors } from '../color';
 import { portraitPick, frameShape, ink, rim, type Face } from './face';
+import { clothTone, HallCrest } from './hall';
 import { warpPath, type Warp } from './wrap';
 
 // Block lettering as paths keeps the digits intact in exported SVGs and at thumbnail size.
@@ -879,11 +880,14 @@ export function Suit({
   pin = gm,
   pocket = 1,
   under,
+  hall = false,
 }: {
   colors: TeamColors;
   jacket: string;
   open: number;
   gm: boolean;
+  /** The Hall of Fame's gold jacket: its own warm shading and the crest on the pocket (`hall.tsx`). */
+  hall?: boolean;
   /** What hangs around the neck, under the shirt's collar and the lapels. */
   under?: ReactNode;
   /** 0 an open collar, 1 the club stripe, 2 the club's solid, 3 navy, 4 burgundy. */
@@ -893,7 +897,8 @@ export function Suit({
   pocket?: number;
 }) {
   const { primary, secondary } = colors;
-  const lapel = tint(jacket, 0.14);
+  const tone = clothTone(jacket, hall, 'suit');
+  const lapel = tone.lapel;
   const x = 100 - open;
   // The collar's points stand a little lower, clear of the jaw.
   const fold = dressFold(x);
@@ -938,11 +943,11 @@ export function Suit({
           <path d={`M71.6 110L${x - 1.85} 109.55Q${x + 0.1} 117.6 88.5 124Q81.5 119 71.6 110Z`} fill="#B7C7D6" />
           <path d="M71 116L86 141L79 136L92 180Z" fill="#CBD4DC" />
           <path d="M66 115L22 133L41 130L31 136L63 125Z" fill={lapel} />
-          <path d="M36 133L24 142L35 157L31 143L48 161L42 147L70 185Z" fill={shade(jacket, 0.65)} />
+          <path d="M36 133L24 142L35 157L31 143L48 161L42 147L70 185Z" fill={tone.fold} />
           <path d="M70 110L43 130L54 135L44 141L95 204L99 204Z" fill={lapel} stroke={ink} strokeWidth="1.6" />
-          <path d="M68 114L48 129L60 132L56 128L64 127Z" fill={tint(jacket, 0.36)} />
-          <path d="M49 142L57 137L87 184L68 162Z" fill={shade(jacket, 0.31)} />
-          <path d="M69 114L96 199M48 142L90 193" fill="none" stroke={tint(jacket, 0.48)} strokeWidth=".65" />
+          <path d="M68 114L48 129L60 132L56 128L64 127Z" fill={tone.hi} />
+          <path d="M49 142L57 137L87 184L68 162Z" fill={tone.under} />
+          <path d="M69 114L96 199M48 142L90 193" fill="none" stroke={tone.line} strokeWidth=".65" />
         </g>
       ))}
       {pocket > 0 && (
@@ -956,6 +961,7 @@ export function Suit({
       )}
       <path d="M129 158L156 155L154 159L129 161Z" fill={lapel} stroke={ink} />
       {pin && <path data-trim="pin" d="M135 126L143 128L141 135L136 137L133 133Z" fill={secondary} stroke={rim} />}
+      {hall && <HallCrest x={142} y={170} />}
     </>
   );
 }

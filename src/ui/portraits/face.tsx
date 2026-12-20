@@ -156,8 +156,9 @@ export function portraitPick(id: string, key: string, count: number) {
 
 // A brow scar is a player's mark: on the staff one face in three keeps it
 // (the owner, v29).
+// A scar he wore as a player stays on him in the Hall's jacket.
 export const keepsScar = (id: string, role: string) =>
-  role === 'pro' || role === 'college' || portraitPick(id, 'staff-scar', 3) === 0;
+  role === 'pro' || role === 'college' || role === 'hall' || portraitPick(id, 'staff-scar', 3) === 0;
 
 // Diamond, broad oval and angular jaw change the lower face. Keep the oval
 // framing for the hair, temples, neck and chin height, as in the studio studies.

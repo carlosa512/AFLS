@@ -39,6 +39,7 @@ import {
 } from './staff';
 import { CoachJacket, Headset } from './sideline';
 import { Blazer, cutFor, Dress, Necklace, showsSkin, SUIT_CLOTH, tailorFor, type Tailoring } from './office';
+import { HALL } from './hall';
 
 export type Role = Outfit | StaffJob;
 export interface PortraitProps extends PortraitGeneration {
@@ -148,7 +149,9 @@ export function Portrait({
   // Leave room for the shadow under the jaw above the collar.
   const trim = garment && tailorFor(identity, woman, garment, tailoring);
   const fitAs = garment ? garmentFit[garment] : 'gm';
-  const collar = staff || role === 'draft' ? staffFit(fitAs, f, tall, chin) : undefined;
+  // A Hall of Famer wears its gold jacket (spec 2026-12-20): a player as the fifth outfit.
+  const inHall = role === 'hall';
+  const collar = staff || role === 'draft' || inHall ? staffFit(fitAs, f, tall, chin) : undefined;
   // A GM's jewelry and trim stay in the front office: a scout in a blazer wears his credential (v37).
   const office = role === 'gm';
   // A strength coach's tee is in his club's first or second color; his whistle's cord is the other.
@@ -183,6 +186,7 @@ export function Portrait({
       data-outfit={role}
       data-garment={garment}
       data-expression={expression}
+      data-hall={inHall ? '' : undefined}
     >
       <defs>
         <clipPath id={uid}>
@@ -247,6 +251,17 @@ export function Portrait({
               <Combine number={number} stripe={stripe} face={f} neck={fit.neck} />
             ) : collar && role === 'draft' ? (
               <Suit colors={colors} jacket={suit} open={collar.open} gm={false} />
+            ) : collar && inHall ? (
+              <Suit
+                colors={colors}
+                jacket={HALL.gold}
+                open={collar.open}
+                gm={false}
+                tie={1}
+                pin={false}
+                pocket={0}
+                hall
+              />
             ) : collar && trim && (garment === 'pantsuit' || garment === 'blazerdress') ? (
               <Blazer
                 colors={colors}
