@@ -24,6 +24,13 @@ The owner on the arms shaped by build: the variety is good, but the shading "rea
 Every shading layer on a bare arm is now lighter, and the definition each player rolls is capped, so the crease under
 the biceps is never drawn (`ARM_TONE` in `kits.tsx`). The arm's shape still follows his build and his own roll.
 
+## The gold jacket
+
+A Hall of Famer wears a gold jacket with an original crest on the pocket and his team's tie (`hall.tsx`). In the studio,
+**Hall of Fame** is a player's fifth stage, staff get a **Hall of Fame** switch, and the review page has a Hall of Fame
+set. The game shows the jacket once the Hall of Fame knows who has been voted in. Spec:
+`docs/superpowers/specs/2026-12-20-hall-of-fame-jacket-design.md`.
+
 ## v40 · No grin, an easy look, smaller heads on linemen and coaches
 
 The owner reviewed the expressions again: "the open mouth grin still needed work", and asked for more looks so personalities read on the face.
