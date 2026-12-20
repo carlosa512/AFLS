@@ -3,13 +3,13 @@
  * release / restructure previews (the doc's "star of cap management"), and the 5-year chart.
  */
 import { useEffect, useId, useRef, useState } from 'react';
+import { releaseYours } from '../engine/yourMoves';
 import {
   capFor,
   capProjection,
   capSpace,
   POST_JUNE1_LIMIT,
   releaseBlocker,
-  releasePlayer,
   releasePreview,
   restructureBlocker,
   restructureOptions,
@@ -161,7 +161,7 @@ export function ReleaseDialog({ league, player, onClose }: { league: League; pla
   const confirm = () => {
     store.mutate((l) => {
       if (invite) inviteSquadReturn(l, player.teamId!, l.players[player.id]);
-      releasePlayer(l, l.players[player.id], designate);
+      releaseYours(l, l.players[player.id], designate);
     });
     onClose();
   };

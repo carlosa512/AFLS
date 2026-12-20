@@ -13,10 +13,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
-    version: '0.5.12',
-    date: '2026-12-19',
+    version: '0.5.13',
+    date: '2026-12-20',
     title: 'Shuffle a face',
     text: 'Pick the whole face or just the tab you are on, then hit Shuffle for a new look that keeps the skin tone and expression. Undo brings back one you passed.',
+  },
+  {
+    version: '0.5.12',
+    date: '2026-12-19',
+    title: 'Agents with long memories',
+    text: 'Contract talks are email threads now, with agents who remember how you treated their other clients. “Forget what my agent sent back,” a player may write. “Give me my number and I sign today.”',
   },
   {
     version: '0.5.11',

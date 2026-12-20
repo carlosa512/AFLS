@@ -334,6 +334,8 @@ describe('migration and collection', () => {
     // played from them move; the stream and the schedule still match, so no draw moved.
     // `players`, `charts` and `result` again with a wider camp through the prime (0.4.56: `CAMP.prime`): who starts at
     // 25-28 moves, so the charts, what a player carries from them and the game move; the stream and schedule still match.
+    // `players` again with agents (0.5.6): every active player carries his `agentId`, drawn on his own stream, so the
+    // stream, games, result and charts still match.
     expect({
       // The class in college at kickoff is made after the founding league on its own stream: left out, the founders match.
       players: hash(Object.fromEntries(Object.entries(l.players).filter(([id]) => !l.draftClass.includes(Number(id))))),
@@ -346,7 +348,7 @@ describe('migration and collection', () => {
 });
 
 const BASELINE = {
-  players: '1bb41e20d6b2c2e7dc5383142e0d5d27eeaf8e7a5209b17df05af7ee1226b722',
+  players: '18e112910ba6c81b33441dc0f8bbe2ee1cb44a9df89fe333437979fa0c46cb57',
   rng: [643924055, 2159163808, 1869990391, 1664091751],
   games: '235d4d3cc93e3f3a8eb0ae2fbff091c0cdeda0177c001c6b9b4b68b52404ba21',
   result: '2d89d090edc515665c6f400758a0dea63239541ae5695bcd39e2712c7f43df28',

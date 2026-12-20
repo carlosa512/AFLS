@@ -2720,6 +2720,15 @@ function storylineStory(l: League, cand: Candidate, at: Wording): EditionStory {
       headline = `${p.lastName} leaves the ${nick}`;
       break;
     case 'leaked':
+      // His agent going public about stalled contract talks (`threadStep.ts`), or a trade request out.
+      if (x.how === 'agent') {
+        first = [
+          `The agent for ${pos} ${M(p.id)} says contract talks with ${C(id)} have stalled, according to reports.`,
+          ...startsLine(l, cand, p.id, starts, played, 'has'),
+        ];
+        headline = `${p.lastName}'s agent goes public`;
+        break;
+      }
       first = [
         `${cap(pos)} ${M(p.id)} has asked ${C(id)} for a trade, according to reports.`,
         ...startsLine(l, cand, p.id, starts, played, 'has'),

@@ -17,7 +17,15 @@ import { growsUntil, recordRatings } from './development';
 import { generateMedicalWorld } from './medical';
 import { generateCrews } from './officials';
 import { PROJECTED_CAP_GROWTH } from './finance/cap';
-import { buildContract, capHit, restructure, restructurePreview, trimPast, yearOf } from './finance/contract';
+import {
+  buildContract,
+  capHit,
+  guaranteeYearTwo,
+  restructure,
+  restructurePreview,
+  trimPast,
+  yearOf,
+} from './finance/contract';
 import {
   BASE_CAP,
   fifthYearOptionValue,
@@ -52,8 +60,9 @@ import { startDraftClass } from './offseason/draft';
 import { DRAFT_ROUNDS, MAX_FUTURE_DRAFT_YEARS } from './draftConstants';
 import type { Contract, DraftPick, GmTraits, League, Personality, Player, Position, Ratings, Team } from './types';
 import { ATTRIBUTES, POSITIONS } from './types';
+import { generateAgents } from './agents';
 
-export const SAVE_VERSION = 109;
+export const SAVE_VERSION = 110;
 /** 2026 salary cap, in thousands of dollars. */
 export const SALARY_CAP = BASE_CAP;
 export { DRAFT_ROUNDS, MAX_FUTURE_DRAFT_YEARS };
@@ -210,9 +219,16 @@ export function generatePlayer(rng: Rng, spec: PlayerSpec): Player {
 
 /**
  * A slotted four-year rookie deal for the `overall` pick in the `draftSeason` draft. `round` is the pick's own: a
- * compensatory third-rounder is picked after No. 96 and still carries a third-rounder's guarantee.
+ * compensatory third-rounder is picked after No. 96 and still carries a third-rounder's guarantee. `extraYear`: a Day 2
+ * pick's second-year base is guaranteed too (his agent asked, and you said yes).
  */
-export function rookieContract(overall: number, draftSeason: number, cap: number, round: number): Contract {
+export function rookieContract(
+  overall: number,
+  draftSeason: number,
+  cap: number,
+  round: number,
+  extraYear = false,
+): Contract {
   const apy = rookieApy(overall, cap);
   const total = apy * 4;
   const bonus = total * rookieBonusShare(overall);
@@ -226,6 +242,7 @@ export function rookieContract(overall: number, draftSeason: number, cap: number
     min,
   );
   if (round === 1) c.fifthYearOption = 'eligible';
+  else if (extraYear && round <= 3) guaranteeYearTwo(c);
   return c;
 }
 
@@ -990,6 +1007,8 @@ export function createLeague(options: NewLeagueOptions = {}): League {
   generateMedicalWorld(league);
   league.userTeamId = options.userTeamId ?? 0;
   generateCrews(league);
+  // Players' agents, on their own streams (`agents.ts`).
+  generateAgents(league);
   league.personnel = initialPersonnelState();
   league.personnel.enabled = options.personnel ?? false;
   for (const p of Object.values(league.players)) ensureService(p, season);

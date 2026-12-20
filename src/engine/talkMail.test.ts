@@ -42,12 +42,15 @@ describe('your players’ asks, in the head coach’s weekly letter', () => {
 
   it('puts the players who speak up the same step in one letter, a row each', () => {
     const l = createLeague({ seed: 'talk-mail' });
-    const a = asking(l, l.userTeamId, 'deal', 0);
+    const a = asking(l, l.userTeamId, 'losing', 0);
     const b = asking(l, l.userTeamId, 'snaps', 1);
+    // A deal ask is told in his contract thread (`threadStep.ts`), never as a row here.
+    const c = asking(l, l.userTeamId, 'deal', 2);
     deliverMail(l);
     expect(letters(l)).toHaveLength(1);
     const [m] = letters(l);
     expect(askRows(l).map((r) => r.talk?.playerId)).toEqual([a.id, b.id]);
+    expect(rowOf(l, c.id)).toBeUndefined();
     for (const r of askRows(l)) expect(r.note!.length).toBeGreaterThan(20);
     expect(m.body).not.toMatch(/\d/);
     expect(m.from).toBe(headCoach(l).from);
@@ -63,12 +66,12 @@ describe('your players’ asks, in the head coach’s weekly letter', () => {
 
   it('needs you until you answer', () => {
     const l = createLeague({ seed: 'talk-mail' });
-    const p = asking(l, l.userTeamId, 'deal');
+    const p = asking(l, l.userTeamId, 'snaps');
     deliverMail(l);
     const [m] = letters(l);
     const row = rowOf(l, p.id);
     expect(needsYou(l, m)).toBe(true);
-    expect(talkCard(l, row.talk!)).toMatchObject({ state: 'open', canPromise: true, cause: 'deal' });
+    expect(talkCard(l, row.talk!)).toMatchObject({ state: 'open', canPromise: true, cause: 'snaps' });
     answerTalk(l, p.id, 'reassure');
     expect(needsYou(l, m)).toBe(false);
     const card = talkCard(l, row.talk!);
@@ -112,11 +115,11 @@ describe('your players’ asks, in the head coach’s weekly letter', () => {
     expect(needsYou(l, m)).toBe(false);
   });
 
-  it('varies what they say: ten players asking for a deal write at least six different rows', () => {
+  it('varies what they say: ten players asking for snaps write at least six different rows', () => {
     const l = createLeague({ seed: 'talk-mail' });
     const askers = activeRoster(l, l.userTeamId).slice(0, 10);
     askers.forEach(
-      (p, i) => (p.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'deal', at: l.moraleAt! - i } } }),
+      (p, i) => (p.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'snaps', at: l.moraleAt! - i } } }),
     );
     deliverMail(l);
     const notes = askRows(l).map((r) => r.note);
@@ -128,18 +131,18 @@ describe('your players’ asks, in the head coach’s weekly letter', () => {
 
   it('never has a man repeat his last quote', () => {
     const l = createLeague({ seed: 'talk-mail' });
-    const p = asking(l, l.userTeamId, 'deal');
+    const p = asking(l, l.userTeamId, 'snaps');
     deliverMail(l);
     const first = rowOf(l, p.id).note;
     // Seven teammates' asks in between: more than the last few any letter looks back on.
     for (let i = 1; i <= 7; i++) {
-      const q = asking(l, l.userTeamId, 'deal', i);
+      const q = asking(l, l.userTeamId, 'snaps', i);
       q.morale!.talk!.ask!.at = l.moraleAt! + i;
       l.moraleAt = l.moraleAt! + 1;
       deliverMail(l);
     }
     l.moraleAt = l.moraleAt! + 2;
-    p.morale!.talk!.ask = { cause: 'deal', at: l.moraleAt };
+    p.morale!.talk!.ask = { cause: 'snaps', at: l.moraleAt };
     deliverMail(l);
     const mine = askRows(l).filter((r) => r.talk!.playerId === p.id && /^“/.test(r.note!));
     expect(mine).toHaveLength(2);
