@@ -56,4 +56,55 @@ describe('the gold jacket', () => {
   it("dresses a Hall of Famer in his team's colors", () => {
     expect(paletteFor({} as Player, 'hall', colors)).toBe(colors);
   });
+
+  const gold = new RegExp('data-part="coat"[^>]*fill="' + HALL.gold + '"');
+
+  it('puts a coach in the jacket without his headset', () => {
+    const svg = draw({ role: 'coach', identity: 'coaches:7', hall: true, headset: true });
+    expect(svg).toContain('data-hall=""');
+    expect(svg).toContain('data-garment="suit"');
+    expect(svg).toMatch(gold);
+    expect(svg).toContain('data-trim="crest"');
+    expect(svg).not.toContain('data-layer="headset"');
+  });
+
+  it('hangs nothing around the neck in the jacket', () => {
+    for (const role of ['strength', 'scout', 'medic'] as const)
+      for (const n of [1, 2, 3, 4, 5, 6]) {
+        const svg = draw({ role, identity: `staff:${role}${n}`, hall: true });
+        expect(svg).toMatch(gold);
+        for (const trim of ['whistle', 'lanyard', 'badge', 'stethoscope'])
+          expect(svg, role + n).not.toContain(`data-trim="${trim}"`);
+      }
+  });
+
+  it("a saved top or a GM's own trim never shows through", () => {
+    const coach = draw({ role: 'coach', identity: 'coaches:9', garment: 'hoodie', hall: true });
+    expect(coach).toContain('data-garment="suit"');
+    expect(coach).not.toContain('data-part="hoodie"');
+    const gm = draw({
+      role: 'gm',
+      identity: 'staff:8',
+      hall: true,
+      tailoring: { tie: 3, pin: true, pocket: 2 },
+    });
+    expect(gm).toContain('data-tie="club"');
+    expect(gm).not.toContain('data-trim="pin"');
+    expect(gm).not.toContain('data-trim="pocket"');
+  });
+
+  it('dresses a woman general manager in the gold blazer', () => {
+    const svg = draw({
+      role: 'gm',
+      woman: true,
+      identity: 'staff:3',
+      hall: true,
+      tailoring: { necklace: 2, pin: true, pocket: 2 },
+    });
+    expect(svg).toContain('data-garment="pantsuit"');
+    expect(svg).toMatch(gold);
+    expect(svg).toContain('data-trim="crest"');
+    expect(svg).toContain(`fill="${HALL.blouse}"`);
+    for (const trim of ['necklace', 'pin', 'pocket']) expect(svg).not.toContain(`data-trim="${trim}"`);
+  });
 });

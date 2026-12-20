@@ -70,6 +70,11 @@ export interface PortraitProps extends PortraitGeneration {
   garment?: Garment;
   /** A GM's cloth, tie and jewelry; each unset field is the person's own roll. */
   tailoring?: Partial<Tailoring>;
+  /**
+   * A coach, strength coach, scout, medic or GM in the Hall of Fame: the gold jacket over his own face. A player in the
+   * Hall is `role: 'hall'`.
+   */
+  hall?: boolean;
 }
 
 // The camera stands back far enough that the tallest man still fits under the
@@ -105,9 +110,13 @@ export function Portrait({
   headset = true,
   garment: worn,
   tailoring,
+  hall = false,
 }: PortraitProps) {
   const uid = useId();
   const staff = role === 'coach' || role === 'strength' || role === 'scout' || role === 'medic' || role === 'gm';
+  // A Hall of Famer wears its gold jacket (spec 2026-12-20): a player as the fifth outfit, the staff by `hall`. Over
+  // the jacket nothing of his own shows: no saved top, headset, gear around the neck or jewelry.
+  const inHall = role === 'hall' || (staff && hall);
   const rolled = features(identity, age, weight, woman, staff, portraitVersion);
   if (rolled.detail === 4 && !keepsScar(identity, role)) rolled.detail = 0;
   const given = { ...rolled, ...face };
@@ -139,9 +148,15 @@ export function Portrait({
   const headOffset = staff ? (woman ? 6.6 : 5) - STAFF_RISE - tall * 1.35 : padded ? fit.offset : 2.5 - tall * 2.8;
   // Keep the hair, ears and equipment on one axis as the head tips.
   const horizontal = headScale * (!woman && f.shape === 0 ? LONG_HEAD.wide : 1);
-  const garment = staff ? staffGarment(role, identity, worn, woman) : undefined;
+  const garment = staff
+    ? inHall
+      ? woman
+        ? 'pantsuit'
+        : 'suit'
+      : staffGarment(role, identity, worn, woman)
+    : undefined;
   // A coach runs the game in a headset; the strength coach wears a whistle and never one (v38).
-  const wearsHeadset = role === 'coach' && headset;
+  const wearsHeadset = role === 'coach' && headset && !inHall;
   const angle = wearsHeadset ? 0 : [-0.84, -0.45, 0, 0, 0.48, 0.92][pick(identity, 'head-angle', 6)];
   const headFrame = `translate(100 ${headOffset + 65}) rotate(${angle}) scale(${horizontal} ${vertical}) translate(-100 -65)`;
   const chin = headOffset + 65 + vertical * (jawBottom(f, staff) - 65);
@@ -149,8 +164,6 @@ export function Portrait({
   // Leave room for the shadow under the jaw above the collar.
   const trim = garment && tailorFor(identity, woman, garment, tailoring);
   const fitAs = garment ? garmentFit[garment] : 'gm';
-  // A Hall of Famer wears its gold jacket (spec 2026-12-20): a player as the fifth outfit.
-  const inHall = role === 'hall';
   const collar = staff || role === 'draft' || inHall ? staffFit(fitAs, f, tall, chin) : undefined;
   // A GM's jewelry and trim stay in the front office: a scout in a blazer wears his credential (v37).
   const office = role === 'gm';
@@ -158,7 +171,8 @@ export function Portrait({
   const teeSecond = garment === 'tee' && portraitPick(identity, 'tee', 2) === 1;
   const neckGear = (layer: 'under' | 'over') =>
     garment &&
-    collar && (
+    collar &&
+    !inHall && (
       <StaffGearArt
         gear={staffGear(role as StaffJob, garment)}
         garment={garment}
@@ -224,7 +238,7 @@ export function Portrait({
           </g>
           <g transform={bodyFrame}>
             {collar && <StaffNeck face={f} role={fitAs} neck={collar.neck} open={collar.open} />}
-            {collar && trim && office && trim.necklace > 0 && showsSkin(garment) && (
+            {collar && trim && office && !inHall && trim.necklace > 0 && showsSkin(garment) && (
               <Necklace
                 kind={trim.necklace}
                 neck={collar.neck}
@@ -251,6 +265,8 @@ export function Portrait({
               <Combine number={number} stripe={stripe} face={f} neck={fit.neck} />
             ) : collar && role === 'draft' ? (
               <Suit colors={colors} jacket={suit} open={collar.open} gm={false} />
+            ) : collar && inHall && woman ? (
+              <Blazer colors={colors} garment="pantsuit" cloth={0} open={collar.open} pin={false} pocket={0} hall />
             ) : collar && inHall ? (
               <Suit
                 colors={colors}
