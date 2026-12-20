@@ -665,6 +665,26 @@ describe('Sunday Ink portraits', () => {
       expect(svg.match(/data-layer="compression"/g) ?? []).toHaveLength(2 - bare);
     }
   });
+  it('shades a bare arm softly on every build, with no muscle crease (the owner, 0.5.13)', () => {
+    // Too much shading read as a bodybuilder: past the one shadow on the inside of the arm, no layer is darker than
+    // 0.35, that shadow stays under 0.75, and the crease under the biceps is never drawn. Build still varies the arm.
+    const seams = new Set<string>();
+    for (const [n, weight] of [180, 215, 250, 290, 335].entries())
+      for (const id of ['P1001', 'P2044', 'P3107', 'P4180', 'P5233']) {
+        const svg = renderToStaticMarkup(
+          <Portrait identity={id + n} role="pro" age={27} weight={weight} colors={colors} size={200} />,
+        );
+        for (const arm of svg.split('data-layer="biceps"').slice(1)) {
+          const layer = arm.slice(0, arm.indexOf('</g>'));
+          const opacities = [...layer.matchAll(/opacity="([\d.]+)"/g)].map((m) => +m[1]).sort((a, b) => b - a);
+          expect(opacities[0]).toBeLessThan(0.75);
+          expect(opacities[1]).toBeLessThanOrEqual(0.35);
+          expect(layer.match(/<path/g)).toHaveLength(7 + (layer.includes('opacity=".13"') ? 1 : 0));
+        }
+        seams.add(svg.match(/data-arm="right"[\s\S]*?<path d="M46.5 144 Q([\d.]+)/)?.[1] ?? '');
+      }
+    expect(seams.size).toBeGreaterThan(10);
+  });
   it('gives the shoulder cap depth: a domed top and a hem that wraps the arm (the owner, v32)', () => {
     const svg = renderToStaticMarkup(<Portrait {...art(references[0], 'pro', 200)} />);
     const top = svg.match(/data-pad="cap"><path d="([^"]+)"/)?.[1];

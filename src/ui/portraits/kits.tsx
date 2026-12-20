@@ -421,8 +421,13 @@ function armProfile(id: string, width: number) {
   };
 }
 type ArmProfile = ReturnType<typeof armProfile>;
+// Full shading read as a juiced-up bodybuilder (the owner, 0.5.13). Between main's soft arm and the defined one: the
+// shape still follows the build and the person, but each layer is lighter and the definition is capped, so the crease
+// under the biceps is never drawn.
+const ARM_TONE = { shading: 0.58, definition: 0.45, inside: 0.78 };
 function BareArm({ profile: p, face: f, far }: { profile: ArmProfile; face: Face; far: boolean }) {
-  const d = p.definition;
+  const d = p.definition * ARM_TONE.definition;
+  const k = ARM_TONE.shading;
   const end = p.inside;
   const ridge = 20 + p.mass * 2;
   const high = 151 + p.mass * 1.5;
@@ -434,40 +439,33 @@ function BareArm({ profile: p, face: f, far }: { profile: ArmProfile; face: Face
       <path
         d={`M9 140L44 144 Q30 ${high - 3} ${ridge} ${158 + 3 * d} Q17 155 9 154Z`}
         fill={f.shadow}
-        opacity={0.39 + 0.32 * d}
+        opacity={(0.39 + 0.32 * d) * k}
       />
-      <path d={`M12 148Q19 146 29 148L23 149Q21 151 18 155Z`} fill={sun} opacity={far ? 0.1 : 0.24} />
+      <path d={`M12 148Q19 146 29 148L23 149Q21 151 18 155Z`} fill={sun} opacity={(far ? 0.1 : 0.24) * k} />
       <path
         d={`M${end - 1} 144 Q${end - 5} 151 ${end - 5} ${p.peak - 6} Q${end - 2} 166 ${end - 12} 178 L${end - 6} 188H51V144Z`}
         fill={f.shadow}
-        opacity={far ? 0.94 : 0.82}
+        opacity={(far ? 0.94 : 0.82) * ARM_TONE.inside}
       />
       <path
         d={`M${end} 148Q${end - 5} 154 ${end - 2} 163 Q${end - 1} 171 ${end - 7} 181 L50 183V146Z`}
         fill={ink}
-        opacity={far ? 0.45 : 0.32}
+        opacity={(far ? 0.45 : 0.32) * k}
       />
       <path
         d={`M${ridge} 161 Q${ridge + 4} ${high - 1} ${end - 7} ${high - 1} Q${end - 13} ${high + 2} ${ridge + 4} 163Z`}
         fill={sun}
-        opacity={(far ? 0.2 : 0.42) * (0.65 + d * 0.6)}
+        opacity={(far ? 0.2 : 0.42) * (0.65 + d * 0.6) * k}
       />
       <path
         d={`M${ridge + 6} 163Q${ridge + 9} 156 ${end - 7} 154L${end - 11} 158L${end - 10} 158L${ridge + 8} 165Z`}
         fill={sun}
-        opacity={d * (far ? 0.15 : 0.31)}
+        opacity={d * (far ? 0.15 : 0.31) * k}
       />
-      {d > 0.45 && (
-        <path
-          d={`M${end - 3} 149 Q${end - 7} 154 ${end - 7} 159L${end - 10} 162 Q${end - 9} 155 ${end - 3} 149Z M${end - 6} 161Q${end - 6} 166 ${end - 13} 171L${end - 10} 167Z`}
-          fill={f.shadow}
-          opacity={0.7 * d}
-        />
-      )}
       <path
         d={`M15 162L22 162 Q29 177 ${end - 8} 168 Q${end - 11} 174 30 175L32 185Z`}
         fill={f.shadow}
-        opacity={0.4 + 0.28 * d}
+        opacity={(0.4 + 0.28 * d) * k}
       />
       {far && <path d="M9 142L23 145L27 155L26 154L32 165L29 164L39 182H9Z" fill={ink} opacity=".13" />}
     </g>
