@@ -539,14 +539,21 @@ function Records({ league, span }: { league: League; span: 'season' | 'career' }
   const cats = span === 'career' ? LEADER_CATEGORIES.filter((c) => !c.rate) : LEADER_CATEGORIES;
   return (
     <>
-      <div className="grid-3">
+      <div className={`grid-3 record-grid${span === 'career' ? ' career' : ''}`}>
         {cats.map((cat) => {
           const rows = recordBook(league, cat, span, 10);
           const value = (v: number) => (cat.format ? cat.format(v) : v.toLocaleString());
           return (
             <Panel key={cat.key} title={<h3>{cat.label}</h3>}>
               {cat.rate && <p className="muted small rate-minimum">{minimumText(RATES[cat.rate], league.season)}</p>}
-              <table>
+              {/* Fixed columns: the name gives way (a long name or a real holder's cities trail off), never the value. */}
+              <table className="record-table">
+                <colgroup>
+                  <col className="record-rank" />
+                  <col />
+                  <col className={span === 'career' ? 'record-years' : 'record-year'} />
+                  <col className="record-value" />
+                </colgroup>
                 <tbody>
                   {rows.map((r, i) => {
                     const own = 'real' in r ? null : 'season' in r ? r.season : r.career;
@@ -555,9 +562,7 @@ function Records({ league, span }: { league: League; span: 'season' | 'career' }
                         key={bookKey(r)}
                         className={own && own.player.teamId === league.userTeamId ? 'is-user' : undefined}
                       >
-                        <td className="num muted" style={{ width: '1.5em' }}>
-                          {i + 1}
-                        </td>
+                        <td className="num muted">{i + 1}</td>
                         {'real' in r ? (
                           <RealCells league={league} mark={r.real} />
                         ) : (
@@ -578,7 +583,9 @@ function Records({ league, span }: { league: League; span: 'season' | 'career' }
                   })}
                   {rows.length === 0 && (
                     <tr>
-                      <td className="muted">No qualifiers yet</td>
+                      <td className="muted" colSpan={4}>
+                        No qualifiers yet
+                      </td>
                     </tr>
                   )}
                 </tbody>

@@ -539,6 +539,53 @@ main.wrap {
   text-decoration-color: var(--line);
   text-underline-offset: 3px;
 }
+/* The record book: three panels across on a desktop, and fixed columns so the value always shows. The name cell
+   gives way: a long name trails off before its HOF tag does, a real holder's cities trail off after his number. */
+.record-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+/* A career's years take more room than a season's: two panels across. */
+.record-grid.career {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+}
+.record-table {
+  table-layout: fixed;
+}
+.record-rank {
+  width: 2.5em;
+}
+.record-year {
+  width: 4em;
+}
+.record-years {
+  width: 6.75em;
+}
+.record-value {
+  width: 5.5em;
+}
+.record-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.record-table .player-link {
+  max-width: 100%;
+  vertical-align: middle;
+}
+.record-table .player-link > span:not(.tag-pill) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.record-table .player-link > .tag-pill,
+.record-table .player-link > .avatar {
+  flex: none;
+}
+/* Phones: drop the faces, as the leaders board does, so the name keeps its room beside its tag. */
+@media (max-width: 560px) {
+  .record-table .player-link .avatar {
+    display: none;
+  }
+}
 /* The Hall of Fame tab (screens/HallOfFame.tsx): the founders' plaques, a picture or his number in his city's colors. */
 .plaques {
   display: grid;
