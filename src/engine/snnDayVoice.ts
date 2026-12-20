@@ -18,7 +18,7 @@ import { gamesInWeek } from './league';
 import { activeRoster } from './roster';
 import { ordinal } from './opposition';
 import { draw, speaks } from './playerQuote';
-import { CAREER_TOTALS, careerLine, statLine, statWords } from './stats';
+import { CAREER_TOTALS, careerLine, seasonsBeforeRecord, statLine, statWords } from './stats';
 import { POSITION_NAMES } from './positions';
 import { publicRecord, type StarWhy } from './publicStanding';
 import { cap, possessive, referrer, type Referrer } from './refer';
@@ -1351,7 +1351,7 @@ function hallStory(l: League, c: DayCandidate, at: Wording): EditionStory {
       const p = person as Player;
       const seasons = Object.keys(p.statTeams ?? {}).map(Number);
       const teams = [...new Set(seasons.sort((a, b) => a - b).flatMap((s) => p.statTeams![s]))];
-      const n = Math.max(p.experience ?? 0, seasons.length);
+      const n = seasons.length + seasonsBeforeRecord(l, p);
       const where = teams.length === 1 ? ` for the ${l.teams[teams[0]].name}` : '';
       const awards = l.awards.flatMap((a) =>
         AWARD_KEYS.flatMap((k) => (a.winners[k]?.playerId === p.id ? [{ season: a.season, k }] : [])),

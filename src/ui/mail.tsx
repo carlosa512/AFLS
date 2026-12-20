@@ -114,7 +114,15 @@ import { capSheet } from '../engine/finance/cap';
 import { userGame } from '../engine/league';
 import { allSeeds, PLAYOFF_ROUNDS, ROUND_NAMES } from '../engine/season/playoffs';
 import { computeRecords, divisionStandings } from '../engine/season/standings';
-import { bestSeason, CAREER_TOTALS, careerLine, MAIN_STAT, statLine, statWords } from '../engine/stats';
+import {
+  bestSeason,
+  CAREER_TOTALS,
+  careerLine,
+  MAIN_STAT,
+  seasonsBeforeRecord,
+  statLine,
+  statWords,
+} from '../engine/stats';
 import { hallLine } from '../engine/hallMail';
 import type {
   AdviceRow,
@@ -1722,7 +1730,7 @@ function RetirementCards({ league, s }: { league: League; s: Extract<MailSubject
     .filter((h) => h.label !== 'Player of the Week' && h.label !== 'Player of the Month')
     .map((h) => `${h.label} ${h.seasons.join(', ')}`)
     .join(' · ');
-  const before = all.length > 0 && p.experience > all.length;
+  const before = all.length > 0 && seasonsBeforeRecord(league, p) > 0;
   const hall = hallLine(league, p);
   return (
     <Card title={`His career · ${p.position} · No. ${p.jersey}`}>

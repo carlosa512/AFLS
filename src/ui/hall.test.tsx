@@ -71,6 +71,19 @@ describe('the Hall of Fame tab', () => {
     expect(html).not.toContain('Stats appear once the first week is played.');
   });
 
+  it('shows no class and no ballot while every vote has had nobody to vote on', () => {
+    const l = createLeague({ seed: 'hall-tab' });
+    l.hall = [
+      { season: 2026, classOf: 2027, ballot: [], elected: [] },
+      { season: 2027, classOf: 2028, ballot: [], elected: [] },
+    ];
+    const html = render(<Stats league={l} tab="hall" />);
+    expect(html).toContain('Founding members');
+    expect(html).not.toContain('Class of 2027');
+    expect(html).not.toContain('The ballot');
+    expect(html).not.toContain('aria-label="Class"');
+  });
+
   it('shows the newest class and the ballot', () => {
     const { l, member, waiting } = withVote();
     const html = render(<Stats league={l} tab="hall" />);

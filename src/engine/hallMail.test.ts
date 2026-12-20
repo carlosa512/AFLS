@@ -78,6 +78,13 @@ describe("the Hall's letters", () => {
     expect(names).toContain(`GM ${gm.firstName} ${gm.lastName}`);
   });
 
+  it('says both, not all two, when a class of two goes in on the first ballot', () => {
+    const { l } = scene();
+    const [m] = hallMail(l, new Set()).filter((x) => x.id === `hallclass:${l.season}`);
+    expect(m.body).toContain('Both were elected on their first ballot.');
+    expect(m.body).not.toContain('All two');
+  });
+
   it('says so when no one is elected', () => {
     const { l } = scene();
     l.hall![0].elected = [];

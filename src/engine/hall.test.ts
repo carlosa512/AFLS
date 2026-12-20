@@ -241,3 +241,23 @@ describe('the Hall of Fame vote', () => {
     expect(l.hall.map((v) => v.season)).toEqual([l.season]);
   }, 240_000);
 });
+
+describe('a backup who only dressed (0.5.13 review)', () => {
+  /** A ten-season backup quarterback who dressed every game; `snaps` 0, or absent as the box score leaves it. */
+  function backupCase(snaps: 0 | undefined, starterBeside: boolean): number {
+    const l = createLeague({ seed: 'hall-backup' });
+    const last = l.season;
+    if (starterBeside) retiree(l, last, 0, 'RB', 10);
+    const p = retiree(l, last, 0, 'QB', 10);
+    for (const s of Object.keys(p.stats).map(Number)) p.stats[s] = snaps === undefined ? { gp: 17 } : { gp: 17, snaps };
+    return playerCase(l, p);
+  }
+
+  it('gets no starter season in a league that counted snaps', () => {
+    expect(backupCase(undefined, true)).toBe(backupCase(0, true));
+  });
+
+  it('keeps the games-played reading for a season kept before snaps were counted', () => {
+    expect(backupCase(undefined, false)).toBeGreaterThan(backupCase(0, false));
+  });
+});

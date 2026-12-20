@@ -317,3 +317,16 @@ export function teamSeasonStats(league: League, season = league.season): Map<num
   }
   return out;
 }
+
+/**
+ * Seasons of a player's career before the league's record began. Experience counts every league year he was in
+ * football, signed or not, so a year out of the game is no season before the record: only what the league's own years
+ * can't hold came before it. Read at the league year he retired (his last season's next, for an old save).
+ */
+export function seasonsBeforeRecord(league: League, p: Player): number {
+  const played = Object.keys(p.stats ?? {}).map(Number);
+  // The league's first season (his own first, when a test or an old save has no history before it).
+  const first = Math.min(...league.history.map((h) => h.season), ...played, league.season);
+  const until = p.farewell?.season ?? (p.retired && played.length ? Math.max(...played) + 1 : league.season);
+  return Math.max(0, (p.experience ?? 0) - Math.max(0, until - first));
+}

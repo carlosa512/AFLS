@@ -16,6 +16,7 @@ import {
 } from './farewellLines';
 import { personalityOf, trueCharacter, type PersonalityName } from './personality';
 import { seasonRole } from './scouting';
+import { seasonsBeforeRecord } from './stats';
 import type { Coach, CoachRole, CoachRoom, League, Player } from './types';
 import { around, say, seasonSaid, sentencesOf, type Line } from './voice';
 
@@ -133,8 +134,8 @@ export function farewellFacts(league: League, p: Player, teamId: number, retirin
   const team = league.teams[teamId];
   const all = recordSeasons(p);
   const ours = withTeam(p, teamId);
-  const seasons = Math.max(p.experience, all.length, 1);
-  const before = seasons > all.length;
+  const before = seasonsBeforeRecord(league, p) > 0;
+  const seasons = Math.max(all.length + seasonsBeforeRecord(league, p), 1);
   const drafted = p.draft?.teamId === teamId ? p.draft.season : undefined;
   const titles = ours.filter((s) => champion(league, s) === teamId && played(p, s));
   const captains = (p.captainSeasons ?? []).filter((s) => p.statTeams?.[s]?.includes(teamId));

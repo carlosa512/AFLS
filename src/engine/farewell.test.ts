@@ -9,7 +9,8 @@ import { simToEndOfSeason } from './league';
 import { beginOffseason } from './offseason/index';
 import { retireCastoffs } from './personnel/futures';
 import { PERSONALITIES } from './playerQuote';
-import type { League, Player } from './types';
+import { seasonsBeforeRecord } from './stats';
+import type { League, Player, SeasonSummary } from './types';
 
 let l: League;
 beforeAll(() => {
@@ -167,5 +168,37 @@ describe('the new league year mail', () => {
     expect(note).toHaveLength(1);
     expect(note[0].subject).toMatch(/more players? retire|retires$/);
     for (const p of ours.filter((p) => !role.includes(p))) expect(note[0].body).toContain(p.lastName);
+  });
+});
+
+describe('review fixes (0.5.13)', () => {
+  it('closes on a line that stands alone, whatever the letter told before it', () => {
+    const closes = [FAREWELL_PLAIN.close, ...Object.values(FAREWELL_LINES).map((v) => v.close)].flat();
+    for (const c of closes) expect(typeof c === 'string' ? c : c?.[1]).not.toMatch(/\bthem\b/);
+  });
+
+  it('counts a year out of football as no season, and only a founding career as begun before the record', () => {
+    const l = createLeague({ seed: 'before-record' });
+    const first = l.season;
+    l.history.push({ season: first } as SeasonSummary);
+    const [vet, pick] = Object.values(l.players).filter((x) => !x.retired && x.position === 'LB');
+    // A founding veteran with five seasons behind him: four with the league, retired at its fifth new league year.
+    vet.experience = 9;
+    vet.stats = {};
+    vet.statTeams = {};
+    for (let s = first; s < first + 4; s++) {
+      vet.stats[s] = { gp: 17 };
+      vet.statTeams[s] = [l.userTeamId];
+    }
+    vet.farewell = { voice: 'Born Leader', season: first + 4 } as Player['farewell'];
+    expect(seasonsBeforeRecord(l, vet)).toBe(5);
+    // Drafted in the league's second year, out of football in its third, back in its fourth: two seasons, none before.
+    pick.experience = 3;
+    pick.stats = { [first + 1]: { gp: 17 }, [first + 3]: { gp: 17 } };
+    pick.statTeams = { [first + 1]: [l.userTeamId], [first + 3]: [l.userTeamId] };
+    pick.farewell = { voice: 'Born Leader', season: first + 4 } as Player['farewell'];
+    expect(seasonsBeforeRecord(l, pick)).toBe(0);
+    l.season = first + 4;
+    expect(farewellFacts(l, pick, l.userTeamId).seasons).toBe(2);
   });
 });

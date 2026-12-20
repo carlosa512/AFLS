@@ -29,7 +29,8 @@ export function classOpening(classOf: number, names: string[], first: string[]):
     ].join(' ');
   const one = names.length === 1;
   const out = [`${cap(listed(names))} ${one ? 'was' : 'were'} elected to the Hall of Fame in the Class of ${classOf}.`];
-  if (first.length === names.length && !one) out.push(`All ${count(names.length)} were elected on their first ballot.`);
+  if (first.length === names.length && !one)
+    out.push(`${names.length === 2 ? 'Both' : `All ${count(names.length)}`} were elected on their first ballot.`);
   else if (first.length)
     out.push(`${listed(first)} ${first.length === 1 ? 'was' : 'were'} elected on the first ballot.`);
   out.push(`${one ? 'He' : 'They'} will be enshrined before the ${classOf} season.`);

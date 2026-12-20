@@ -9,7 +9,7 @@
 import { AWARD_KEYS, type AwardKey } from './awards';
 import { coachRecord, gmRecord } from './records';
 import { Rng } from './rng';
-import { MAIN_STAT } from './stats';
+import { MAIN_STAT, seasonsBeforeRecord } from './stats';
 import type { Coach, GeneralManager, HallCandidate, HallKind, HallVote, League, Player, StatKey } from './types';
 
 /** The owner's numbers (the wait, the ballot, the vote, the class) and the case's weights, tuned by `npm run hall`. */
@@ -118,7 +118,10 @@ function caseReader(league: League): (p: Player) => number {
   // League careers only, retired and active: the real history never shares a ranking with a league player.
   const totals = new Map<string, number[]>();
   const total = (p: Player, key: StatKey) => Object.values(p.stats ?? {}).reduce((n, s) => n + (s[key] ?? 0), 0);
+  // Seasons the box scores counted snaps in: there a dressed player with no snap has none, not a missing count.
+  const snapped = new Set<number>();
   for (const p of Object.values(league.players)) {
+    for (const [s, line] of Object.entries(p.stats ?? {})) if (line.snaps !== undefined) snapped.add(Number(s));
     const key = MAIN_STAT[p.position];
     if (!key) continue;
     const n = total(p, key);
@@ -139,13 +142,15 @@ function caseReader(league: League): (p: Player) => number {
         if (games >= 8) score += w.title;
       }
       // A season as a starter: 600 scrimmage snaps, or 12 games for a kicker or punter (or for a season kept before
-      // snaps were counted).
+      // snaps were counted: every dressed player has a game played, only a player who took a snap has snaps).
       const starter =
-        SPECIALISTS.has(p.position) || line.snaps === undefined ? (line.gp ?? 0) >= 12 : line.snaps >= 600;
+        SPECIALISTS.has(p.position) || (line.snaps === undefined && !snapped.has(s))
+          ? (line.gp ?? 0) >= 12
+          : (line.snaps ?? 0) >= 600;
       if (starter) score += w.starter;
     }
     // Seasons before the league's record: we know he played them, not how.
-    score += Math.max(0, (p.experience ?? 0) - seasons.length) * w.preRecord;
+    score += seasonsBeforeRecord(league, p) * w.preRecord;
     score += (p.captainSeasons?.length ?? 0) * w.captain;
     const key = MAIN_STAT[p.position];
     const mine = key ? total(p, key) : 0;

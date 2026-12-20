@@ -22,8 +22,9 @@ export const askForPlaque = (key: string) => {
   plaqueWanted = key;
 };
 
-/** Every vote, newest first. */
-export const hallVotes = (league: League): HallVote[] => [...(league.hall ?? [])].sort((a, b) => b.season - a.season);
+/** The votes a reader can look back on, newest first: a year with nobody yet eligible is no class. */
+export const hallVotes = (league: League): HallVote[] =>
+  (league.hall ?? []).filter((v) => v.ballot.length > 0).sort((a, b) => b.season - a.season);
 
 const pct = (votes: number) => Math.round((votes / HALL.voters) * 100);
 const ELECTS = Math.round((HALL.elect / HALL.voters) * 100);
@@ -173,7 +174,8 @@ const posOf = (league: League, c: HallCandidate) =>
  * strongest a ballot holds, by the class they can join.
  */
 function eligibleSoon(league: League): { p: Player; classOf: number }[] {
-  const latest = hallVotes(league)[0];
+  // The last vote held, a ballot on it or not: a player whose first vote has come and gone has had his chance.
+  const latest = [...(league.hall ?? [])].sort((a, b) => b.season - a.season)[0];
   const seen = new Set((league.hall ?? []).flatMap((v) => v.ballot.map((c) => `${c.kind}:${c.id}`)));
   const read = playerCases(league);
   const bar = ballotBar(league);

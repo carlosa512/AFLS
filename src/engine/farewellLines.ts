@@ -57,7 +57,7 @@ export const FAREWELL_PLAIN: Record<FarewellSlot, readonly FarewellEntry[]> = {
     'Thank you for everything.',
     'Thank you for the chance to play for you.',
     'Please thank the trainers and the equipment staff for me.',
-    ['oneTeam', 'Thank you for letting me play all of them in {city}.'],
+    ['oneTeam', 'Thank you for letting me play my whole career in {city}.'],
   ],
   elected: [
     "I got the call today. I'm in the Hall of Fame.",
@@ -279,7 +279,7 @@ export const FAREWELL_LINES: Record<PersonalityName, FarewellVoiceLines> = {
     ],
     moment: [['starter', 'I liked starting for you in {starterYear}.']],
     close: [
-      ['oneTeam', 'Thank you for letting me play all of them in {city}.'],
+      ['oneTeam', 'Thank you for letting me play my whole career in {city}.'],
       'Thank you.',
       'Thanks for the chance.',
     ],
