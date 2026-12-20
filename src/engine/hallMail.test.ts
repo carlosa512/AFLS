@@ -7,7 +7,7 @@ import { activePlayers, retirePlayer, setTeam } from './roster';
 import { cutDay, dayCandidates, type DayCandidate } from './snnDays';
 import { writeDayStory } from './snnDayVoice';
 import { ruleBreaks } from './storyRules';
-import type { League, Player, Position } from './types';
+import type { CoachSeason, League, Player, Position } from './types';
 
 /** A retired starter whose last season is `last`, every season with `teamId`, with `allLeague` first-team picks. */
 function retiree(l: League, teamId: number, last: number, allLeague: number, pos: Position = 'QB'): Player {
@@ -58,6 +58,24 @@ describe("the Hall's letters", () => {
     expect(m.sections?.[0].rows).toHaveLength(3);
     // Filed once.
     expect(hallMail(l, new Set(mail.map((x) => x.id)))).toEqual([]);
+  });
+
+  it('marks a coach or a general manager on the ballot by his job', () => {
+    const { l } = scene();
+    const coach = structuredClone(Object.values(l.coaches)[0]);
+    coach.id = 9001;
+    coach.teamId = null;
+    coach.career = [{ season: l.season - 4, teamId: 0, role: 'headCoach' } as CoachSeason];
+    l.retiredCoaches[coach.id] = coach;
+    const gm = Object.values(l.gms)[0];
+    l.hall![0].ballot.push(
+      { kind: 'coach', id: coach.id, votes: 4, year: 1 },
+      { kind: 'gm', id: gm.id, votes: 3, year: 1 },
+    );
+    const [m] = hallMail(l, new Set()).filter((x) => x.id === `hallclass:${l.season}`);
+    const names = m.sections![0].rows.map((r) => r.cells[0]);
+    expect(names).toContain(`HC ${coach.firstName} ${coach.lastName}`);
+    expect(names).toContain(`GM ${gm.firstName} ${gm.lastName}`);
   });
 
   it('says so when no one is elected', () => {

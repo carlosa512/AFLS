@@ -65,8 +65,9 @@ function classLetter(league: League, v: HallVote, id: string): Draft {
     .flatMap((c) => {
       const w = who(league, c);
       if (!w) return [];
+      // A player's row carries his face and position; a coach's or a GM's says his job the same way.
       const cells = [
-        w.name,
+        c.kind === 'player' ? w.name : `${c.kind === 'coach' ? 'HC' : 'GM'} ${w.name}`,
         w.teams.map((t) => league.teams[t]?.abbrev ?? '').join(', '),
         `${share(c.votes)}${elected.has(`${c.kind}:${c.id}`) ? ' · Elected' : ''}`,
       ];
