@@ -1,0 +1,75 @@
+# The gold jacket
+
+Short design, 2026-12-20. Settled with the owner in conversation. The Hall of Fame spec
+(`2026-12-19-retirement-and-hall-of-fame-design.md`, on its own branch) left the jacket out as "a later piece for the
+portrait studio". This is that piece.
+
+## Why
+
+A Hall of Famer should look honored at a glance, without the gold banner the owner turned down for his card. Today a
+retired player has no team and wears a plain grey jersey, which says nothing about who he was.
+
+## Decisions made with the owner
+
+- **Where he wears it: everywhere, once he is enshrined.** Every picture of him wears it: his card, lists, mail, the
+  edition. It replaces the grey jersey.
+- **Based on the suits the game already draws.** A prospect wears a suit on draft day, so the jacket is that suit recut
+  in gold.
+- **Draw it now and switch it on when the Hall lands** (approach 1 below). The Hall is being built in another session.
+
+## What gets built now
+
+- **The jacket**: a mustard-gold jacket with lapels shaded from the gold, a white shirt and a tie striped in his
+  team's two colors (the draft-day suit's club tie). A small Hall crest sits on the breast pocket. It is an original
+  shield with a football on it, never the real Hall's crest. The circle behind him is in his team's colors, like every
+  portrait.
+- **His own build**: the jacket follows his build the way the suits already do. A lineman's is broader.
+- **Coaches and general managers** wear the same jacket over their own faces: a man in the suit's cut, a woman in the
+  blazer's cut. They wear no headset, whistle, lanyard or jewelry with it.
+- **The Portrait Studio** gets "Hall of Fame" after "Draft day" and "Player" in its stage row and role menu, so the
+  same person can be compared at college, the combine, draft day, in uniform and in the Hall.
+- **The saved-drawings check** (`scripts/portrait-looks.test.ts`) gets a few Hall portraits, so a later change to the
+  drawing is caught.
+
+Nothing in the game shows it yet. The portrait can draw the Hall look, but nothing in the game asks for it until the
+Hall knows who is enshrined.
+
+## Later, with the Hall (a line for the Hall plan)
+
+- From the ceremony on (the Hall plan puts it at cut-down day), an enshrined player's picture is the Hall look, in the
+  colors of the team he played the most seasons for (a tie goes to the later team). A coach or general manager wears
+  the colors of the team he led the most seasons. Elected but not yet enshrined, he keeps the grey jersey.
+- The founding members keep their jersey tiles: they have no face to dress.
+
+## Non-goals
+
+- No change to play, to the save or to any screen's layout.
+- No banner, glow or gold ring added to the portrait.
+- Nothing from the real Hall or the NFL: no crest, logo or wording.
+
+## Anti-goals (it fails even if it works)
+
+- A jacket that reads yellow, cartoonish or like a costume rather than tailored gold cloth.
+- A Hall of Famer you can't tell apart from another one at row size. The team colors in the tie and the circle carry
+  that.
+
+## Approaches considered
+
+1. **Draw it now and switch it on when the Hall arrives** (chosen). The look is settled in a small change the owner
+   can review on its own. The cost is that nobody wears it in a real game until the Hall ships.
+2. **Make it a step of the Hall build.** It would show in a real game from day one, but the Hall's pull request is
+   already large, and the look would wait behind everything else.
+3. **Build it after the Hall merges.** This is the cleanest, but nothing happens until then.
+
+## How the owner judges it
+
+Screenshots from the Portrait Studio: the same person across the five stages, and a row of builds and skin tones in
+the jacket, with a coach and a woman general manager. The owner marks what is off, and the drawing is fixed in rounds,
+as with the earlier portrait reviews.
+
+## Left to the builder
+
+- The exact gold and crest, tuned in review.
+- How the code names the look (a fifth player outfit, and a Hall garment for staff, is the expected shape).
+- Which few portraits join the saved-drawings list.
+- The version: a patch bump on top of the Shuffle branch, renumbered at merge if the Hall's pull request takes it first.
