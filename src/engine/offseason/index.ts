@@ -60,6 +60,7 @@ import { isExpired, trimPast } from '../finance/contract';
 import { playerOvr, STARTERS } from '../positions';
 import { Rng } from '../rng';
 import { activeRoster, inCollege, retirePlayer, setTeam, slimRetired, syncDepthChart, teamPlayers } from '../roster';
+import { saveFarewell } from '../farewell';
 import { quirkOffseason } from '../quirks';
 import { resetScouting } from '../scouting';
 import { developStaff, ensureStaffed, staffWindowCloses } from '../staff';
@@ -223,6 +224,7 @@ export function beginOffseason(league: League): void {
       }
       setTeam(league, p, null);
       p.contract = null;
+      saveFarewell(league, p);
       retirePlayer(league, p);
       // His letter says when his head made the call; his injuries go when he is slimmed below.
       if (head > 0) p.retiredConcussions = concussionCount(p);

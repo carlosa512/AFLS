@@ -1,4 +1,5 @@
 import type { SeasonAwards, WeeklyAwards } from './awards';
+import type { PersonalityName } from './personality';
 /**
  * Core data model. Everything here is plain JSON-serializable data so a League
  * can be saved, loaded, exported and modded without custom (de)serializers.
@@ -562,6 +563,12 @@ export interface Player {
   captainSeasons?: number[];
   /** A player who retired over his concussions: how many he had, kept for his retirement letter after his injuries go. */
   retiredConcussions?: number;
+  /**
+   * His personality as he retired and the league year he did (`farewell.ts`), kept after he is slimmed so his
+   * retirement and Hall of Fame letters are in his own voice. `camp` for a player who left football from camp, who gets
+   * no retirement letter. Read only by the letter writers.
+   */
+  farewell?: { voice: PersonalityName; season: number; camp?: true };
   /** What he is hurt with right now, if anything (see `injuries.ts`). */
   injury?: Injury;
   /** Every injury that cost him time, oldest first. Public: the league's injury reports. */
