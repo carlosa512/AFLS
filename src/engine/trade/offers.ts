@@ -15,6 +15,7 @@
 import { wantsOut } from '../disputeRead';
 import { aiGm } from '../gmHabits';
 import { atCloseOf, isBig, noteMoment } from '../gmMemory';
+import { noteTradedSoon } from '../yourMoves';
 import { logTransaction, releasePlayer } from '../finance/cap';
 import { isExpired } from '../finance/contract';
 import { aiCutdown, cutChoice } from '../offseason/ai';
@@ -635,6 +636,8 @@ function settle(
   const taken = opts.offerId !== undefined ? offerById(league, opts.offerId) : undefined;
   for (const id of opts.release ?? [])
     if (league.players[id]?.teamId === league.userTeamId) releasePlayer(league, league.players[id]);
+  // His agent remembers a player you traded soon after signing him (`yourMoves.ts`).
+  noteTradedSoon(league, yours.players);
   executeTrade(league, { sides }, { ...meta, physicals: exams });
   aiCutdown(league, ai, rosterLimit(league));
   // Draft-day offers on a pick that just moved are off.

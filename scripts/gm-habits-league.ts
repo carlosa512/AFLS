@@ -3,11 +3,13 @@
  * and report, after each new year, how many habits the AI general managers carry, how many came and went, who holds
  * each, what the log wrote and what AI clubs paid veteran quarterbacks. `GM_HABITS_FORCE` pins one habit on for every AI
  * club and `GM_HABITS_OFF` turns them all off, both set before the league is built so the starting habits read them.
+ * Your club's contract threads are answered at a fair price after every step (`threadsGm.ts`), as the morale check does.
  */
 import { createLeague } from '../src/engine/generate';
 import { ACTIVE_GRIP, habitsForce, HABIT_IDS, type HabitId } from '../src/engine/gmHabits';
-import { simToEndOfSeason } from '../src/engine/league';
+import { playWeek } from '../src/engine/league';
 import { advanceOffseason, beginOffseason } from '../src/engine/offseason';
+import { scriptedGm } from '../src/engine/threadsGm';
 
 export interface HabitYear {
   /** Mean active habits per AI general manager. */
@@ -46,12 +48,28 @@ const activeSet = (gm: { habits?: Record<string, { grip: number }> }) =>
       .map(([k]) => k),
   );
 
+/**
+ * The season week by week, your contract threads answered at a fair price after each, as an AI club keeps its own:
+ * left unanswered, your players soured, and through their growth and the pay ranks every club's moods moved (Sells
+ * Early's peak read 16 GMs of 31 for 14).
+ */
+function playSeason(): void {
+  while (league.phase !== 'complete') {
+    playWeek(league);
+    scriptedGm(league, 'fair');
+  }
+}
+
 let before = new Map(aiGms().map((g) => [g.id, activeSet(g)]));
 const years: HabitYear[] = [];
 for (let s = 0; s < seasons; s++) {
-  simToEndOfSeason(league);
+  playSeason();
   beginOffseason(league);
-  while (league.phase !== 'regular') advanceOffseason(league, { autoUser: true });
+  scriptedGm(league, 'fair');
+  while (league.phase !== 'regular') {
+    advanceOffseason(league, { autoUser: true });
+    scriptedGm(league, 'fair');
+  }
   const gms = aiGms();
   const share: Record<string, number> = {};
   const logCounts: Record<string, number> = {};

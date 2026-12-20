@@ -15,7 +15,6 @@ import type {
   GameDayList,
 } from './personnel/types';
 import type { Weather } from './weather';
-import type { Offer } from './offseason/negotiation';
 import type { FieldFacts } from './field/moment';
 import type { AgingFamily } from './attributes';
 import type { FieldSnapshot } from './field/snapshot';
@@ -523,6 +522,8 @@ export interface Player {
   combine?: Combine;
   /** What the player weighs in a negotiation; 0–1 each. */
   personality: Personality;
+  /** His agent (`agents.ts`); null when he represents himself; absent for a prospect before the draft and a retired player. */
+  agentId?: number | null;
   /** Hidden makeup (1–20 each). Never shown as numbers: scouts describe it in words (`characterRead`). */
   traits: Traits;
   /** On-field habits and their grip (1 = starting to show, 2 = established, 3 = ingrained): see `quirks.ts`. */
@@ -621,6 +622,10 @@ export type MoraleJolt =
   // A job question left open, and a clear word on it (`benching.ts`).
   | 'unsure'
   | 'settled'
+  // A rookie's guarantee ask you turned down (`threads.ts`).
+  | 'refused'
+  // He went around his agent and you stayed with the agent (`threads.ts`).
+  | 'passedOver'
   // Discipline (`conduct.ts`): a fine, a suspension, a night on the bench.
   | 'fined'
   | 'suspended'
@@ -1016,6 +1021,141 @@ export interface Tie {
   with: number;
   since: number;
   why?: 'benched' | 'snubbed';
+}
+
+/** How an agent does business (`agents.ts`): his tactics and words, never his client's price. */
+export type AgentStyle = 'pushy' | 'steady' | 'friendly';
+
+/** What an agent remembers of your dealings with his clients (`agentMemory.ts`). */
+export type AgentMomentKind =
+  | 'paidUp'
+  | 'fair'
+  | 'squeezed'
+  | 'lowball'
+  | 'brokeOff'
+  | 'promiseKept'
+  | 'promiseBroken'
+  | 'tagged'
+  | 'cutSoon'
+  | 'tradedSoon'
+  | 'wentAround';
+
+export interface AgentMoment {
+  kind: AgentMomentKind;
+  playerId: number;
+  season: number;
+  phase: Phase;
+  /** A second tag in a row: it counts twice. */
+  double?: true;
+}
+
+/** What kind of talk a contract thread is (spec 2026-12-15-contract-threads-and-agents, §3). */
+export type ThreadKind = 'rookie' | 'extension' | 'resign' | 'tag' | 'option' | 'holdout' | 'direct';
+/** How a contract thread ended. */
+export type ThreadEnd = 'signed' | 'shelved' | 'broken' | 'declined' | 'closed';
+/** Why an offer was answered the way it was (`makeOffer`), for the agent's words. */
+export type OfferReason =
+  | 'signed'
+  | 'market'
+  | 'problem'
+  | 'brokenAlready'
+  | 'broken'
+  | 'insult'
+  | 'years'
+  | 'close'
+  | 'apart'
+  | 'short';
+/** What one message in a thread does. */
+export type ThreadMove =
+  | 'open'
+  | 'ask'
+  | 'offer'
+  | 'counter'
+  | 'insult'
+  | 'deal'
+  | 'signed'
+  | 'broken'
+  | 'shelved'
+  | 'deadline'
+  | 'deadlinePassed'
+  | 'noAnswer'
+  | 'tense'
+  | 'declined'
+  | 'later'
+  | 'notNow'
+  | 'promise'
+  | 'reassure'
+  | 'firm'
+  | 'letWalk'
+  | 'tag'
+  | 'option'
+  | 'holdout'
+  | 'leak'
+  | 'direct'
+  | 'fired'
+  | 'rookie'
+  | 'welcome'
+  | 'guarantee'
+  | 'noGuarantee'
+  | 'takeHis'
+  | 'stayAgent'
+  | 'closed';
+
+/** One message in a contract thread, as sent. */
+export interface ThreadEntry {
+  /** Morale's clock when it was sent. */
+  at: number;
+  from: 'agent' | 'player' | 'you';
+  move: ThreadMove;
+  /** An offer made or named in it. */
+  offer?: Offer;
+  /** The words as sent. */
+  text: string;
+}
+
+/** A contract talk with one of your players, as an email thread (your team's only). */
+export interface ContractThread {
+  /** `ct:${season}:${playerId}:${n}` */
+  id: string;
+  playerId: number;
+  /** The agent when it opened; null when he represents himself. */
+  agentId: number | null;
+  kind: ThreadKind;
+  /** Who wrote first. */
+  by: 'agent' | 'player' | 'you';
+  /** Morale's clock when it opened. */
+  opened: number;
+  /** A date the agent set (morale's clock): past it the thread shelves. */
+  deadline?: number;
+  /** Your offers so far: three at most. */
+  offers: number;
+  end?: { how: ThreadEnd; at: number };
+  entries: ThreadEntry[];
+}
+
+/** A player's agent: a named person with several clients, who remembers how you treated them. */
+export interface Agent {
+  id: number;
+  firstName: string;
+  lastName: string;
+  woman?: true;
+  style: AgentStyle;
+  /** How big his business is: a few big agents hold many of the best players. */
+  size: number;
+  /** His dealings with your GM (`agentMemory.ts`). Absent: nothing yet. */
+  withYou?: AgentMoment[];
+}
+
+/** An offer in contract talks: years, money a year and its structure. */
+export interface Offer {
+  years: number;
+  /** Average per year, $K (bonus included). */
+  apy: number;
+  /** Share of the total paid as a signing bonus (0–1). */
+  bonusPct: number;
+  /** Share of the total guaranteed (bonus + guaranteed base), ≥ bonusPct. */
+  gtdPct: number;
+  voidYears: number;
 }
 
 export interface Personality {
@@ -2756,6 +2896,12 @@ export interface League {
   /** The user's persistent identity; does not change when a different team is viewed or managed. */
   userGmId: number;
   gms: Record<number, GeneralManager>;
+  /** Players' agents (`agents.ts`): named people with clients. Absent on saves before v110 until migrated. */
+  agents?: Record<number, Agent>;
+  /** Your team's contract talks as threads, kept two league years after they end. */
+  threads?: ContractThread[];
+  /** The league year one of your players last went around his agent (at most one a year, `threads.ts`). */
+  directSeason?: number;
   nextGmId: number;
   leadership: {
     nextEventId: number;

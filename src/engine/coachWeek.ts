@@ -269,8 +269,9 @@ function gather(league: League, told: Set<string>, said: string[], have: Set<str
   };
 
   // ───── tier 1: asks, and an ask still waiting ─────
+  // A deal ask is told in his contract thread (`threadStep.ts`), never as a row here.
   const askers = Object.values(league.players)
-    .filter((p) => p.teamId === user && p.morale?.talk?.ask)
+    .filter((p) => p.teamId === user && p.morale?.talk?.ask && p.morale.talk.ask.cause !== 'deal')
     .sort((a, b) => a.morale!.talk!.ask!.at - b.morale!.talk!.ask!.at || a.id - b.id);
   // The losing's asks are told again when no letter in the inbox holds their row (it was archived or deleted): the GM
   // always has somewhere to answer. A letter on file for this step holds one, so nothing is quoted twice in a step.

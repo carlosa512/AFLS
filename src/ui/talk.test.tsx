@@ -32,7 +32,7 @@ describe('two players the same step', () => {
   it('reads as one message, each with his own answers', () => {
     const l = createLeague({ seed: 'talk-ui' });
     const [a, b] = activeRoster(l, l.userTeamId);
-    a.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'deal', at: l.moraleAt! } } };
+    a.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'snaps', at: l.moraleAt! } } };
     b.morale = { level: -4, talk: { club: l.userTeamId, ask: { cause: 'losing', at: l.moraleAt! } } };
     deliverMail(l);
     const m = l.inbox!.find((x) => x.id.startsWith('coach:'))!;
@@ -45,7 +45,7 @@ describe('two players the same step', () => {
       'That&#x27;s on the coach and you',
     ])
       expect(html).toContain(words);
-    expect(html.match(/Promise a new deal/g)).toHaveLength(1);
+    expect(html.match(/Promise more snaps/g)).toHaveLength(1);
     expect(html).toContain(a.lastName);
     expect(html).toContain(b.lastName);
   });
@@ -58,8 +58,9 @@ describe('a player’s letter', () => {
     expect(html).toContain('Promise more snaps');
     expect(html).toContain('Reassure him');
     expect(html).toContain('Be firm');
+    // His deal ask is told in his contract thread (`threadStep.ts`), never as a row here.
     const deal = letter('deal');
-    expect(show(deal.l, deal.m)).toContain('Promise a new deal');
+    expect(deal.m?.sections?.flatMap((x) => x.rows).some((r) => r.playerId === deal.p.id) ?? false).toBe(false);
     const losing = letter('losing');
     expect(show(losing.l, losing.m)).not.toContain('Promise');
     expect(show(losing.l, losing.m)).not.toContain('Reassure him');
@@ -82,8 +83,15 @@ describe('a contract letter: talks right from it', () => {
     c.years = Array.from({ length: left }, (_, i) => ({ ...c.years[0], season: l.season + i }));
   };
 
+  /** A letter filed before deal asks moved to threads: his row in an old save, read live as a deal ask. */
+  const oldDealLetter = () => {
+    const a = letter('snaps');
+    a.p.morale!.talk!.ask!.cause = 'deal';
+    return a;
+  };
+
   it('puts the yellow Negotiate button by his answers when his deal is open to talks', () => {
-    const { l, p, m } = letter('deal');
+    const { l, p, m } = oldDealLetter();
     deal(l, p, 1);
     const html = show(l, m);
     expect(html).toContain('Promise a new deal');
@@ -91,7 +99,7 @@ describe('a contract letter: talks right from it', () => {
   });
 
   it('leaves it off when his deal is not open to talks, or the letter is about something else', () => {
-    const a = letter('deal');
+    const a = oldDealLetter();
     deal(a.l, a.p, 4);
     expect(show(a.l, a.m)).not.toContain('>Negotiate<');
     const b = letter('losing');

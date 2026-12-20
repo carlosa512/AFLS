@@ -86,8 +86,10 @@ Not needed for alpha. Some are already built; each one shows the MVP item it hoo
       the offseason from the public record in place of the three digests. Your scouting director keeps track of the
       players and coaches you have worked with, wherever you have worked, and tells you where they are now: a letter
       after the title game and a short note when one of them wins an award, retires, gets a head coaching job or comes
-      back to face you. Still to come: one
-      thread a story with the head coach, the owner, players and agents, a
+      back to face you. Contract talks with your own players run all year as email threads with named agents who
+      remember how you treated their other clients, the player speaking at the moments that matter and now and then
+      going around his agent (`threads.ts`, `agents.ts`). Still to come: one
+      thread a story with the head coach and the owner, a
       Stats screen tab for the advanced numbers and season arcs. The head coach's weekly letter now tells your club's storylines from a story
       store (`stories.ts`) whose outlet seam lets a public outlet read the beats a league would know, so SNN stories
       and season arcs have somewhere to start. See `docs/NEWS.md`.

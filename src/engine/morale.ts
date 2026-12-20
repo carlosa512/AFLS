@@ -20,6 +20,7 @@ import { settleConduct } from './conduct';
 import { talkStep } from './playerTalks';
 import { calmOf, friendPull, honouredSince, TONE, toneOf, unitOf, voiceOf, type VoiceRef } from './standing';
 import { disputeStep } from './disputes';
+import { threadStep } from './threadStep';
 import { temperamentOf, TRAIT_MEAN } from './traits';
 import type { League, MoraleJolt, Player, Position, TalkCause } from './types';
 
@@ -350,7 +351,7 @@ export function moraleTarget(f: MoraleFactors): number {
 
 /** Morale steps in a league year: the offseason's calendar steps, then camp, then each week played. */
 export const YEAR = 32;
-const REGULAR = 8;
+export const REGULAR = 8;
 const CAMP = 7;
 
 /**
@@ -455,6 +456,8 @@ const JOLT_WORDS: Record<MoraleJolt, string> = {
   meeting: 'The coach got through to him',
   unsure: "Doesn't know where he stands",
   settled: 'Knows where he stands',
+  refused: 'Wanted more guaranteed',
+  passedOver: 'Wanted you to take his number',
 };
 
 /** A meeting jolt is the one kind that goes either way (L2): one that bristled reads as this. */
@@ -707,6 +710,8 @@ export function moraleAdvance(league: League, clock: number): void {
   settleConduct(league);
   talkStep(league, ctx, clock, week, newYear);
   disputeStep(league, ctx, clock, week, newYear);
+  // Then your contract talks: agents write first, and threads age (`threadStep.ts`).
+  threadStep(league, ctx, clock, week, newYear);
 }
 
 /** His jolts after a step: the faded-out dropped, the four biggest kept, newest last; none is nothing in the save. */
