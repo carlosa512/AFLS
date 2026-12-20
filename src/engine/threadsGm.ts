@@ -1,6 +1,7 @@
 /**
- * A scripted GM for the contract threads' season test and preview (`threads.season.test.ts`, `scripts/threads.ts`):
- * answers every thread waiting on you by one habit. Never called by the game.
+ * A scripted GM for the contract threads' season test and preview (`threads.season.test.ts`, `scripts/threads.ts`) and
+ * the checks that play your club (`scripts/morale.ts`, `scripts/gm-habits-league.ts`): answers every thread waiting on
+ * you by one habit. Never called by the game.
  *
  *   fair     his ask less 3%, then his ask (a rookie's guarantee: yes)
  *   lowball  70% of his market, then 85%, then 95% (a rookie's guarantee: no)
