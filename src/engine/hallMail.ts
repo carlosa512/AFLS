@@ -129,7 +129,8 @@ function electedDraft(league: League, c: HallCandidate, id: string, said: string
  */
 export function hallMail(league: League, have: Set<string>): Draft[] {
   const v = league.hall?.find((x) => x.season === league.season);
-  if (!v) return [];
+  // A league's first seasons have nobody eligible yet: no ballot, no letter.
+  if (!v || !v.ballot.length) return [];
   const out: Draft[] = [];
   const classId = `hallclass:${v.season}`;
   if (!have.has(classId)) out.push(classLetter(league, v, classId));

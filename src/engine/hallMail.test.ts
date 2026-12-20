@@ -69,6 +69,13 @@ describe("the Hall's letters", () => {
     expect(m.sections?.[0].rows).toHaveLength(3);
   });
 
+  it('files nothing while nobody is eligible yet', () => {
+    const { l } = scene();
+    l.hall![0].ballot = [];
+    l.hall![0].elected = [];
+    expect(hallMail(l, new Set())).toEqual([]);
+  });
+
   it('brings a letter from your former player, in his own words, and none from a stranger', () => {
     const { l, ours, theirs, classOf } = scene();
     const mail = hallMail(l, new Set());

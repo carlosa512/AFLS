@@ -79,6 +79,25 @@ describe('the Hall of Fame vote', () => {
     expect(elected.map((c) => c.id)).toEqual([1]);
   });
 
+  it('warms to a candidate with each ballot he has been on', () => {
+    expect(yesChance(HALL.mid, 1)).toBeGreaterThan(yesChance(HALL.mid));
+    // The same vote (one season, one stream, one name on it), with and without four earlier ballots behind him.
+    const votesAfter = (earlier: number) => {
+      const l = createLeague({ seed: 'hall-warm' });
+      const p = retiree(l, l.season, 2);
+      const first = l.season + HALL.wait;
+      l.hall = Array.from({ length: earlier }, (_, i) => ({
+        season: first + i,
+        classOf: first + i + 1,
+        ballot: [{ kind: 'player' as const, id: p.id, votes: 20, year: i + 1 }],
+        elected: [],
+      }));
+      l.season = first + 4;
+      return onBallot(holdVote(l), 'player', p.id)!.votes;
+    };
+    expect(votesAfter(4)).toBeGreaterThan(votesAfter(0));
+  });
+
   it('caps a class and breaks ties', () => {
     const at = (id: number, votes: number, score: number) => ({ kind: 'player' as const, id, votes, year: 1, score });
     // Six clear the bar alone, then two tie for seventh: the stronger case goes in, the other waits.

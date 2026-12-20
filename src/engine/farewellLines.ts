@@ -64,7 +64,7 @@ export const FAREWELL_PLAIN: Record<FarewellSlot, readonly FarewellEntry[]> = {
     "The Hall of Fame called this morning. I'm in, and I wanted you to know.",
   ],
   electedMoment: [
-    ['drafted', '{city} drafted me and gave me my first chance. This started there.'],
+    ['drafted', 'It started when {city} drafted me and gave me my first chance.'],
     ['oneTeam', 'I played my whole career in {city}, so this belongs to the {team} too.'],
     ['title', 'We won the title together in {titleYear}. That ring helped get me here.'],
     ['captain', 'Being your captain in {captainYear} is part of why I got this call.'],

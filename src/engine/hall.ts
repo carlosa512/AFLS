@@ -31,8 +31,10 @@ export const HALL = {
   /** The weakest case a ballot takes. */
   floor: 8,
   /** The case a voter is as likely to back as not, and how fast the yes chance climbs around it. */
-  mid: 20,
+  mid: 18.5,
   spread: 3.5,
+  /** Case points a voter adds for each earlier ballot a candidate has been on. */
+  momentum: 1,
   weights: {
     mvp: 10,
     opoy: 7,
@@ -55,7 +57,7 @@ export const HALL = {
     rank10: 1.5,
   },
   /** A head coach's and a general manager's case. */
-  staff: { title: 6, playoffWin: 1, win: 0.1, winning: 0.8, losing: 0.2, trip: 1.5 },
+  staff: { title: 4.5, playoffWin: 1, win: 0.1, winning: 0.6, losing: 0.2, trip: 1 },
 };
 
 export type { HallCandidate, HallKind, HallVote };
@@ -71,9 +73,13 @@ export function lastSeason(league: League, kind: HallKind, id: number): number |
   return seasons.length ? Math.max(...seasons) : null;
 }
 
-/** The chance one voter backs a case: a smooth curve, a strong case near certain and a borderline one a coin. */
-export function yesChance(score: number): number {
-  return 1 / (1 + Math.exp(-(score - HALL.mid) / HALL.spread));
+/**
+ * The chance one voter backs a case: a smooth curve, a strong case near certain and a borderline one a coin. Voters warm
+ * to a name the longer it stays on the ballot (`momentum` a ballot he has been on), as the NFL's do, so a good case
+ * that just missed goes in a few years on and a class is not all first-ballot picks.
+ */
+export function yesChance(score: number, ballots = 0): number {
+  return 1 / (1 + Math.exp(-(score + HALL.momentum * ballots - HALL.mid) / HALL.spread));
 }
 
 const AWARD_WEIGHT = (): Record<AwardKey, number> => {
@@ -233,8 +239,13 @@ export function holdVote(league: League): HallVote | null {
   const season = league.season;
   const members = membersOf(league);
   const dropped = new Set<string>();
+  const ballots = new Map<string, number>();
   for (const v of hall)
-    for (const c of v.ballot) if (c.votes < HALL.dropBelow * HALL.voters) dropped.add(`${c.kind}:${c.id}`);
+    for (const c of v.ballot) {
+      const key = `${c.kind}:${c.id}`;
+      ballots.set(key, (ballots.get(key) ?? 0) + 1);
+      if (c.votes < HALL.dropBelow * HALL.voters) dropped.add(key);
+    }
   /** His year on this ballot, or null when he is not eligible this season. */
   const yearOf = (kind: HallKind, id: number): number | null => {
     if (members.has(`${kind}:${id}`) || dropped.has(`${kind}:${id}`)) return null;
@@ -275,7 +286,7 @@ export function holdVote(league: League): HallVote | null {
 
   const rng = new Rng(`${league.seed}:hall:${season}`);
   for (const c of ballot) {
-    const yes = yesChance(c.score);
+    const yes = yesChance(c.score, ballots.get(`${c.kind}:${c.id}`) ?? 0);
     for (let i = 0; i < HALL.voters; i++) if (rng.chance(yes)) c.votes++;
   }
   const vote: HallVote = {

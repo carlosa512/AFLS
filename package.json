@@ -60,6 +60,7 @@
     "letters": "tsx scripts/letters.ts",
     "coach-letters": "tsx scripts/coach-letters.ts",
     "threads": "tsx scripts/threads.ts",
+    "hall": "tsx scripts/hall.ts",
     "former-letters": "tsx scripts/former-letters.ts",
     "quotes": "tsx scripts/quotes.ts"
   },
