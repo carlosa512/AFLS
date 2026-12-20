@@ -180,6 +180,7 @@ import { band, money, ordinal, PHASE_LABELS } from '../format';
 import { rosterFit, StaffNum, StaffSkill } from '../scouting';
 import { leavesOverBudget, movesClosed, reSigns } from '../staffCopy';
 import { store } from '../store';
+import { coachHall, HallMark, HallPill } from '../hall';
 import { LinkedText, moveIndex, MoveText, type Who } from '../moves';
 
 type RoleTab = 'head' | 'coord' | 'position' | 'sc' | 'st';
@@ -557,8 +558,20 @@ function SeasonRows({ league, c, current = false }: { league: League; c: Coach; 
 }
 
 /** A coach's name that opens his card; `avatar` puts his picture beside it, as in a list. */
-export function CoachLink({ c, className, avatar }: { c: Coach; className?: string; avatar?: boolean }) {
+export function CoachLink({
+  c,
+  className,
+  avatar,
+  league = store.get(),
+}: {
+  c: Coach;
+  className?: string;
+  avatar?: boolean;
+  /** The league he's in, for his Hall of Fame tag: the one on screen unless given. */
+  league?: League | null;
+}) {
   const nav = useNav();
+  const hall = league ? coachHall(league, c) : null;
   return (
     <button
       className={`linklike ${avatar ? 'staff-link ' : ''}${className ?? ''}`.trim()}
@@ -572,6 +585,7 @@ export function CoachLink({ c, className, avatar }: { c: Coach; className?: stri
       ) : (
         coachName(c)
       )}
+      {hall ? <HallMark classOf={hall.classOf} /> : null}
     </button>
   );
 }
@@ -673,6 +687,7 @@ export function CoachCard({
   const coached = coachRecord(league, c).seasons.length > 0;
   // Out of football: kept on file for his record (`league.retiredCoaches`).
   const retired = !league.coaches[c.id];
+  const hall = coachHall(league, c);
   // A former player: his playing career, a tap away from his coaching one.
   const player = c.playerId !== undefined ? league.players[c.playerId] : undefined;
   // Career shows only what applies to him; with nothing there, the card is Bio alone and needs no tabs.
@@ -718,6 +733,11 @@ export function CoachCard({
           onDone={look.stop}
           label="Edit face and outfit"
         />
+      )}
+      {hall && (
+        <div className="pill-row" aria-label="Honors">
+          <HallPill classOf={hall.classOf} firstBallot={hall.firstBallot} />
+        </div>
       )}
       <div className="facts">
         <StaffSkill label="Youth development" value={c.youth} />

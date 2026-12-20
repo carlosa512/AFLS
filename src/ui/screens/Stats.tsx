@@ -13,7 +13,7 @@ import {
   weeklyAwards,
   type AwardWinner,
 } from '../../engine/awards';
-import { cityColor, type RealMark } from '../../engine/data/history';
+import { cityColor, FOUNDERS, type RealMark } from '../../engine/data/history';
 import {
   leaders,
   LEADER_CATEGORIES,
@@ -29,10 +29,11 @@ import { POSITIONS } from '../../engine/types';
 import { useNav } from '../App';
 import { PageHeader, Panel, PlayerLink, SortTh, sortRows, useSort } from '../components';
 import { resultsSeason } from '../format';
+import { askForPlaque, HallOfFame, hallVotes } from './HallOfFame';
 import { Officials } from './Officials';
 import { TeamStats, teamStatSeasons } from './TeamStats';
 
-export type StatsTab = 'leaders' | 'players' | 'teams' | 'records' | 'awards' | 'officials';
+export type StatsTab = 'leaders' | 'players' | 'teams' | 'records' | 'awards' | 'hall' | 'officials';
 
 const TABS: [StatsTab, string][] = [
   ['leaders', 'Leaders'],
@@ -40,6 +41,7 @@ const TABS: [StatsTab, string][] = [
   ['teams', 'Team stats'],
   ['records', 'Records'],
   ['awards', 'Awards'],
+  ['hall', 'Hall of Fame'],
   ['officials', 'Officials'],
 ];
 
@@ -58,8 +60,24 @@ export function Stats({ league, tab = 'leaders' }: { league: League; tab?: Stats
   const [teamPick, setTeamPick] = useState(() => resultsSeason(league));
   const teamSeason = teamYears.includes(teamPick) ? teamPick : teamYears[0];
   const [span, setSpan] = useState<'season' | 'career'>('season');
+  const hallYears = hallVotes(league).map((v) => v.classOf);
+  const [hallPick, setHallPick] = useState<number | undefined>(undefined);
   const aside =
-    tab === 'records' ? (
+    tab === 'hall' ? (
+      hallYears.length > 1 ? (
+        <select
+          aria-label="Class"
+          value={hallPick !== undefined && hallYears.includes(hallPick) ? hallPick : hallYears[0]}
+          onChange={(e) => setHallPick(Number(e.target.value))}
+        >
+          {hallYears.map((y) => (
+            <option key={y} value={y}>
+              Class of {y}
+            </option>
+          ))}
+        </select>
+      ) : null
+    ) : tab === 'records' ? (
       <div className="seg seg-sm" role="group" aria-label="Records">
         {(
           [
@@ -115,6 +133,9 @@ export function Stats({ league, tab = 'leaders' }: { league: League; tab?: Stats
       {tab === 'records' ? (
         // The record book opens with the NFL's marks, before the league has played a down.
         <Records league={league} span={span} />
+      ) : tab === 'hall' ? (
+        // So does the Hall, with its founders.
+        <HallOfFame league={league} classOf={hallPick} />
       ) : seasons.length === 0 ? (
         <Panel title="Stats">
           <p className="muted" style={{ margin: 0 }}>
@@ -463,22 +484,43 @@ function Awards({ league, season }: { league: League; season: number | undefined
 
 const yearsOf = (from: number, to: number) => (from === to ? String(from) : `${from}–${to}`);
 
-/** One of the NFL's marks: his number on a tile in the colors of the league's team in his city, his cities. */
+/**
+ * One of the NFL's marks: his number on a tile in the colors of the league's team in his city, his cities. A founder of
+ * the Hall opens his plaque there.
+ */
 function RealCells({ league, mark }: { league: League; mark: RealMark }) {
+  const nav = useNav();
   const where = mark.cities.join(', ');
+  const founder = FOUNDERS.some((f) => f.key === mark.holder);
+  const tile = (
+    <span className="real-mark" title={`${mark.position} · No. ${mark.jersey} · ${where}`}>
+      <span
+        className="chip chip-jersey"
+        style={{ '--c1': cityColor(league, mark.cities[0]) } as CSSProperties}
+        aria-label={`No. ${mark.jersey}`}
+      >
+        {mark.jersey}
+      </span>
+      <span className="real-cities">{where}</span>
+    </span>
+  );
   return (
     <>
       <td>
-        <span className="real-mark" title={`${mark.position} · No. ${mark.jersey} · ${where}`}>
-          <span
-            className="chip chip-jersey"
-            style={{ '--c1': cityColor(league, mark.cities[0]) } as CSSProperties}
-            aria-label={`No. ${mark.jersey}`}
+        {founder ? (
+          <button
+            type="button"
+            className="linklike real-founder"
+            onClick={() => {
+              askForPlaque(mark.holder);
+              nav.go({ view: 'stats', tab: 'hall' });
+            }}
           >
-            {mark.jersey}
-          </span>
-          <span className="real-cities">{where}</span>
-        </span>
+            {tile}
+          </button>
+        ) : (
+          tile
+        )}
       </td>
       <td className="num muted">{yearsOf(mark.from, mark.to)}</td>
     </>

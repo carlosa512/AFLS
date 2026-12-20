@@ -9,6 +9,8 @@
   --line: #d3dbd3;
   --marker: #ffcf1f;
   --marker-ink: #251e00;
+  /* The Hall of Fame's gold: its pill and HOF tag only (ui/hall.tsx). */
+  --gold: #9a6b00;
   --field: #1f5e3c;
   --field-line: rgba(255, 255, 255, 0.55);
   --win: #187a40;
@@ -48,6 +50,7 @@
     --line: #29342e;
     --marker: #ffd43b;
     --marker-ink: #1f1900;
+    --gold: #e0b44a;
     --field: #1d5637;
     --field-line: rgba(255, 255, 255, 0.4);
     --win: #50c27f;
@@ -72,6 +75,7 @@
   --line: #29342e;
   --marker: #ffd43b;
   --marker-ink: #1f1900;
+  --gold: #e0b44a;
   --field: #1d5637;
   --field-line: rgba(255, 255, 255, 0.4);
   --win: #50c27f;
@@ -524,6 +528,80 @@ main.wrap {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* A real row whose holder is a founder of the Hall opens his plaque: the tile and cities are the link. */
+.linklike.real-founder {
+  max-width: 100%;
+  text-decoration: none;
+}
+.linklike.real-founder .real-cities {
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+/* The Hall of Fame tab (screens/HallOfFame.tsx): the founders' plaques, a picture or his number in his city's colors. */
+.plaques {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 12px;
+}
+.plaque {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 30%, transparent);
+  scroll-margin-top: 80px;
+}
+.plaque-picture {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.chip.plaque-picture {
+  font-size: var(--step-1);
+}
+.plaque-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.plaque-body .pill-row {
+  margin-top: 2px;
+}
+/* A vote on the ballot: the share on a bar, a tick at the line that elects. */
+.hall-vote {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.meter.hall-meter {
+  position: relative;
+  display: inline-block;
+  width: 6rem;
+  height: 8px;
+}
+.meter.hall-meter::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--elects);
+  width: 2px;
+  background: var(--ink);
+  opacity: 0.55;
+}
+.meter.hall-meter i.yes {
+  background: var(--gold);
+}
+.hall-subhead {
+  display: block;
+  margin: 12px 0 4px;
 }
 .team-inline {
   display: inline-flex;
@@ -3005,6 +3083,12 @@ main.wrap:has(.game-stage) {
 .staff-link:hover > span {
   text-decoration-color: currentColor;
 }
+/* The Hall of Fame's tag rides on the name's line, not underlined with it. */
+.player-link > .tag-pill.hall,
+.staff-link > .tag-pill.hall {
+  text-decoration: none;
+  margin-left: -2px;
+}
 /* A staff member's picture beside his name and the line under it (cards, mail rows, table cells). */
 .staff-who {
   display: flex;
@@ -3373,6 +3457,12 @@ tr.void-year td {
 .tag-good {
   background: color-mix(in srgb, var(--win) 18%, var(--surface));
   color: color-mix(in srgb, var(--win) 75%, var(--ink));
+}
+/* A Hall of Famer: one quiet gold pill on his card, a small HOF tag after his name in a list (ui/hall.tsx). */
+.tag-pill.hall {
+  background: color-mix(in srgb, var(--gold) 16%, var(--surface));
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent);
 }
 /* Origins from outside the college game (ui/origin.tsx): their own colors, so they stand out on a card or a board. */
 .tag-pathway {

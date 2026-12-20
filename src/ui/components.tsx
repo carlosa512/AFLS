@@ -13,6 +13,7 @@ import {
 import { createPortal } from 'react-dom';
 import type { Game, League, Player, Position, Team } from '../engine/types';
 import { POSITIONS } from '../engine/types';
+import { hallMember } from '../engine/hall';
 import { isProspect } from '../engine/scouting';
 import { type Forecast, type Weather } from '../engine/weather';
 import { inkOn } from './color';
@@ -22,6 +23,7 @@ import { store } from './store';
 import { GameFace, type FaceSize } from './portraits/GameFace';
 import { playerFace } from './portraits/inGame';
 
+import { HallMark } from './hall';
 import { Icon } from './icons';
 import type { Route } from './routes';
 
@@ -87,6 +89,8 @@ export function PlayerLink({
 }) {
   const nav = useNav();
   const team = player.teamId !== null ? league.teams[player.teamId] : null;
+  // A Hall of Famer's gold tag goes wherever a link names him (only retired players can be members).
+  const hall = player.retired ? hallMember(league, 'player', player.id) : null;
   const classes = ['linklike', avatar ? 'player-link' : '', className ?? ''].filter(Boolean).join(' ');
   const link = (
     <button
@@ -102,6 +106,7 @@ export function PlayerLink({
       </span>
       {/* in a list (with his picture), a rookie's "R" on the line of his name; never in a sentence */}
       {avatar && isRookie(player) ? <RookieMark /> : null}
+      {hall ? <HallMark classOf={hall.classOf} /> : null}
     </button>
   );
   if (sub === undefined || sub === null || sub === '') return link;

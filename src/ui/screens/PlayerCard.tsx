@@ -1,6 +1,8 @@
 import { OriginTag } from '../origin';
 import { useEffect, useRef, useState } from 'react';
 import { honorBadges, playerHonors } from '../../engine/awards';
+import { hallMember } from '../../engine/hall';
+import { HallPill } from '../hall';
 import { POSITION_NAMES } from '../../engine/positions';
 import {
   careerOutlook,
@@ -683,6 +685,7 @@ export function teamRuns(p: Player): { teamId: number; from: number; to: number 
 function RetiredCard({ league, player: p, onClose }: CardProps) {
   const nav = useNav();
   const honors = honorBadges(playerHonors(league, p.id));
+  const hall = hallMember(league, 'player', p.id);
   const coach = coachOfPlayer(league, p.id);
   const runs = teamRuns(p);
   // The pencil is on every person's card: a retired player's face is his to edit too, as it is on an active card.
@@ -743,8 +746,9 @@ function RetiredCard({ league, player: p, onClose }: CardProps) {
           </button>
         </p>
       )}
-      {honors.length > 0 && (
+      {(hall || honors.length > 0) && (
         <div className="pill-row" aria-label="Honors">
+          {hall && <HallPill classOf={hall.classOf} firstBallot={hall.firstBallot} />}
           {honors.map((h) => (
             <span key={h.label} className="tag-pill tag-good" title={`${h.label}: ${h.seasons.join(', ')}`}>
               {h.seasons.length > 1 ? `${h.seasons.length}× ${h.label}` : `${h.seasons[0]} ${h.label}`}

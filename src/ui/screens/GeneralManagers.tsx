@@ -2,6 +2,8 @@ import { editGmName, gmNameProblem } from '../../engine/gm';
 import { GmJobs, LeadershipReports } from './GmEmployment';
 import { useState } from 'react';
 import { formatRecord, gmRecord, winPct } from '../../engine/records';
+import { hallMember } from '../../engine/hall';
+import { HallPill } from '../hall';
 import type { Coach, GeneralManager, League, StaffEdit } from '../../engine/types';
 import { Panel, Section, Sheet, SortTh, sortRows, TeamLink, useSort } from '../components';
 import { GmAvatar, gmDate, GmLink, gmName, gmStatus, gmStyleNotes } from '../gm';
@@ -124,6 +126,7 @@ export function GmCard({ league, gm, onClose }: { league: League; gm: GeneralMan
   const record = gmRecord(league, gm);
   const coaches = gmHeadCoaches(league, gm);
   const you = gm.id === league.userGmId;
+  const hall = hallMember(league, 'gm', gm.id);
   return (
     <Sheet
       label={gmName(gm)}
@@ -148,6 +151,11 @@ export function GmCard({ league, gm, onClose }: { league: League; gm: GeneralMan
       }
     >
       {look.draft && <GmEditor league={league} gm={gm} draft={look.draft} onDraft={look.setDraft} onDone={look.stop} />}
+      {hall && (
+        <div className="pill-row" aria-label="Honors">
+          <HallPill classOf={hall.classOf} firstBallot={hall.firstBallot} />
+        </div>
+      )}
       <div className="facts gm-profile-facts">
         <span className="fact">
           <span className="eyebrow">Status</span>

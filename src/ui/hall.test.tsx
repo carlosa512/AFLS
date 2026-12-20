@@ -1,0 +1,109 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { ReactElement } from 'react';
+import { describe, expect, it } from 'vitest';
+import { FOUNDERS } from '../engine/data/history';
+import { createLeague } from '../engine/generate';
+import { activePlayers, retirePlayer, setTeam } from '../engine/roster';
+import type { Coach, League, Player } from '../engine/types';
+import { PlayerLink } from './components';
+import { GmLink } from './gm';
+import { NavContext, type Nav } from './nav';
+import { CoachCard, CoachLink } from './screens/Coaches';
+import { GmCard } from './screens/GeneralManagers';
+import { PlayerCard } from './screens/PlayerCard';
+import { Stats } from './screens/Stats';
+
+const nav = {
+  openPlayer: () => {},
+  openTeam: () => {},
+  go: () => {},
+  openStaff: () => {},
+  compareIds: [],
+} as unknown as Nav;
+const render = (el: ReactElement) => renderToStaticMarkup(<NavContext.Provider value={nav}>{el}</NavContext.Provider>);
+
+/** A retired starter whose last season is `last`. */
+function retiree(l: League, last: number): Player {
+  const p = activePlayers(l).find((x) => x.position === 'QB' && !Object.keys(x.stats).length)!;
+  const teamId = p.teamId ?? 0;
+  p.stats = {};
+  p.statTeams = {};
+  for (let s = last - 5; s <= last; s++) {
+    p.stats[s] = { gp: 17, snaps: 1000, passYds: 4200, passTd: 30 };
+    p.statTeams[s] = [teamId];
+  }
+  setTeam(l, p, null);
+  retirePlayer(l, p);
+  return p;
+}
+
+/** A league whose Class of 2035 is one quarterback, and another on the ballot with 20 votes. */
+function withVote() {
+  const l = createLeague({ seed: 'hall-tab' });
+  const member = retiree(l, 2030);
+  const waiting = retiree(l, 2030);
+  const coach: Coach = Object.values(l.coaches).find((c) => c.role === 'headCoach')!;
+  const gm = Object.values(l.gms).find((g) => g.id !== l.userGmId)!;
+  l.hall = [
+    {
+      season: 2034,
+      classOf: 2035,
+      ballot: [
+        { kind: 'player', id: member.id, votes: 45, year: 1 },
+        { kind: 'player', id: waiting.id, votes: 20, year: 2 },
+        { kind: 'coach', id: coach.id, votes: 41, year: 3 },
+        { kind: 'gm', id: gm.id, votes: 40, year: 1 },
+      ],
+      elected: [
+        { kind: 'player', id: member.id, votes: 45, year: 1 },
+        { kind: 'coach', id: coach.id, votes: 41, year: 3 },
+        { kind: 'gm', id: gm.id, votes: 40, year: 1 },
+      ],
+    },
+  ];
+  return { l, member, waiting, coach, gm };
+}
+
+describe('the Hall of Fame tab', () => {
+  it("shows every founder's plaque before a down is played", () => {
+    const html = render(<Stats league={createLeague({ seed: 'hall-tab' })} tab="hall" />);
+    for (const f of FOUNDERS) expect(html).toContain(`id="plaque-${f.key}"`);
+    expect(html).not.toContain('Stats appear once the first week is played.');
+  });
+
+  it('shows the newest class and the ballot', () => {
+    const { l, member, waiting } = withVote();
+    const html = render(<Stats league={l} tab="hall" />);
+    expect(html).toContain('Class of 2035');
+    expect(html).toContain(member.lastName);
+    expect(html).toContain('First ballot');
+    expect(html).toContain('94%');
+    expect(html).toContain(waiting.lastName);
+    expect(html).toContain('42%');
+  });
+});
+
+describe('the mark', () => {
+  it("puts a gold HOF tag after a member's name, and none after anyone else's", () => {
+    const { l, member, waiting } = withVote();
+    const link = render(<PlayerLink league={l} player={member} />);
+    expect(link).toContain('tag-pill hall');
+    expect(link).toContain('Hall of Fame, Class of 2035');
+    expect(render(<PlayerLink league={l} player={waiting} />)).not.toContain('HOF');
+  });
+
+  it("opens a member's honors row with the gold pill", () => {
+    const { l, member } = withVote();
+    const html = render(<PlayerCard league={l} player={member} onClose={() => {}} />);
+    const row = html.slice(html.indexOf('aria-label="Honors"'));
+    expect(row).toMatch(/^aria-label="Honors"><span class="tag-pill hall"[^>]*>Hall of Fame 2035</);
+  });
+
+  it('marks a coach and a general manager in the Hall, link and card', () => {
+    const { l, coach, gm } = withVote();
+    expect(render(<CoachLink league={l} c={coach} />)).toContain('tag-pill hall');
+    expect(render(<CoachCard league={l} coach={coach} onClose={() => {}} />)).toContain('Hall of Fame 2035');
+    expect(render(<GmLink league={l} gm={gm} />)).toContain('tag-pill hall');
+    expect(render(<GmCard league={l} gm={gm} onClose={() => {}} />)).toContain('Hall of Fame 2035');
+  });
+});

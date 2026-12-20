@@ -7,6 +7,8 @@ import { gmFace } from './portraits/inGame';
 import { historyNote } from '../engine/gmTalk';
 import { pron } from '../engine/pronouns';
 import { gmRecord } from '../engine/records';
+import { hallMember } from '../engine/hall';
+import { HallMark } from './hall';
 import { noticed, reputation } from '../engine/gmVoice';
 
 export const gmName = (gm: GeneralManager) => `${gm.firstName} ${gm.lastName}`;
@@ -27,10 +29,12 @@ export function GmAvatar({ league, gm, size = 'row' }: { league: League; gm: Gen
 
 export function GmLink({ league, gm, avatar = false }: { league: League; gm: GeneralManager; avatar?: boolean }) {
   const nav = useNav();
+  const hall = hallMember(league, 'gm', gm.id);
   return (
     <button className={`linklike${avatar ? ' staff-link' : ''}`} onClick={() => nav.openStaff('gm', gm.id)}>
       {avatar && <GmAvatar league={league} gm={gm} />}
       <span>{gmName(gm)}</span>
+      {hall ? <HallMark classOf={hall.classOf} /> : null}
     </button>
   );
 }
