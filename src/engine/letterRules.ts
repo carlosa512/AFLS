@@ -8,6 +8,8 @@
 /** The files that word letters. `quotes` marks the ones whose lines are a person speaking, where a short answer is a sentence. */
 export const LETTER_FILES: readonly { file: string; quotes?: true }[] = [
   { file: 'src/engine/coachWeek.ts' },
+  { file: 'src/engine/hallMail.ts' },
+  { file: 'src/engine/hallVoice.ts' },
   { file: 'src/engine/coachWeekVoice.ts' },
   { file: 'src/engine/conductVoice.ts' },
   { file: 'src/engine/conductMail.ts' },

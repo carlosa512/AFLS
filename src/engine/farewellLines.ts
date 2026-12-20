@@ -69,6 +69,8 @@ export const FAREWELL_PLAIN: Record<FarewellSlot, readonly FarewellEntry[]> = {
     ['title', 'We won the title together in {titleYear}. That ring helped get me here.'],
     ['captain', 'Being your captain in {captainYear} is part of why I got this call.'],
     ['starter', 'You made me your starter, and this is where that led.'],
+    'I played {withUs} for the {team}, and those years are a big part of this.',
+    '{withUs} with the {team} helped get me here.',
   ],
   electedClose: ["I hope you'll be there when I get my jacket.", 'Thank you for your part in this.'],
 };

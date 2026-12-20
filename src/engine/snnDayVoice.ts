@@ -9,6 +9,9 @@
 import { AWARD_KEYS, AWARD_NAMES } from './awards';
 import { coachName, teamCoaches } from './coaching';
 import { farewellFacts } from './farewell';
+import { hallMembers } from './hall';
+import { hallLine } from './hallMail';
+import { coachRecord, gmRecord } from './records';
 import { conductOffseasonStory, goodDayStory } from './snnConductVoice';
 import { yearsLeft } from './finance/contract';
 import { gamesInWeek } from './league';
@@ -20,7 +23,18 @@ import { POSITION_NAMES } from './positions';
 import { publicRecord, type StarWhy } from './publicStanding';
 import { cap, possessive, referrer, type Referrer } from './refer';
 import type { Day, DayCandidate } from './snnDays';
-import type { CoachRole, EditionStory, InboxAction, Kickoff, League, Player, Position, StatKey } from './types';
+import type {
+  Coach,
+  CoachRole,
+  EditionStory,
+  GeneralManager,
+  InboxAction,
+  Kickoff,
+  League,
+  Player,
+  Position,
+  StatKey,
+} from './types';
 import { around, sentencesOf, stableHash } from './voice';
 
 const DAY_KICKER: Record<Day, string> = {
@@ -45,6 +59,8 @@ const posName = (pos: Position) => (pos === 'OL' ? 'offensive lineman' : POSITIO
 const posWord = (p: Player) => posName(p.position);
 const full = (p: Player) => `${p.firstName} ${p.lastName}`;
 const tag = (p: Player) => `${p.position} ${full(p)}`;
+/** "A", "A and B", "A, B and C". */
+const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
 /**
  * One sentence (or two that belong together) for a slot: the first wording SNN has not used this league year, by a
@@ -1269,6 +1285,9 @@ function retiredStory(l: League, c: DayCandidate, at: Wording): EditionStory {
       : '';
   const named = allLeague ? `${p.lastName} was named All-League ${times(allLeague)}.` : '';
   const age = `${p.lastName} is ${p.age}.`;
+  // His Hall of Fame clock, when his case would make a ballot: a fact to stop on.
+  const eligible = /^Eligible for the Class of (\d+)$/.exec(hallLine(l, p) ?? '')?.[1];
+  const hall = eligible ? `${p.lastName} will be eligible for the Hall of Fame's Class of ${eligible}.` : '';
   return assemble(c, ref, {
     kicker: 'Retired',
     headline: head(
@@ -1278,8 +1297,8 @@ function retiredStory(l: League, c: DayCandidate, at: Wording): EditionStory {
     summary: `${full(p)} has retired after ${seasonsWords(n)}.`,
     picture: { playerId: p.id },
     first: [lede, where, honor],
-    // It stops on a fact: his All-League count by name, else his age.
-    second: [finished, named || age],
+    // It stops on a fact: his All-League count by name, else his age, then his Hall of Fame class when he has a case.
+    second: [finished, named || age, hall],
     numbers: [
       { value: String(n), label: n === 1 ? 'Season' : 'Seasons' },
       ...(allLeague ? [{ value: String(allLeague), label: 'All-League' }] : []),
@@ -1289,8 +1308,101 @@ function retiredStory(l: League, c: DayCandidate, at: Wording): EditionStory {
   });
 }
 
+/**
+ * The Hall of Fame's class goes in (`hallCandidates`, cut-down day of its year): who they are, the gold jacket named
+ * once, then a sentence each for up to three of them, what they won. Head coaches and general managers first, so the
+ * story stops on a player's name or a year.
+ */
+function hallStory(l: League, c: DayCandidate, at: Wording): EditionStory {
+  const classOf = Number(c.key.split(':')[1]);
+  const members = hallMembers(l)
+    .filter((m) => m.classOf === classOf)
+    .flatMap((m) => {
+      const person = m.kind === 'player' ? l.players[m.id] : m.kind === 'coach' ? l.retiredCoaches[m.id] : l.gms[m.id];
+      return person ? [{ m, person }] : [];
+    });
+  const players = members.flatMap(({ m }) => (m.kind === 'player' ? [l.players[m.id]] : []));
+  const ref = referrer(l, { playerIds: players.map((p) => p.id) });
+  const named = members.map(({ m, person }) =>
+    m.kind === 'player'
+      ? `${posWord(person as Player)} ${ref.man(m.id)}`
+      : `${m.kind === 'coach' ? 'head coach' : 'general manager'} ${person.firstName} ${person.lastName}`,
+  );
+  const one = members.length === 1;
+  const first = [
+    `${cap(listed(named))} went into the Hall of Fame today as the Class of ${classOf}.`,
+    one ? 'He received his gold jacket at the ceremony.' : 'They received their gold jackets at the ceremony.',
+  ];
+  const second = [...members]
+    .sort((a, b) => (a.m.kind === 'player' ? 1 : 0) - (b.m.kind === 'player' ? 1 : 0))
+    .slice(0, 3)
+    .map(({ m, person }) => {
+      if (m.kind !== 'player') {
+        const r =
+          m.kind === 'coach' ? coachRecord(l, person as Coach, ['headCoach']) : gmRecord(l, person as GeneralManager);
+        const last = Math.max(...r.seasons.map((s) => s.season));
+        const won = r.titles
+          ? `won ${count(r.titles)} ${r.titles === 1 ? 'title' : 'titles'}`
+          : `won ${r.regular.w} games`;
+        return m.kind === 'coach'
+          ? `${person.lastName} ${won} as a head coach and last coached in ${last}.`
+          : `${person.lastName} ${won} as a general manager and last worked in ${last}.`;
+      }
+      const p = person as Player;
+      const seasons = Object.keys(p.statTeams ?? {}).map(Number);
+      const teams = [...new Set(seasons.sort((a, b) => a - b).flatMap((s) => p.statTeams![s]))];
+      const n = Math.max(p.experience ?? 0, seasons.length);
+      const where = teams.length === 1 ? ` for the ${l.teams[teams[0]].name}` : '';
+      const awards = l.awards.flatMap((a) =>
+        AWARD_KEYS.flatMap((k) => (a.winners[k]?.playerId === p.id ? [{ season: a.season, k }] : [])),
+      );
+      const allLeague = l.awards.filter((a) => a.allLeague.some((t) => t.some((w) => w.playerId === p.id))).length;
+      const titles = seasons.filter((s) =>
+        p.statTeams![s].includes(l.history.find((h) => h.season === s)?.championId ?? -1),
+      );
+      const won =
+        awards.length === 1
+          ? ` and was the ${AWARD_NAMES[awards[0].k]} in ${awards[0].season}`
+          : awards.length > 1
+            ? ` and won ${count(awards.length)} of the league's season awards`
+            : allLeague
+              ? ` and was named All-League ${times(allLeague)}`
+              : titles.length
+                ? ` and won the title in ${titles.at(-1)}`
+                : '';
+      return `${ref.man(p.id)} played ${seasonsWords(n)}${where}${won}.`;
+    });
+  at.said.push(...[...first, ...second].flatMap((x) => sentencesOf(x)));
+  const surnames = members.map(({ person }) => person.lastName);
+  const lead = members[0];
+  return assemble(c, ref, {
+    kicker: 'Hall of Fame',
+    headline: head(
+      one
+        ? `${surnames[0]} receives his gold jacket`
+        : members.length <= 3
+          ? `${listed(surnames)} receive their gold jackets`
+          : `The Class of ${classOf} receives its gold jackets`,
+      `The Class of ${classOf} receives its gold jackets`,
+    ),
+    summary: first[0],
+    picture: lead.m.kind === 'player' ? { playerId: lead.m.id } : lead.m.kind === 'coach' ? { coachId: lead.m.id } : {},
+    first,
+    second,
+    numbers: [
+      { value: String(classOf), label: 'Class' },
+      { value: String(members.length), label: members.length === 1 ? 'Member' : 'Members' },
+    ],
+    links: [
+      ...players.map((p) => ({ kind: 'player' as const, playerId: p.id })),
+      { kind: 'team' as const, teamId: c.clubId },
+    ],
+  });
+}
+
 export function writeDayStory(l: League, c: DayCandidate, at: Wording): EditionStory {
   if (c.angle === 'retired') return retiredStory(l, c, at);
+  if (c.angle === 'hall') return hallStory(l, c, at);
   if (c.angle === 'coach' || c.angle === 'gm') return topStory(l, c, at);
   if (c.angle === 'trade') return tradeStory(l, c, at);
   if (c.angle === 'good') return goodDayStory(l, { ...c, playerId: c.playerId!, kind: c.got![0] }, at);

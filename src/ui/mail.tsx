@@ -115,6 +115,7 @@ import { userGame } from '../engine/league';
 import { allSeeds, PLAYOFF_ROUNDS, ROUND_NAMES } from '../engine/season/playoffs';
 import { computeRecords, divisionStandings } from '../engine/season/standings';
 import { bestSeason, CAREER_TOTALS, careerLine, MAIN_STAT, statLine, statWords } from '../engine/stats';
+import { hallLine } from '../engine/hallMail';
 import type {
   AdviceRow,
   GazetteTable,
@@ -272,6 +273,14 @@ function KindCards({
       return s.end || s.leak ? null : <DisputeCards league={league} s={{ since: s.since, playerId: s.playerId }} />;
     case 'retirement':
       return <RetirementCards league={league} s={s} />;
+    case 'hallElected': {
+      // A member who played for us: his career under his letter, as it read the day he retired.
+      const p = s.member === 'player' ? league.players[s.id] : undefined;
+      const last = p ? Math.max(...Object.keys(p.statTeams ?? {}).map(Number)) : NaN;
+      return p && Number.isFinite(last) ? (
+        <RetirementCards league={league} s={{ kind: 'retirement', season: last + 1, playerId: p.id }} />
+      ) : null;
+    }
     case 'combine':
       return <CombineCards league={league} s={s} />;
     case 'draftDay':
@@ -1714,6 +1723,7 @@ function RetirementCards({ league, s }: { league: League; s: Extract<MailSubject
     .map((h) => `${h.label} ${h.seasons.join(', ')}`)
     .join(' · ');
   const before = all.length > 0 && p.experience > all.length;
+  const hall = hallLine(league, p);
   return (
     <Card title={`His career · ${p.position} · No. ${p.jersey}`}>
       <Who
@@ -1739,6 +1749,12 @@ function RetirementCards({ league, s }: { league: League; s: Extract<MailSubject
           <span>
             <span className="eyebrow">Honors</span>
             <b>{honors}</b>
+          </span>
+        )}
+        {hall && (
+          <span>
+            <span className="eyebrow">Hall of Fame</span>
+            <b>{hall.replace(/^Hall of Fame, /, '')}</b>
           </span>
         )}
       </div>

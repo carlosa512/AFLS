@@ -15,6 +15,7 @@ import { reputation } from './gmVoice';
 import { headCoachChanges } from './inbox';
 import { mentorFacts } from './lockerMail';
 import { freeAgents } from './offseason/negotiation';
+import { hallMembers } from './hall';
 import { careerReader, draftedHigh, publicRecord, type PublicRecord } from './publicStanding';
 import { activeRoster } from './roster';
 import { YEAR } from './morale';
@@ -822,6 +823,38 @@ function retiredCandidates(l: League): DayCandidate[] {
     }));
 }
 
+/**
+ * The Hall of Fame's class goes in on cut-down day of its year (spec, "The moments" 3): one tile for the class, never
+ * the lead, kept a slot like a retirement. Its team is the first member's last team that is not the reader's.
+ */
+function hallCandidates(l: League): DayCandidate[] {
+  const members = hallMembers(l).filter((m) => m.classOf === l.season);
+  const lastTeam = (m: (typeof members)[number]): number | undefined => {
+    if (m.kind === 'player') {
+      const p = l.players[m.id];
+      const seasons = Object.keys(p?.statTeams ?? {}).map(Number);
+      return seasons.length ? p.statTeams![Math.max(...seasons)].at(-1) : undefined;
+    }
+    const career = (m.kind === 'coach' ? l.retiredCoaches[m.id] : l.gms[m.id])?.career ?? [];
+    return [...career].sort((a, b) => a.season - b.season).at(-1)?.teamId;
+  };
+  const teams = members.map(lastTeam).filter((t): t is number => t !== undefined);
+  const clubId = teams.find((t) => t !== l.userTeamId) ?? teams[0];
+  if (clubId === undefined) return [];
+  return [
+    {
+      key: `hall:${l.season}:enshrined`,
+      day: 'cuts',
+      angle: 'hall',
+      tier: 3,
+      clubId,
+      teams: [...new Set(teams)],
+      stakes: 0.5,
+      n: members.length,
+    },
+  ];
+}
+
 /** A day's candidates that no edition has told yet. */
 export function dayCandidates(l: League, day: Day, have: Set<string>): DayCandidate[] {
   const rec = publicRecord(l);
@@ -833,7 +866,7 @@ export function dayCandidates(l: League, day: Day, have: Set<string>): DayCandid
         : day === 'market'
           ? marketCandidates(l, rec)
           : day === 'cuts'
-            ? [...cutsCandidates(l, rec), ...campCandidates(l, rec)]
+            ? [...cutsCandidates(l, rec), ...campCandidates(l, rec), ...hallCandidates(l)]
             : [...kickoffCandidates(l), ...openingCandidates(l, have)]),
     ...tradeCandidates(l, day, rec),
     ...banCandidates(l, day),
@@ -862,11 +895,11 @@ const ONCE = new Set(['wait', 'ahead', 'seat', 'pressure', 'mentor']);
 /**
  * Kinds of story a page keeps one tile for when the day has one, whatever ranks above it: who starts the league year
  * needing results (the other end of "New in charge"), a head coach's first game against his mentor, and a name
- * retiring (the biggest career first).
+ * retiring (the biggest career first), and the Hall of Fame's class going in.
  */
-const RESERVED = [new Set(['seat', 'pressure']), new Set(['mentor']), new Set(['retired'])];
+const RESERVED = [new Set(['seat', 'pressure']), new Set(['mentor']), new Set(['retired']), new Set(['hall'])];
 /** Stories that fill a tile and never lead a page. */
-const NO_LEAD = new Set(['mentor', 'comp', 'good', 'retired']);
+const NO_LEAD = new Set(['mentor', 'comp', 'good', 'retired', 'hall']);
 const TILES = 3;
 
 /**

@@ -246,7 +246,7 @@ function writeLetter(
   league: League,
   f: FarewellFacts,
   key: string,
-  parts: { subject: FarewellSlot; open: FarewellSlot; moment: FarewellSlot; close: FarewellSlot },
+  parts: { subject: FarewellSlot; open: FarewellSlot; moment: FarewellSlot; close: FarewellSlot; always?: true },
   said: string[],
 ): { subject: string; body: string } {
   const { skip } = around(league, said);
@@ -273,6 +273,11 @@ function writeLetter(
     const line = pick(parts.moment, c);
     if (line) moments.push(line);
   }
+  // A letter that must say what you shared (the Hall's) falls back on a plain line when no case had one.
+  if (parts.always && !moments.length) {
+    const line = pick(parts.moment);
+    if (line) moments.push(line);
+  }
   const close = pick(parts.close);
   return { subject, body: [open, moments.join(' '), close].filter(Boolean).join('\n\n') };
 }
@@ -294,6 +299,26 @@ export function retirementLetter(
     { subject: 'subject', open: 'open', moment: 'moment', close: 'close' },
     said,
   );
+}
+
+/**
+ * His letter the day he is elected to the Hall of Fame (spec, "The moments" 2), to a team he held a role on: the news,
+ * a moment or two you shared, and a close, in the voice saved when he retired. `said` is kept across a batch.
+ */
+export function electedLetter(
+  league: League,
+  p: Player,
+  teamId: number,
+  key: string,
+  said: string[] = saidIn(league, 'hall:'),
+): string {
+  return writeLetter(
+    league,
+    farewellFacts(league, p, teamId, false),
+    key,
+    { subject: 'subject', open: 'elected', moment: 'electedMoment', close: 'electedClose', always: true },
+    said,
+  ).body;
 }
 
 /**

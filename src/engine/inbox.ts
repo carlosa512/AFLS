@@ -13,6 +13,8 @@ import { disputeMail, disputeNeedsYou } from './disputeMail';
 import { promiseMail, promisesNeedYou } from './promiseMail';
 import { director, doctor, headCoach, playerSender, type Draft } from './senders';
 import { backupNote, heldRole, retirementLetter, saidIn } from './farewell';
+import type { HallKind } from './hall';
+import { hallMail } from './hallMail';
 import { waiverLetterNeedsYou, waiverMail } from './waiverMail';
 import { draftNotesMail } from './draftNotes';
 import { watchAlertMail } from './watchMail';
@@ -783,6 +785,9 @@ export type MailSubject =
   | { kind: 'contract'; season: number; playerId: number }
   | { kind: 'retirement'; season: number; playerId: number }
   | { kind: 'retiredNote'; season: number }
+  // The Hall of Fame (`hallMail.ts`): the class letter `hallclass:{season}`, a member's own `hall:{classOf}:{kind}:{id}`.
+  | { kind: 'hallClass'; season: number }
+  | { kind: 'hallElected'; season: number; member: HallKind; id: number }
   | { kind: 'combine'; season: number }
   | { kind: 'draftDay'; season: number }
   | { kind: 'draftClass'; season: number }
@@ -883,6 +888,8 @@ export function mailSubject(m: InboxMessage): MailSubject | null {
   if (category === 'gazette') return { kind: 'gazette', season };
   // The head coach's note for the players who retired without a role here: `retired:{season}`.
   if (category === 'retired') return { kind: 'retiredNote', season };
+  if (category === 'hallclass') return { kind: 'hallClass', season };
+  if (category === 'hall') return { kind: 'hallElected', season, member: a as HallKind, id: Number(b) };
   // SNN's weekly edition: `snn:{season}:w{week}`, or `snn:{season}:p{round}` in the playoffs; a big day's is
   // `snn:{season}:d:{day}`.
   if (category === 'snn') return { kind: 'edition', season, week: m.week };
@@ -3196,6 +3203,8 @@ export function deliverMail(league: League): void {
         ...personnelOfferMail(league, have),
       );
     if (league.phase === 'playoffs' || league.phase === 'complete') fresh.push(...futuresMail(league, have));
+    // The Hall of Fame's class, named the week of the final, and a letter from each member who was ours.
+    if (league.phase === 'playoffs' || league.phase === 'complete') fresh.push(...hallMail(league, have));
     // Waivers run in every phase but the gap after the final: news arrives the step it happens.
     if (league.phase !== 'complete') fresh.push(...waiverMail(league, have));
     if (league.phase === 'regular') fresh.push(...callupsUsedMail(league, have));
