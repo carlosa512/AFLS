@@ -30,11 +30,12 @@ import {
   type Choices,
   type Wearer,
 } from './portraits/choices';
-import { earsHidden, features, hoopsHidden, keepsScar, piercingIds } from './portraits/face';
+import { earsHidden, features, hoopsHidden, keepsScar, piercingIds, portraitRolls } from './portraits/face';
 import { DRAWN_SLEEVES } from './portraits/kits';
 import { staffOwn } from './portraits/inGame';
 import { outfitFor } from './portraits/look';
 import { showsSkin, tailorFor, tailoring, type Tailoring } from './portraits/office';
+import { rollChoices, shuffledLook } from './portraits/shuffle';
 import { staffGarment, wardrobeFor, type Garment, type StaffJob } from './portraits/staff';
 
 // The card's pencil: the portrait studio's editor cut down to one person (spec
@@ -97,7 +98,7 @@ export function pickTone(choices: Choices, tone: number, own: Choices, woman = f
 
 /** His face as the game draws it, as choices: the generator's roll, less a scar his outfit doesn't keep. */
 function ownChoices(league: League, p: Player): Choices {
-  const own = choicesOf(features('P' + p.id, p.age, p.weightLb, false, false));
+  const own = choicesOf(features('P' + p.id, p.age, p.weightLb, false, false, portraitRolls(p)));
   if (own.detail === 4 && !keepsScar('P' + p.id, outfitFor(league, p))) own.detail = 0;
   return own;
 }
@@ -148,6 +149,7 @@ function FaceTabs({
   who,
   own,
   kit,
+  body,
   look,
   onLook,
   children,
@@ -155,11 +157,15 @@ function FaceTabs({
   who: Wearer;
   own: Choices;
   kit: boolean;
+  /** His age and weight, for a shuffle's roll. */
+  body: { age: number; weight: number };
   look: FaceEdit;
   onLook: (look: FaceEdit) => void;
   children: ReactNode;
 }) {
   const [tab, setTab] = useState(0);
+  // What Shuffle rolls: the whole face, or only the open tab. It stays picked as you move between tabs.
+  const [scope, setScope] = useState<'all' | 'tab'>('all');
   // What the game draws: the saved look kept to the rules, a cut his skin tone rolls among them.
   const shown = { ...own, ...drawnEdit(look, who, own) } as Choices;
   // Eye black and a nose strip are drawn only in pads: out of them the row reads None, and the saved one stays.
@@ -167,6 +173,11 @@ function FaceTabs({
   const set = (patch: Partial<Choices>) => {
     const next = { ...shown, ...patch };
     onLook(onlyChanges(patch.tone === undefined ? next : pickTone(next, patch.tone, own, who.woman), own));
+  };
+  // A fresh face, or the open tab of one, on his skin tone: his expression and outfit stay.
+  const shuffle = () => {
+    const fresh = rollChoices({ ...body, woman: who.woman, staff: !who.player }, shown.tone);
+    onLook(shuffledLook(shown, own, fresh, scope === 'all' ? 'all' : tab, who, kit));
   };
   const pick = (
     label: string,
@@ -200,6 +211,7 @@ function FaceTabs({
       {pick('Eye tilt', 'tilt')}
       {pick('Nose width', 'nose')}
       {pick('Nose bridge', 'bridge')}
+      {pick('Lip shape', 'lipShape')}
       {pick('Lip width', 'lips')}
       {pick('Lip fullness', 'volume')}
       {pick('Expression', 'mouth', { order: EXPRESSIONS })}
@@ -244,12 +256,27 @@ function FaceTabs({
   ];
   return (
     <fieldset className="face-edit">
-      <div className="seg seg-sm" role="group" aria-label="Face editor">
-        {TABS.map((name, i) => (
-          <button key={name} type="button" aria-pressed={tab === i} onClick={() => setTab(i)}>
-            {name}
+      <div className="face-edit-bar">
+        <div className="seg seg-sm" role="group" aria-label="Face editor">
+          {TABS.map((name, i) => (
+            <button key={name} type="button" aria-pressed={tab === i} onClick={() => setTab(i)}>
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="face-edit-shuffle">
+          <select
+            aria-label="What to shuffle"
+            value={scope}
+            onChange={(e) => setScope(e.target.value as 'all' | 'tab')}
+          >
+            <option value="all">Whole face</option>
+            <option value="tab">{TABS[tab]} tab only</option>
+          </select>
+          <button type="button" className="btn btn-sm" onClick={shuffle}>
+            Shuffle
           </button>
-        ))}
+        </div>
       </div>
       {panels.map((panel, i) => (
         <div key={TABS[i]} className="face-edit-grid" hidden={tab !== i}>
@@ -289,6 +316,7 @@ export function FaceEditor({
       who={PLAYER}
       own={ownChoices(league, player)}
       kit={['pro', 'college'].includes(outfitFor(league, player))}
+      body={{ age: player.age, weight: player.weightLb }}
       look={draft.look}
       onLook={(look) => onDraft({ ...draft, look })}
     >
@@ -377,6 +405,7 @@ export function StaffFaceEditor({
       who={{ woman: o.woman, player: false }}
       own={o.own}
       kit={false}
+      body={{ age: person.age, weight: o.played?.weightLb ?? 225 }}
       look={face}
       onLook={(look) => onDraft({ ...draftOutfit(draft), ...look })}
     >

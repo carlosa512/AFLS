@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { shade, tint, type TeamColors } from '../color';
 import { ink, METAL_FILL, METAL_SHADE, portraitPick, rim } from './face';
+import { clothTone, HALL } from './hall';
 import type { Garment } from './staff';
 
 const mirror = 'translate(200 0) scale(-1 1)';
@@ -121,6 +122,7 @@ export function Blazer({
   pin,
   pocket,
   under,
+  hall = false,
 }: {
   colors: TeamColors;
   garment: 'pantsuit' | 'blazerdress';
@@ -130,13 +132,17 @@ export function Blazer({
   pocket: number;
   /** What hangs around the neck, under the blouse's collar and the lapels. */
   under?: ReactNode;
+  /** The Hall of Fame's gold jacket over a white blouse, plain: no crest and no breast pocket (`hall.tsx`). */
+  hall?: boolean;
 }) {
-  const [jacket, blouse] =
-    garment === 'pantsuit'
+  const [jacket, blouse] = hall
+    ? [HALL.gold, HALL.blouse]
+    : garment === 'pantsuit'
       ? [WOMENS_CLOTH[cloth] ?? WOMENS_CLOTH[0], BLOUSE]
       : (BLAZER_DRESS[cloth] ?? BLAZER_DRESS[0]);
   const t = throat(open);
-  const lapel = tint(jacket, 0.14);
+  const tone = clothTone(jacket, hall, 'blazer');
+  const lapel = tone.lapel;
   // A blouse opens in a V to the breastbone; a dress under a jacket is cut
   // in a shallow scoop that stays on the skin of the throat.
   const neckline =
@@ -148,7 +154,7 @@ export function Blazer({
       <path data-part="coat" d={softCoat + 'L100 172Z'} fill={jacket} stroke={ink} strokeWidth="1.3" />
       <path d={`M70 110L${t} 108.6${neckline}L130 110L100 173.5Z`} fill={blouse} stroke={ink} />
       {garment === 'pantsuit' ? (
-        <path d={`M${t + 2} 111L100 135.5L${198 - t} 111`} fill="none" stroke={shade(BLOUSE, 0.12)} strokeWidth=".8" />
+        <path d={`M${t + 2} 111L100 135.5L${198 - t} 111`} fill="none" stroke={shade(blouse, 0.12)} strokeWidth=".8" />
       ) : (
         <path d="M86 132Q100 140 114 132L112 150Q100 155 88 150Z" fill={tint(blouse, 0.1)} opacity=".6" />
       )}
@@ -159,22 +165,22 @@ export function Blazer({
             // The blouse's collar lies open over the lapel.
             <path
               d={`M70 110L${t} 108.6L${t + 0.6 * (100 - t)} 124.8L80.5 131L66.5 117.5Z`}
-              fill={BLOUSE}
+              fill={blouse}
               stroke={ink}
             />
           )}
-          <path d="M40 135L31 143L41 157L37 146L52 161L47 149L71 181Z" fill={shade(jacket, 0.6)} />
+          <path d="M40 135L31 143L41 157L37 146L52 161L47 149L71 181Z" fill={tone.fold} />
           <path
             d="M70 110L50 126.5L58.5 131L52.5 137.5L97.5 172L100 172Z"
             fill={lapel}
             stroke={ink}
             strokeWidth="1.5"
           />
-          <path d="M68 114L52 127L60 129.5L57.5 126.5L64 125.5Z" fill={tint(jacket, 0.36)} />
-          <path d="M54 140L59 137L89 166L74 157Z" fill={shade(jacket, 0.3)} />
-          <path d="M69.5 114.5L97 168" fill="none" stroke={tint(jacket, 0.45)} strokeWidth=".6" />
+          <path d="M68 114L52 127L60 129.5L57.5 126.5L64 125.5Z" fill={tone.hi} />
+          <path d="M54 140L59 137L89 166L74 157Z" fill={tone.under} />
+          <path d="M69.5 114.5L97 168" fill="none" stroke={tone.line} strokeWidth=".6" />
           {/* A seam over the bust gives the jacket its fitted line. */}
-          <path d="M57 150Q65 172 62 205" fill="none" stroke={shade(jacket, 0.35)} strokeWidth=".9" />
+          <path d="M57 150Q65 172 62 205" fill="none" stroke={tone.seam} strokeWidth=".9" />
         </g>
       ))}
       <path d="M100 172L103 215" fill="none" stroke={ink} strokeWidth="1.1" />
@@ -188,7 +194,7 @@ export function Blazer({
           strokeWidth=".6"
         />
       )}
-      <path d="M131 156.5L153 154L151.5 157.5L131 159.5Z" fill={lapel} stroke={ink} />
+      {!hall && <path d="M131 156.5L153 154L151.5 157.5L131 159.5Z" fill={lapel} stroke={ink} />}
       {pin && (
         <path
           data-trim="pin"

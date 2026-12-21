@@ -18,6 +18,9 @@ import { coachRecord, gmRecord } from './records';
 import { promoteScoutToDirector, releaseStaff, staffMarket, teamStaff } from './staff';
 import type { Game, GameResult, League } from './types';
 
+// v111 marks everyone in an older save with the original portrait rolls (`portraitVersion: 1`): set that mark aside.
+const unmarked = <T>(v: T): T => JSON.parse(JSON.stringify(v, (k, x) => (k === 'portraitVersion' ? undefined : x)));
+
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const world = () => createLeague({ seed: 'gm-careers' });
 const director = (l: League, teamId: number) => teamStaff(l, teamId).find((s) => s.role === 'director')!;
@@ -289,7 +292,7 @@ describe('v41 migration', () => {
     const up = migrateLeague(old)!;
     expect(up.version).toBe(SAVE_VERSION);
     expect(up.rngState).toEqual(rng);
-    expect(up.players).toEqual(players);
+    expect(unmarked(up.players)).toEqual(players);
     expect(up.history).toEqual(history);
     expect(up.teams.map((t) => t.gm)).toEqual(traits);
     expect(gmRecord(up).regular).toEqual({ w: 9, l: 9, t: 0 });

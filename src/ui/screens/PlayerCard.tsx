@@ -42,6 +42,7 @@ import { MoodPill } from '../morale';
 import { LinkedText, type Who } from '../moves';
 import { store } from '../store';
 import { draftFor, FaceEditor, RESET, type LookDraft } from '../faceEditor';
+import { useUndo } from '../undo';
 import { CaptainPatch, captainStreak } from '../captainPatch';
 import { TradeActions } from '../offers';
 import { ContractActions, ContractSummary, ContractYears, contractLabel } from '../contracts';
@@ -282,6 +283,7 @@ function IdentityEditor({
   const problem = identityProblem(league, p, edit);
   const firstRef = useRef<HTMLInputElement>(null);
   useEffect(() => firstRef.current?.focus(), []);
+  const { change, undo, canUndo } = useUndo(draft, onDraft);
   return (
     <form
       className="identity-edit"
@@ -321,12 +323,21 @@ function IdentityEditor({
           onChange={(e) => setJersey(e.target.value.replace(/\D/g, ''))}
         />
       </label>
-      <FaceEditor league={league} player={p} draft={draft} onDraft={onDraft} />
+      <FaceEditor league={league} player={p} draft={draft} onDraft={change} />
       <div className="row" style={{ gap: 8, gridColumn: '1 / -1', justifyContent: 'flex-end' }}>
         <button
           type="button"
           className="btn btn-sm btn-ghost"
-          onClick={() => onDraft(RESET)}
+          onClick={undo}
+          disabled={!canUndo}
+          style={{ marginRight: 'auto' }}
+        >
+          Undo
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-ghost"
+          onClick={() => change(RESET)}
           disabled={!Object.keys(draft.look).length && !draft.gear}
         >
           Reset

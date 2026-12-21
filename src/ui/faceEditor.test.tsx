@@ -5,14 +5,15 @@ import { slimRetired } from '../engine/roster';
 import type { Gear, GeneralManager, Player, Staff, StaffEdit } from '../engine/types';
 import { draftFor, FaceEditor, outfitChanges, pickTone, sleeveRows, StaffFaceEditor, withSleeves } from './faceEditor';
 import { choicesOf, cutsOffered, GARMENT_NAMES } from './portraits/choices';
-import { features } from './portraits/face';
+import { features, portraitRolls } from './portraits/face';
 import { tailoring } from './portraits/office';
+import { StaffLookForm } from './staffEditor';
 import { staffGarment } from './portraits/staff';
 
 const l = createLeague({ seed: 'face-editor' });
 const players = Object.values(l.players).filter((p) => p.teamId !== null && !p.retired);
 const pro = players[0];
-const ownOf = (p: Player) => choicesOf(features('P' + p.id, p.age, p.weightLb, false, false));
+const ownOf = (p: Player) => choicesOf(features('P' + p.id, p.age, p.weightLb, false, false, portraitRolls(p)));
 const toned = (tone: number) => players.find((p) => ownOf(p).tone === tone)!;
 const noop = () => {};
 const editor = (p: Player) =>
@@ -48,6 +49,7 @@ describe('The face editor (round 2)', () => {
       'Eye tilt',
       'Nose width',
       'Nose bridge',
+      'Lip shape',
       'Lip width',
       'Lip fullness',
       'Expression',
@@ -219,7 +221,9 @@ describe('The staff editor (round 3)', () => {
   });
   it('a coach who played is offered studs only, his hoops among them as a stud in each ear', () => {
     const base = Object.values(l.coaches)[0];
-    const played = players.find((p) => features('P' + p.id, base.age, p.weightLb, false, false).earring === 3)!;
+    const played = players.find(
+      (p) => features('P' + p.id, base.age, p.weightLb, false, false, portraitRolls(p)).earring === 3,
+    )!;
     const html = staff({ ...base, playerId: played.id });
     expect(options(html, 'Earrings')).toEqual(['None', 'Left stud', 'Right stud', 'Both studs']);
     expect(/<option value="\d+" selected="">([^<]+)</.exec(select(html, 'Earrings'))?.[1]).toBe('Both studs');
@@ -234,7 +238,7 @@ describe('The staff editor (round 3)', () => {
   it('a coach who played: no stud rows for a nose stud staff never wear', () => {
     const base = Object.values(l.coaches)[0];
     const played = players.find((p) => {
-      const f = features('P' + p.id, base.age, p.weightLb, false, false);
+      const f = features('P' + p.id, base.age, p.weightLb, false, false, portraitRolls(p));
       return f.piercing && !f.earring;
     })!;
     const html = staff({ ...base, playerId: played.id });
@@ -251,5 +255,39 @@ describe('The staff editor (round 3)', () => {
     const trim = tailoring(id, false, 'suit');
     const tie = trim.tie === 2 ? 3 : 2;
     expect(outfitChanges('gm', id, false, { garment: 'suit', tailoring: { ...trim, tie } })).toMatchObject({ tie });
+  });
+});
+
+describe('Shuffle', () => {
+  it('both editors pick what to shuffle in a dropdown, then roll on a button', () => {
+    const coach = Object.values(l.coaches).find((c) => c.playerId === undefined)!;
+    for (const html of [
+      editor(pro),
+      renderToStaticMarkup(<StaffFaceEditor league={l} person={coach} draft={{}} onDraft={noop} />),
+    ]) {
+      const at = html.indexOf('aria-label="What to shuffle"');
+      expect(at).toBeGreaterThan(-1);
+      const picker = html.slice(at, html.indexOf('</select>', at));
+      expect(words(picker)).toEqual(['Whole face', 'Shape tab only']);
+      expect(html).toMatch(/<button type="button"[^>]*>Shuffle<\/button>/);
+    }
+  });
+});
+
+describe('Undo', () => {
+  it('the edit form opens with Undo off: nothing to step back to yet', () => {
+    const coach = Object.values(l.coaches).find((c) => c.playerId === undefined)!;
+    const html = renderToStaticMarkup(
+      <StaffLookForm
+        league={l}
+        who={{ kind: 'coach', id: coach.id }}
+        person={coach}
+        draft={{}}
+        onDraft={noop}
+        onDone={noop}
+        label="Edit face"
+      />,
+    );
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Undo<\/button>/);
   });
 });
