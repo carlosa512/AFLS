@@ -20,12 +20,12 @@ import {
 } from './relationships';
 import { endPair } from './mentoring';
 import { QUIRKS, QUIRKS_FOR } from './quirks';
-import { simToEndOfSeason } from './league';
 import { advanceOffseason, beginOffseason } from './offseason';
 import { seasonRole } from './scouting';
 import { teamCoaches } from './coaching';
 import { activeRoster, setTeam, starters } from './roster';
 import type { League, Player } from './types';
+import { playOutSeason, tick } from '../testSeason';
 
 const fresh = (seed = 'relationships') => createLeague({ seed });
 const roomOf = (l: League, teamId: number, p: Player) =>
@@ -74,12 +74,15 @@ describe('how a player left', () => {
 
 describe('rapport, homecomings and grudges, read off history', () => {
   let l: League;
-  beforeAll(() => {
+  beforeAll(async () => {
     l = fresh('rapport');
     for (let i = 0; i < 2; i++) {
-      simToEndOfSeason(l);
+      await playOutSeason(l);
       beginOffseason(l);
-      while (l.phase !== 'regular') advanceOffseason(l, { autoUser: true });
+      while (l.phase !== 'regular') {
+        advanceOffseason(l, { autoUser: true });
+        await tick();
+      }
     }
   }, 240_000);
 

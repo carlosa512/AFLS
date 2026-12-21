@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createLeague } from '../generate';
-import { simToEndOfSeason } from '../league';
 import { Rng } from '../rng';
 import { quirkWorth, viewCache } from '../scouting';
 import { teamOutlook } from '../outlook';
@@ -34,11 +33,12 @@ import {
   STANCE_SPEND,
   worthIt,
 } from './capPlan';
+import { playOutSeason } from '../../testSeason';
 
 let window: League;
-beforeAll(() => {
+beforeAll(async () => {
   window = createLeague({ seed: 'cap-plan', personnel: true });
-  simToEndOfSeason(window);
+  await playOutSeason(window);
   beginOffseason(window);
 });
 const fresh = () => structuredClone(window);

@@ -74,6 +74,7 @@ import type {
   TeamGameStats,
   TradeOffer,
 } from './types';
+import { playOutSeason, tick } from '../testSeason';
 
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
@@ -700,10 +701,13 @@ describe('position moves in the inbox', () => {
     while (l.phase !== 'regular') advanceOffseason(l);
   };
 
-  beforeAll(() => {
-    simToEndOfSeason(base);
+  beforeAll(async () => {
+    await playOutSeason(base);
     beginOffseason(base);
-    while (base.phase !== 'draft') advanceOffseason(base);
+    while (base.phase !== 'draft') {
+      advanceOffseason(base);
+      await tick();
+    }
     const team = base.teams.find((t) => suggestMove(base, t.id))!;
     base.userTeamId = team.id;
     base.userGmId = team.gmId!;

@@ -2,17 +2,17 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DAYS } from './snnDays';
 import { createLeague } from './generate';
 import { deliverMail } from './inbox';
-import { simToEndOfSeason } from './league';
 import { offMarketMail } from './offMarketMail';
 import { advanceOffseason, beginOffseason } from './offseason';
 import { seenOvr } from './scouting';
 import type { League } from './types';
+import { playOutSeason } from '../testSeason';
 
 /** Free agency's first day, after one season: the window's re-signings and tags are in the log. */
 let opened: string;
-beforeAll(() => {
+beforeAll(async () => {
   const l = createLeague({ seed: 'off-market', personnel: true });
-  simToEndOfSeason(l);
+  await playOutSeason(l);
   beginOffseason(l);
   advanceOffseason(l);
   expect(l.phase).toBe('freeAgency');

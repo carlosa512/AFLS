@@ -23,6 +23,7 @@ import { agentOpen } from './threadStep';
 import { scriptedGm } from './threadsGm';
 import type { ContractThread, League } from './types';
 import { sentencesOf } from './voice';
+import { tick } from '../testSeason';
 
 interface Seen {
   threads: Map<string, ContractThread>;
@@ -53,7 +54,7 @@ function look(l: League, seen: Seen): void {
 }
 
 /** Plays from week 1 through the next league year's kickoff, the GM answering threads after every step. */
-function play(seed: string, userTeamId: number): { l: League; seen: Seen } {
+async function play(seed: string, userTeamId: number): Promise<{ l: League; seen: Seen }> {
   const l = createLeague({ seed, userTeamId });
   // Your players' agents all bargain hard, so deadlines pass and agents go public, and your players are loyal enough
   // to write you themselves when their talks stick.
@@ -85,6 +86,7 @@ function play(seed: string, userTeamId: number): { l: League; seen: Seen } {
     scriptedGm(l, 'turns');
     deliverMail(l);
     look(l, seen);
+    await tick();
   }
   return { l, seen };
 }
@@ -93,9 +95,9 @@ describe.each([{ seed: 'threads1', team: 3 }])('contract threads over a season: 
   let seen: Seen;
   let all: ContractThread[];
   const was = DIRECT.chance;
-  beforeAll(() => {
+  beforeAll(async () => {
     DIRECT.chance = 1;
-    seen = play(seed, team).seen;
+    seen = (await play(seed, team)).seen;
     all = [...seen.threads.values()];
   }, 600_000);
   afterAll(() => {

@@ -1,7 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { contractDecision, openContracts } from './contractMail';
 import { createLeague, rookieContract } from './generate';
-import { simToEndOfSeason } from './league';
 import { advanceOffseason, beginOffseason } from './offseason';
 import { expiringPlayers, tagBlocker } from './offseason/ai';
 import { isExpired, totalGuaranteed } from './finance/contract';
@@ -28,11 +27,12 @@ import { fireAgent } from './agents';
 import { beat } from './stories';
 import { Rng } from './rng';
 import type { AgentStyle, League, Offer, Player } from './types';
+import { playOutSeason } from '../testSeason';
 
 let base = '';
-beforeAll(() => {
+beforeAll(async () => {
   const l = createLeague({ seed: 'threads' });
-  simToEndOfSeason(l);
+  await playOutSeason(l);
   beginOffseason(l);
   base = JSON.stringify(l);
 });
