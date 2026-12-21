@@ -1,5 +1,6 @@
 import { takesMinimum } from '../offseason/negotiation';
 import { activeRoster, practiceSquad, retirePlayer } from '../roster';
+import { saveFarewell } from '../farewell';
 import { perceive } from '../scouting';
 import { Rng } from '../rng';
 import type { League, Player } from '../types';
@@ -131,6 +132,7 @@ export function retireCastoffs(league: League): Player[] {
     const p = league.players[id];
     if (!p || p.retired || p.teamId !== null || p.contract || p.squad || p.waiver) continue;
     if (!new Rng(`${league.seed}:castoff:${league.season}:${id}`).chance(castoffRetireChance(p))) continue;
+    saveFarewell(league, p, true);
     retirePlayer(league, p);
     gone.push(p);
   }

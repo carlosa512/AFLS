@@ -120,9 +120,11 @@ describe('what a retirement letter still knows (2026-11-17)', () => {
     const l = createLeague({ seed: 'slim-concussions' });
     const p = activeRoster(l, l.userTeamId).find((x) => x.position === 'LB')!;
     p.age = 44;
-    // He finished the season with us: the letter is ours.
-    p.statTeams = { [l.season]: [l.userTeamId] };
-    p.stats = { [l.season]: { gp: 17 } };
+    // He finished the season with us, his fourth here: a role, so the letter is his own (a backup's is a line in the
+    // head coach's note).
+    const ours = [0, 1, 2, 3].map((i) => l.season - i);
+    p.statTeams = Object.fromEntries(ours.map((s) => [s, [l.userTeamId]]));
+    p.stats = Object.fromEntries(ours.map((s) => [s, { gp: 17 }]));
     p.injuries = [1, 2, 3, 4].map((w) => ({
       type: 'concussion',
       severity: 'moderate' as const,
@@ -135,6 +137,6 @@ describe('what a retirement letter still knows (2026-11-17)', () => {
     expect(p.retired).toBe(true);
     deliverMail(l);
     const letter = l.inbox!.find((m) => m.id === `retirement:${l.season}:${p.id}`)!;
-    expect(letter.body).toContain('4 concussions');
+    expect(letter.body).toContain('four concussions');
   });
 });

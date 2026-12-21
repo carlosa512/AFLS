@@ -1,3 +1,4 @@
+import { hallMember, hallTeam, type HallKind } from '../../engine/hall';
 import { personalityRead } from '../../engine/personality';
 import type {
   Coach,
@@ -26,6 +27,16 @@ import type { StaffJob } from './staff';
 // Who wears which face in the game: the props `Portrait` draws for a player, a staff member or a general manager. Pure
 // readers of the league, so the same person draws the same way on every screen.
 
+/**
+ * A member's gold jacket, from the day he is voted in (the owner; spec `2026-12-20-hall-of-fame-jacket-design.md`): the
+ * team whose colors he wears in it (`hallTeam`), or null when he is not in the Hall.
+ */
+function jacket(league: League | null, kind: HallKind, id: number): { team: Team | undefined } | null {
+  if (!league || !hallMember(league, kind, id)) return null;
+  const teamId = hallTeam(league, kind, id);
+  return { team: teamId === null ? undefined : league.teams[teamId] };
+}
+
 /** A player's saved look as his portrait draws it: the face and the expression you set. */
 function playerLook(look: FaceEdit, own: Face, identity: string): Pick<FaceLook, 'face' | 'mouth'> {
   const edit = drawnEdit(look, { woman: false, player: true }, choicesOf(own));
@@ -41,13 +52,14 @@ const colorsOf = (team: Pick<Team, 'colors'> | null | undefined): TeamColors =>
  * keeps no traits, so he has no read.
  */
 export function playerFace(league: League | null, player: Player, team: Team | null, game?: Game): FaceLook {
-  const role = outfitFor(league, player);
+  const hall = player.retired ? jacket(league, 'player', player.id) : null;
+  const role = hall ? 'hall' : outfitFor(league, player);
   const dressed = role === 'pro' && team && league ? uniformFor(league, team, game) : null;
   return {
     identity: 'P' + player.id,
     portraitVersion: portraitRolls(player),
     role,
-    colors: paletteFor(player, role, colorsOf(team)),
+    colors: paletteFor(player, role, colorsOf(hall ? hall.team : team)),
     age: player.age,
     number: player.jersey,
     weight: player.weightLb,
@@ -161,16 +173,23 @@ export function staffFace(league: League | null, person: Coach | Medic | Staff):
   const family = STAFF_FAMILY[person.role];
   const role = JOB[family];
   const team = person.teamId !== null ? league?.teams[person.teamId] : undefined;
+  // Only a head coach goes in the Hall, or a coach as the player he was (`coachHall`), and he wears it only once
+  // retired: never in his chair.
+  const playedAs = 'playerId' in person ? person.playerId : undefined;
+  const hall =
+    family === 'coach' && person.teamId === null
+      ? (jacket(league, 'coach', person.id) ?? (playedAs !== undefined ? jacket(league, 'player', playedAs) : null))
+      : null;
   const look: FaceLook = {
     identity: `${STAFF_RECORDS[family]}:${person.id}`,
     role,
     portraitVersion: portraitRolls(person),
-    colors: colorsOf(team),
+    colors: colorsOf(hall ? hall.team : team),
     age: person.age,
     woman: 'woman' in person && person.woman === true,
     headset: role === 'coach' && person.teamId !== null && league !== null && !isOffseasonPhase(league),
+    ...(hall && { hall: true }),
   };
-  const playedAs = 'playerId' in person ? person.playerId : undefined;
   // His own face is rolled only when he played or you changed his look, so a row of faces costs nothing more.
   if (playedAs === undefined && !person.look) return look;
   const own = staffOwn(league, person);
@@ -184,13 +203,15 @@ export function staffFace(league: League | null, person: Coach | Medic | Staff):
 
 /** A general manager as himself: his own face, the GM's wardrobe and tailoring, his team's colors. */
 export function gmFace(league: League, gm: GeneralManager): FaceLook {
+  const hall = gm.teamId === null ? jacket(league, 'gm', gm.id) : null;
   return {
     identity: gm.appearanceId,
     portraitVersion: portraitRolls(gm),
     role: 'gm',
-    colors: colorsOf(gm.teamId === null ? null : league.teams[gm.teamId]),
+    colors: colorsOf(hall ? hall.team : gm.teamId === null ? null : league.teams[gm.teamId]),
     age: gm.age,
     woman: gm.woman === true,
+    ...(hall && { hall: true }),
     ...(gm.look && lookOn(staffOwn(league, gm), gm.look)),
   };
 }

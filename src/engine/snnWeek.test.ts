@@ -7,10 +7,13 @@ import {
   cutEdition,
   gameCandidates,
   rankCandidates,
+  recordCandidates,
   runCandidates,
   starOutCandidates,
   type Candidate,
 } from './snnWeek';
+import { writeStory } from './snnVoice';
+import { ruleBreaks } from './storyRules';
 import type { League } from './types';
 
 const ID = 'snn:2026:w9';
@@ -266,5 +269,52 @@ describe('the week’s candidates from a played league', () => {
           .find((i) => i.playerId === x.out!.playerId)!;
         expect(hurt.estimate[0]).toBeGreaterThanOrEqual(18 - week);
       }
+  });
+});
+
+describe('a record falling', () => {
+  let l: League;
+  beforeAll(() => {
+    l = createLeague({ seed: 'snn-record' });
+    for (let week = 1; week <= 18; week++) playWeek(l);
+  }, 180_000);
+
+  it("tells a season that passes a real mark, once, in the regular season's last week", () => {
+    // The quarterback who threw the most in week 18 finishes with 5,300 yards: past the real fourth-best season.
+    const lines = gamesInWeek(l, 18).flatMap((g) => Object.entries(g.result!.playerStats));
+    const [id] = lines.sort((a, b) => (b[1].passYds ?? 0) - (a[1].passYds ?? 0))[0];
+    const p = l.players[Number(id)];
+    p.stats[l.season].passYds = 5300;
+    const cs = recordCandidates(l, 18, new Set()).filter(
+      (x) => x.record!.category.key === 'passYds' && x.record!.span === 'season',
+    );
+    expect(cs).toHaveLength(1);
+    const [c] = cs;
+    expect(c).toMatchObject({ kind: 'record', angle: 'record', tier: 3, key: `record:${l.season}:season:passYds` });
+    expect(c.record!.playerId).toBe(p.id);
+    expect(c.record!.passed).toMatchObject({ real: { value: 5250, cities: ['Kansas City'] } });
+    // Not before the season is over.
+    expect(recordCandidates(l, 17, new Set()).filter((x) => x.record!.span === 'season')).toEqual([]);
+
+    const story = writeStory(l, c, { editionId: 'snn:test', said: [] });
+    const text = story.paragraphs.join(' ');
+    expect(text).toContain('No. 15');
+    expect(text).toContain('Kansas City');
+    expect(text).toContain(p.lastName);
+    expect(ruleBreaks(l, story)).toEqual([]);
+
+    // Told once a season.
+    expect(recordCandidates(l, 18, new Set([c.key])).filter((x) => x.key === c.key)).toEqual([]);
+  });
+
+  it('puts a new first place in the top tier', () => {
+    const lines = gamesInWeek(l, 18).flatMap((g) => Object.entries(g.result!.playerStats));
+    const [id] = lines.sort((a, b) => (b[1].recYds ?? 0) - (a[1].recYds ?? 0))[0];
+    l.players[Number(id)].stats[l.season].recYds = 2400;
+    const [c] = recordCandidates(l, 18, new Set()).filter(
+      (x) => x.record!.category.key === 'recYds' && x.record!.span === 'season',
+    );
+    expect(c.tier).toBe(1);
+    expect(c.record!.passed).toMatchObject({ real: { value: 1964 } });
   });
 });

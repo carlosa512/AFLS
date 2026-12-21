@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { TeamColors } from '../color';
 import { ink, rim } from './face';
+import { HALL } from './hall';
 import type { FaceSize } from './GameFace';
 
 interface HistoryAvatarProps {
@@ -28,10 +29,10 @@ const boom = 'M55 72 Q49 91 69 90';
 export function HistoryAvatar({ role, size = 'row', colors, hallOfFame = false }: HistoryAvatarProps) {
   const clip = useId();
   const staff = role === 'coach';
-  const field = hallOfFame ? '#C6984E' : (colors?.primary ?? '#A2B1BD');
-  const stripe = hallOfFame ? '#F6DA96' : (colors?.secondary ?? '#CFD9DF');
+  const field = hallOfFame ? HALL.field : (colors?.primary ?? '#A2B1BD');
+  const stripe = hallOfFame ? HALL.stripe : (colors?.secondary ?? '#CFD9DF');
   const shadow = '#0B121E';
-  const edge = hallOfFame ? '#FFEDBB' : colors ? rim : '#F7F6EF';
+  const edge = hallOfFame ? HALL.ring : colors ? rim : '#F7F6EF';
   const outline = staff ? coach : player;
   return (
     <svg

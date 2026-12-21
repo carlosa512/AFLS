@@ -134,8 +134,9 @@ function Picture({ league, story, size }: { league: League; story: EditionStory;
       </div>
     );
   }
-  // A story about a head coach shows him, while he is still on file.
-  const coach = story.picture.coachId === undefined ? undefined : league.coaches[story.picture.coachId];
+  // A story about a head coach shows him, while he is still on file (a Hall of Famer's is the archive).
+  const coachId = story.picture.coachId;
+  const coach = coachId === undefined ? undefined : (league.coaches[coachId] ?? league.retiredCoaches[coachId]);
   if (coach)
     return (
       <div className="ed-who">

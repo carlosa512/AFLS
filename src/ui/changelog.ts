@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.14',
+    date: '2026-12-21',
+    title: 'A Hall of Fame, and real goodbyes',
+    text: 'Players retire in their own words now. Each year the league votes a class into a Hall of Fame that opens with real NFL greats, and every member gets the gold jacket.',
+  },
+  {
     version: '0.5.13',
     date: '2026-12-20',
     title: 'New face shapes and a Shuffle button',

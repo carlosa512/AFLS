@@ -13,24 +13,28 @@ import {
   weeklyAwards,
   type AwardWinner,
 } from '../../engine/awards';
+import { REAL_MEMBERS, type RealMark } from '../../engine/data/history';
 import {
   leaders,
   LEADER_CATEGORIES,
   passerRating,
-  seasonRecords,
+  recordBook,
   statLine,
   statSeasons,
+  type BookRow,
   type StatScope,
 } from '../../engine/stats';
 import type { League, Player, StatLine } from '../../engine/types';
 import { POSITIONS } from '../../engine/types';
 import { useNav } from '../App';
 import { PageHeader, Panel, PlayerLink, SortTh, sortRows, useSort } from '../components';
+import { RealFace } from '../hall';
 import { resultsSeason } from '../format';
+import { askForPlaque, HallOfFame, hallVotes } from './HallOfFame';
 import { Officials } from './Officials';
 import { TeamStats, teamStatSeasons } from './TeamStats';
 
-export type StatsTab = 'leaders' | 'players' | 'teams' | 'records' | 'awards' | 'officials';
+export type StatsTab = 'leaders' | 'players' | 'teams' | 'records' | 'awards' | 'hall' | 'officials';
 
 const TABS: [StatsTab, string][] = [
   ['leaders', 'Leaders'],
@@ -38,6 +42,7 @@ const TABS: [StatsTab, string][] = [
   ['teams', 'Team stats'],
   ['records', 'Records'],
   ['awards', 'Awards'],
+  ['hall', 'Hall of Fame'],
   ['officials', 'Officials'],
 ];
 
@@ -55,8 +60,38 @@ export function Stats({ league, tab = 'leaders' }: { league: League; tab?: Stats
   const teamYears = teamStatSeasons(league);
   const [teamPick, setTeamPick] = useState(() => resultsSeason(league));
   const teamSeason = teamYears.includes(teamPick) ? teamPick : teamYears[0];
+  const [span, setSpan] = useState<'season' | 'career'>('season');
+  const hallYears = hallVotes(league).map((v) => v.classOf);
+  const [hallPick, setHallPick] = useState<number | undefined>(undefined);
   const aside =
-    seasons.length === 0 ? null : tab === 'leaders' || tab === 'players' ? (
+    tab === 'hall' ? (
+      hallYears.length > 1 ? (
+        <select
+          aria-label="Class"
+          value={hallPick !== undefined && hallYears.includes(hallPick) ? hallPick : hallYears[0]}
+          onChange={(e) => setHallPick(Number(e.target.value))}
+        >
+          {hallYears.map((y) => (
+            <option key={y} value={y}>
+              Class of {y}
+            </option>
+          ))}
+        </select>
+      ) : null
+    ) : tab === 'records' ? (
+      <div className="seg seg-sm" role="group" aria-label="Records">
+        {(
+          [
+            ['season', 'Single season'],
+            ['career', 'Career'],
+          ] as const
+        ).map(([key, label]) => (
+          <button key={key} aria-pressed={span === key} onClick={() => setSpan(key)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    ) : seasons.length === 0 ? null : tab === 'leaders' || tab === 'players' ? (
       <ScopeSelect seasons={seasons} value={scope} onChange={setPicked} />
     ) : tab === 'awards' && awardYears.length > 0 ? (
       <select aria-label="Awards season" value={awardSeason} onChange={(e) => setAwardPick(Number(e.target.value))}>
@@ -74,8 +109,6 @@ export function Stats({ league, tab = 'leaders' }: { league: League; tab?: Stats
           </option>
         ))}
       </select>
-    ) : tab === 'records' ? (
-      'Single season'
     ) : null;
 
   return (
@@ -98,7 +131,13 @@ export function Stats({ league, tab = 'leaders' }: { league: League; tab?: Stats
           </div>
         }
       />
-      {seasons.length === 0 ? (
+      {tab === 'records' ? (
+        // The record book opens with the NFL's marks, before the league has played a down.
+        <Records league={league} span={span} />
+      ) : tab === 'hall' ? (
+        // So does the Hall, with the real Hall's members.
+        <HallOfFame league={league} classOf={hallPick} />
+      ) : seasons.length === 0 ? (
         <Panel title="Stats">
           <p className="muted" style={{ margin: 0 }}>
             Stats appear once the first week is played.
@@ -108,8 +147,6 @@ export function Stats({ league, tab = 'leaders' }: { league: League; tab?: Stats
         <PlayerStats league={league} scope={scope} />
       ) : tab === 'teams' ? (
         <TeamStats league={league} season={teamSeason} />
-      ) : tab === 'records' ? (
-        <Records league={league} />
       ) : tab === 'awards' ? (
         <Awards league={league} season={awardSeason} />
       ) : tab === 'officials' ? (
@@ -446,37 +483,106 @@ function Awards({ league, season }: { league: League; season: number | undefined
 
 // ───────── records ─────────
 
-function Records({ league }: { league: League }) {
+const yearsOf = (from: number, to: number) => (from === to ? String(from) : `${from}–${to}`);
+
+/**
+ * One of the NFL's marks: the silhouette (`RealFace`: his team's colors, gold for a member of the real Hall), his number
+ * and his cities. A holder in the real Hall opens his plaque on the Hall tab.
+ */
+function RealCells({ league, mark }: { league: League; mark: RealMark }) {
+  const nav = useNav();
+  const where = mark.cities.join(', ');
+  const member = REAL_MEMBERS.some((f) => f.key === mark.holder);
+  const tile = (
+    <span className="real-mark" title={`${mark.position} · No. ${mark.jersey} · ${where}`}>
+      <RealFace league={league} holder={mark.holder} cities={[mark.cities[0]]} />
+      <span className="real-cities">
+        No. {mark.jersey} · {where}
+      </span>
+    </span>
+  );
   return (
     <>
-      <div className="grid-3">
-        {LEADER_CATEGORIES.map((cat) => {
-          const rows = seasonRecords(league, cat, 10);
+      <td>
+        {member ? (
+          <button
+            type="button"
+            className="linklike real-member"
+            onClick={() => {
+              askForPlaque(mark.holder);
+              nav.go({ view: 'stats', tab: 'hall' });
+            }}
+          >
+            {tile}
+          </button>
+        ) : (
+          tile
+        )}
+      </td>
+      <td className="num muted">{yearsOf(mark.from, mark.to)}</td>
+    </>
+  );
+}
+
+const bookKey = (r: BookRow) =>
+  'real' in r
+    ? `real-${r.real.holder}-${r.real.from}`
+    : 'season' in r
+      ? `${r.season.player.id}-${r.season.season}`
+      : `career-${r.career.player.id}`;
+
+function Records({ league, span }: { league: League; span: 'season' | 'career' }) {
+  // A career board ranks totals: a rate would need a career minimum.
+  const cats = span === 'career' ? LEADER_CATEGORIES.filter((c) => !c.rate) : LEADER_CATEGORIES;
+  return (
+    <>
+      <div className={`grid-3 record-grid${span === 'career' ? ' career' : ''}`}>
+        {cats.map((cat) => {
+          const rows = recordBook(league, cat, span, 10);
+          const value = (v: number) => (cat.format ? cat.format(v) : v.toLocaleString());
           return (
             <Panel key={cat.key} title={<h3>{cat.label}</h3>}>
               {cat.rate && <p className="muted small rate-minimum">{minimumText(RATES[cat.rate], league.season)}</p>}
-              <table>
+              {/* Fixed columns: the name gives way (a long name or a real holder's cities trail off), never the value. */}
+              <table className="record-table">
+                <colgroup>
+                  <col className="record-rank" />
+                  <col />
+                  <col className={span === 'career' ? 'record-years' : 'record-year'} />
+                  <col className="record-value" />
+                </colgroup>
                 <tbody>
-                  {rows.map((r, i) => (
-                    <tr
-                      key={`${r.player.id}-${r.season}`}
-                      className={r.player.teamId === league.userTeamId ? 'is-user' : ''}
-                    >
-                      <td className="num muted" style={{ width: '1.5em' }}>
-                        {i + 1}
-                      </td>
-                      <td>
-                        <PlayerLink league={league} player={r.player} avatar short />
-                      </td>
-                      <td className="num muted">{r.season}</td>
-                      <td className="num" style={{ fontWeight: 700 }}>
-                        {cat.format ? cat.format(r.value) : r.value.toLocaleString()}
-                      </td>
-                    </tr>
-                  ))}
+                  {rows.map((r, i) => {
+                    const own = 'real' in r ? null : 'season' in r ? r.season : r.career;
+                    return (
+                      <tr
+                        key={bookKey(r)}
+                        className={own && own.player.teamId === league.userTeamId ? 'is-user' : undefined}
+                      >
+                        <td className="num muted">{i + 1}</td>
+                        {'real' in r ? (
+                          <RealCells league={league} mark={r.real} />
+                        ) : (
+                          <>
+                            <td>
+                              <PlayerLink league={league} player={own!.player} avatar short />
+                            </td>
+                            <td className="num muted">
+                              {'season' in r ? r.season.season : yearsOf(r.career.from, r.career.to)}
+                            </td>
+                          </>
+                        )}
+                        <td className="num" style={{ fontWeight: 700 }}>
+                          {value('real' in r ? r.real.value : own!.value)}
+                        </td>
+                      </tr>
+                    );
+                  })}
                   {rows.length === 0 && (
                     <tr>
-                      <td className="muted">No qualifiers yet</td>
+                      <td className="muted" colSpan={4}>
+                        No qualifiers yet
+                      </td>
                     </tr>
                   )}
                 </tbody>

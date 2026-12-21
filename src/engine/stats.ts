@@ -1,6 +1,7 @@
-import type { League, Player, StatKey, StatLine } from './types';
+import type { League, Player, Position, StatKey, StatLine } from './types';
 import { qualifies, RATES, type RateKey } from './qualify';
 import { MAX_STATS } from './types';
+import { REAL_CATEGORIES, realMarks, type RealCategory, type RealMark } from './data/history';
 
 /** One season's regular-season totals, or a whole career's. */
 export type StatScope = number | 'career';
@@ -17,6 +18,68 @@ export function careerLine(p: Player): StatLine {
   const total: StatLine = {};
   for (const line of Object.values(p.stats)) addStats(total, line);
   return total;
+}
+
+/** The totals a career is told by at each position (a retirement card, SNN's retirement story). Linemen have none. */
+export const CAREER_TOTALS: Record<Position, StatKey[]> = {
+  QB: ['passYds', 'passTd'],
+  RB: ['rushYds', 'rushTd'],
+  WR: ['rec', 'recYds', 'recTd'],
+  TE: ['rec', 'recYds', 'recTd'],
+  OL: [],
+  DT: ['sacks'],
+  EDGE: ['sacks'],
+  LB: ['tackles', 'sacks'],
+  CB: ['defInt'],
+  S: ['defInt'],
+  K: ['fgMade'],
+  P: ['punts'],
+};
+
+/** The one stat a position's careers are ranked by (a best season, the Hall's place among careers). Linemen have none. */
+export const MAIN_STAT: Record<Position, StatKey | null> = {
+  QB: 'passYds',
+  RB: 'rushYds',
+  WR: 'recYds',
+  TE: 'recYds',
+  OL: null,
+  DT: 'sacks',
+  EDGE: 'sacks',
+  LB: 'tackles',
+  CB: 'defInt',
+  S: 'defInt',
+  K: 'fgMade',
+  P: 'punts',
+};
+
+/** A total in words after its number: "61 sacks", "7,880 rushing yards". */
+export const STAT_WORDS: Partial<Record<StatKey, [one: string, many: string]>> = {
+  passYds: ['passing yard', 'passing yards'],
+  passTd: ['touchdown pass', 'touchdown passes'],
+  rushYds: ['rushing yard', 'rushing yards'],
+  rushTd: ['rushing touchdown', 'rushing touchdowns'],
+  rec: ['catch', 'catches'],
+  recYds: ['receiving yard', 'receiving yards'],
+  recTd: ['receiving touchdown', 'receiving touchdowns'],
+  sacks: ['sack', 'sacks'],
+  tackles: ['tackle', 'tackles'],
+  defInt: ['interception', 'interceptions'],
+  fgMade: ['field goal', 'field goals'],
+  punts: ['punt', 'punts'],
+};
+
+/** "7,880 rushing yards", "61.5 sacks". */
+export const statWords = (key: StatKey, n: number) =>
+  `${n.toLocaleString('en-US', { maximumFractionDigits: 1 })} ${STAT_WORDS[key]?.[n === 1 ? 0 : 1] ?? key}`;
+
+/** His best regular season at one stat, or null when he never recorded it. */
+export function bestSeason(p: Player, key: StatKey): { season: number; value: number } | null {
+  let best: { season: number; value: number } | null = null;
+  for (const [s, line] of Object.entries(p.stats)) {
+    const v = line[key] ?? 0;
+    if (v > 0 && (!best || v > best.value)) best = { season: Number(s), value: v };
+  }
+  return best;
 }
 
 export function statLine(p: Player, scope: StatScope): StatLine | undefined {
@@ -129,6 +192,51 @@ export function seasonRecords(league: League, category: LeaderCategory, limit = 
   return rows.sort((a, b) => b.value - a.value || a.season - b.season || a.player.id - b.player.id).slice(0, limit);
 }
 
+export interface CareerRecordRow {
+  player: Player;
+  value: number;
+  from: number;
+  to: number;
+}
+
+/** The best careers ever recorded in a count category, retired players among them. A rate has no career board. */
+export function careerRecords(league: League, category: LeaderCategory, limit = 10): CareerRecordRow[] {
+  if (category.rate) return [];
+  const rows: CareerRecordRow[] = [];
+  for (const player of Object.values(league.players)) {
+    const seasons = Object.keys(player.stats).map(Number);
+    if (!seasons.length) continue;
+    const value = category.stat(careerLine(player));
+    if (value > 0) rows.push({ player, value, from: Math.min(...seasons), to: Math.max(...seasons) });
+  }
+  // A tie: the one who got there first.
+  return rows.sort((a, b) => b.value - a.value || a.to - b.to || a.player.id - b.player.id).slice(0, limit);
+}
+
+/** A row of the record book: one of the NFL's marks through 2025, or a league season or career. */
+export type BookRow = { real: RealMark } | { season: RecordRow } | { career: CareerRecordRow };
+
+const bookValue = (r: BookRow) => ('real' in r ? r.real.value : 'season' in r ? r.season.value : r.career.value);
+/** When a row's mark was set: a season's year, a career's last. */
+const bookYear = (r: BookRow) => ('real' in r ? r.real.to : 'season' in r ? r.season.season : r.career.to);
+
+/**
+ * The record book: the NFL's marks through 2025 in the categories it counts as the league does
+ * (`REAL_CATEGORIES`), and the league's own, ranked together by value. A tie puts the earlier one first, so a real
+ * mark comes before a league player's equal.
+ */
+export function recordBook(league: League, category: LeaderCategory, span: 'season' | 'career', limit = 10): BookRow[] {
+  const real = (REAL_CATEGORIES as readonly string[]).includes(category.key)
+    ? realMarks(category.key as RealCategory, span).map((m): BookRow => ({ real: m }))
+    : [];
+  const own: BookRow[] =
+    span === 'season'
+      ? seasonRecords(league, category, limit).map((r) => ({ season: r }))
+      : careerRecords(league, category, limit).map((r) => ({ career: r }));
+  // Each list is already in order: a stable sort keeps each one's own tie-breaks.
+  return [...real, ...own].sort((a, b) => bookValue(b) - bookValue(a) || bookYear(a) - bookYear(b)).slice(0, limit);
+}
+
 /** Team's leader in a stat this season (players currently on the team). */
 export function teamLeader(league: League, teamId: number, key: StatKey, season = league.season): LeaderRow | null {
   let best: LeaderRow | null = null;
@@ -208,4 +316,17 @@ export function teamSeasonStats(league: League, season = league.season): Map<num
     }
   }
   return out;
+}
+
+/**
+ * Seasons of a player's career before the league's record began. Experience counts every league year he was in
+ * football, signed or not, so a year out of the game is no season before the record: only what the league's own years
+ * can't hold came before it. Read at the league year he retired (his last season's next, for an old save).
+ */
+export function seasonsBeforeRecord(league: League, p: Player): number {
+  const played = Object.keys(p.stats ?? {}).map(Number);
+  // The league's first season (his own first, when a test or an old save has no history before it).
+  const first = Math.min(...league.history.map((h) => h.season), ...played, league.season);
+  const until = p.farewell?.season ?? (p.retired && played.length ? Math.max(...played) + 1 : league.season);
+  return Math.max(0, (p.experience ?? 0) - Math.max(0, until - first));
 }

@@ -15,7 +15,8 @@ import { reputation } from './gmVoice';
 import { headCoachChanges } from './inbox';
 import { mentorFacts } from './lockerMail';
 import { freeAgents } from './offseason/negotiation';
-import { draftedHigh, publicRecord, type PublicRecord } from './publicStanding';
+import { hallMembers } from './hall';
+import { careerReader, draftedHigh, publicRecord, type PublicRecord } from './publicStanding';
 import { activeRoster } from './roster';
 import { YEAR } from './morale';
 import { kickoffLabel, kickoffOrder } from './season/kickoff';
@@ -60,6 +61,8 @@ export const DAY = {
   cutSnaps: 700,
   /** Rows in a list box. */
   listRows: 10,
+  /** Retirements a page tells: the biggest careers among the year's retirees, never as the lead. */
+  retiredTiles: 1,
 };
 
 export const DAY_LABEL: Record<Day, string> = {
@@ -786,6 +789,62 @@ function goodCandidates(l: League, day: Day, have: Set<string>): DayCandidate[] 
   ];
 }
 
+/**
+ * The league year's retirements that are news: a career the public record names (`careerReader`: a star season, or
+ * `STANDING.careerStarts` seasons as a starter), the biggest first. A page tells one, never as its lead.
+ */
+function retiredCandidates(l: League): DayCandidate[] {
+  const last = l.season - 1;
+  const career = careerReader(l);
+  // This league year's retirees: a saved voice dates it, and an old save's retiree is told by last season's line.
+  const retirees = Object.values(l.players).filter(
+    (p) =>
+      p.retired && (p.farewell ? p.farewell.season === l.season && !p.farewell.camp : !!p.statTeams?.[last]?.length),
+  );
+  return retirees
+    .flatMap((p) => {
+      const lastSeason = Math.max(...Object.keys(p.statTeams ?? {}).map(Number));
+      const clubId = p.statTeams?.[lastSeason]?.at(-1);
+      const c = career(p);
+      return clubId === undefined || !c.named ? [] : [{ p, clubId, worth: c.worth }];
+    })
+    .sort((a, b) => b.worth - a.worth || a.p.id - b.p.id)
+    .slice(0, DAY.offered)
+    .map(({ p, clubId, worth }) => ({
+      key: `retired:${l.season}:${p.id}`,
+      day: 'year' as const,
+      angle: 'retired',
+      tier: 3 as const,
+      clubId,
+      teams: [clubId],
+      // A career's worth runs past one season's: kept on the tier's scale, the biggest careers alike.
+      stakes: Math.min(1, worth / 5),
+      playerId: p.id,
+    }));
+}
+
+/**
+ * The Hall of Fame's class goes in on cut-down day of its year (spec, "The moments" 3): one tile for the class, never
+ * the lead, kept a slot like a retirement. A class is no team's story (`clubId` -1).
+ */
+function hallCandidates(l: League): DayCandidate[] {
+  const n = hallMembers(l).filter((m) => m.classOf === l.season).length;
+  return n
+    ? [
+        {
+          key: `hall:${l.season}:enshrined`,
+          day: 'cuts',
+          angle: 'hall',
+          tier: 3,
+          clubId: -1,
+          teams: [],
+          stakes: 0.5,
+          n,
+        },
+      ]
+    : [];
+}
+
 /** A day's candidates that no edition has told yet. */
 export function dayCandidates(l: League, day: Day, have: Set<string>): DayCandidate[] {
   const rec = publicRecord(l);
@@ -793,11 +852,11 @@ export function dayCandidates(l: League, day: Day, have: Set<string>): DayCandid
     ...(day === 'draft'
       ? [...draftCandidates(l), ...compCandidates(l)]
       : day === 'year'
-        ? [...yearCandidates(l, rec), ...pressureCandidates(l)]
+        ? [...yearCandidates(l, rec), ...pressureCandidates(l), ...retiredCandidates(l)]
         : day === 'market'
           ? marketCandidates(l, rec)
           : day === 'cuts'
-            ? [...cutsCandidates(l, rec), ...campCandidates(l, rec)]
+            ? [...cutsCandidates(l, rec), ...campCandidates(l, rec), ...hallCandidates(l)]
             : [...kickoffCandidates(l), ...openingCandidates(l, have)]),
     ...tradeCandidates(l, day, rec),
     ...banCandidates(l, day),
@@ -825,11 +884,12 @@ const SAME_ANGLE = 2;
 const ONCE = new Set(['wait', 'ahead', 'seat', 'pressure', 'mentor']);
 /**
  * Kinds of story a page keeps one tile for when the day has one, whatever ranks above it: who starts the league year
- * needing results (the other end of "New in charge"), and a head coach's first game against his mentor.
+ * needing results (the other end of "New in charge"), a head coach's first game against his mentor, and a name
+ * retiring (the biggest career first), and the Hall of Fame's class going in.
  */
-const RESERVED = [new Set(['seat', 'pressure']), new Set(['mentor'])];
+const RESERVED = [new Set(['seat', 'pressure']), new Set(['mentor']), new Set(['retired']), new Set(['hall'])];
 /** Stories that fill a tile and never lead a page. */
-const NO_LEAD = new Set(['mentor', 'comp', 'good']);
+const NO_LEAD = new Set(['mentor', 'comp', 'good', 'retired', 'hall']);
 const TILES = 3;
 
 /**
@@ -868,7 +928,8 @@ export function cutDay(
       if (c === lead || c.clubId === userTeamId || used.has(c.clubId)) continue;
       const n = told.get(c.angle) ?? 0;
       // "The furthest fall" is said once a page, whatever else is empty.
-      if (ONCE.has(c.angle) ? n >= 1 : varied && n >= SAME_ANGLE) continue;
+      if (ONCE.has(c.angle) ? n >= 1 : c.angle === 'retired' ? n >= DAY.retiredTiles : varied && n >= SAME_ANGLE)
+        continue;
       // On a page of two days neither takes every tile while the other has a story to tell.
       if (varied && days.size > 1 && (perDay.get(c.day) ?? 0) >= TILES - 1) continue;
       take(c);

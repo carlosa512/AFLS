@@ -434,6 +434,39 @@ fit the moment under it (`ui/thread.tsx`).
 - **Words:** `threadVoice.ts`, every line chosen through `say` from facts the league can show, no sentence twice a
   league year for one agent across his clients. `npm run threads` plays seasons of threads for reading.
 
+## Retirement, the record book and the Hall of Fame
+
+Spec: `docs/superpowers/specs/2026-12-19-retirement-and-hall-of-fame-design.md`. Mail-side and record-keeping only: the
+Hall's vote is the one new draw, on its own stream (`${seed}:hall:${season}`), and nothing in the sim reads it.
+
+- **A retiring player writes to you** in his own voice (`farewell.ts`, his words in `farewellLines.ts`), saved on him
+  as he retires: a first-person letter about people and moments, never his own stat line read aloud. A player with a
+  role on your team writes; backups share one note from the head coach. His card under the letter is his career.
+- **The record book** opens with the NFL's real marks (`data/history.ts`): a key, a position, a jersey number, the
+  cities as they were then and the years, never a name. SNN's weekly edition tells a record falling (`recordStory`),
+  naming the mark he passed by number, city and year.
+- **The Hall of Fame** (`hall.ts`): it opens with real members of the NFL's Hall (`REAL_MEMBERS`, up to 20 a position,
+  every inducted holder of a mark among them), each with his class. Each season, the week of
+  the final, 48 voters vote on up to 15 retired players and 5 retired head coaches and general managers, eligible
+  three seasons after their last for ten ballots, off after a vote under 5%. 80% elects, at most 5 players and 2
+  coaches or general managers a class. A case is read from public records only (awards, All-League teams, titles,
+  seasons as a starter, his place among his position's careers), and voters warm to a name a little with each ballot
+  it has been on (`HALL.momentum`). Your own general manager is never a candidate.
+- **The moments**: the league office's class letter (`hallclass:{season}`), a letter from each new member who was
+  yours (`hall:{classOf}:{kind}:{id}`, `hallMail.ts`, words in `hallVoice.ts`), and two SNN tiles
+  (`snnHallVoice.ts`): the class voted in, in the edition before the final (`hallvote:{season}`, `hallVoteCandidates`;
+  the final's when that one was never filed), and cut-down day's when the class receives its jackets. Each opens on
+  whoever drew the most votes, players before coaches and general managers, and names the rest in short sentences.
+  A class is no team's story, so it wears no team's colors and has a tile by right. A retirement tile says the class he is eligible for when his case would make a ballot.
+- **The mark**: a gold pill first in a member's honors on his card and a small gold HOF tag after his name in lists
+  (`ui/hall.tsx`), never in running text. From the day he is voted in every picture of him wears the gold
+  jacket on the Hall's gold circle, with a tie in the colors of the team he played or led the most seasons for. The real Hall's members and record
+  holders, who have no face, are a silhouette: gold for a member, else in their team's colors. The Stats screen's Hall of Fame tab holds the plaques, the classes, the
+  ballot and who is eligible soon.
+- **Tuning**: `npm run hall [-- seed] [--seasons n] [--counts] [--save out.json]` plays seasons and writes every
+  ballot, class and Hall letter to `.check/hall.md`; `--from save.json` replays every vote on a played league in
+  seconds, the probe `HALL` is tuned with.
+
 ## Words in a letter
 
 Every letter in the inbox is written to these, whoever signs it. `letterRules.ts` checks what a rule can check

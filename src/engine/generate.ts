@@ -62,7 +62,7 @@ import type { Contract, DraftPick, GmTraits, League, Personality, Player, Positi
 import { ATTRIBUTES, POSITIONS } from './types';
 import { generateAgents } from './agents';
 
-export const SAVE_VERSION = 111;
+export const SAVE_VERSION = 112;
 /** 2026 salary cap, in thousands of dollars. */
 export const SALARY_CAP = BASE_CAP;
 export { DRAFT_ROUNDS, MAX_FUTURE_DRAFT_YEARS };
@@ -859,6 +859,7 @@ export function createLeague(options: NewLeagueOptions = {}): League {
     coaches: {},
     nextCoachId: 1,
     retiredCoaches: {},
+    hall: [],
     medics: {},
     nextMedicId: 1,
     crews: [],

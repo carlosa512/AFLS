@@ -41,7 +41,7 @@ const OFFICE_TABS: readonly OfficeTab[] = [
   'medical',
   'gms',
 ];
-const STATS_TABS: readonly StatsTab[] = ['leaders', 'players', 'teams', 'records', 'awards', 'officials'];
+const STATS_TABS: readonly StatsTab[] = ['leaders', 'players', 'teams', 'records', 'awards', 'hall', 'officials'];
 const PLAIN = ['home', 'schedule', 'standings', 'playoffs', 'compare', 'live', 'locker'] as const;
 
 export function routeToHash(route: Route): string {

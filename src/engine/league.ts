@@ -40,6 +40,7 @@ import { recordGameService, serviceRoster } from './personnel/service';
 import { gameTime } from './personnel/calendar';
 import { reviewWeek, serveGames, troubleWeek } from './conduct';
 import { finishPersonnelGame, preparePersonnelGame, syncPersonnel } from './personnel/flow';
+import { holdVote } from './hall';
 import type { Game, GameResult, League, Player } from './types';
 
 export function gamesInWeek(league: League, week = league.week): Game[] {
@@ -258,6 +259,8 @@ function playWeekControlled(league: League): Game[] {
     scheduleNextRound(league);
   } else if (league.phase === 'playoffs') {
     if (!scheduleNextRound(league)) finishSeason(league);
+    // The Hall's class is named the week of the final, before the game.
+    else if (playoffGames(league, 'FINAL').length) holdVote(league);
   }
   // Whoever's season just ended has his ceiling settled (out of the playoffs at week 18, then each round's losers).
   settleFinished(league);
@@ -267,6 +270,8 @@ function playWeekControlled(league: League): Game[] {
 }
 
 function finishSeason(league: League) {
+  // Once a season: a save upgraded after the final was set still votes.
+  holdVote(league);
   const final = playoffGames(league, 'FINAL')[0];
   const championId = winnerOf(final)!;
   awardFinal(league, final);

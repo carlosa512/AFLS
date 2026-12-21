@@ -6,7 +6,17 @@ import { mix, shade, tint } from '../color';
  * toward a warm brown and its lapels and highlights toward a pale gold. A woman's blouse under it is white, as the
  * cream one blended into the gold.
  */
-export const HALL = { gold: '#C4983A', shadow: '#7B5414', glow: '#F6DE93', blouse: '#FCFAF3' };
+// A member stands on the Hall's gold circle, not his team's colors (the owner), the circle the earlier members'
+// silhouettes stand on (`HistoryAvatar`): `field` behind him, `stripe` across it, `ring` just inside the edge.
+export const HALL = {
+  gold: '#C4983A',
+  shadow: '#7B5414',
+  glow: '#F6DE93',
+  blouse: '#FCFAF3',
+  field: '#C6984E',
+  stripe: '#F6DA96',
+  ring: '#FFEDBB',
+};
 
 export interface ClothTone {
   lapel: string;

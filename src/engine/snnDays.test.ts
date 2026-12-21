@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { teamCoaches } from './coaching';
 import { createLeague } from './generate';
 import { deliverMail } from './inbox';
-import { activeRoster, setTeam } from './roster';
+import { activeRoster, retirePlayer, setTeam } from './roster';
 import { buildDay, cutDay, DAY, dayCandidates, dayMail, dayNow, rankDay, type DayCandidate } from './snnDays';
 import { writeDayStory } from './snnDayVoice';
 import { ruleBreaks } from './storyRules';
@@ -367,6 +367,31 @@ describe('The new league year', () => {
     walked.statTeams = { [last]: [walked.teamId!] };
     walked.contract = null;
     setTeam(l, walked, null);
+  });
+
+  it('tells one star retirement, never as the lead', () => {
+    const last = l.season - 1;
+    const others = l.teams.map((t) => t.id).filter((id) => id !== l.userTeamId);
+    // Two of last season's honored players retire: the Offensive Player of the Year and an All-League pick.
+    const [a, b] = [others[10], others[11]].map((t) => activeRoster(l, t).filter((p) => p.position === 'RB')[0]);
+    for (const p of [a, b]) {
+      p.stats = { [last]: { gp: 17, rushYds: 1400, rushTd: 11, snaps: 800 } };
+      p.statTeams = { [last]: [p.teamId!] };
+      p.farewell = { voice: 'Quiet Pro', season: l.season };
+      setTeam(l, p, null);
+      retirePlayer(l, p);
+    }
+    l.awards[0].winners.opoy = { playerId: a.id, teamId: others[10] };
+    l.awards[0].allLeague[1].push({ playerId: b.id, teamId: others[11] });
+    const cs = dayCandidates(l, 'year', new Set()).filter((x) => x.angle === 'retired');
+    expect(cs.map((x) => x.playerId)).toEqual([a.id, b.id]);
+    expect(cs[0]).toMatchObject({ tier: 3, clubId: others[10], key: `retired:${l.season}:${a.id}` });
+    const e = buildDay(l, ['year'])!;
+    expect(e.lead.angle).not.toBe('retired');
+    const told = stories(e).filter((x) => x.angle === 'retired');
+    expect(told).toHaveLength(1);
+    expect(told[0].headline).toContain(a.lastName);
+    expect(ruleBreaks(l, told[0])).toEqual([]);
   });
 
   it('is the moment free agency opens, with the way there under it', () => {

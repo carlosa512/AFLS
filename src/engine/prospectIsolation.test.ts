@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createLeague } from './generate';
-import { simToEndOfSeason } from './league';
 import { advanceOffseason, beginOffseason } from './offseason';
 import type { League, Player } from './types';
+import { playOutSeason, tick } from '../testSeason';
 
 // What later tasks legitimately change on a prospect (his college season, his scouting) stays out of the snapshot.
 // `ratingHistory` is not among them: the kickoff row (the college year's) and the draft year's row stay as made.
@@ -10,14 +10,17 @@ const LEGIT = new Set(['ratings', 'scouting', 'college']);
 const snap = (p: Player): string => JSON.stringify(p, (k, v) => (LEGIT.has(k) ? undefined : v));
 
 /** One league played from kickoff to the draft phase, before the first pick. */
-function toTheDraft(seed: string, personnel = false) {
+async function toTheDraft(seed: string, personnel = false) {
   const l: League = createLeague({ seed, personnel });
   const ids = [...l.draftClass];
   const before = new Map(ids.map((id) => [id, snap(l.players[id])]));
-  simToEndOfSeason(l);
+  await playOutSeason(l);
   beginOffseason(l);
   let guard = 0;
-  while (l.phase !== 'draft' && guard++ < 20) advanceOffseason(l, { autoUser: true });
+  while (l.phase !== 'draft' && guard++ < 20) {
+    advanceOffseason(l, { autoUser: true });
+    await tick();
+  }
   return { l, ids, before };
 }
 
@@ -25,9 +28,9 @@ describe.each([
   ['a league', false],
   ['a league with practice squads and waivers', true],
 ])('prospects stay in college until the draft in %s', (_name, personnel) => {
-  let run!: ReturnType<typeof toTheDraft>;
-  beforeAll(() => {
-    run = toTheDraft(`prospect-isolation-${personnel ? 2 : 1}`, personnel);
+  let run!: Awaited<ReturnType<typeof toTheDraft>>;
+  beforeAll(async () => {
+    run = await toTheDraft(`prospect-isolation-${personnel ? 2 : 1}`, personnel);
   }, 600_000);
 
   it('reaches the draft with the class intact', () => {

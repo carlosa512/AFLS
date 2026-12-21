@@ -6,14 +6,18 @@
  * picked around what SNN has already said (`at.said`). The second paragraph ends on the next fact on the calendar,
  * where a weekly story ends on the next fixture.
  */
+import { AWARD_KEYS, AWARD_NAMES } from './awards';
 import { coachName, teamCoaches } from './coaching';
+import { farewellFacts } from './farewell';
+import { hallLine } from './hallMail';
 import { conductOffseasonStory, goodDayStory } from './snnConductVoice';
+import { hallJacketStory } from './snnHallVoice';
 import { yearsLeft } from './finance/contract';
 import { gamesInWeek } from './league';
 import { activeRoster } from './roster';
 import { ordinal } from './opposition';
 import { draw, speaks } from './playerQuote';
-import { statLine } from './stats';
+import { CAREER_TOTALS, careerLine, statLine, statWords } from './stats';
 import { POSITION_NAMES } from './positions';
 import { publicRecord, type StarWhy } from './publicStanding';
 import { cap, possessive, referrer, type Referrer } from './refer';
@@ -1212,7 +1216,87 @@ function kickoffStory(l: League, c: DayCandidate, at: Wording): EditionStory {
 }
 
 /** One story of a big day, from its candidate. */
+const TIMES = ['never', 'once', 'twice'];
+const times = (n: number) => TIMES[n] ?? `${count(n)} times`;
+const seasonsWords = (n: number) => `${count(n)} season${n === 1 ? '' : 's'}`;
+
+/**
+ * A name retires (`retiredCandidates`): who he was and the season honor he is known for, then his career's totals and
+ * how often he was All-League. Public facts only, the record as the league kept it.
+ */
+function retiredStory(l: League, c: DayCandidate, at: Wording): EditionStory {
+  const p = l.players[c.playerId!];
+  const club = c.clubId;
+  const ref = referrer(l, { playerIds: [p.id] });
+  const f = farewellFacts(l, p, club, false);
+  const slot = (s: string) => `${c.key}:${s}`;
+  const n = f.seasons;
+  const man = ref.man(p.id);
+  const lede = pick(l, at, slot('lede'), [
+    `${cap(posWord(p))} ${man} has retired after ${seasonsWords(n)}.`,
+    `${cap(posWord(p))} ${man} is retiring after ${seasonsWords(n)} in the league.`,
+  ]);
+  const the = ref.club(club);
+  const where =
+    f.withUs >= n
+      ? n === 1
+        ? `${p.lastName} played it for ${the}.`
+        : `${p.lastName} played all of them for ${the}.`
+      : f.withUs === 1
+        ? `${p.lastName} spent his last season with ${the}.`
+        : `${p.lastName} spent his last ${seasonsWords(f.withUs)} with ${the}.`;
+  // His biggest season honor, the latest of its kind: an award over the rest.
+  const won = l.awards.flatMap((a) =>
+    AWARD_KEYS.flatMap((k) => (a.winners[k]?.playerId === p.id ? [{ season: a.season, k }] : [])),
+  );
+  const honor =
+    won.length === 1
+      ? `He was the ${AWARD_NAMES[won[0].k]} in ${won[0].season}.`
+      : won.length > 1
+        ? `He won ${count(won.length)} of the league's season awards.`
+        : '';
+  const allLeague = l.awards.filter((a) => a.allLeague.some((team) => team.some((w) => w.playerId === p.id))).length;
+  const line = careerLine(p);
+  const totals = CAREER_TOTALS[p.position].filter((k) => (line[k] ?? 0) > 0).slice(0, 2);
+  const gp = line.gp ?? 0;
+  // Seasons before the league's record (a founding roster's veterans) have no lines: the totals say what they cover.
+  const recorded = Object.keys(p.stats).length;
+  const span = recorded >= n ? 'his career' : recorded === 1 ? 'his last season' : `his last ${seasonsWords(recorded)}`;
+  const finished = totals.length
+    ? recorded >= n
+      ? `He finished his career with ${totals.map((k) => statWords(k, line[k]!)).join(' and ')}.`
+      : `He had ${totals.map((k) => statWords(k, line[k]!)).join(' and ')} in ${span}.`
+    : gp
+      ? `He played in ${gp} regular-season games in ${span}.`
+      : '';
+  const named = allLeague ? `${p.lastName} was named All-League ${times(allLeague)}.` : '';
+  const age = `${p.lastName} is ${p.age}.`;
+  // His Hall of Fame clock, when his case would make a ballot: a fact to stop on.
+  const eligible = /^Eligible for the Class of (\d+)$/.exec(hallLine(l, p) ?? '')?.[1];
+  const hall = eligible ? `${p.lastName} will be eligible for the Hall of Fame's Class of ${eligible}.` : '';
+  return assemble(c, ref, {
+    kicker: 'Retired',
+    headline: head(
+      `${p.lastName} retires at ${p.age} after ${n} season${n === 1 ? '' : 's'}${f.withUs >= n ? ` in ${f.city}` : ''}`,
+      `${p.lastName} retires after ${n} season${n === 1 ? '' : 's'}`,
+    ),
+    summary: `${full(p)} has retired after ${seasonsWords(n)}.`,
+    picture: { playerId: p.id },
+    first: [lede, where, honor],
+    // It stops on a fact: his All-League count by name, else his age, then his Hall of Fame class when he has a case.
+    second: [finished, named || age, hall],
+    numbers: [
+      { value: String(n), label: n === 1 ? 'Season' : 'Seasons' },
+      ...(allLeague ? [{ value: String(allLeague), label: 'All-League' }] : []),
+      { value: String(p.age), label: 'Age' },
+    ],
+    links: links(p, club),
+  });
+}
+
 export function writeDayStory(l: League, c: DayCandidate, at: Wording): EditionStory {
+  if (c.angle === 'retired') return retiredStory(l, c, at);
+  if (c.angle === 'hall') return hallJacketStory(l, c, l.season, at);
   if (c.angle === 'coach' || c.angle === 'gm') return topStory(l, c, at);
   if (c.angle === 'trade') return tradeStory(l, c, at);
   if (c.angle === 'good') return goodDayStory(l, { ...c, playerId: c.playerId!, kind: c.got![0] }, at);

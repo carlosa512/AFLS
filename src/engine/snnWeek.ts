@@ -36,6 +36,8 @@ import type {
 import { collegeCandidates, type CollegeFacts } from './snnCollege';
 import { conductCandidates, NO_LEAD, type ConductFacts } from './snnConduct';
 import { seasonSaid, stableHash, toldKeys } from './voice';
+import { careerLine, LEADER_CATEGORIES, recordBook, type BookRow, type LeaderCategory } from './stats';
+import { REAL_CATEGORIES, realMarks, type RealCategory } from './data/history';
 
 /** Something the week made that an edition could tell. */
 export interface Candidate {
@@ -68,6 +70,20 @@ export interface Candidate {
   conduct?: ConductFacts;
   /** The class's college semifinals or title game (`snnCollege.ts`): a tile, never the lead. */
   college?: CollegeFacts;
+  /** The Hall of Fame's class voted in (`snnHallVoice.ts`): a tile, never the lead. */
+  hall?: { classOf: number };
+  /**
+   * A league player moving into the record book's top five (`recordCandidates`): his total, where it ranks (0 is
+   * first) and the best row he moved past.
+   */
+  record?: {
+    playerId: number;
+    category: LeaderCategory;
+    span: 'season' | 'career';
+    value: number;
+    rank: number;
+    passed: BookRow;
+  };
   /** One of the reader's club's public storylines: the beat it tells, and the story's men. */
   storyline?: {
     beat: BeatKind;
@@ -80,6 +96,97 @@ export interface Candidate {
     now: boolean;
     coach?: { name: string; side: string };
   };
+}
+
+// ───────── records ─────────
+
+/**
+ * The categories a record story is told in: those the NFL's history counts the way the league does (`data/history.ts`).
+ * A book of the league's own alone starts in 2026, and its top five turns over every week for years.
+ */
+const RECORD_CATEGORIES = LEADER_CATEGORIES.filter((c) => (REAL_CATEGORIES as readonly string[]).includes(c.key));
+/** How high in the book a player must climb for a story. */
+const RECORD_TOP = 5;
+const bookValue = (r: BookRow) => ('real' in r ? r.real.value : 'season' in r ? r.season.value : r.career.value);
+
+/**
+ * A league player moving into the record book's top five (spec Part 2, "SNN"): a career the week he gets there, a
+ * season in the edition of the regular season's last week, when it is whole. Tier 1 when he takes first place. The
+ * story names the best row he moved past, so there must be one: a real mark, or a league season or career that was
+ * already there. One story a record a season (the key), whoever sets it.
+ */
+export function recordCandidates(l: League, week: number, have: Set<string>): Candidate[] {
+  const games = played(l, week).filter((g) => !g.playoffRound);
+  if (!games.length) return [];
+  const pct = stakesIn(l, week);
+  const teamOf = (p: Player) => p.teamId ?? p.statTeams?.[l.season]?.at(-1) ?? null;
+  const out: Candidate[] = [];
+  const push = (
+    span: 'season' | 'career',
+    category: LeaderCategory,
+    p: Player,
+    value: number,
+    rank: number,
+    passed: BookRow,
+  ) => {
+    const clubId = teamOf(p);
+    if (clubId === null) return;
+    out.push({
+      key: `record:${l.season}:${span}:${category.key}`,
+      kind: 'record',
+      angle: 'record',
+      tier: rank === 0 ? 1 : 3,
+      clubId,
+      teams: [clubId],
+      stakes: pct(clubId),
+      record: { playerId: p.id, category, span, value, rank, passed },
+    });
+  };
+
+  const last = Math.max(...l.games.filter((g) => g.season === l.season && !g.playoffRound).map((g) => g.week));
+  if (week === last)
+    for (const c of RECORD_CATEGORIES) {
+      if (have.has(`record:${l.season}:season:${c.key}`)) continue;
+      const book = recordBook(l, c, 'season', 50);
+      const rank = book.slice(0, RECORD_TOP).findIndex((r) => 'season' in r && r.season.season === l.season);
+      if (rank < 0) continue;
+      const row = (book[rank] as { season: { player: Player; value: number } }).season;
+      // The best season of an earlier year below his: this year's other seasons are still being played.
+      const passed = book.find(
+        (r) => bookValue(r) < row.value && ('real' in r || ('season' in r && r.season.season < l.season)),
+      );
+      if (passed) push('season', c, row.player, row.value, rank, passed);
+    }
+
+  // A career: only the players who played this week can have moved, and only past the book's fifth real mark.
+  const lines = new Map<number, StatLine>();
+  for (const g of games) for (const [id, line] of Object.entries(g.result!.playerStats)) lines.set(Number(id), line);
+  const careers = new Map<number, StatLine>();
+  const careerOf = (id: number) => {
+    if (!careers.has(id)) careers.set(id, careerLine(l.players[id]));
+    return careers.get(id)!;
+  };
+  for (const c of RECORD_CATEGORIES) {
+    if (have.has(`record:${l.season}:career:${c.key}`)) continue;
+    const floor = realMarks(c.key as RealCategory, 'career')[RECORD_TOP - 1]?.value ?? 0;
+    const near = [...lines.keys()].filter((id) => l.players[id] && c.stat(careerOf(id)) >= floor);
+    if (!near.length) continue;
+    const book = recordBook(l, c, 'career', 50);
+    for (const [rank, r] of book.slice(0, RECORD_TOP).entries()) {
+      if (!('career' in r) || !near.includes(r.career.player.id)) continue;
+      const now = r.career.value;
+      const before = now - c.stat(lines.get(r.career.player.id)!);
+      const others = book.filter((x) => x !== r);
+      // Where he stood before this week: a tie put him behind, his career being the later one.
+      const was = others.filter((x) => bookValue(x) >= before).length;
+      // Into the top five, or up to first place: a climb inside it is not news.
+      if (was < RECORD_TOP && !(rank === 0 && was > 0)) continue;
+      const passed = others.find((x) => bookValue(x) < now && bookValue(x) >= before);
+      if (passed) push('career', c, r.career.player, now, rank, passed);
+      break;
+    }
+  }
+  return out;
 }
 
 /**
@@ -478,6 +585,31 @@ export function newsCandidates(l: League, week: number, have: Set<string>): Cand
   return out.filter(fresh);
 }
 
+/** The rounds whose edition can carry the class voted in: the vote is held as the final is set (`holdVote`). */
+const VOTE_ROUNDS = new Set(['CONF', 'FINAL']);
+/**
+ * The Hall of Fame's class voted in: a tile in the edition before the final, or the final's when that one was never
+ * filed (a long advance). A class is no team's story (`clubId` -1).
+ */
+export function hallVoteCandidates(l: League, week: number, have: Set<string>): Candidate[] {
+  const round = gamesInWeek(l, week).find((g) => g.season === l.season)?.playoffRound;
+  const key = `hallvote:${l.season}`;
+  const vote = l.hall?.find((v) => v.season === l.season);
+  if (!round || !VOTE_ROUNDS.has(round) || !vote?.elected.length || have.has(key)) return [];
+  return [
+    {
+      key,
+      kind: 'hall',
+      angle: 'elected',
+      tier: 3,
+      clubId: -1,
+      teams: [],
+      stakes: 0.5,
+      hall: { classOf: vote.classOf },
+    },
+  ];
+}
+
 /** Top tier first, then the higher stakes, then a hash of the edition and the story: the same league, the same order. */
 export function rankCandidates(cs: Candidate[], editionId: string): Candidate[] {
   return [...cs].sort(
@@ -493,6 +625,8 @@ export function rankCandidates(cs: Candidate[], editionId: string): Candidate[] 
 const SAME_ANGLE = 2;
 /** Tiles in an edition: three, and a fourth when the reader's own game leads (it has no slot of its own then). */
 const TILES = 3;
+/** Stories about no club: each has a tile by right and never leads. */
+const BY_RIGHT = new Set<EditionKind>(['college', 'hall']);
 
 /**
  * The edition's slots from the ranked week. The reader's game is his club's story unless it is the week's biggest, when
@@ -509,15 +643,16 @@ export function cutEdition(
   // and his game has its own slot anyway.
   const leadYours = !!own && ranked[0] === own && own.tier <= 3;
   // A team's own business, a spat and the good side fill tiles and never lead.
-  const leads = (x: Candidate) =>
-    !mine(x) && x.clubId !== userTeamId && x.kind !== 'college' && !(x.kind === 'conduct' && NO_LEAD.has(x.angle));
+  const tileOnly = (x: Candidate) => BY_RIGHT.has(x.kind) || (x.kind === 'conduct' && NO_LEAD.has(x.angle));
+  const leads = (x: Candidate) => !mine(x) && x.clubId !== userTeamId && !tileOnly(x);
   const lead = leadYours ? own! : ranked.find(leads);
   if (!lead) {
     // Only the reader's own club made news (a bye week's lone candidate, a one-game round): it leads.
     return {
-      lead: ranked.find((x) => x.kind !== 'college' && !(x.kind === 'conduct' && NO_LEAD.has(x.angle))) ?? ranked[0],
+      lead: ranked.find((x) => !tileOnly(x)) ?? ranked[0],
       leadYours: userTeamId !== null,
-      tiles: [],
+      // The class voted in is told whatever else the round had: no later edition is sure to.
+      tiles: ranked.filter((x) => x.kind === 'hall' && x !== ranked[0]),
     };
   }
   const club = leadYours ? undefined : own;
@@ -547,17 +682,19 @@ export function cutEdition(
         );
   // The limit is on tiles: a trade that leads does not use it up.
   let trades = ownNews?.kind === 'trade' ? 1 : 0;
-  // The class's college game has a tile by right too (one a round): it has no club, so nothing else would give it one.
-  const college = ranked.find((x) => x.kind === 'college');
-  const picked: Candidate[] = [...(ownNews ? [ownNews] : []), ...(college ? [college] : [])];
+  // The class's college game and the Hall of Fame's class have a tile by right too (one a round, never the same one):
+  // they have no club, so nothing else would give them one.
+  const byRight = ranked.filter((x) => BY_RIGHT.has(x.kind));
+  const picked: Candidate[] = [...(ownNews ? [ownNews] : []), ...byRight];
   // Variety: an edition tells one angle twice at most among its lead and tiles (three "scores three" stories read as
   // one story three times).
   const told = new Map<string, number>([[lead.angle, 1]]);
   if (ownNews) told.set(ownNews.angle, (told.get(ownNews.angle) ?? 0) + 1);
-  if (college) told.set(college.angle, 1);
+  for (const x of byRight) told.set(x.angle, 1);
   for (const x of ranked) {
     if (picked.length >= TILES + (leadYours ? 1 : 0)) break;
-    if (x === lead || x === club || x === college || mine(x) || x.clubId === userTeamId || used.has(x.clubId)) continue;
+    if (x === lead || x === club || byRight.includes(x) || mine(x) || x.clubId === userTeamId || used.has(x.clubId))
+      continue;
     if ((told.get(x.angle) ?? 0) >= SAME_ANGLE) continue;
     if (x.kind === 'trade' && trades >= 1 && x.tier !== 1) continue;
     if (x.kind === 'trade') trades++;
@@ -758,6 +895,8 @@ export function buildEdition(l: League, week: number): Edition | null {
       ...newsCandidates(l, week, have),
       ...conductCandidates(l, week, have, stakesIn(l, week)),
       ...collegeCandidates(l, week, have),
+      ...recordCandidates(l, week, have),
+      ...hallVoteCandidates(l, week, have),
       // Not in the playoffs: there is no race or page for them there, and the season's questions are closed.
       ...(week <= 18 ? storylineCandidates(l, week, have) : []),
       ...(bye ? [bye] : []),

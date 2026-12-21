@@ -315,7 +315,7 @@ more often a sharp, hard-working one, nearly always coaching the room he played 
 another room on their side). His playing years count like a career coach's years on the sidelines, so he
 starts level with a coach his age (better with a sharp football mind) and some work their way up. Their card switches between the coaching and playing careers, and the player
 card links to the coach. Coaches who leave football keep their careers on file
-(`league.retiredCoaches`) for records and a future hall of fame.
+(`league.retiredCoaches`) for records and the Hall of Fame (`hall.ts`), which elects head coaches once they retire.
 
 **Owners** spend what their markets earn: each owner's budgets (scouting, coaching, medical) follow
 his market's real revenue (Forbes, 2024 season) on a square-root scale, centred on the average owner,
@@ -477,11 +477,7 @@ staff (`docs/MVP.md`, "Morale and holdouts").
   play-by-play viewer.
 
 **Later**
-- Awards: player of the week and month, season awards (MVP, rookie and position honours), all-league
-  teams and a hall of fame. Weekly and monthly awards need each week's stats saved as it's played
-  (season totals and the last season's box scores are all that's kept today).
-- Player morale, media and owner goals; a coaching hall of fame (coaching trees and personality are built),
-  tempo and two-point tendencies.
+- Player morale, media and owner goals; tempo and two-point tendencies.
 - Modding: league import/export, an in-game editor, real-roster mods.
 - Desktop packaging (Tauri) → itch.io prototype → Steam Early Access.
 

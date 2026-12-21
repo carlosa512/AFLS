@@ -1,4 +1,5 @@
 import type { SeasonAwards, WeeklyAwards } from './awards';
+import type { PersonalityName } from './personality';
 /**
  * Core data model. Everything here is plain JSON-serializable data so a League
  * can be saved, loaded, exported and modded without custom (de)serializers.
@@ -572,6 +573,12 @@ export interface Player extends PortraitGeneration {
   captainSeasons?: number[];
   /** A player who retired over his concussions: how many he had, kept for his retirement letter after his injuries go. */
   retiredConcussions?: number;
+  /**
+   * His personality as he retired and the league year he did (`farewell.ts`), kept after he is slimmed so his
+   * retirement and Hall of Fame letters are in his own voice. `camp` for a player who left football from camp, who gets
+   * no retirement letter. Read only by the letter writers.
+   */
+  farewell?: { voice: PersonalityName; season: number; camp?: true };
   /** What he is hurt with right now, if anything (see `injuries.ts`). */
   injury?: Injury;
   /** Every injury that cost him time, oldest first. Public: the league's injury reports. */
@@ -2387,6 +2394,10 @@ export type EditionKind =
   | 'day'
   /** The season's awards, told in the final's edition (`snnTitle.ts`). */
   | 'award'
+  /** A league player moving into the record book's top five (`recordCandidates` in `snnWeek.ts`). */
+  | 'record'
+  /** The Hall of Fame's class voted in, the week of the final (`snnHallVoice.ts`). */
+  | 'hall'
   /** The draft class's college semifinals and title game, buzz only (`snnCollege.ts`). */
   | 'college';
 
@@ -2974,6 +2985,8 @@ export interface League {
   nextCoachId: number;
   /** Coaches who left football (retired, or never hired again) after coaching a season: kept for records. */
   retiredCoaches: Record<number, Coach>;
+  /** The Hall of Fame's votes, one a season (`hall.ts`): members, ballots and who dropped off are read from it. */
+  hall?: HallVote[];
   /** Every member of a medical staff, employed or on the market (see `medical.ts`). */
   medics: Record<number, Medic>;
   nextMedicId: number;
@@ -2981,4 +2994,22 @@ export interface League {
   crews: Crew[];
   /** The trade market's memory (`trade/market.ts`). Unset until the first market moment. */
   market?: TradeMarket;
+}
+
+export type HallKind = 'player' | 'coach' | 'gm';
+
+/** One name on a Hall of Fame ballot (`hall.ts`): his votes of `HALL.voters` and his year on the ballot (1 is his first). */
+export interface HallCandidate {
+  kind: HallKind;
+  id: number;
+  votes: number;
+  year: number;
+}
+
+/** A season's Hall of Fame vote, held the week of its final: the ballot and who it elected, the Class of `classOf`. */
+export interface HallVote {
+  season: number;
+  classOf: number;
+  ballot: HallCandidate[];
+  elected: HallCandidate[];
 }

@@ -41,6 +41,7 @@ describe('routes', () => {
       { view: 'stats', tab: 'records' },
       { view: 'stats', tab: 'teams' },
       { view: 'stats', tab: 'awards' },
+      { view: 'stats', tab: 'hall' },
       { view: 'standings' },
       { view: 'locker' },
       { view: 'live' },

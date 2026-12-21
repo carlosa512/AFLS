@@ -8,6 +8,8 @@
 /** The files that word letters. `quotes` marks the ones whose lines are a person speaking, where a short answer is a sentence. */
 export const LETTER_FILES: readonly { file: string; quotes?: true }[] = [
   { file: 'src/engine/coachWeek.ts' },
+  { file: 'src/engine/hallMail.ts' },
+  { file: 'src/engine/hallVoice.ts' },
   { file: 'src/engine/coachWeekVoice.ts' },
   { file: 'src/engine/conductVoice.ts' },
   { file: 'src/engine/conductMail.ts' },
@@ -51,9 +53,12 @@ export const LETTER_FILES: readonly { file: string; quotes?: true }[] = [
   { file: 'src/engine/inbox.ts' },
   { file: 'src/engine/snnDays.ts' },
   { file: 'src/engine/snnDayVoice.ts' },
+  { file: 'src/engine/snnHallVoice.ts' },
   { file: 'src/engine/playerQuote.ts', quotes: true },
   { file: 'src/engine/playerQuoteLines.ts', quotes: true },
   { file: 'src/engine/threadVoice.ts', quotes: true },
+  { file: 'src/engine/farewell.ts' },
+  { file: 'src/engine/farewellLines.ts', quotes: true },
 ];
 
 /** A word no letter uses, whoever is writing or speaking. Matched whole-word, any case. */
