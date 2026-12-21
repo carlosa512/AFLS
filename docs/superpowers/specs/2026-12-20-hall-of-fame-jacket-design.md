@@ -46,6 +46,11 @@ Hall knows who is enshrined.
   the colors of the team he led the most seasons. Elected but not yet enshrined, he keeps the grey jersey.
 - The founding members keep their jersey tiles: they have no face to dress.
 
+Built with the Hall (0.5.14): `jacket` in `ui/portraits/inGame.ts` dresses a member once `enshrined` (`hall.ts`) in
+`hallTeam`'s colors, a retired coach who went in as a player too. The earlier members (no longer "founding") and
+the record book's real holders took the owner's silhouette (`HistoryAvatar`) in place of the jersey tiles: gold for a
+member, else his team's colors.
+
 ## Non-goals
 
 - No change to play, to the save or to any screen's layout.

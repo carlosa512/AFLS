@@ -251,6 +251,48 @@ export function hallMember(
   return c ? { classOf: c.classOf, firstBallot: c.year === 1, share: c.votes / HALL.voters } : null;
 }
 
+/**
+ * Whether a class has its gold jackets: from cut-down day of its league year, the day SNN's edition tells it (`dayNow`
+ * in `snnDays.ts`: the personnel clock's cut-down, else the first week). Elected the week of the final before, a class
+ * waits for its year.
+ */
+export function enshrined(league: League, classOf: number): boolean {
+  if (league.season !== classOf) return league.season > classOf;
+  if (league.phase === 'preseason') {
+    const clock = league.personnel?.clock;
+    return clock?.season === league.season && clock.cutdown;
+  }
+  return league.phase === 'regular' || league.phase === 'playoffs' || league.phase === 'complete';
+}
+
+/**
+ * The team a member wears in the Hall (the jacket spec, "Later, with the Hall"): a player's is the one he played the most
+ * seasons for, a head coach's the one he led the most seasons, a general manager's the one he ran the most; a tie goes
+ * to the later team. Null when no season is kept.
+ */
+export function hallTeam(league: League, kind: HallKind, id: number): number | null {
+  const seasons: Array<{ season: number; teamId: number }> = [];
+  if (kind === 'player') {
+    for (const [season, teams] of Object.entries(league.players[id]?.statTeams ?? {}))
+      for (const teamId of new Set(teams)) seasons.push({ season: Number(season), teamId });
+  } else if (kind === 'coach') {
+    const career = (league.retiredCoaches[id] ?? league.coaches[id])?.career ?? [];
+    const led = career.filter((c) => c.role === 'headCoach');
+    seasons.push(...(led.length ? led : career));
+  } else seasons.push(...(league.gms[id]?.career ?? []));
+  const count = new Map<number, { n: number; last: number }>();
+  for (const { season, teamId } of seasons) {
+    const c = count.get(teamId) ?? { n: 0, last: season };
+    count.set(teamId, { n: c.n + 1, last: Math.max(c.last, season) });
+  }
+  let best: number | null = null;
+  for (const [teamId, c] of count) {
+    const b = best === null ? null : count.get(best)!;
+    if (!b || c.n > b.n || (c.n === b.n && c.last > b.last)) best = teamId;
+  }
+  return best;
+}
+
 /** Every member the league has elected, in the order they went in. */
 export function hallMembers(league: League): Array<HallCandidate & { classOf: number; firstBallot: boolean }> {
   return [...membersOf(league).values()].map((c) => ({ ...c, firstBallot: c.year === 1 }));

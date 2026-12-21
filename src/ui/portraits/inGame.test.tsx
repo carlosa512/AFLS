@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createLeague } from '../../engine/generate';
 import { personalityRead } from '../../engine/personality';
 import { RETIRED_KEEP, slimRetired } from '../../engine/roster';
-import type { Player } from '../../engine/types';
+import type { Coach, League, Player, Team } from '../../engine/types';
 import { FREE_AGENT } from '../color';
 import { PlayerAvatar } from '../components';
 import { GmAvatar } from '../gm';
@@ -343,5 +343,71 @@ describe('The game draws staff edits (round 3)', () => {
     const bare = players.find((p) => rolledAt(p) === 0)!;
     for (const n of [3, 5]) expect(asCoach(bare, { earring: n }), `picked ${n}`).toBe(2);
     expect(asCoach(bare, { earring: 1 })).toBe(1);
+  });
+});
+
+describe('The gold jacket in the game (the Hall)', () => {
+  const l = createLeague({ seed: 'faces-hall' });
+  const player = Object.values(l.players).find((p) => p.teamId !== null)!;
+  const playedFor = l.teams[(player.teamId! + 1) % l.teams.length];
+  const coach: Coach = { ...Object.values(l.coaches).find((c) => c.role === 'headCoach')!, teamId: null };
+  const ledTeam = l.teams[(coach.id % (l.teams.length - 1)) + 1];
+  const gm = Object.values(l.gms).find((g) => g.id !== l.userGmId)!;
+  const ranTeam = l.teams[(gm.id % (l.teams.length - 2)) + 2];
+  const retired = { ...player, retired: true, teamId: null, statTeams: { 2020: [playedFor.id], 2021: [playedFor.id] } };
+  const at = (season: number, phase: League['phase']): League => ({
+    ...l,
+    season,
+    phase,
+    players: { ...l.players, [player.id]: retired },
+    retiredCoaches: {
+      ...l.retiredCoaches,
+      [coach.id]: { ...coach, career: [{ season: 2020, teamId: ledTeam.id, role: 'headCoach' }] },
+    },
+    gms: { ...l.gms, [gm.id]: { ...gm, teamId: null, career: [{ season: 2020, teamId: ranTeam.id }] } },
+    hall: [
+      {
+        season: 2029,
+        classOf: 2030,
+        ballot: [],
+        elected: [
+          { kind: 'player', id: player.id, votes: 48, year: 1 },
+          { kind: 'coach', id: coach.id, votes: 45, year: 1 },
+          { kind: 'gm', id: gm.id, votes: 44, year: 1 },
+        ],
+      },
+    ],
+  });
+  const colors = (t: Team) => ({ primary: t.colors[0], secondary: t.colors[1] });
+
+  it('dresses an enshrined player in it, in the colors of the team he played the most seasons for', () => {
+    const f = playerFace(at(2030, 'regular'), retired, null);
+    expect(f.role).toBe('hall');
+    expect(f.colors).toEqual(colors(playedFor));
+  });
+  it('keeps the grey jersey on a player elected but not yet enshrined', () => {
+    const f = playerFace(at(2030, 'draft'), retired, null);
+    expect(f.role).toBe('pro');
+    expect(f.colors).toEqual(FREE_AGENT);
+  });
+  it('dresses an enshrined head coach and general manager in it, in the team each led', () => {
+    const league = at(2031, 'resign');
+    expect(staffFace(league, league.retiredCoaches[coach.id])).toMatchObject({ hall: true, colors: colors(ledTeam) });
+    expect(gmFace(league, league.gms[gm.id])).toMatchObject({ hall: true, colors: colors(ranTeam) });
+    const early = at(2030, 'freeAgency');
+    expect(staffFace(early, early.retiredCoaches[coach.id]).hall).toBeUndefined();
+    expect(gmFace(early, early.gms[gm.id]).hall).toBeUndefined();
+  });
+  it('dresses a retired coach in it when he went in as a player', () => {
+    const played: Coach = { ...coach, id: coach.id + 1000, playerId: player.id };
+    const league = at(2030, 'regular');
+    expect(staffFace(league, played)).toMatchObject({ hall: true, colors: colors(playedFor) });
+    expect(staffFace(league, { ...played, teamId: 0 }).hall).toBeUndefined();
+  });
+  it('draws the jacket where the game draws him', () => {
+    const svg = renderToStaticMarkup(
+      <GameFace size="card" look={() => playerFace(at(2030, 'regular'), retired, null)} />,
+    );
+    expect(svg).toContain('data-hall');
   });
 });

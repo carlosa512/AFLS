@@ -1,11 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { REAL_MEMBERS } from '../engine/data/history';
+import { REAL_MEMBERS, REAL_RECORDS } from '../engine/data/history';
 import { createLeague } from '../engine/generate';
 import { activePlayers, retirePlayer, setTeam } from '../engine/roster';
 import type { Coach, League, Player } from '../engine/types';
 import { PlayerLink } from './components';
+import { RealFace } from './hall';
 import { GmLink } from './gm';
 import { NavContext, type Nav } from './nav';
 import { CoachCard, CoachLink } from './screens/Coaches';
@@ -145,5 +146,37 @@ describe('the mark', () => {
     expect(render(<CoachCard league={l} coach={coach} onClose={() => {}} />)).toContain('Hall of Fame 2035');
     expect(render(<GmLink league={l} gm={gm} />)).toContain('tag-pill hall');
     expect(render(<GmCard league={l} gm={gm} onClose={() => {}} />)).toContain('Hall of Fame 2035');
+  });
+});
+
+describe("the silhouettes (the owner's artwork)", () => {
+  const count = (html: string, s: string) => html.split(s).length - 1;
+
+  it('draws every earlier member as the gold silhouette, never a face or a number tile', () => {
+    const html = render(<Stats league={createLeague({ seed: 'hall-tab' })} tab="hall" />);
+    const quarterbacks = REAL_MEMBERS.filter((m) => m.position === 'QB').length;
+    expect(count(html, 'data-history="player"')).toBe(quarterbacks);
+    expect(html).toContain('#C6984E');
+    expect(html).not.toContain('chip-jersey');
+  });
+
+  it("draws a real holder in his team's colors, gold when he is in the real Hall, plain where the league has no team", () => {
+    const l = createLeague({ seed: 'hall-tab' });
+    const member = REAL_MEMBERS[0];
+    expect(render(<RealFace league={l} holder={member.key} cities={member.cities} />)).toContain('#C6984E');
+    const ne = l.teams.find((t) => t.city === 'New England')!;
+    const brady = render(<RealFace league={l} holder="qb12ne" cities={['New England']} />);
+    expect(brady).toContain(ne.colors[0]);
+    expect(brady).not.toContain('#C6984E');
+    const oakland = render(<RealFace league={l} holder="cb37oak" cities={['Oakland']} />);
+    expect(oakland).toContain('#A2B1BD');
+  });
+
+  it('puts the silhouette on every real row of the record book, the number beside his cities', () => {
+    const html = render(<Stats league={createLeague({ seed: 'hall-tab' })} tab="records" />);
+    expect(count(html, 'class="real-mark"')).toBeGreaterThan(0);
+    expect(count(html, 'data-history="player"')).toBe(count(html, 'class="real-mark"'));
+    expect(html).not.toContain('chip-jersey');
+    expect(html).toContain(`No. ${REAL_RECORDS[0].jersey} · ${REAL_RECORDS[0].cities.join(', ')}`);
   });
 });

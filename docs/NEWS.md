@@ -456,7 +456,9 @@ Hall's vote is the one new draw, on its own stream (`${seed}:hall:${season}`), a
   yours (`hall:{classOf}:{kind}:{id}`, `hallMail.ts`, words in `hallVoice.ts`), and SNN's cut-down day tile when the
   gold jackets go on. A retirement tile says the class he is eligible for when his case would make a ballot.
 - **The mark**: a gold pill first in a member's honors on his card and a small gold HOF tag after his name in lists
-  (`ui/hall.tsx`), never in running text. The Stats screen's Hall of Fame tab holds the plaques, the classes, the
+  (`ui/hall.tsx`), never in running text. From cut-down day of his class's year every picture of him wears the gold
+  jacket, in the colors of the team he played or led the most seasons for. The real Hall's members and record
+  holders, who have no face, are a silhouette: gold for a member, else in their team's colors. The Stats screen's Hall of Fame tab holds the plaques, the classes, the
   ballot and who is eligible soon.
 - **Tuning**: `npm run hall [-- seed] [--seasons n] [--counts] [--save out.json]` plays seasons and writes every
   ballot, class and Hall letter to `.check/hall.md`; `--from save.json` replays every vote on a played league in

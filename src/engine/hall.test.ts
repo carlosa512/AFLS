@@ -5,8 +5,10 @@ import { createLeague } from './generate';
 import {
   ballotBar,
   electFrom,
+  enshrined,
   HALL,
   hallMember,
+  hallTeam,
   holdVote,
   playerCase,
   yesChance,
@@ -260,5 +262,54 @@ describe('a backup who only dressed (0.5.13 review)', () => {
 
   it('keeps the games-played reading for a season kept before snaps were counted', () => {
     expect(backupCase(undefined, false)).toBeGreaterThan(backupCase(0, false));
+  });
+});
+
+describe('the gold jacket', () => {
+  it("goes on at cut-down day of the class's league year, as SNN tells it, and stays on", () => {
+    const l = createLeague({ seed: 'hall-jacket' });
+    const at = (season: number, phase: League['phase'], cutdown = false) =>
+      enshrined(
+        {
+          ...l,
+          season,
+          phase,
+          personnel: cutdown ? ({ clock: { season, cutdown } } as League['personnel']) : undefined,
+        },
+        2030,
+      );
+    // Elected the week of the final, a class waits for its year.
+    expect(at(2029, 'playoffs')).toBe(false);
+    expect(at(2029, 'complete')).toBe(false);
+    for (const phase of ['resign', 'freeAgency', 'draft', 'preseason'] as const) expect(at(2030, phase)).toBe(false);
+    expect(at(2030, 'preseason', true)).toBe(true);
+    expect(at(2030, 'regular')).toBe(true);
+    expect(at(2030, 'complete')).toBe(true);
+    expect(at(2031, 'resign')).toBe(true);
+  });
+
+  it('dresses a player in the team he played the most seasons for, a tie to the later team', () => {
+    const l = createLeague({ seed: 'hall-jacket' });
+    const p = retiree(l, 2025, 0);
+    p.statTeams = { 2020: [3], 2021: [3], 2022: [5], 2023: [5] };
+    expect(hallTeam(l, 'player', p.id)).toBe(5);
+    p.statTeams = { 2020: [3], 2021: [3], 2022: [3, 5], 2023: [9] };
+    expect(hallTeam(l, 'player', p.id)).toBe(3);
+    p.statTeams = {};
+    expect(hallTeam(l, 'player', p.id)).toBeNull();
+  });
+
+  it('dresses a head coach in the team he led the most seasons, and a general manager in the one he ran', () => {
+    const l = createLeague({ seed: 'hall-jacket' });
+    const coach: Coach = { ...Object.values(l.coaches).find((c) => c.role === 'headCoach')!, teamId: null };
+    coach.career = [
+      ...[2010, 2011, 2012, 2013, 2014].map((season) => ({ season, teamId: 7, role: 'offCoord' as const })),
+      ...[2015, 2016, 2017].map((season) => ({ season, teamId: 2, role: 'headCoach' as const })),
+    ];
+    l.retiredCoaches[coach.id] = coach;
+    expect(hallTeam(l, 'coach', coach.id)).toBe(2);
+    const gm = Object.values(l.gms).find((g) => g.id !== l.userGmId)!;
+    gm.career = [2010, 2011, 2012].map((season, i) => ({ season, teamId: i ? 4 : 6 }));
+    expect(hallTeam(l, 'gm', gm.id)).toBe(4);
   });
 });

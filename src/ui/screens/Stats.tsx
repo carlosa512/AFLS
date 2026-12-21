@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { minimumText, qualifies, RATES, type RateKey } from '../../engine/qualify';
 import {
   ALL_LEAGUE_SLOTS,
@@ -13,7 +13,7 @@ import {
   weeklyAwards,
   type AwardWinner,
 } from '../../engine/awards';
-import { holderColor, REAL_MEMBERS, type RealMark } from '../../engine/data/history';
+import { REAL_MEMBERS, type RealMark } from '../../engine/data/history';
 import {
   leaders,
   LEADER_CATEGORIES,
@@ -28,6 +28,7 @@ import type { League, Player, StatLine } from '../../engine/types';
 import { POSITIONS } from '../../engine/types';
 import { useNav } from '../App';
 import { PageHeader, Panel, PlayerLink, SortTh, sortRows, useSort } from '../components';
+import { RealFace } from '../hall';
 import { resultsSeason } from '../format';
 import { askForPlaque, HallOfFame, hallVotes } from './HallOfFame';
 import { Officials } from './Officials';
@@ -485,8 +486,8 @@ function Awards({ league, season }: { league: League; season: number | undefined
 const yearsOf = (from: number, to: number) => (from === to ? String(from) : `${from}–${to}`);
 
 /**
- * One of the NFL's marks: his number on a tile in the colors of the league's team in his city, his cities. A holder in
- * the real Hall opens his plaque on the Hall tab.
+ * One of the NFL's marks: the silhouette (`RealFace`: his team's colors, gold for a member of the real Hall), his number
+ * and his cities. A holder in the real Hall opens his plaque on the Hall tab.
  */
 function RealCells({ league, mark }: { league: League; mark: RealMark }) {
   const nav = useNav();
@@ -494,14 +495,10 @@ function RealCells({ league, mark }: { league: League; mark: RealMark }) {
   const member = REAL_MEMBERS.some((f) => f.key === mark.holder);
   const tile = (
     <span className="real-mark" title={`${mark.position} · No. ${mark.jersey} · ${where}`}>
-      <span
-        className="chip chip-jersey"
-        style={{ '--c1': holderColor(league, mark.holder, [mark.cities[0]]) } as CSSProperties}
-        aria-label={`No. ${mark.jersey}`}
-      >
-        {mark.jersey}
+      <RealFace league={league} holder={mark.holder} cities={[mark.cities[0]]} />
+      <span className="real-cities">
+        No. {mark.jersey} · {where}
       </span>
-      <span className="real-cities">{where}</span>
     </span>
   );
   return (

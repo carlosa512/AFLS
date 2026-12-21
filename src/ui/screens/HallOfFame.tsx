@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { holderColor, realMarks, REAL_CATEGORIES, REAL_MEMBERS, type RealMember } from '../../engine/data/history';
+import { realMarks, REAL_CATEGORIES, REAL_MEMBERS, type RealMember } from '../../engine/data/history';
 import {
   ballotBar,
   HALL,
@@ -12,6 +12,7 @@ import {
 import { LEADER_CATEGORIES } from '../../engine/stats';
 import type { Coach, GeneralManager, League, Player, Position } from '../../engine/types';
 import { Panel, PlayerLink, PositionFilter } from '../components';
+import { RealFace } from '../hall';
 import { GmLink } from '../gm';
 import { CoachLink } from './Coaches';
 import { teamRuns } from './PlayerCard';
@@ -109,13 +110,7 @@ function Plaque({ league, f }: { league: League; f: RealMember }) {
       {f.image ? (
         <img className="plaque-picture" src={f.image} alt="" loading="lazy" />
       ) : (
-        <span
-          className="chip chip-jersey plaque-picture"
-          style={{ '--c1': holderColor(league, f.key, f.cities) } as CSSProperties}
-          aria-hidden="true"
-        >
-          {f.jersey}
-        </span>
+        <RealFace league={league} holder={f.key} cities={f.cities} size="tile" />
       )}
       <div className="plaque-body">
         <b>

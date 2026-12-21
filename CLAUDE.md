@@ -374,7 +374,9 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
     and the real Hall's members it opens with (`REAL_MEMBERS`, up to 20 a position) by number, city and years
     (`data/history.ts`, never a name), and the Hall's yearly vote the
     week of the final (`holdVote`, its own `${seed}:hall:${season}` stream, kept in `League.hall`; `HALL` the numbers,
-    tuned with `npm run hall`). Screens read a member through `hallMember` (the gold pill and HOF tag, `ui/hall.tsx`).
+    tuned with `npm run hall`). Screens read a member through `hallMember` (the gold pill and HOF tag, `ui/hall.tsx`); his portrait wears the gold
+    jacket from cut-down day of his class's year (`enshrined`, in `hallTeam`'s colors; `jacket` in `ui/portraits/inGame.ts`)
+    and a real member or holder, who has no face, is the owner's silhouette (`RealFace`, `portraits/HistoryAvatar.tsx`).
     Record-keeping only: nothing in the sim reads it (`hall.test.ts` holds who may import it)
   - `formerPeople.ts`, `formerNews.ts`, `formerMail.ts` where are they now (spec
     `docs/superpowers/specs/2026-12-04-where-are-they-now-design.md`): your key people, worked out from records each

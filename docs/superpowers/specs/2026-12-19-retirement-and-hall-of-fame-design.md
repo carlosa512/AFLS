@@ -28,7 +28,8 @@ kept. This adds three things that build on each other:
 ## Non-goals
 
 - Nothing in the sim reads any of it: no prestige, no hiring lean, no mood, no price. It is record-keeping and mail.
-- No gold jacket drawn on a portrait (a later piece for the portrait studio).
+- No gold jacket drawn on a portrait (a later piece for the portrait studio; drawn on main and switched on here after
+  the merge, `2026-12-20-hall-of-fame-jacket-design.md`).
 - Coaches' records (most wins) in the record book, and real coaches among the founders.
 - Your own general manager in the Hall.
 - Real names, NFL nicknames, logos, "Super Bowl" or "AFC/NFC" anywhere (CLAUDE.md conventions).

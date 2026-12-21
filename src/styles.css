@@ -609,8 +609,10 @@ main.wrap {
   border-radius: 6px;
   object-fit: cover;
 }
-.chip.plaque-picture {
-  font-size: var(--step-1);
+/* The owner's silhouette for a real member or holder keeps its size beside the text. */
+.plaque > .avatar,
+.real-mark > .avatar {
+  flex: none;
 }
 .plaque-body {
   display: flex;

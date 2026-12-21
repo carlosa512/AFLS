@@ -17,7 +17,7 @@
  *
  * Constants, never in the save; nothing in the sim reads them.
  */
-import type { League, Position } from '../types';
+import type { League, Position, Team } from '../types';
 
 export const REAL_CATEGORIES = [
   'passYds',
@@ -1052,7 +1052,12 @@ export function cityColor(league: League, city: string): string {
  * league has no team.
  */
 export function holderColor(league: League, key: string, cities: readonly string[]): string {
+  return holderTeam(league, key, cities)?.colors[0] ?? 'var(--muted)';
+}
+
+/** The league's team a holder is drawn in, by `holderColor`'s rule, or none where the league has no team. */
+export function holderTeam(league: League, key: string, cities: readonly string[]): Team | undefined {
   const tag = key.replace(/^[a-z]+\d+/, '');
   const own = league.teams.find((t) => t.abbrev.toLowerCase() === tag && cities.includes(t.city));
-  return own?.colors[0] ?? cityColor(league, cities[0]);
+  return own ?? league.teams.find((t) => t.city === cities[0]);
 }
