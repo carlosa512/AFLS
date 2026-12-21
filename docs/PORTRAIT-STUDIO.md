@@ -26,7 +26,7 @@ the biceps is never drawn (`ARM_TONE` in `kits.tsx`). The arm's shape still foll
 
 ## The gold jacket
 
-A Hall of Famer wears a gold jacket with an original crest on the pocket and his team's tie (`hall.tsx`). In the studio,
+A Hall of Famer wears a plain gold jacket, no crest or breast pocket, with his team's tie (`hall.tsx`). In the studio,
 **Hall of Fame** is a player's fifth stage, staff get a **Hall of Fame** switch, and the review page has a Hall of Fame
 set. The game shows the jacket once the Hall of Fame knows who has been voted in. Spec:
 `docs/superpowers/specs/2026-12-20-hall-of-fame-jacket-design.md`.

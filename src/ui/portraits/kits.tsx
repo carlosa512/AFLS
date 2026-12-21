@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 import type { Gear, GearColor, NumberFont, SleeveLength, SleeveStyle } from '../../engine/types';
 import { contrast, mix, shade, tint, type Kit, type TeamColors } from '../color';
 import { portraitPick, frameShape, ink, rim, type Face } from './face';
-import { clothTone, HallCrest } from './hall';
+import { clothTone } from './hall';
 import { warpPath, type Warp } from './wrap';
 
 // Block lettering as paths keeps the digits intact in exported SVGs and at thumbnail size.
@@ -886,7 +886,7 @@ export function Suit({
   jacket: string;
   open: number;
   gm: boolean;
-  /** The Hall of Fame's gold jacket: its own warm shading and the crest on the pocket (`hall.tsx`). */
+  /** The Hall of Fame's gold jacket: its own warm shading, and plain: no crest and no breast pocket (`hall.tsx`). */
   hall?: boolean;
   /** What hangs around the neck, under the shirt's collar and the lapels. */
   under?: ReactNode;
@@ -959,9 +959,8 @@ export function Suit({
           strokeWidth=".6"
         />
       )}
-      <path d="M129 158L156 155L154 159L129 161Z" fill={lapel} stroke={ink} />
+      {!hall && <path d="M129 158L156 155L154 159L129 161Z" fill={lapel} stroke={ink} />}
       {pin && <path data-trim="pin" d="M135 126L143 128L141 135L136 137L133 133Z" fill={secondary} stroke={rim} />}
-      {hall && <HallCrest x={142} y={170} />}
     </>
   );
 }

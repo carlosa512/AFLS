@@ -18,6 +18,8 @@ for staff and a review set.
 ## Global Constraints
 
 - Nothing from the real Hall or the NFL: no crest, logo or wording. The crest is an original shield (no football).
+  After the build the owner dropped the crest and the breast pocket from the gold jacket entirely (spec, "The mockup
+  round"); the crest steps below are what was built first.
 - No change to play, the save or any game screen. `outfitFor` never returns `'hall'` in this plan.
 - Every portrait drawn today stays the same: `scripts/portrait-looks.test.ts` only gains new keys, and no old hash
   changes.

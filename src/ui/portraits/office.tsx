@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { shade, tint, type TeamColors } from '../color';
 import { ink, METAL_FILL, METAL_SHADE, portraitPick, rim } from './face';
-import { clothTone, HALL, HallCrest } from './hall';
+import { clothTone, HALL } from './hall';
 import type { Garment } from './staff';
 
 const mirror = 'translate(200 0) scale(-1 1)';
@@ -132,7 +132,7 @@ export function Blazer({
   pocket: number;
   /** What hangs around the neck, under the blouse's collar and the lapels. */
   under?: ReactNode;
-  /** The Hall of Fame's gold jacket over a white blouse, with its crest (`hall.tsx`). */
+  /** The Hall of Fame's gold jacket over a white blouse, plain: no crest and no breast pocket (`hall.tsx`). */
   hall?: boolean;
 }) {
   const [jacket, blouse] = hall
@@ -194,8 +194,7 @@ export function Blazer({
           strokeWidth=".6"
         />
       )}
-      <path d="M131 156.5L153 154L151.5 157.5L131 159.5Z" fill={lapel} stroke={ink} />
-      {hall && <HallCrest x={142} y={167} />}
+      {!hall && <path d="M131 156.5L153 154L151.5 157.5L131 159.5Z" fill={lapel} stroke={ink} />}
       {pin && (
         <path
           data-trim="pin"

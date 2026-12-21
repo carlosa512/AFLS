@@ -25,8 +25,8 @@ retired player has no team and wears a plain grey jersey, which says nothing abo
   and "read like weird coloring". The gold jacket's folds and shadows mix toward a warm brown (`#7B5414`) and its
   lapels and highlights toward a pale gold (`#F6DE93`), lighter than the navy suits' (lapel 0.08, shoulder fold 0.22,
   under the lapel 0.15, collar highlight 0.25, lapel line 0.35, a woman's seam 0.2). The navy suits don't change.
-- **The crest**: a small navy shield with a light gold rim on the breast pocket. It is original, never the real Hall's
-  crest. The owner dropped the football that was on it in the mockup.
+- **Plain**: no crest and no breast pocket. The owner dropped the crest's football in the mockup, then the crest and
+  the pocket after the first build. The gold and his team's tie say enough.
 - **His own build**: the jacket follows his build the way the suits already do. A lineman's is broader.
 - **Coaches and general managers** wear the same jacket over their own faces: a man in the suit's cut, a woman in the
   blazer's cut over a white blouse (the cream one blended into the gold and read like a robe). They wear no headset,
@@ -73,6 +73,9 @@ crest's football as one thing too many, and picked option E of two warm-shadow v
 arms shaped by build on the Shuffle branch (`ARM_TONE`, "Middle 2"). A double chin the owner circled was the mockup's
 own bug: every portrait on its page shared one set of SVG ids and borrowed the first face's paint. The game gives each
 face its own.
+
+After the first build (2026-12-21) the owner dropped the shield crest and the breast pocket from the gold jacket
+entirely. Every other jacket keeps its pocket.
 
 ## How the owner judges it
 

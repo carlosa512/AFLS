@@ -1,5 +1,4 @@
 import { mix, shade, tint } from '../color';
-import { ink } from './face';
 
 /**
  * The Hall of Fame's gold jacket (spec `docs/superpowers/specs/2026-12-20-hall-of-fame-jacket-design.md`). The navy
@@ -41,17 +40,4 @@ export function clothTone(jacket: string, hall: boolean, cut: 'suit' | 'blazer')
     line: tint(jacket, blazer ? 0.45 : 0.48),
     seam: shade(jacket, 0.35),
   };
-}
-
-/** The Hall's crest on the breast pocket: an original navy shield with a gold rim. The owner dropped its football. */
-export function HallCrest({ x, y }: { x: number; y: number }) {
-  const shield = (w: number, h: number) =>
-    `M${x - w} ${y - h}H${x + w}V${y + h * 0.15}Q${x + w} ${y + h * 0.78} ${x} ${y + h * 1.07}` +
-    `Q${x - w} ${y + h * 0.78} ${x - w} ${y + h * 0.15}Z`;
-  return (
-    <g data-trim="crest">
-      <path d={shield(6, 7)} fill="#1C2A44" stroke={ink} strokeWidth=".6" />
-      <path d={shield(4.6, 5.6)} fill="none" stroke="#E9CB78" strokeWidth=".7" />
-    </g>
-  );
 }
