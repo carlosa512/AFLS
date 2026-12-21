@@ -27,6 +27,9 @@ import { migrateLeague } from './migrate';
 import { staffMoveProblem, teamStaff } from './staff';
 import type { CoachRole, League, SeasonSummary } from './types';
 
+// v111 marks everyone in an older save with the original portrait rolls (`portraitVersion: 1`): set that mark aside.
+const unmarked = <T>(v: T): T => JSON.parse(JSON.stringify(v, (k, x) => (k === 'portraitVersion' ? undefined : x)));
+
 const world = () => createLeague({ seed: 'owner-mandates' });
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const coach = (l: League, teamId = l.userTeamId, role: CoachRole = 'headCoach') =>
@@ -183,8 +186,8 @@ describe('owner coaching mandates', () => {
     const before = copy(l);
     const loaded = migrateLeague(copy(l))!;
     expect(loaded.version).toBe(SAVE_VERSION);
-    expect(loaded.coaches).toEqual(before.coaches);
-    expect(loaded.gms).toEqual(before.gms);
+    expect(unmarked(loaded.coaches)).toEqual(before.coaches);
+    expect(unmarked(loaded.gms)).toEqual(before.gms);
     expect(loaded.rngState).toEqual(before.rngState);
     expect(loaded.teams.every((t) => t.ownerMandates.length === 0)).toBe(true);
     expect(migrateLeague(copy(loaded))).toEqual(loaded);

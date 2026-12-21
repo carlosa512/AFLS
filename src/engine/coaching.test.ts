@@ -75,6 +75,9 @@ import { Rng } from './rng';
 import type { Coach, League, Player, Position } from './types';
 import { POSITIONS } from './types';
 
+// v111 marks everyone in an older save with the original portrait rolls (`portraitVersion: 1`): set that mark aside.
+const unmarked = <T>(v: T): T => JSON.parse(JSON.stringify(v, (k, x) => (k === 'portraitVersion' ? undefined : x)));
+
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
@@ -983,7 +986,7 @@ describe('save migration to v6', () => {
     for (const t of old.teams) delete (t as Partial<typeof t>).coachDead;
     const up = migrateLeague(old)!;
     expect(up.version).toBe(SAVE_VERSION);
-    expect(up.coaches).toEqual(league.coaches);
+    expect(unmarked(up.coaches)).toEqual(league.coaches);
     expect(up.teams.map((t) => t.coachDead)).toEqual(league.teams.map((t) => t.coachDead));
     expect(up.rngState).toEqual(league.rngState);
     expect(migrateLeague(copy(up))).toEqual(up);

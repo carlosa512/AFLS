@@ -23,7 +23,19 @@ function LocLayers({ hair, facet, edge, sheen }: { hair: string; facet: string; 
   );
 }
 export function Locs({ hair }: { hair: string }) {
-  return <LocLayers hair={hair} facet={trace.frontFacet} edge={trace.frontEdge} sheen={trace.frontSheen} />;
+  // Tuck two shorter locs behind the traced pair at the centre part.
+  const facet = mix(hair, cool(hair) ? '#94A7CE' : '#C9A07E', cool(hair) ? 0.15 : 0.24);
+  return (
+    <>
+      <g fill={facet} stroke={shade(hair, 0.58)} strokeWidth=".55" strokeLinejoin="round">
+        <path d="M98 24Q100 26 99 30L98 33Q98 35 96 36L94 38Q91 40 88 40Q87 38 91 35L94 30Z" />
+        <path d="M99 26Q100 29 103 32L109 39Q106 40 102 37L101 37Q98 35 98 32L98.5 29Z" />
+      </g>
+      <path fill={hair} d="M97 31L96 35L95 34L92 37L94 33L95 33Z M99 31L101 34L101 33L104 37L100 35Z" />
+      <path fill={tint(facet, 0.14)} d="M89 39L92 36L91.6 37L93 36Q92 38 89 39Z M99 32L100 35L99.3 34Z" />
+      <LocLayers hair={hair} facet={trace.frontFacet} edge={trace.frontEdge} sheen={trace.frontSheen} />
+    </>
+  );
 }
 
 // The back strands pass behind the ears and continue beneath the jersey.

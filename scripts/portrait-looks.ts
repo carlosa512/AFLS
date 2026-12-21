@@ -47,10 +47,13 @@ export const names: Record<Role, string> = {
   college: 'College',
   combine: 'Combine',
   draft: 'Draft day',
+  hall: 'Hall of Fame',
 };
 export const staffs: Role[] = ['scout', 'medic', 'gm'];
 export const allRoles: Role[] = ['pro', 'coach', 'strength', ...staffs];
-export const stages: Role[] = ['college', 'combine', 'draft', 'pro'];
+export const stages: Role[] = ['college', 'combine', 'draft', 'pro', 'hall'];
+/** The stages dressed in his school's colors; the pro and the Hall of Famer wear his club's. */
+export const schoolDays: Role[] = ['college', 'combine', 'draft'];
 export const schools = ORIGINS.filter((o) => o.kind === 'college')
   .map((o) => o.name)
   .sort();
@@ -153,6 +156,7 @@ export interface Look {
   // Index into eyeTilts: Down, Level, Slight up, Up, Cat.
   tilt: number;
   nose: number;
+  lipShape?: number;
   lips: number;
   shape: number;
   cheek: number;
@@ -193,9 +197,11 @@ export interface Look {
   pin?: boolean;
   pocket?: number;
   collar?: CollarCut;
+  /** A staff member in the Hall of Fame's gold jacket (a player in it is the `'hall'` stage). */
+  hall?: boolean;
 }
 // The v17 inputs stay fixed when New face probabilities change.
-export const proportions = { breadth: 1, browHeight: 1, bridge: 1, volume: 1 };
+export const proportions = { breadth: 1, browHeight: 1, bridge: 1, volume: 1, lipShape: 0 };
 export const reviewCases = [R889656, R873131, R124461, R202660, R110942].map((a) => ({
   ...proportions,
   ...a,
@@ -516,6 +522,7 @@ export function roll(
   a: Look,
   keepBuild = false,
   id = 'R' + String(Math.floor(Math.random() * 1000000)).padStart(6, '0'),
+  portraitVersion: 1 | 2 = 2,
 ): Look {
   const player = stages.includes(a.role);
   const height = keepBuild
@@ -537,6 +544,7 @@ export function roll(
     weight,
     a.woman,
     staffs.includes(a.role) || a.role === 'coach' || a.role === 'strength',
+    portraitVersion,
   );
   const own = choicesOf(f);
   return {
@@ -586,6 +594,7 @@ const edit = (a: Look): FaceEdit => ({
   tilt: a.tilt,
   nose: a.nose,
   bridge: a.bridge,
+  lipShape: a.lipShape ?? 0,
   lips: a.lips,
   volume: a.volume,
   cut: a.cut,
@@ -607,7 +616,7 @@ const edit = (a: Look): FaceEdit => ({
 export function art(a: Look, role: Role, size: number): PortraitProps {
   const club = TEAM_SEEDS.find((t) => t.abbrev === a.club) ?? TEAM_SEEDS[0];
   const [primary, secondary] = club.colors;
-  const colors = (role !== 'pro' && stages.includes(role) && schoolColors(a.school)) || { primary, secondary };
+  const colors = (schoolDays.includes(role) && schoolColors(a.school)) || { primary, secondary };
   // A pro wears his club's real uniform: its kit, sleeve stripes and number font, as the game dresses it.
   const dressed =
     role === 'pro'
@@ -634,6 +643,7 @@ export function art(a: Look, role: Role, size: number): PortraitProps {
     garment: a.garment,
     tailoring: { cloth: a.cloth, tie: a.tie, necklace: a.necklace, pin: a.pin, pocket: a.pocket },
     collarCut: a.collar,
+    hall: a.hall,
     captain: a.captain,
     base: [undefined, '#F8FAFC', '#101827', primary][a.base],
     gear:

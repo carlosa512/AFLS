@@ -12,6 +12,10 @@ import { emptyMarket } from './trade/execute';
 import { defenseCallAt } from './playActors';
 import type { InboxMessage, League, TradeOffer } from './types';
 
+// v111 marks everyone in an older save with the original portrait rolls (`portraitVersion: 1`); a test that a save
+// comes through untouched sets that one mark aside.
+const noMark = (key: string, value: unknown) => (key === 'portraitVersion' ? undefined : value);
+
 describe('save v65 and v66', () => {
   it('a v64 save loads at 65 with its inbox as it was', () => {
     const l = createLeague({ seed: 'v65' });
@@ -358,7 +362,7 @@ describe('save v88', () => {
     expect(up.version).toBe(SAVE_VERSION);
     // v89 then gives each AI GM his habit: appointments are what this step is about.
     for (const g of Object.values(up.gms)) delete g.habits;
-    expect(JSON.stringify(up.gms)).toBe(before);
+    expect(JSON.stringify(up.gms, noMark)).toBe(before);
   });
 });
 
@@ -498,7 +502,14 @@ describe('save v101', () => {
       );
     }
     // Through JSON as a save is: a grade of -0 reads 0 once saved.
-    expect(JSON.parse(JSON.stringify(active.map((p) => up.players[p.id])))).toEqual(before);
+    expect(
+      JSON.parse(
+        JSON.stringify(
+          active.map((p) => up.players[p.id]),
+          noMark,
+        ),
+      ),
+    ).toEqual(before);
   });
 });
 
@@ -642,7 +653,7 @@ describe('save v108', () => {
     const before = JSON.stringify({ ...l, version: SAVE_VERSION });
     const up = migrateLeague(l)!;
     expect(up.version).toBe(SAVE_VERSION);
-    expect(JSON.stringify(up)).toBe(before);
+    expect(JSON.stringify(up, noMark)).toBe(before);
     expect(Object.values(up.players).every((p) => p.look === undefined)).toBe(true);
   });
 });
@@ -654,7 +665,7 @@ describe('save v109', () => {
     const before = JSON.stringify({ ...l, version: SAVE_VERSION });
     const up = migrateLeague(l)!;
     expect(up.version).toBe(SAVE_VERSION);
-    expect(JSON.stringify(up)).toBe(before);
+    expect(JSON.stringify(up, noMark)).toBe(before);
     expect(Object.values(up.staff).every((s) => s.look === undefined)).toBe(true);
   });
 });
@@ -668,21 +679,48 @@ describe('save v110', () => {
     old.version = 109;
     const up = migrateLeague(old)!;
     expect(up.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBeGreaterThanOrEqual(110);
     expect(Object.keys(up.agents!)).toHaveLength(Object.keys(fresh.agents!).length);
     for (const p of Object.values(fresh.players)) expect(up.players[p.id].agentId).toBe(p.agentId);
   });
 });
 
 describe('save v111', () => {
-  it('a v110 save gets an empty Hall of Fame and nothing else', () => {
+  const people = (l: League) => [
+    ...Object.values(l.players),
+    ...Object.values(l.staff),
+    ...Object.values(l.coaches),
+    ...Object.values(l.retiredCoaches),
+    ...Object.values(l.medics),
+    ...Object.values(l.gms),
+  ];
+
+  it('a new league stores no portrait version: absent is the current portraits', () => {
     const l = createLeague({ seed: 'v111-a' });
+    expect(people(l).every((p) => !('portraitVersion' in p))).toBe(true);
+  });
+
+  it("a v110 save keeps everyone's original rolls, and drops the 2 an earlier build stored", () => {
+    const old = createLeague({ seed: 'v111-a' });
+    old.version = 110;
+    const early = Object.values(old.players)[0] as { portraitVersion?: number };
+    early.portraitVersion = 2;
+    const up = migrateLeague(old)!;
+    expect(up.version).toBe(SAVE_VERSION);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(111);
+    for (const p of people(up)) if (p !== early) expect(p.portraitVersion).toBe(1);
+    expect('portraitVersion' in early).toBe(false);
+  });
+});
+
+describe('save v112', () => {
+  it('a v111 save gets an empty Hall of Fame and nothing else', () => {
+    const l = createLeague({ seed: 'v112-a' });
     delete l.hall;
-    l.version = 110;
+    l.version = 111;
     const before = JSON.stringify({ ...l, version: SAVE_VERSION, hall: [] });
     const up = migrateLeague(l)!;
     expect(up.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(111);
+    expect(SAVE_VERSION).toBe(112);
     expect(up.hall).toEqual([]);
     expect(JSON.stringify(up)).toBe(before);
   });

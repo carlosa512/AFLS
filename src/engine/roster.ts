@@ -205,6 +205,7 @@ export const RETIRED_KEEP: readonly (keyof Player)[] = [
   'portrait',
   'gear',
   'look',
+  'portraitVersion',
   'captainSeasons',
   'retiredConcussions',
   'farewell',

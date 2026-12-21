@@ -12,6 +12,9 @@ import { skill } from './attributes';
 import { sizeEdge, typicalAt } from './size';
 import type { League, Player, StatLine } from './types';
 
+// v111 marks everyone in an older save with the original portrait rolls (`portraitVersion: 1`): set that mark aside.
+const unmarked = <T>(v: T): T => JSON.parse(JSON.stringify(v, (k, x) => (k === 'portraitVersion' ? undefined : x)));
+
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
 /** Every coordinator of a side runs `scheme` (a fresh copy, so the coaching index is rebuilt). */
@@ -59,7 +62,7 @@ describe('schemes', () => {
     for (const c of Object.values(old.coaches)) delete c.scheme;
     const up = migrateLeague(old)!;
     expect(up.version).toBe(SAVE_VERSION);
-    expect(up.coaches).toEqual(league.coaches);
+    expect(unmarked(up.coaches)).toEqual(league.coaches);
   });
 
   it('names the spots by personnel and front', () => {

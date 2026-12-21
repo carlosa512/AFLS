@@ -44,7 +44,7 @@ const widths = ['Narrow', 'Medium', 'Wide'];
 
 // Append only, every list: a saved look keeps its number.
 export const LABELS: { readonly [K in Exclude<keyof Choices, 'cut'>]: readonly string[] } = {
-  shape: ['Long', 'Oval', 'Tapered', 'Round', 'Square'],
+  shape: ['Long', 'Oval', 'Tapered', 'Round', 'Square', 'Diamond', 'Broad oval', 'Angular jaw'],
   breadth: widths,
   cheek: ['Lean', 'Natural', 'Full'],
   chin: ['Short', 'Medium', 'Long'],
@@ -58,6 +58,7 @@ export const LABELS: { readonly [K in Exclude<keyof Choices, 'cut'>]: readonly s
   tilt: ['Down', 'Level', 'Slight up', 'Up', 'Cat'],
   nose: widths,
   bridge: ['Low', 'Straight', 'High'],
+  lipShape: ['Classic', 'Full lower lip', 'Cupid’s bow', 'Thin upper lip'],
   lips: widths,
   volume: ['Thin', 'Medium', 'Full'],
   mouth: MOUTHS,
@@ -132,6 +133,7 @@ export function choicesOf(f: Face): Choices {
     tilt: f.tilt,
     nose: f.nose,
     bridge: f.bridge,
+    lipShape: f.lipShape,
     lips: f.lips,
     volume: f.volume,
     mouth: 0,
@@ -162,6 +164,7 @@ const DIRECT = [
   'tilt',
   'nose',
   'bridge',
+  'lipShape',
   'lips',
   'volume',
   'beard',

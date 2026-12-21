@@ -36,7 +36,15 @@ function drawings(): Record<string, string> {
     ...eyeCases,
     ...strongCases,
     ...revisitCases,
-    ...Array.from({ length: 40 }, (_, n) => roll(samples[0], false, 'R' + String(n + 1).padStart(6, '0'))),
+    // Retain the original forty rolls as a check on pre-expansion saves.
+    ...Array.from({ length: 40 }, (_, n) => roll(samples[0], false, 'R' + String(n + 1).padStart(6, '0'), 1)),
+    ...[0, 1, 2].map((i) => ({ ...samples[0], shape: 5 + i, eye: 6 + i, lipShape: 1 + i, beard: 0, mouth: 1 })),
+    // The gold jacket (spec 2026-12-20): two players in the Hall, a coach, a GM and a woman GM in it.
+    { ...samples[0], role: 'hall' },
+    { ...samples[1], role: 'hall' },
+    { ...samples[2], hall: true },
+    { ...samples[3], role: 'gm', hall: true },
+    { ...samples[5], hall: true },
   ];
   const out: Record<string, string> = {};
   looks.forEach((look, i) => {

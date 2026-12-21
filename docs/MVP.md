@@ -90,7 +90,7 @@ Not needed for alpha. Some are already built; each one shows the MVP item it hoo
       marks (by number, city and year, never a name), and a Hall of Fame that opens with the real Hall's members (up to
       20 a position) grows by a class voted each
       year from the league's retired players, head coaches and general managers, with letters, an SNN story and a gold
-      pill on every member (0.5.13, `farewell.ts`, `hall.ts`). Contract talks with your own players run all year as email threads with named agents who
+      pill on every member (0.5.14, `farewell.ts`, `hall.ts`). Contract talks with your own players run all year as email threads with named agents who
       remember how you treated their other clients, the player speaking at the moments that matter and now and then
       going around his agent (`threads.ts`, `agents.ts`). Still to come: one
       thread a story with the head coach and the owner, a

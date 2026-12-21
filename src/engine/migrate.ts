@@ -477,10 +477,27 @@ export function migrateLeague(league: League): League | null {
     if (!league.agents) generateAgents(league);
     league.version = 110;
   }
-  // v111: the Hall of Fame (`hall.ts`). A save in the final's week that missed the vote holds it when its season ends.
+  // v111: a new person stores no portrait version (absent is the current rolls). Everyone from an older save keeps his
+  // original face: marked 1. A 2 from an earlier build of the new rolls is dropped, as absent now means it.
   if (league.version < 111) {
-    league.hall ??= [];
+    const people = [
+      ...Object.values(league.players),
+      ...Object.values(league.staff ?? {}),
+      ...Object.values(league.coaches ?? {}),
+      ...Object.values(league.retiredCoaches ?? {}),
+      ...Object.values(league.medics ?? {}),
+      ...Object.values(league.gms ?? {}),
+    ] as { portraitVersion?: number }[];
+    for (const p of people) {
+      if (p.portraitVersion === 2) delete p.portraitVersion;
+      else p.portraitVersion = 1;
+    }
     league.version = 111;
+  }
+  // v112: the Hall of Fame (`hall.ts`). A save in the final's week that missed the vote holds it when its season ends.
+  if (league.version < 112) {
+    league.hall ??= [];
+    league.version = 112;
   }
   return league;
 }

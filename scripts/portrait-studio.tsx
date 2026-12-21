@@ -44,6 +44,7 @@ import {
   hairNames,
   staffs,
   allRoles,
+  schoolDays,
   stages,
   references,
   reviewCases,
@@ -151,7 +152,7 @@ function Studio() {
       ? a.role
       : undefined;
   const tops = job ? [...new Set(wardrobeFor(job, a.woman))] : [];
-  const rolesMenu = a.woman ? staffs : [...allRoles, ...stages.slice(0, 3)];
+  const rolesMenu = a.woman ? staffs : [...allRoles, ...stages.filter((r) => r !== 'pro')];
   const kit = a.role === 'pro' || a.role === 'college';
   // Players in uniform may wear eye black or a nose strip; only staff wear glasses.
   const marks = kit ? [0, 1, 2, 3, 4, 5] : [0, 1, 4, 5];
@@ -427,6 +428,8 @@ function Studio() {
         !brows[b.brow] ||
         !Number.isInteger(b.tilt) ||
         eyeTilts[b.tilt] === undefined ||
+        !Number.isInteger(b.lipShape) ||
+        !LABELS.lipShape[b.lipShape] ||
         !Number.isInteger(b.shape) ||
         !shapes[b.shape] ||
         ![b.breadth, b.browHeight, b.bridge, b.volume, b.nose, b.lips, b.cheek, b.chin, b.jaw].every(
@@ -525,7 +528,7 @@ function Studio() {
             </div>
             <div>
               <div className="controls">
-                {stages.includes(a.role) && a.role !== 'pro'
+                {schoolDays.includes(a.role)
                   ? school
                   : choose(
                       'Team',
@@ -573,6 +576,7 @@ function Studio() {
                   {numeric('Eye tilt', 'tilt', LABELS.tilt)}
                   {numeric('Nose width', 'nose', widths)}
                   {numeric('Nose bridge', 'bridge', LABELS.bridge)}
+                  {numeric('Lip shape', 'lipShape', LABELS.lipShape)}
                   {numeric('Lip width', 'lips', widths)}
                   {numeric('Lip fullness', 'volume', LABELS.volume)}
                   {choose('Personality', characters, characters.indexOf(a.character), (i) =>
@@ -633,9 +637,11 @@ function Studio() {
                     height and weight for new faces
                   </label>
                   {a.role === 'pro' && <div className="staff">{school}</div>}
-                  {a.role === 'coach' && (
+                  {job && (
                     <div className="staff">
-                      {choose('Headset', ['Off', 'On'], Number(headset), (i) => edit({ headset: !!i }))}
+                      {a.role === 'coach' &&
+                        choose('Headset', ['Off', 'On'], Number(headset), (i) => edit({ headset: !!i }))}
+                      {choose('Hall of Fame', ['Off', 'On'], Number(!!a.hall), (i) => edit({ hall: !!i }))}
                     </div>
                   )}
                   <div className="file">

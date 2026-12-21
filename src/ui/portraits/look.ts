@@ -5,7 +5,8 @@ import { pick } from '../staffLook';
 import type { TeamColors } from '../color';
 import { schoolColors } from './schools';
 
-export type Outfit = 'college' | 'combine' | 'draft' | 'pro';
+// A player in the Hall of Fame wears its gold jacket (`hall.tsx`); nothing in the game dresses him so yet.
+export type Outfit = 'college' | 'combine' | 'draft' | 'pro' | 'hall';
 
 // A pick stops being a prospect as soon as he signs. He still belongs to
 // this draft class until finishDraft clears it when camp opens.
@@ -23,7 +24,7 @@ export function outfitFor(league: Pick<League, 'phase' | 'draftClass'> | null, p
 }
 
 export function paletteFor(p: Player, outfit: Outfit, club: TeamColors) {
-  if (outfit === 'pro') return club;
+  if (outfit === 'pro' || outfit === 'hall') return club;
   const school = originOf(p);
   return (school?.kind === 'college' && schoolColors(school.name)) || { primary: '#273951', secondary: '#CBD5DD' };
 }

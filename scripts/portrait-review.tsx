@@ -27,7 +27,16 @@ const SIZE = 20;
 // an older one's faces. Name a new set when reviewIds change.
 const REVIEW_SET = 'v40';
 const reviewKey = 'afls-portrait-review-' + REVIEW_SET;
-export const modes = ['Players', 'Staff', 'Mixed', '10 men, 10 women', 'Front office', 'Sideline', 'Expressions'];
+export const modes = [
+  'Players',
+  'Staff',
+  'Mixed',
+  '10 men, 10 women',
+  'Front office',
+  'Sideline',
+  'Expressions',
+  'Hall of Fame',
+];
 // The default set: ten men (mostly players) and ten women on staff, every
 // other face. A woman's id starts with W, so a new face in her slot is a woman.
 export const SPLIT = 3;
@@ -41,8 +50,12 @@ export const SIDELINE = 5;
 // coach's) and the expression it rolls, shown on the card: fifteen men, most
 // of them players and one in four a coach, and five women on staff (v39).
 export const EXPRESSIONS = 6;
+// The gold jacket (spec 2026-12-20): players in the Hall, one man in four a coach or a GM in it, and every fifth face a
+// woman GM in the gold blazer.
+export const HALL = 7;
 const alternate = (mode: number) => mode === SPLIT || mode === OFFICE || mode === SIDELINE;
-const womanSlot = (mode: number, i: number) => (alternate(mode) ? i % 2 === 1 : mode === EXPRESSIONS && i % 4 === 3);
+const womanSlot = (mode: number, i: number) =>
+  alternate(mode) ? i % 2 === 1 : mode === HALL ? i % 5 === 4 : mode === EXPRESSIONS && i % 4 === 3;
 // The set the review opens on.
 export const REVIEW_MODE = EXPRESSIONS;
 // v40 is the expressions set again: each card shows the read the game would
@@ -112,28 +125,32 @@ export function reviewLook(id: string, mode: number): Look {
   const slotWoman = id.startsWith('W');
   const staff =
     slotWoman ||
-    (mode === EXPRESSIONS && pick(id, 'kind', 4) === 0) ||
+    ((mode === EXPRESSIONS || mode === HALL) && pick(id, 'kind', 4) === 0) ||
     mode === 1 ||
     mode === OFFICE ||
     mode === SIDELINE ||
     (mode === 2 && pick(id, 'kind', 10) < 3) ||
     (mode === SPLIT && pick(id, 'kind', 4) === 0);
   const role: Role =
-    mode === OFFICE
+    mode === OFFICE || (mode === HALL && slotWoman)
       ? 'gm'
-      : mode === EXPRESSIONS && !slotWoman && staff
-        ? (['coach', 'coach', 'strength'] as const)[pick(id, 'job', 3)]
-        : mode === SIDELINE
-          ? slotWoman
-            ? (['scout', 'medic'] as const)[pick(id, 'job', 2)]
-            : (['coach', 'coach', 'strength', 'scout', 'medic'] as const)[pick(id, 'job', 5)]
-          : slotWoman
-            ? (['scout', 'medic', 'gm'] as const)[pick(id, 'job', 3)]
-            : staff
-              ? (['coach', 'strength', 'scout', 'medic', 'gm'] as const)[pick(id, 'job', 5)]
-              : // One player in six is in college and one at the combine, so a page shows
-                // the college jersey and the combine collar beside the pro ones (v35.2).
-                (['pro', 'pro', 'pro', 'pro', 'college', 'combine'] as const)[pick(id, 'stage', 6)];
+      : mode === HALL
+        ? staff
+          ? (['coach', 'coach', 'gm'] as const)[pick(id, 'job', 3)]
+          : 'hall'
+        : mode === EXPRESSIONS && !slotWoman && staff
+          ? (['coach', 'coach', 'strength'] as const)[pick(id, 'job', 3)]
+          : mode === SIDELINE
+            ? slotWoman
+              ? (['scout', 'medic'] as const)[pick(id, 'job', 2)]
+              : (['coach', 'coach', 'strength', 'scout', 'medic'] as const)[pick(id, 'job', 5)]
+            : slotWoman
+              ? (['scout', 'medic', 'gm'] as const)[pick(id, 'job', 3)]
+              : staff
+                ? (['coach', 'strength', 'scout', 'medic', 'gm'] as const)[pick(id, 'job', 5)]
+                : // One player in six is in college and one at the combine, so a page shows
+                  // the college jersey and the combine collar beside the pro ones (v35.2).
+                  (['pro', 'pro', 'pro', 'pro', 'college', 'combine'] as const)[pick(id, 'stage', 6)];
   const coaching = role === 'coach' || role === 'strength';
   const woman = slotWoman || (!alternate(mode) && staff && !coaching && pick(id, 'woman', 3) === 0);
   return roll(
@@ -144,7 +161,13 @@ export function reviewLook(id: string, mode: number): Look {
       woman,
       club: TEAM_SEEDS[pick(id, 'club', TEAM_SEEDS.length)].abbrev,
       school: schools[pick(id, 'school', schools.length)],
-      age: staff ? 30 + pick(id, 'age', 38) : role === 'pro' ? 21 + pick(id, 'age', 14) : 20 + pick(id, 'age', 3),
+      age: staff
+        ? 30 + pick(id, 'age', 38)
+        : role === 'hall'
+          ? 36 + pick(id, 'age', 20)
+          : role === 'pro'
+            ? 21 + pick(id, 'age', 14)
+            : 20 + pick(id, 'age', 3),
       character: mode === EXPRESSIONS ? readFor(id, role) : characters[pick(id, 'character', characters.length)],
       number: 1 + pick(id, 'number', 98),
       away: pick(id, 'away', 3) === 0,
@@ -157,7 +180,8 @@ export function reviewLook(id: string, mode: number): Look {
       base: pick(id, 'base', 4),
       captain: pick(id, 'captain', 8) === 0 ? 1 + pick(id, 'stars', 5) : 0,
       // Most coaches are caught on game day, in the headset (the owner, v38).
-      headset: role === 'coach' && pick(id, 'headset', 4) !== 0,
+      headset: role === 'coach' && mode !== HALL && pick(id, 'headset', 4) !== 0,
+      hall: mode === HALL && staff,
       grey: 0,
       mouth: 0,
     },

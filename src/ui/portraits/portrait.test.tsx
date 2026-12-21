@@ -126,7 +126,13 @@ describe('Sunday Ink portraits', () => {
     for (const look of eyeCases) {
       // The closer pair (v30) comes only out of a close one, as on R402443.
       // A look saved before v34 wears no eye black style, jewelry or metal of its own.
-      const { tape, earring, piercing, metal, stud, studSize, ...rolled } = roll(references[0], false, look.id);
+      const { tape, earring, piercing, metal, stud, studSize, lipShape, ...rolled } = roll(
+        references[0],
+        false,
+        look.id,
+        1,
+      );
+      expect(lipShape).toBe(0);
       expect([tape, earring, piercing, metal, stud, studSize].every((v) => typeof v === 'number')).toBe(true);
       expect(look).toEqual({ ...rolled, spacing: rolled.spacing === 3 ? 0 : rolled.spacing });
       expect(art(look, 'pro', 360).face).toMatchObject({ eye: look.eye, shape: look.shape });
@@ -304,8 +310,32 @@ describe('Sunday Ink portraits', () => {
     expect(seen.size).toBeGreaterThanOrEqual(18);
     for (const cut of straightCuts) expect(seen.has(cut)).toBe(true);
   });
+  it('keeps all four lip shapes distinct across expressions and draws every contour with finite coordinates', () => {
+    for (const role of ['pro', 'coach', 'scout'] as const) {
+      for (const shape of [5, 6, 7]) {
+        const look = {
+          ...samples[0],
+          role,
+          shape,
+          eye: shape + 1,
+          woman: role === 'scout',
+          beard: 0,
+          specs: role === 'pro' ? 0 : 1,
+        };
+        for (const mouth of [1, 2, 3, 4, 5, 6]) {
+          const drawings = [0, 1, 2, 3].map((lipShape) => {
+            const svg = renderToStaticMarkup(<Portrait {...art({ ...look, mouth, lipShape }, role, 200)} />);
+            expect(svg).not.toMatch(/NaN|Infinity|undefined/);
+            return svg;
+          });
+          expect(new Set(drawings).size).toBe(4);
+        }
+      }
+    }
+  });
   it('carries generated features and stature through to the editor', () => {
     const looks = Array.from({ length: 160 }, (_, i) => roll(references[0], false, 'R' + (600000 + i)));
+    expect(new Set(looks.map((a) => a.lipShape))).toEqual(new Set([0, 1, 2, 3]));
     for (const key of ['height', 'weight', 'eye', 'nose', 'lips'] as const)
       expect(new Set(looks.map((a) => a[key])).size).toBeGreaterThanOrEqual(3);
     for (const look of looks) {
@@ -319,8 +349,8 @@ describe('Sunday Ink portraits', () => {
       Array.from({ length: 200 }, (_, i) => roll(references[index], false, 'R' + (801000 + i)));
     const players = batch(0);
     const scouts = batch(4);
-    expect(new Set(players.map((l) => l.shape))).toEqual(new Set([0, 1, 2, 3, 4]));
-    expect(new Set(scouts.map((l) => l.shape))).toEqual(new Set([0, 1, 2, 3]));
+    expect(new Set(players.map((l) => l.shape))).toEqual(new Set([0, 1, 2, 3, 4, 5, 6, 7]));
+    expect(new Set(scouts.map((l) => l.shape))).toEqual(new Set([0, 1, 2, 3, 5, 6, 7]));
     expect(scouts.some((l) => l.hair === 5)).toBe(true);
     for (const l of [...players, ...scouts]) expect(art(l, l.role, 200).face?.hairIndex).toBe(l.hair);
   });
@@ -402,7 +432,7 @@ describe('Sunday Ink portraits', () => {
   it('draws a different lid, opening and crease for each shape, with the glint inside the eye', () => {
     const eyes = eyeShapes.map((_, eye) => eyeGeometry({ eye, spacing: eyeSpacing[1], woman: false, cut: 'buzz' }));
     for (const key of ['aperture', 'lid', 'lash', 'fold'] as const)
-      expect(new Set(eyes.map((e) => e[key])).size).toBe(6);
+      expect(new Set(eyes.map((e) => e[key])).size).toBe(eyeShapes.length);
     for (const e of eyes) expect(e.lift).toBeGreaterThan(0.92 + 0.52);
   });
   it('keeps facial proportions, gaze and brow selection when a generated look changes roles', () => {
@@ -416,7 +446,7 @@ describe('Sunday Ink portraits', () => {
       const player = art(look, 'pro', 320);
       expect(player.face).toMatchObject({ eye, brow, breadth, browHeight, bridge, volume });
       expect(art(look, 'medic', 56).face).toEqual(player.face);
-      expect(player.face?.width).toEqual(features(look.id, look.age, look.weight).width);
+      expect(player.face?.width).toEqual(features(look.id, look.age, look.weight, false, false, 2).width);
     }
   });
   it('avoids runs of the same features on consecutively numbered players', () => {
@@ -634,6 +664,26 @@ describe('Sunday Ink portraits', () => {
       expect(svg.match(/data-layer="biceps"/g) ?? []).toHaveLength(bare);
       expect(svg.match(/data-layer="compression"/g) ?? []).toHaveLength(2 - bare);
     }
+  });
+  it('shades a bare arm softly on every build, with no muscle crease (the owner, 0.5.13)', () => {
+    // Too much shading read as a bodybuilder: past the one shadow on the inside of the arm, no layer is darker than
+    // 0.35, that shadow stays under 0.75, and the crease under the biceps is never drawn. Build still varies the arm.
+    const seams = new Set<string>();
+    for (const [n, weight] of [180, 215, 250, 290, 335].entries())
+      for (const id of ['P1001', 'P2044', 'P3107', 'P4180', 'P5233']) {
+        const svg = renderToStaticMarkup(
+          <Portrait identity={id + n} role="pro" age={27} weight={weight} colors={colors} size={200} />,
+        );
+        for (const arm of svg.split('data-layer="biceps"').slice(1)) {
+          const layer = arm.slice(0, arm.indexOf('</g>'));
+          const opacities = [...layer.matchAll(/opacity="([\d.]+)"/g)].map((m) => +m[1]).sort((a, b) => b - a);
+          expect(opacities[0]).toBeLessThan(0.75);
+          expect(opacities[1]).toBeLessThanOrEqual(0.35);
+          expect(layer.match(/<path/g)).toHaveLength(7 + (layer.includes('opacity=".13"') ? 1 : 0));
+        }
+        seams.add(svg.match(/data-arm="right"[\s\S]*?<path d="M46.5 144 Q([\d.]+)/)?.[1] ?? '');
+      }
+    expect(seams.size).toBeGreaterThan(10);
   });
   it('gives the shoulder cap depth: a domed top and a hem that wraps the arm (the owner, v32)', () => {
     const svg = renderToStaticMarkup(<Portrait {...art(references[0], 'pro', 200)} />);
@@ -1399,11 +1449,11 @@ describe('Older women (v38)', () => {
 });
 
 describe('The long head (v38)', () => {
-  it('runs long without reading massive: within 3% of the next shape in height, 1% wider', () => {
+  it('runs long without reading massive: within 1% of oval height and narrower', () => {
     const man = features('R441561', 22, 247);
-    expect(profileHeight({ ...man, shape: 0 }) / profileHeight({ ...man, shape: 1 })).toBeLessThanOrEqual(1.03);
+    expect(profileHeight({ ...man, shape: 0 }) / profileHeight({ ...man, shape: 1 })).toBeLessThanOrEqual(1.01);
     expect(profileHeight({ ...man, shape: 0 })).toBe(LONG_HEAD.tall);
-    expect(LONG_HEAD.wide).toBeLessThanOrEqual(1.01);
+    expect(LONG_HEAD.wide).toBeLessThanOrEqual(0.98);
   });
 });
 
