@@ -1,4 +1,4 @@
-import { enshrined, hallMember, hallTeam, type HallKind } from '../../engine/hall';
+import { hallMember, hallTeam, type HallKind } from '../../engine/hall';
 import { personalityRead } from '../../engine/personality';
 import type {
   Coach,
@@ -28,12 +28,11 @@ import type { StaffJob } from './staff';
 // readers of the league, so the same person draws the same way on every screen.
 
 /**
- * An enshrined member's gold jacket (spec `2026-12-20-hall-of-fame-jacket-design.md`, "Later, with the Hall"): the team
- * whose colors he wears in it (`hallTeam`), or null when he is not in the Hall or his class has not had its jackets.
+ * A member's gold jacket, from the day he is voted in (the owner; spec `2026-12-20-hall-of-fame-jacket-design.md`): the
+ * team whose colors he wears in it (`hallTeam`), or null when he is not in the Hall.
  */
 function jacket(league: League | null, kind: HallKind, id: number): { team: Team | undefined } | null {
-  const member = league && hallMember(league, kind, id);
-  if (!league || !member || !enshrined(league, member.classOf)) return null;
+  if (!league || !hallMember(league, kind, id)) return null;
   const teamId = hallTeam(league, kind, id);
   return { team: teamId === null ? undefined : league.teams[teamId] };
 }

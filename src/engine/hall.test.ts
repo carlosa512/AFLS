@@ -5,7 +5,6 @@ import { createLeague } from './generate';
 import {
   ballotBar,
   electFrom,
-  enshrined,
   HALL,
   hallMember,
   hallTeam,
@@ -266,28 +265,6 @@ describe('a backup who only dressed (0.5.13 review)', () => {
 });
 
 describe('the gold jacket', () => {
-  it("goes on at cut-down day of the class's league year, as SNN tells it, and stays on", () => {
-    const l = createLeague({ seed: 'hall-jacket' });
-    const at = (season: number, phase: League['phase'], cutdown = false) =>
-      enshrined(
-        {
-          ...l,
-          season,
-          phase,
-          personnel: cutdown ? ({ clock: { season, cutdown } } as League['personnel']) : undefined,
-        },
-        2030,
-      );
-    // Elected the week of the final, a class waits for its year.
-    expect(at(2029, 'playoffs')).toBe(false);
-    expect(at(2029, 'complete')).toBe(false);
-    for (const phase of ['resign', 'freeAgency', 'draft', 'preseason'] as const) expect(at(2030, phase)).toBe(false);
-    expect(at(2030, 'preseason', true)).toBe(true);
-    expect(at(2030, 'regular')).toBe(true);
-    expect(at(2030, 'complete')).toBe(true);
-    expect(at(2031, 'resign')).toBe(true);
-  });
-
   it('dresses a player in the team he played the most seasons for, a tie to the later team', () => {
     const l = createLeague({ seed: 'hall-jacket' });
     const p = retiree(l, 2025, 0);

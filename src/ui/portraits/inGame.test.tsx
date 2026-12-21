@@ -380,21 +380,25 @@ describe('The gold jacket in the game (the Hall)', () => {
   });
   const colors = (t: Team) => ({ primary: t.colors[0], secondary: t.colors[1] });
 
-  it('dresses an enshrined player in it, in the colors of the team he played the most seasons for', () => {
+  it('dresses an elected player in it, in the colors of the team he played the most seasons for', () => {
     const f = playerFace(at(2030, 'regular'), retired, null);
     expect(f.role).toBe('hall');
     expect(f.colors).toEqual(colors(playedFor));
   });
-  it('keeps the grey jersey on a player elected but not yet enshrined', () => {
-    const f = playerFace(at(2030, 'draft'), retired, null);
-    expect(f.role).toBe('pro');
-    expect(f.colors).toEqual(FREE_AGENT);
+  // The owner: the gold starts the day he is voted in, the week of the final, not at the ceremony before the next season.
+  it('puts it on the day the class is voted in, and not a day before', () => {
+    const f = playerFace(at(2029, 'playoffs'), retired, null);
+    expect(f.role).toBe('hall');
+    expect(f.colors).toEqual(colors(playedFor));
+    const before = playerFace({ ...at(2029, 'playoffs'), hall: [] }, retired, null);
+    expect(before.role).toBe('pro');
+    expect(before.colors).toEqual(FREE_AGENT);
   });
-  it('dresses an enshrined head coach and general manager in it, in the team each led', () => {
-    const league = at(2031, 'resign');
+  it('dresses an elected head coach and general manager in it, in the team each led', () => {
+    const league = at(2029, 'playoffs');
     expect(staffFace(league, league.retiredCoaches[coach.id])).toMatchObject({ hall: true, colors: colors(ledTeam) });
     expect(gmFace(league, league.gms[gm.id])).toMatchObject({ hall: true, colors: colors(ranTeam) });
-    const early = at(2030, 'freeAgency');
+    const early = { ...at(2029, 'playoffs'), hall: [] };
     expect(staffFace(early, early.retiredCoaches[coach.id]).hall).toBeUndefined();
     expect(gmFace(early, early.gms[gm.id]).hall).toBeUndefined();
   });

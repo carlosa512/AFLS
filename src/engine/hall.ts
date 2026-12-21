@@ -252,20 +252,6 @@ export function hallMember(
 }
 
 /**
- * Whether a class has its gold jackets: from cut-down day of its league year, the day SNN's edition tells it (`dayNow`
- * in `snnDays.ts`: the personnel clock's cut-down, else the first week). Elected the week of the final before, a class
- * waits for its year.
- */
-export function enshrined(league: League, classOf: number): boolean {
-  if (league.season !== classOf) return league.season > classOf;
-  if (league.phase === 'preseason') {
-    const clock = league.personnel?.clock;
-    return clock?.season === league.season && clock.cutdown;
-  }
-  return league.phase === 'regular' || league.phase === 'playoffs' || league.phase === 'complete';
-}
-
-/**
  * The team a member wears in the Hall (the jacket spec, "Later, with the Hall"): a player's is the one he played the most
  * seasons for, a head coach's the one he led the most seasons, a general manager's the one he ran the most; a tie goes
  * to the later team. Null when no season is kept.
