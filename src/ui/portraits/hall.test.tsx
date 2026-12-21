@@ -6,6 +6,7 @@ import type { Player } from '../../engine/types';
 import { shade, tint } from '../color';
 import { keepsScar } from './face';
 import { clothTone, HALL } from './hall';
+import { HistoryAvatar } from './HistoryAvatar';
 import { paletteFor } from './look';
 import { Portrait, type PortraitProps } from './Portrait';
 
@@ -134,5 +135,23 @@ describe('the gold jacket', () => {
     expect(players.length / men.length).toBeLessThanOrEqual(0.85);
     expect(men.some((l) => l.role === 'coach')).toBe(true);
     for (const l of players) expect(l.age).toBeGreaterThanOrEqual(36);
+  });
+
+  // The owner: a member stands on gold, not his team's colors, the same circle as the earlier members' silhouettes.
+  it("stands every member on the Hall's gold circle, his team only in the tie", () => {
+    const circle = (svg: string) => svg.match(/<rect width="200" height="200" fill="([^"]+)"/)?.[1];
+    const stripe = (svg: string) => svg.match(/<path d="M0 135L200 31V65L0 169Z" fill="([^"]+)"/)?.[1];
+    const man = [draw(), draw({ role: 'coach', identity: 'coaches:7', hall: true })];
+    for (const svg of [...man, draw({ role: 'gm', identity: 'gms:3', hall: true, woman: true })]) {
+      expect(circle(svg)).toBe(HALL.field);
+      expect(stripe(svg)).toBe(HALL.stripe);
+    }
+    for (const svg of man) expect(svg).toContain('data-tie="club"');
+    const silhouette = renderToStaticMarkup(<HistoryAvatar role="player" hallOfFame />);
+    expect(circle(silhouette)).toBe(HALL.field);
+    expect(stripe(silhouette)).toBe(HALL.stripe);
+    const pro = draw({ role: 'pro' });
+    expect(circle(pro)).toBe(colors.primary);
+    expect(stripe(pro)).toBe(colors.secondary);
   });
 });

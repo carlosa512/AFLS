@@ -375,7 +375,7 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
     (`data/history.ts`, never a name), and the Hall's yearly vote the
     week of the final (`holdVote`, its own `${seed}:hall:${season}` stream, kept in `League.hall`; `HALL` the numbers,
     tuned with `npm run hall`). Screens read a member through `hallMember` (the gold pill and HOF tag, `ui/hall.tsx`); his portrait wears the gold
-    jacket from cut-down day of his class's year (`enshrined`, in `hallTeam`'s colors; `jacket` in `ui/portraits/inGame.ts`)
+    jacket from cut-down day of his class's year (`enshrined`, on the Hall's gold circle with a tie in `hallTeam`'s colors; `jacket` in `ui/portraits/inGame.ts`)
     and a real member or holder, who has no face, is the owner's silhouette (`RealFace`, `portraits/HistoryAvatar.tsx`).
     Record-keeping only: nothing in the sim reads it (`hall.test.ts` holds who may import it)
   - `formerPeople.ts`, `formerNews.ts`, `formerMail.ts` where are they now (spec

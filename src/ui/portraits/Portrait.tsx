@@ -127,8 +127,9 @@ export function Portrait({
   const given = { ...rolled, ...face };
   const f = { ...given, width: settledWidth(given) };
   const expression = mouth ?? expressionFor(identity, character);
-  const badge = colors.primary;
-  const stripe = colors.secondary;
+  // A Hall of Famer stands on the Hall's gold, not his team's colors (the owner): his team shows in the tie.
+  const badge = inHall ? HALL.field : colors.primary;
+  const stripe = inHall ? HALL.stripe : colors.secondary;
   const suit = ['#19283D', '#353943', '#263651', '#393344'][pick(identity, 'tailor', 4)];
   const padded = role === 'pro' || role === 'college';
   const tall = Math.max(-1, Math.min(1, (height - 74) / (height < 74 ? 9 : 8)));

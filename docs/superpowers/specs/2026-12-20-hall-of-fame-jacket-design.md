@@ -20,7 +20,8 @@ retired player has no team and wears a plain grey jersey, which says nothing abo
 ## What gets built now
 
 - **The jacket**: a mustard-gold jacket (`#C4983A`), a white shirt and a tie striped in his team's two colors (the
-  draft-day suit's club tie). The circle behind him is in his team's colors, like every portrait.
+  draft-day suit's club tie). The circle behind him is the Hall's gold (`HALL.field`, the earlier members' silhouette's
+  circle), not his team's colors (the owner, after the Hall shipped).
 - **Its shading** (the owner picked option E from a mockup): the navy suits' near-black shadows turned muddy on gold
   and "read like weird coloring". The gold jacket's folds and shadows mix toward a warm brown (`#7B5414`) and its
   lapels and highlights toward a pale gold (`#F6DE93`), lighter than the navy suits' (lapel 0.08, shoulder fold 0.22,
@@ -46,8 +47,8 @@ Hall knows who is enshrined.
   the colors of the team he led the most seasons. Elected but not yet enshrined, he keeps the grey jersey.
 - The founding members keep their jersey tiles: they have no face to dress.
 
-Built with the Hall (0.5.14): `jacket` in `ui/portraits/inGame.ts` dresses a member once `enshrined` (`hall.ts`) in
-`hallTeam`'s colors, a retired coach who went in as a player too. The earlier members (no longer "founding") and
+Built with the Hall (0.5.14): `jacket` in `ui/portraits/inGame.ts` dresses a member once `enshrined` (`hall.ts`), his
+tie in `hallTeam`'s colors and the circle behind him gold, a retired coach who went in as a player too. The earlier members (no longer "founding") and
 the record book's real holders took the owner's silhouette (`HistoryAvatar`) in place of the jersey tiles: gold for a
 member, else his team's colors.
 
@@ -60,8 +61,7 @@ member, else his team's colors.
 ## Anti-goals (it fails even if it works)
 
 - A jacket that reads yellow, cartoonish or like a costume rather than tailored gold cloth.
-- A Hall of Famer you can't tell apart from another one at row size. The team colors in the tie and the circle carry
-  that.
+- A Hall of Famer you can't tell apart from another one at row size. The team colors in the tie carry that.
 
 ## Approaches considered
 
