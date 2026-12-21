@@ -244,6 +244,8 @@ are already kept whole enough to show (`RETIRED_KEEP`, `retiredCoaches`, `gms`).
    His voice is the one saved at retirement. A former head coach or GM of yours gets the same letter in a plain voice.
 3. **Enshrinement**: SNN's cut-down day edition carries a tile when the gold jackets go on ("Rodriguez and Ryan
    receive their gold jackets"), told to SNN's rules: who they were, what they won, one plain quote at most.
+   Later (0.5.14, the owner): SNN also tells the vote, a tile in the edition before the final ("James Vincent leads the
+   Hall of Fame's Class of 2046"), and a big class is named over short sentences, players before coaches.
 4. **His retirement card** and the director's "where are they now" notes (`formerNews.ts`) can mention a Hall vote of
    a former player as a moment; the builder decides if it fits that letter's bars.
 

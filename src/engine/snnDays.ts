@@ -825,34 +825,24 @@ function retiredCandidates(l: League): DayCandidate[] {
 
 /**
  * The Hall of Fame's class goes in on cut-down day of its year (spec, "The moments" 3): one tile for the class, never
- * the lead, kept a slot like a retirement. Its team is the first member's last team that is not the reader's.
+ * the lead, kept a slot like a retirement. A class is no team's story (`clubId` -1).
  */
 function hallCandidates(l: League): DayCandidate[] {
-  const members = hallMembers(l).filter((m) => m.classOf === l.season);
-  const lastTeam = (m: (typeof members)[number]): number | undefined => {
-    if (m.kind === 'player') {
-      const p = l.players[m.id];
-      const seasons = Object.keys(p?.statTeams ?? {}).map(Number);
-      return seasons.length ? p.statTeams![Math.max(...seasons)].at(-1) : undefined;
-    }
-    const career = (m.kind === 'coach' ? l.retiredCoaches[m.id] : l.gms[m.id])?.career ?? [];
-    return [...career].sort((a, b) => a.season - b.season).at(-1)?.teamId;
-  };
-  const teams = members.map(lastTeam).filter((t): t is number => t !== undefined);
-  const clubId = teams.find((t) => t !== l.userTeamId) ?? teams[0];
-  if (clubId === undefined) return [];
-  return [
-    {
-      key: `hall:${l.season}:enshrined`,
-      day: 'cuts',
-      angle: 'hall',
-      tier: 3,
-      clubId,
-      teams: [...new Set(teams)],
-      stakes: 0.5,
-      n: members.length,
-    },
-  ];
+  const n = hallMembers(l).filter((m) => m.classOf === l.season).length;
+  return n
+    ? [
+        {
+          key: `hall:${l.season}:enshrined`,
+          day: 'cuts',
+          angle: 'hall',
+          tier: 3,
+          clubId: -1,
+          teams: [],
+          stakes: 0.5,
+          n,
+        },
+      ]
+    : [];
 }
 
 /** A day's candidates that no edition has told yet. */

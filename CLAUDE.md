@@ -377,6 +377,7 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
     tuned with `npm run hall`). Screens read a member through `hallMember` (the gold pill and HOF tag, `ui/hall.tsx`); his portrait wears the gold
     jacket from the day he is voted in (on the Hall's gold circle with a tie in `hallTeam`'s colors; `jacket` in `ui/portraits/inGame.ts`)
     and a real member or holder, who has no face, is the owner's silhouette (`RealFace`, `portraits/HistoryAvatar.tsx`).
+    SNN tells the vote in the edition before the final and the jackets on cut-down day (`snnHallVoice.ts`, both tiles by right).
     Record-keeping only: nothing in the sim reads it (`hall.test.ts` holds who may import it)
   - `formerPeople.ts`, `formerNews.ts`, `formerMail.ts` where are they now (spec
     `docs/superpowers/specs/2026-12-04-where-are-they-now-design.md`): your key people, worked out from records each

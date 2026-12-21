@@ -33,7 +33,7 @@ export function classOpening(classOf: number, names: string[], first: string[]):
     out.push(`${names.length === 2 ? 'Both' : `All ${count(names.length)}`} were elected on their first ballot.`);
   else if (first.length)
     out.push(`${listed(first)} ${first.length === 1 ? 'was' : 'were'} elected on the first ballot.`);
-  out.push(`${one ? 'He' : 'They'} will be enshrined before the ${classOf} season.`);
+  out.push(`The class will be enshrined before the ${classOf} season.`);
   return out.join(' ');
 }
 

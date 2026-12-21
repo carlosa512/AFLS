@@ -453,8 +453,11 @@ Hall's vote is the one new draw, on its own stream (`${seed}:hall:${season}`), a
   seasons as a starter, his place among his position's careers), and voters warm to a name a little with each ballot
   it has been on (`HALL.momentum`). Your own general manager is never a candidate.
 - **The moments**: the league office's class letter (`hallclass:{season}`), a letter from each new member who was
-  yours (`hall:{classOf}:{kind}:{id}`, `hallMail.ts`, words in `hallVoice.ts`), and SNN's cut-down day tile when the
-  gold jackets go on. A retirement tile says the class he is eligible for when his case would make a ballot.
+  yours (`hall:{classOf}:{kind}:{id}`, `hallMail.ts`, words in `hallVoice.ts`), and two SNN tiles
+  (`snnHallVoice.ts`): the class voted in, in the edition before the final (`hallvote:{season}`, `hallVoteCandidates`;
+  the final's when that one was never filed), and cut-down day's when the class receives its jackets. Each opens on
+  whoever drew the most votes, players before coaches and general managers, and names the rest in short sentences.
+  A class is no team's story, so it wears no team's colors and has a tile by right. A retirement tile says the class he is eligible for when his case would make a ballot.
 - **The mark**: a gold pill first in a member's honors on his card and a small gold HOF tag after his name in lists
   (`ui/hall.tsx`), never in running text. From the day he is voted in every picture of him wears the gold
   jacket on the Hall's gold circle, with a tie in the colors of the team he played or led the most seasons for. The real Hall's members and record

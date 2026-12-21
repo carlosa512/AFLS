@@ -70,6 +70,8 @@ export interface Candidate {
   conduct?: ConductFacts;
   /** The class's college semifinals or title game (`snnCollege.ts`): a tile, never the lead. */
   college?: CollegeFacts;
+  /** The Hall of Fame's class voted in (`snnHallVoice.ts`): a tile, never the lead. */
+  hall?: { classOf: number };
   /**
    * A league player moving into the record book's top five (`recordCandidates`): his total, where it ranks (0 is
    * first) and the best row he moved past.
@@ -583,6 +585,31 @@ export function newsCandidates(l: League, week: number, have: Set<string>): Cand
   return out.filter(fresh);
 }
 
+/** The rounds whose edition can carry the class voted in: the vote is held as the final is set (`holdVote`). */
+const VOTE_ROUNDS = new Set(['CONF', 'FINAL']);
+/**
+ * The Hall of Fame's class voted in: a tile in the edition before the final, or the final's when that one was never
+ * filed (a long advance). A class is no team's story (`clubId` -1).
+ */
+export function hallVoteCandidates(l: League, week: number, have: Set<string>): Candidate[] {
+  const round = gamesInWeek(l, week).find((g) => g.season === l.season)?.playoffRound;
+  const key = `hallvote:${l.season}`;
+  const vote = l.hall?.find((v) => v.season === l.season);
+  if (!round || !VOTE_ROUNDS.has(round) || !vote?.elected.length || have.has(key)) return [];
+  return [
+    {
+      key,
+      kind: 'hall',
+      angle: 'elected',
+      tier: 3,
+      clubId: -1,
+      teams: [],
+      stakes: 0.5,
+      hall: { classOf: vote.classOf },
+    },
+  ];
+}
+
 /** Top tier first, then the higher stakes, then a hash of the edition and the story: the same league, the same order. */
 export function rankCandidates(cs: Candidate[], editionId: string): Candidate[] {
   return [...cs].sort(
@@ -598,6 +625,8 @@ export function rankCandidates(cs: Candidate[], editionId: string): Candidate[] 
 const SAME_ANGLE = 2;
 /** Tiles in an edition: three, and a fourth when the reader's own game leads (it has no slot of its own then). */
 const TILES = 3;
+/** Stories about no club: each has a tile by right and never leads. */
+const BY_RIGHT = new Set<EditionKind>(['college', 'hall']);
 
 /**
  * The edition's slots from the ranked week. The reader's game is his club's story unless it is the week's biggest, when
@@ -614,15 +643,16 @@ export function cutEdition(
   // and his game has its own slot anyway.
   const leadYours = !!own && ranked[0] === own && own.tier <= 3;
   // A team's own business, a spat and the good side fill tiles and never lead.
-  const leads = (x: Candidate) =>
-    !mine(x) && x.clubId !== userTeamId && x.kind !== 'college' && !(x.kind === 'conduct' && NO_LEAD.has(x.angle));
+  const tileOnly = (x: Candidate) => BY_RIGHT.has(x.kind) || (x.kind === 'conduct' && NO_LEAD.has(x.angle));
+  const leads = (x: Candidate) => !mine(x) && x.clubId !== userTeamId && !tileOnly(x);
   const lead = leadYours ? own! : ranked.find(leads);
   if (!lead) {
     // Only the reader's own club made news (a bye week's lone candidate, a one-game round): it leads.
     return {
-      lead: ranked.find((x) => x.kind !== 'college' && !(x.kind === 'conduct' && NO_LEAD.has(x.angle))) ?? ranked[0],
+      lead: ranked.find((x) => !tileOnly(x)) ?? ranked[0],
       leadYours: userTeamId !== null,
-      tiles: [],
+      // The class voted in is told whatever else the round had: no later edition is sure to.
+      tiles: ranked.filter((x) => x.kind === 'hall' && x !== ranked[0]),
     };
   }
   const club = leadYours ? undefined : own;
@@ -652,17 +682,19 @@ export function cutEdition(
         );
   // The limit is on tiles: a trade that leads does not use it up.
   let trades = ownNews?.kind === 'trade' ? 1 : 0;
-  // The class's college game has a tile by right too (one a round): it has no club, so nothing else would give it one.
-  const college = ranked.find((x) => x.kind === 'college');
-  const picked: Candidate[] = [...(ownNews ? [ownNews] : []), ...(college ? [college] : [])];
+  // The class's college game and the Hall of Fame's class have a tile by right too (one a round, never the same one):
+  // they have no club, so nothing else would give them one.
+  const byRight = ranked.filter((x) => BY_RIGHT.has(x.kind));
+  const picked: Candidate[] = [...(ownNews ? [ownNews] : []), ...byRight];
   // Variety: an edition tells one angle twice at most among its lead and tiles (three "scores three" stories read as
   // one story three times).
   const told = new Map<string, number>([[lead.angle, 1]]);
   if (ownNews) told.set(ownNews.angle, (told.get(ownNews.angle) ?? 0) + 1);
-  if (college) told.set(college.angle, 1);
+  for (const x of byRight) told.set(x.angle, 1);
   for (const x of ranked) {
     if (picked.length >= TILES + (leadYours ? 1 : 0)) break;
-    if (x === lead || x === club || x === college || mine(x) || x.clubId === userTeamId || used.has(x.clubId)) continue;
+    if (x === lead || x === club || byRight.includes(x) || mine(x) || x.clubId === userTeamId || used.has(x.clubId))
+      continue;
     if ((told.get(x.angle) ?? 0) >= SAME_ANGLE) continue;
     if (x.kind === 'trade' && trades >= 1 && x.tier !== 1) continue;
     if (x.kind === 'trade') trades++;
@@ -864,6 +896,7 @@ export function buildEdition(l: League, week: number): Edition | null {
       ...conductCandidates(l, week, have, stakesIn(l, week)),
       ...collegeCandidates(l, week, have),
       ...recordCandidates(l, week, have),
+      ...hallVoteCandidates(l, week, have),
       // Not in the playoffs: there is no race or page for them there, and the season's questions are closed.
       ...(week <= 18 ? storylineCandidates(l, week, have) : []),
       ...(bye ? [bye] : []),

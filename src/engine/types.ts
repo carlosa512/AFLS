@@ -2396,6 +2396,8 @@ export type EditionKind =
   | 'award'
   /** A league player moving into the record book's top five (`recordCandidates` in `snnWeek.ts`). */
   | 'record'
+  /** The Hall of Fame's class voted in, the week of the final (`snnHallVoice.ts`). */
+  | 'hall'
   /** The draft class's college semifinals and title game, buzz only (`snnCollege.ts`). */
   | 'college';
 
