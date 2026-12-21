@@ -12,7 +12,7 @@ The game editor and Portrait Studio offer three more choices in each of these co
 - **Head shape** adds Diamond, Broad oval and Angular jaw. Each uses the oval frame with its own cheeks, jaw corners and chin.
 - **Lip shape** adds Full lower lip, Cupid’s bow and Thin upper lip alongside Classic. Width, fullness and expression still work independently.
 
-New players and staff carry `portraitVersion: 2`. A missing version keeps the original feature rolls. Both versions accept the new editor choices. A retired player keeps his version, a former player who coaches draws from his player record, and a director who becomes a GM keeps the same version and identity.
+New players and staff roll the new feature pool and store nothing for it: a missing `portraitVersion` is the current rolls, so the save doesn't grow. A save from before (v111) marks everyone in it `portraitVersion: 1`, which keeps the original feature rolls. Both versions accept the new editor choices. A retired player keeps his version, a former player who coaches draws from his player record, and a director who becomes a GM keeps the same version and identity.
 
 ## Shuffle in the face editor (0.5.13)
 

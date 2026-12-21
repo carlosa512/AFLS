@@ -1423,7 +1423,6 @@ function newCoach(league: League, rng: Rng, chair: Chair, youth: number, veteran
   const { firstName, lastName } = newIdentity(rng, { kind: 'coach', role: chair.role });
   const c: Coach = {
     id: league.nextCoachId++,
-    portraitVersion: 2,
     firstName,
     lastName,
     role: chair.role,

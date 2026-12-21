@@ -205,6 +205,8 @@ export function ageMarks(f: { woman: boolean; age: number; skin: string }) {
 // The closer pair (index 3) comes only from the close roll, so every other
 // face keeps its spacing.
 const closeSet = (spacing: number, closer: number) => (spacing === 0 && closer === 0 ? 3 : spacing);
+/** The rolls a person in the save uses: absent is the current ones (`PortraitGeneration`). */
+export const portraitRolls = (person: { portraitVersion?: 1 }): 1 | 2 => person.portraitVersion ?? 2;
 export function features(
   id: string,
   age: number,

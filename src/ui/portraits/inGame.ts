@@ -18,7 +18,7 @@ import { coldGame, gearOf } from '../playerGear';
 import { STAFF_FAMILY } from '../staffLook';
 import { uniformFor } from '../uniform';
 import { choicesOf, drawnEdit, faceOf, mouthOf, outfitOf, type Choices } from './choices';
-import { features, keepsScar, type Face } from './face';
+import { features, keepsScar, portraitRolls, type Face } from './face';
 import type { FaceLook } from './GameFace';
 import { outfitFor, paletteFor, type Mouth } from './look';
 import type { StaffJob } from './staff';
@@ -45,7 +45,7 @@ export function playerFace(league: League | null, player: Player, team: Team | n
   const dressed = role === 'pro' && team && league ? uniformFor(league, team, game) : null;
   return {
     identity: 'P' + player.id,
-    portraitVersion: player.portraitVersion,
+    portraitVersion: portraitRolls(player),
     role,
     colors: paletteFor(player, role, colorsOf(team)),
     age: player.age,
@@ -62,7 +62,7 @@ export function playerFace(league: League | null, player: Player, team: Team | n
     ...(player.look &&
       playerLook(
         player.look,
-        features('P' + player.id, player.age, player.weightLb, false, false, player.portraitVersion),
+        features('P' + player.id, player.age, player.weightLb, false, false, portraitRolls(player)),
         'P' + player.id,
       )),
   };
@@ -122,7 +122,7 @@ export function staffOwn(league: League | null, person: StaffPerson): StaffOwn {
     const played = league?.players[playedAs];
     const identity = 'P' + playedAs;
     const rolled = {
-      ...features(identity, person.age, played?.weightLb ?? 225, false, false, played?.portraitVersion),
+      ...features(identity, person.age, played?.weightLb ?? 225, false, false, portraitRolls(played ?? person)),
     };
     rolled.earring = studsOnly(rolled.earring);
     const look = played?.look && {
@@ -134,7 +134,7 @@ export function staffOwn(league: League | null, person: StaffPerson): StaffOwn {
     return { identity, job, woman: false, face, own: choicesOf(face), ownMouth: mouthOf(edit), played };
   }
   const identity = gm ? person.appearanceId : `${STAFF_RECORDS[family!]}:${person.id}`;
-  const face = features(identity, person.age, 225, woman, true, person.portraitVersion);
+  const face = features(identity, person.age, 225, woman, true, portraitRolls(person));
   if (face.detail === 4 && !keepsScar(identity, job)) face.detail = 0;
   return { identity, job, woman, face, own: choicesOf(face) };
 }
@@ -164,7 +164,7 @@ export function staffFace(league: League | null, person: Coach | Medic | Staff):
   const look: FaceLook = {
     identity: `${STAFF_RECORDS[family]}:${person.id}`,
     role,
-    portraitVersion: person.portraitVersion,
+    portraitVersion: portraitRolls(person),
     colors: colorsOf(team),
     age: person.age,
     woman: 'woman' in person && person.woman === true,
@@ -186,7 +186,7 @@ export function staffFace(league: League | null, person: Coach | Medic | Staff):
 export function gmFace(league: League, gm: GeneralManager): FaceLook {
   return {
     identity: gm.appearanceId,
-    portraitVersion: gm.portraitVersion,
+    portraitVersion: portraitRolls(gm),
     role: 'gm',
     colors: colorsOf(gm.teamId === null ? null : league.teams[gm.teamId]),
     age: gm.age,

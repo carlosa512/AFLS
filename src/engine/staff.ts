@@ -324,7 +324,6 @@ function newStaff(
 ): Staff {
   const s: Staff = {
     id: league.nextStaffId++,
-    portraitVersion: 2,
     // the name and whether she's a woman are drawn together, so they always agree
     ...newIdentity(rng, { kind: 'scout', role }),
     role,

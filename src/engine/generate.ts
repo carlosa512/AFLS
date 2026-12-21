@@ -62,7 +62,7 @@ import type { Contract, DraftPick, GmTraits, League, Personality, Player, Positi
 import { ATTRIBUTES, POSITIONS } from './types';
 import { generateAgents } from './agents';
 
-export const SAVE_VERSION = 110;
+export const SAVE_VERSION = 111;
 /** 2026 salary cap, in thousands of dollars. */
 export const SALARY_CAP = BASE_CAP;
 export { DRAFT_ROUNDS, MAX_FUTURE_DRAFT_YEARS };
@@ -182,7 +182,6 @@ export function generatePlayer(rng: Rng, spec: PlayerSpec): Player {
   const build = rollSize(rng, position, spec.founding ? 'founding' : 'arrival');
   const player: Player = {
     id: spec.id,
-    portraitVersion: 2,
     firstName,
     lastName,
     position,

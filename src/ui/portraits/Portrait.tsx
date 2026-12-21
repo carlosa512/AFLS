@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { PortraitGeneration, Gear, NumberFont, SleeveStyle } from '../../engine/types';
+import type { Gear, NumberFont, SleeveStyle } from '../../engine/types';
 import { kitFor, type Kit, type TeamColors } from '../color';
 import { pick } from '../staffLook';
 import {
@@ -42,7 +42,12 @@ import { Blazer, cutFor, Dress, Necklace, showsSkin, SUIT_CLOTH, tailorFor, type
 import { HALL } from './hall';
 
 export type Role = Outfit | StaffJob;
-export interface PortraitProps extends PortraitGeneration {
+export interface PortraitProps {
+  /**
+   * The feature rolls to draw: 2 the current ones, absent or 1 the original (the studio's saved looks). The game
+   * passes a person's through `portraitRolls`, as the save leaves the current ones out.
+   */
+  portraitVersion?: 1 | 2;
   identity: string;
   role: Role;
   colors: TeamColors;

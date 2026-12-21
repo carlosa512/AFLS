@@ -318,9 +318,13 @@ export interface Gear {
   wristband?: { side: 'left' | 'right'; color: GearColor };
 }
 
-/** Absent in older saves. Keeps the original feature rolls while all versions share drawing fixes. */
+/**
+ * Which feature rolls a face uses; all versions share the drawing fixes. Absent is the current rolls (2), so a new
+ * person stores nothing (the save-size budget). `1` marks someone from a save before them (v111): he keeps his
+ * original face. Read it through `portraitRolls` (`ui/portraits/face.tsx`).
+ */
 export interface PortraitGeneration {
-  portraitVersion?: 2;
+  portraitVersion?: 1;
 }
 
 /**

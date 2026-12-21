@@ -28,6 +28,9 @@ import { acceptSquadOffer, promoteSquadPlayer, releaseSquadPlayer, squadPromotio
 import { initialService } from './service';
 import { settleSquadPayroll, squadPayroll } from './payroll';
 
+// v111 marks everyone in an older save with the original portrait rolls (`portraitVersion: 1`): set that mark aside.
+const unmarked = <T>(v: T): T => JSON.parse(JSON.stringify(v, (k, x) => (k === 'portraitVersion' ? undefined : x)));
+
 const template = createLeague({ seed: 'call-up-tests', personnel: true, userTeamId: 0 });
 let l: League;
 let g: Game;
@@ -291,7 +294,7 @@ describe('temporary call-ups and durable history', () => {
     expect(m.version).toBe(SAVE_VERSION);
     expect(m.personnel?.enabled).toBe(false);
     expect(m.personnel?.elevations).toBeUndefined();
-    expect(JSON.stringify(m.players)).toBe(before);
+    expect(JSON.stringify(unmarked(m.players))).toBe(before);
     expect(m.games.every((g) => !g.personnel)).toBe(true);
   });
 });

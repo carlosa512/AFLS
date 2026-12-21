@@ -279,7 +279,6 @@ const MARKET_SIZE: Record<MedicRole, number> = { doctor: 8, physio: 14, scientis
 function newMedic(league: League, rng: Rng, role: MedicRole, physio: number, science: number, age: number): Medic {
   const m: Medic = {
     id: league.nextMedicId++,
-    portraitVersion: 2,
     // the name and whether she's a woman are drawn together, so they always agree
     ...newIdentity(rng, { kind: 'medic', role }),
     role,

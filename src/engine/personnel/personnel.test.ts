@@ -28,6 +28,11 @@ import { creditService, initialService, recordGameService, rollService, serviceS
 
 const template = createLeague({ seed: 'personnel-foundation' });
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+/** v111: everyone in an older save keeps the original portrait rolls (`portraitVersion: 1`). */
+const markOriginalFaces = (l: League) => {
+  for (const people of [l.players, l.staff, l.coaches, l.retiredCoaches, l.medics, l.gms])
+    for (const p of Object.values(people ?? {})) p.portraitVersion = 1;
+};
 let league: League;
 beforeEach(() => {
   league = copy(template);
@@ -198,11 +203,12 @@ describe('migration and collection', () => {
     const p = league.players[t.depthChart.QB[0]];
     p.ir = { season: 2026, week: 1, weeks: 0 };
     const before = copy(league);
-    // v55 moves builds onto the curves and v56 rolls the gem; nothing else changes.
+    // v55 moves builds onto the curves, v56 rolls the gem and v111 marks the original portrait rolls; nothing else changes.
     for (const p of Object.values(before.players)) {
       toCurve(p);
       if (rollGem(p)) p.playsBig = true;
     }
+    markOriginalFaces(before);
     expect(migrateLeague(league)).toBe(league);
     const stripped = copy(league);
     delete stripped.personnel;
@@ -221,6 +227,7 @@ describe('migration and collection', () => {
       toCurve(p);
       if (rollGem(p)) p.playsBig = true;
     }
+    markOriginalFaces(before);
     migrateLeague(league);
     expect({ ...league, version: 47 }).toEqual(before);
     expect(league.version).toBe(SAVE_VERSION);

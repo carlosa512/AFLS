@@ -5,7 +5,7 @@ import { slimRetired } from '../engine/roster';
 import type { Gear, GeneralManager, Player, Staff, StaffEdit } from '../engine/types';
 import { draftFor, FaceEditor, outfitChanges, pickTone, sleeveRows, StaffFaceEditor, withSleeves } from './faceEditor';
 import { choicesOf, cutsOffered, GARMENT_NAMES } from './portraits/choices';
-import { features } from './portraits/face';
+import { features, portraitRolls } from './portraits/face';
 import { tailoring } from './portraits/office';
 import { StaffLookForm } from './staffEditor';
 import { staffGarment } from './portraits/staff';
@@ -13,7 +13,7 @@ import { staffGarment } from './portraits/staff';
 const l = createLeague({ seed: 'face-editor' });
 const players = Object.values(l.players).filter((p) => p.teamId !== null && !p.retired);
 const pro = players[0];
-const ownOf = (p: Player) => choicesOf(features('P' + p.id, p.age, p.weightLb, false, false, p.portraitVersion));
+const ownOf = (p: Player) => choicesOf(features('P' + p.id, p.age, p.weightLb, false, false, portraitRolls(p)));
 const toned = (tone: number) => players.find((p) => ownOf(p).tone === tone)!;
 const noop = () => {};
 const editor = (p: Player) =>
@@ -222,7 +222,7 @@ describe('The staff editor (round 3)', () => {
   it('a coach who played is offered studs only, his hoops among them as a stud in each ear', () => {
     const base = Object.values(l.coaches)[0];
     const played = players.find(
-      (p) => features('P' + p.id, base.age, p.weightLb, false, false, p.portraitVersion).earring === 3,
+      (p) => features('P' + p.id, base.age, p.weightLb, false, false, portraitRolls(p)).earring === 3,
     )!;
     const html = staff({ ...base, playerId: played.id });
     expect(options(html, 'Earrings')).toEqual(['None', 'Left stud', 'Right stud', 'Both studs']);
@@ -238,7 +238,7 @@ describe('The staff editor (round 3)', () => {
   it('a coach who played: no stud rows for a nose stud staff never wear', () => {
     const base = Object.values(l.coaches)[0];
     const played = players.find((p) => {
-      const f = features('P' + p.id, base.age, p.weightLb, false, false, p.portraitVersion);
+      const f = features('P' + p.id, base.age, p.weightLb, false, false, portraitRolls(p));
       return f.piercing && !f.earring;
     })!;
     const html = staff({ ...base, playerId: played.id });

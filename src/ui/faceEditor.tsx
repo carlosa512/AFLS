@@ -30,7 +30,7 @@ import {
   type Choices,
   type Wearer,
 } from './portraits/choices';
-import { earsHidden, features, hoopsHidden, keepsScar, piercingIds } from './portraits/face';
+import { earsHidden, features, hoopsHidden, keepsScar, piercingIds, portraitRolls } from './portraits/face';
 import { DRAWN_SLEEVES } from './portraits/kits';
 import { staffOwn } from './portraits/inGame';
 import { outfitFor } from './portraits/look';
@@ -98,7 +98,7 @@ export function pickTone(choices: Choices, tone: number, own: Choices, woman = f
 
 /** His face as the game draws it, as choices: the generator's roll, less a scar his outfit doesn't keep. */
 function ownChoices(league: League, p: Player): Choices {
-  const own = choicesOf(features('P' + p.id, p.age, p.weightLb, false, false, p.portraitVersion));
+  const own = choicesOf(features('P' + p.id, p.age, p.weightLb, false, false, portraitRolls(p)));
   if (own.detail === 4 && !keepsScar('P' + p.id, outfitFor(league, p))) own.detail = 0;
   return own;
 }
