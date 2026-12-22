@@ -109,18 +109,19 @@ export function weekMove(league: League, p: Player): number | null {
 export const inCollegeSeason = (league: League): boolean =>
   !!league.college && league.college.revealed < COLLEGE_WEEKS.final;
 
-/** Add or take off the watch list, for anyone a toggle could add or already on it. */
-export function WatchToggle({ league, player }: { league: League; player: Player }) {
+/** Add or take off the watch list, for anyone a toggle could add or already on it. `short` is the eye alone. */
+export function WatchToggle({ league, player, short }: { league: League; player: Player; short?: boolean }) {
   const on = isWatched(league, player.id);
   if (!on && !canWatch(league, player)) return null;
   return (
     <button
-      className="btn btn-sm"
+      className={short ? 'btn btn-sm watch-short' : 'btn btn-sm'}
       aria-pressed={on}
+      aria-label={short ? 'On your watch list' : undefined}
       title={on ? 'Take him off your watch list' : 'Add him to your watch list'}
       onClick={() => store.mutate((l) => void toggleWatch(l, player.id))}
     >
-      <Icon name="eye" /> {on ? 'Watching' : 'Watch'}
+      <Icon name="eye" /> {!short && (on ? 'Watching' : 'Watch')}
     </button>
   );
 }

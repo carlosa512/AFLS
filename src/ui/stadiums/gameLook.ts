@@ -81,8 +81,8 @@ export function gameStadium(league: League, game: Game, weather: Weather): Stadi
 }
 
 /** A stand-in for a caller with no game to read: the club's building on a clear afternoon, four seats in five taken. */
-export function plainView(abbrev: string, colors: [string, string]): StadiumView {
-  const building = buildingFor(abbrev, 0, colors);
+export function plainView(abbrev: string, colors: [string, string], season = 0): StadiumView {
+  const building = buildingFor(abbrev, season, colors);
   return {
     building,
     colors,

@@ -18,6 +18,16 @@ function emit() {
   for (const l of listeners) l();
 }
 
+/** After any change: the mail it brings, then the screens and the autosave. */
+function settle(l: League) {
+  // Whatever you just did (a trade, a signing, a talk answered) counts in each room's chemistry from here on.
+  freshChemistry(l);
+  freshStaff(l);
+  deliverMail(l);
+  emit();
+  scheduleSave();
+}
+
 export const store = {
   get: () => league,
   set(next: League | null) {
@@ -29,12 +39,16 @@ export const store = {
   mutate(fn: (l: League) => void) {
     if (!league) return;
     fn(league);
-    // Whatever you just did (a trade, a signing, a talk answered) counts in each room's chemistry from here on.
-    freshChemistry(league);
-    freshStaff(league);
-    deliverMail(league);
-    emit();
-    scheduleSave();
+    settle(league);
+  },
+  /** The same for a long job that hands back between its parts: shown, mailed and saved only once it is whole. */
+  *mutateInParts<T>(fn: (l: League) => Iterable<T>): Generator<T, void> {
+    if (!league) return;
+    // What you did just before is saved now: a save falling due between two parts would keep half of this job.
+    if (saveTimer) void writeSave(league);
+    clearSave();
+    yield* fn(league);
+    settle(league);
   },
   subscribe(listener: () => void) {
     listeners.add(listener);
@@ -81,12 +95,14 @@ export async function loadSave(): Promise<League | null> {
 }
 
 async function writeSave(data: League | null): Promise<void> {
+  // Copied out now, before storage opens: by then a sim may be halfway through a week.
+  const json = data && JSON.stringify(data);
   try {
     const db = await openDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const os = tx.objectStore(STORE_NAME);
-      if (data) os.put(JSON.stringify(data), SAVE_KEY);
+      if (json) os.put(json, SAVE_KEY);
       else os.delete(SAVE_KEY);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
@@ -97,7 +113,14 @@ async function writeSave(data: League | null): Promise<void> {
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
-function scheduleSave() {
+function clearSave() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => void writeSave(league), 400);
+  saveTimer = undefined;
+}
+function scheduleSave() {
+  clearSave();
+  saveTimer = setTimeout(() => {
+    saveTimer = undefined;
+    void writeSave(league);
+  }, 400);
 }

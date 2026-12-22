@@ -7,8 +7,10 @@ import { medicalGrades } from '../../engine/medical';
 import { teamRatings } from '../../engine/roster';
 import { departmentGrades, ownerBudgetNote } from '../../engine/staff';
 import { Rating, TeamChip } from '../components';
+import { Icon } from '../icons';
 import { live } from '../live';
-import { LoadBackupButton } from '../saves';
+import { loading } from '../loading';
+import { LoadBackupButton, ReplaceCareer } from '../saves';
 import { store } from '../store';
 import { VersionTag } from '../versionHistory';
 
@@ -79,7 +81,8 @@ export function StartingGmFields({ value, onChange }: { value: StartingGm; onCha
   );
 }
 
-export function NewGame() {
+/** `onBack` leaves for the title screen; a career already going is kept until this one starts (`onStarted`). */
+export function NewGame({ onBack, onStarted }: { onBack?: () => void; onStarted?: () => void }) {
   // One preview league, so you can weigh the clubs before you commit. This is the one screen that shows a club's
   // true overall: you haven't taken a job yet, so there are no scouts of yours to read it through, and choosing
   // a project (a contender or a rebuild) is the decision this screen is for. Just the headline, no unit breakdown.
@@ -104,18 +107,37 @@ export function NewGame() {
   const gm = picked === null ? null : (gms[picked] ?? startingGm(preview.gms[preview.teams[picked].gmId!]));
   const gmProblem = gm && gmStartProblem(gm.firstName, gm.lastName, gm.age);
 
-  const start = () => {
-    if (picked === null || !gm || gmProblem) return;
-    live.clear();
-    store.set(startCareer(seed, picked, gm));
-  };
-
   const pickedTeam = picked === null ? null : preview.teams[picked];
+  const current = store.get();
+  const [asking, setAsking] = useState(false);
+
+  const start = () => {
+    if (picked === null || !pickedTeam || !gm || gmProblem) return;
+    setAsking(false);
+    void loading.run(
+      {
+        eyebrow: `${preview.season} season`,
+        title: 'Building your league',
+        line: `${pickedTeam.city} ${pickedTeam.name}`,
+        colors: pickedTeam.colors,
+      },
+      () => {
+        live.clear();
+        store.set(startCareer(seed, picked, gm));
+        onStarted?.();
+      },
+    );
+  };
 
   return (
     <>
       <main className="wrap" style={{ paddingBlock: '8px 32px', display: 'grid', gap: 24 }}>
         <div className="title-block">
+          {onBack && (
+            <button className="btn btn-sm btn-ghost new-back" onClick={onBack}>
+              <Icon name="chevron-left" /> Back
+            </button>
+          )}
           <span className="eyebrow">
             {preview.name} · {preview.season} season · <VersionTag className="eyebrow-version" />
           </span>
@@ -189,13 +211,25 @@ export function NewGame() {
             <StartingGmFields value={gm} onChange={(v) => setGms((all) => ({ ...all, [picked]: v }))} />
           )}
           <div className="row">
-            <LoadBackupButton className="btn" />
-            <button className="btn btn-primary" disabled={picked === null || !!gmProblem} onClick={start}>
+            <LoadBackupButton className="btn" onLoaded={onStarted} />
+            <button
+              className="btn btn-primary"
+              disabled={picked === null || !!gmProblem}
+              onClick={current ? () => setAsking(true) : start}
+            >
               Start career
             </button>
           </div>
         </div>
       </div>
+      {asking && current && pickedTeam && (
+        <ReplaceCareer current={current} ok="Start career" onReplace={start} onClose={() => setAsking(false)}>
+          A new career with the{' '}
+          <strong>
+            {pickedTeam.city} {pickedTeam.name}
+          </strong>
+        </ReplaceCareer>
+      )}
     </>
   );
 }

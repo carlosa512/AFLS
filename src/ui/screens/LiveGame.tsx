@@ -6,6 +6,7 @@ import { useNav } from '../App';
 import { TeamChip, MoreLink } from '../components';
 import { gameClock, weekLabel } from '../format';
 import { live, useLive } from '../live';
+import { loading, weekWait } from '../loading';
 import { stopsAt } from '../highlights';
 import {
   DownBar,
@@ -84,8 +85,10 @@ export function LiveGame({ league }: { league: League }) {
   const speed = all22 ? allSpeed(s.speed) : s.speed;
   const label = game.playoffRound ? ROUND_NAMES[game.playoffRound] : weekLabel(game.week);
 
+  /** Records the game and plays the rest of the week. */
+  const finish = () => void loading.run(weekWait(league, game), () => live.finish());
   const step = () => {
-    if (!live.advance()) live.finish();
+    if (!live.advance()) finish();
   };
   /** Past the plays the highlight level skips (they land in the log together, still), or on to the next snap. */
   const next = () => {
@@ -129,7 +132,7 @@ export function LiveGame({ league }: { league: League }) {
   };
   const simToFinal = () => {
     clearTimeout(timer.current);
-    live.finish();
+    finish();
   };
 
   const result = s.finished ? game.result : undefined;

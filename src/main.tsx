@@ -3,7 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { migrateLeague } from './engine/migrate';
 import type { League } from './engine/types';
 import { App } from './ui/App';
+import { enter } from './ui/entered';
+import { keepOnDevice } from './ui/install';
+import { LoadingHost } from './ui/loading';
 import { loadSave, store } from './ui/store';
+import { watchZoom } from './ui/zoom';
 import './styles.css';
 
 interface HotApi {
@@ -27,14 +31,20 @@ function leagueFromHot(data: unknown): League | null {
 }
 
 async function start(hotData: unknown) {
-  const saved = leagueFromHot(hotData) ?? (await loadSave());
+  watchZoom();
+  const kept = leagueFromHot(hotData);
+  // A live update mid-visit goes on where it was, not back to the title screen.
+  if (kept) enter();
+  const saved = kept ?? (await loadSave());
   const league = saved && migrateLeague(saved);
   if (league) store.set(league);
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />
+      <LoadingHost />
     </StrictMode>,
   );
+  keepOnDevice();
 }
 
 // When the page is hosted as a shared artifact, keep the career across live updates.

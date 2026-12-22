@@ -22,6 +22,7 @@ import { simulateGame, startGame, type LiveGame } from './match/gameSim';
 import { developWeek } from './development';
 import { applyInjury, injuryWeek } from './injuries';
 import { simOffseason } from './offseason';
+import { runThrough } from './steps';
 import { quirkWeek, recordForm } from './quirks';
 import { expireOffers, marketMoment, recheckOffers, weekMoment } from './trade';
 import { syncDepthChart, teamPlayers, isAvailable } from './roster';
@@ -286,7 +287,11 @@ function finishSeason(league: League) {
   league.phase = 'complete';
 }
 
-export function simToEndOfRegularSeason(league: League, stopForJob = false) {
+/**
+ * A long sim a week at a time, for a screen that shows how far along it is: it hands back between weeks, and whoever
+ * runs it through gets the same league as `simToEndOfRegularSeason`, which does.
+ */
+export function* regularSeasonWeeks(league: League, stopForJob = false): Generator<void> {
   const appointment = league.gms[league.userGmId]?.appointments.length;
   const team = league.gms[league.userGmId]?.teamId;
   while (league.phase === 'regular') {
@@ -295,12 +300,25 @@ export function simToEndOfRegularSeason(league: League, stopForJob = false) {
       stopForJob &&
       (league.gms[league.userGmId]?.teamId !== team || league.gms[league.userGmId]?.appointments.length !== appointment)
     )
-      break;
+      return;
+    yield;
   }
 }
 
+/** The rest of the season, title game included, a week at a time. */
+export function* seasonWeeks(league: League): Generator<void> {
+  while (league.phase !== 'complete') {
+    playWeek(league);
+    yield;
+  }
+}
+
+export function simToEndOfRegularSeason(league: League, stopForJob = false) {
+  runThrough(regularSeasonWeeks(league, stopForJob));
+}
+
 export function simToEndOfSeason(league: League) {
-  while (league.phase !== 'complete') playWeek(league);
+  runThrough(seasonWeeks(league));
 }
 
 export function champion(league: League, season = league.season) {

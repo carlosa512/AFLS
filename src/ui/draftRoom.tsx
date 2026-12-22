@@ -60,17 +60,22 @@ export function useDraftRoom(league: League, enabled = true): DraftRoom | null {
 /** Your pick: only while you have a team (between jobs, the club you last looked at isn't yours). */
 const isMine = (league: League, pk: DraftPick) => employed(league) && pk.ownerId === league.userTeamId;
 
-const WIDE = '(min-width: 1290px)';
-const wideNow = () => matchMedia(WIDE).matches;
-const onWide = (fn: () => void) => {
-  const q = matchMedia(WIDE);
-  q.addEventListener('change', fn);
-  return () => q.removeEventListener('change', fn);
-};
-/** Whether the screen is wide enough for the rail (1,290 pixels, as in `styles.css`); null before it can know. */
-export function useWide(): boolean | null {
-  return useSyncExternalStore(onWide, wideNow, () => null);
+/** Follows a media query; null before it can know (a static render). */
+function useMedia(query: string): boolean | null {
+  return useSyncExternalStore(
+    (fn) => {
+      const q = matchMedia(query);
+      q.addEventListener('change', fn);
+      return () => q.removeEventListener('change', fn);
+    },
+    () => matchMedia(query).matches,
+    () => null,
+  );
 }
+/** Whether the screen is wide enough for the rail (1,290 pixels, as in `styles.css`); null before it can know. */
+export const useWide = () => useMedia('(min-width: 1290px)');
+/** A phone held upright, by its width: a table's row reads in two lines there. */
+export const useNarrow = () => useMedia('(max-width: 640px)') === true;
 /** What the draft room draws: the rail when wide, the strip and the lineup panel when narrow, both until it knows. */
 export const drawn = (wide: boolean | null) => ({ rail: wide !== false, narrow: wide !== true });
 

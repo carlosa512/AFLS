@@ -14,12 +14,33 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23151a21'/%3E%3Cg transform='rotate(-38 32 32)'%3E%3Cellipse cx='32' cy='32' rx='26' ry='15' fill='%23b4602f'/%3E%3Cpath d='M14 32h36' stroke='%23f4f1ea' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M23 28v8M29 28v8M35 28v8M41 28v8' stroke='%23f4f1ea' stroke-width='2.5' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"
     />
-    <!-- The saved theme (ui/theme.tsx), applied before the first paint so a dark choice never flashes light. -->
-    <script>
+    <!-- Added to a phone's Home Screen it is an app of its own: its icon, full screen, under the phone's clock
+         (styles.css keeps a dark strip behind it). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="AFLS" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- The saved theme (ui/theme.tsx) and zoom (ui/zoom.tsx), applied before the first paint so neither jumps. -->
+    <script id="early">
       try {
         var t = localStorage.getItem('afls-theme');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
       } catch (e) {}
+      var viewport = document.querySelector('meta[name="viewport"]');
+      if (viewport && matchMedia('(pointer: coarse)').matches) {
+        var sideways = matchMedia('(orientation: landscape)').matches;
+        var zoom = null;
+        try {
+          zoom = localStorage.getItem(sideways ? 'afls-zoom-sideways' : 'afls-zoom-upright');
+        } catch (e) {}
+        if (['0.8', '0.9', '1', '1.1'].indexOf(zoom) < 0)
+          zoom = sideways && Math.min(screen.width, screen.height) < 500 ? '0.9' : '1';
+        viewport.content =
+          (zoom === '1' ? 'width=device-width, initial-scale=1' : 'initial-scale=' + zoom) + ', viewport-fit=cover';
+        document.documentElement.style.setProperty('--zoom', zoom);
+      }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,7 +50,23 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- What shows while the game's code and your career load: the title screen's football and background. -->
+    <div id="root">
+      <div style="position: fixed; inset: 0; display: grid; place-items: center; background: #0d1210">
+        <svg width="72" height="72" viewBox="0 0 64 64" role="img" aria-label="Loading">
+          <g transform="rotate(-38 32 32)">
+            <ellipse cx="32" cy="32" rx="28" ry="16.5" fill="#b4602f" />
+            <path
+              d="M14 32h36M23 28v8M29 28v8M35 28v8M41 28v8"
+              fill="none"
+              stroke="#f4f1ea"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            />
+          </g>
+        </svg>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
