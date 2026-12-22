@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.15',
+    date: '2026-12-22',
+    title: 'AFLS on your iPhone',
+    text: 'In Safari, tap Share, then Add to Home Screen: it opens full screen, upright or sideways, even with no signal. New title, loading and matchup screens too, and a Zoom setting on Home.',
+  },
+  {
     version: '0.5.14',
     date: '2026-12-21',
     title: 'A Hall of Fame, and real goodbyes',

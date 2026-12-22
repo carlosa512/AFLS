@@ -2198,6 +2198,10 @@ select {
   color: #fff;
 }
 /* A card over the whole field: a quarter's end in a line, the half and the final with the game's numbers. */
+/* The card's words are light and its buttons are the theme's own, so they need the theme's ink. */
+.moment-card .btn:not(.btn-primary) {
+  color: var(--ink);
+}
 .moment-card {
   position: absolute;
   inset: 0;
@@ -2606,6 +2610,109 @@ main.wrap:has(.game-stage) {
     max-width: none;
   }
 }
+/* A phone held sideways: the field takes the height there is, and what sat above and under it stands in a column beside
+   it, so a game plays without a scroll. 122px: the slim bar, the scorebug and a little air. The stage hands its parts
+   to the page's own grid, where the view's switch can share the viewer's place, at the foot of that column. */
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+  main.wrap:has(.game-stage) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding-block: 8px 24px;
+  }
+  .game-stage {
+    display: contents;
+  }
+  .viewer-top,
+  .game-stage > .viewer,
+  .game-stage > .stage-mid {
+    grid-area: 1 / 1;
+  }
+  .viewer-top {
+    z-index: 2;
+    align-self: end;
+    justify-self: end;
+    flex-wrap: nowrap;
+    gap: 6px;
+    width: 280px;
+    padding: 0 10px 10px;
+  }
+  .viewer-top > .row {
+    flex-wrap: nowrap;
+    /* Over the page's own gap, set on the element. */
+    gap: 6px !important;
+  }
+  .viewer-top .btn-ghost {
+    color: var(--scene-ink);
+  }
+  .viewer-top .btn-ghost svg {
+    display: none;
+  }
+  .viewer-top .btn,
+  .viewer-top .seg button {
+    padding-inline: 5px;
+    font-size: var(--step--1);
+    white-space: nowrap;
+  }
+  .game-stage .viewer {
+    --field: min(calc((100dvh - 122px - env(safe-area-inset-top, 0px)) * 1.914), calc(100% - 280px));
+    max-width: none;
+    display: grid;
+    grid-template-columns: var(--field) minmax(0, 1fr);
+    /* The scorebug's own row, so a down that takes two lines never pushes the field lower. */
+    grid-template-rows: 54px auto minmax(0, 1fr);
+  }
+  .game-stage .viewer-bug {
+    grid-area: 1 / 1;
+  }
+  .game-stage .viewer-scene {
+    grid-area: 2 / 1 / span 2;
+    align-self: start;
+  }
+  .game-stage .viewer-sit {
+    grid-area: 1 / 2 / span 2;
+    background: none;
+  }
+  .game-stage .tl {
+    grid-area: 3 / 2;
+    align-content: start;
+    /* Clear of the view's switch. */
+    padding-block: 4px 56px;
+  }
+  .game-stage .tl-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .game-stage .tl-transport {
+    justify-content: center;
+  }
+  .game-stage .tl-key {
+    display: none;
+  }
+  /* A card taller than a short field starts at its top and runs on down, its buttons in reach; one too wide for it
+     takes some of the column. */
+  .game-stage .moment-card:not(.small) {
+    z-index: 1;
+    right: auto;
+    bottom: auto;
+    width: max(100%, 440px);
+    min-height: 100%;
+    padding: 10px;
+  }
+  /* 143px: from the top of the screen to the card, and air under it. */
+  .game-stage .moment-card:not(.small) .mc-in {
+    max-height: calc(100dvh - 143px - env(safe-area-inset-top, 0px));
+    overflow-y: auto;
+  }
+  .game-stage .moment-card .mc-btns {
+    position: sticky;
+    bottom: -1px;
+    padding-top: 8px;
+    background: var(--scene-panel);
+  }
+  .game-stage .viewer {
+    min-height: calc(100dvh - 75px - env(safe-area-inset-top, 0px));
+  }
+}
 /* The panels are part of the night scene, like the viewer, in both themes. */
 .rail-card {
   display: grid;
@@ -2782,6 +2889,9 @@ main.wrap:has(.game-stage) {
 /* ───────── the game timeline: drives on the clock, the buttons riding on it ───────── */
 .viewer-top {
   justify-content: flex-end;
+}
+.viewer-top.replay {
+  justify-content: space-between;
 }
 .tl {
   position: relative;

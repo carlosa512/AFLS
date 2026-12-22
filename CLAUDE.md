@@ -255,7 +255,8 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   `docs/research/college-honors.md`): schools, standout lines, honors, the consensus's moves and what a class carries
   into draft day. Run it after changing `college.ts`, `collegeBoard.ts`, `collegeHonors.ts`, `collegeTuning.ts` or
   `collegeLines.ts`. Nothing may be ✗.
-- `npm run build` — web build to `dist/`
+- `npm run build` — web build to `dist/`, with the worker that opens the game with no signal (`scripts/offline.ts` writes
+  `sw.js` from the files the build made; the page is asked for fresh first, so a new version shows on the next open)
 - `npm run build:single` — one self-contained page at `dist-single/afls.html` (for sharing/previews)
 
 ## Architecture
@@ -761,6 +762,14 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   on the dialog, the disabled button or the tooltip where it decides something; a few words where they do, else a
   plain sentence. When a
   change adds or edits screen text, run `npm run copy` and read the lines you touched in `.check/copy.txt`.
+  **The app on a phone** (spec `docs/superpowers/specs/2026-12-22-iphone-app-design.md`, rules in `docs/UI.md`'s "On a
+  phone" and "Waiting"): `zoom.tsx` the page's scale through the viewport (`index.html`'s early script applies it before
+  the first paint), `install.ts` running from the Home Screen (`installed`) and kept for no signal (`keepOnDevice`),
+  `entered.ts` whether this visit has passed the title screen (a script that opens the app sets sessionStorage
+  `afls-entered` to skip it), `screens/TitleScreen.tsx`, `screens/Matchup.tsx` (1.5 seconds before your game, a tap
+  skips it) and `loading.tsx`, the cover over a wait. A long sim runs in parts so the bar moves: the engine's generators
+  (`seasonWeeks`, `offseasonSteps`, drained whole by `runThrough` in `engine/steps.ts`) through `store.mutateInParts`,
+  which shows, mails and saves once at the end.
   The game viewer (`screens/GameViewer.tsx` the replay, `LiveGame.tsx` the live game) reads everything around the field
   from the play log through `ui/gameRead.ts`: score by quarter, timeouts, drives, team numbers and player lines through
   the play on screen, for the scorebug (`Scorebug.tsx`), the drive timeline (`GameTimeline.tsx`) and the two panels

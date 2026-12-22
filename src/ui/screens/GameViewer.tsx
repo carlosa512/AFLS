@@ -385,7 +385,7 @@ export function GameViewer({
   );
   return (
     <>
-      <div className="row" style={{ justifyContent: 'space-between' }}>
+      <div className="row viewer-top replay">
         <button className="btn btn-sm btn-ghost" onClick={onBack}>
           <Icon name="back" /> Back
         </button>

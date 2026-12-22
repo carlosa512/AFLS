@@ -8,6 +8,8 @@ import { offline } from './scripts/offline';
 export default defineConfig(({ mode }) => ({
   plugins: mode === 'single' ? [react(), viteSingleFile()] : [react(), offline()],
   base: './',
+  // The single page stands alone: nothing beside it to link to.
+  publicDir: mode === 'single' ? false : 'public',
   build: { outDir: mode === 'single' ? 'dist-single' : 'dist' },
   test: {
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],

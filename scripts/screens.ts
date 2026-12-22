@@ -168,6 +168,8 @@ async function loadSaveIntoApp(page: Page, url: string, raw: string) {
       };
     });
   }, raw);
+  // Past the title screen (`ui/entered.ts`), which stands in front of the game on a first visit.
+  await page.evaluate(() => sessionStorage.setItem('afls-entered', '1'));
   await page.reload({ waitUntil: 'load' });
   // The top bar only exists once a league is loaded (without one the app shows New Game).
   await page.locator('header.topbar').first().waitFor({ state: 'visible', timeout: 60_000 });
