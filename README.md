@@ -93,7 +93,7 @@ npm run dev
 Open the URL it prints.
 
 **On an iPhone:** open the hosted page in Safari, tap Share, then Add to Home Screen. It opens full screen with its own
-icon, turns either way, and plays with no signal. A career lives on one device: move it with Download backup and Load
+icon, turns either way, and plays with no signal once the title screen says "Ready to play offline". A career lives on one device: move it with Download backup and Load
 backup, both under "Start over" on Home.
 
 ## Go deeper

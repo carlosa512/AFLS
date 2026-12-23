@@ -22,12 +22,17 @@ const KEEP = 'afls-${version}';
 const FONTS = 'afls-fonts';
 const FILES = ${JSON.stringify(['./', ...names.filter((n) => n !== 'index.html')])};
 
+// Each file is kept as it lands, so a save cut off by closing the game goes on from there at the next open. The code's
+// names change with what is in them, so the copy the page just downloaded will do; cache: 'reload' goes past the
+// browser's own copies for the rest, so the page kept is this build's.
+const keep = async (cache, file) =>
+  (await cache.match(file)) ?? cache.add(new Request(file, file.startsWith('assets/') ? {} : { cache: 'reload' }));
+
 self.addEventListener('install', (event) => {
-  // cache: 'reload' goes past the browser's own copies, so the page kept is this build's.
   event.waitUntil(
     caches
       .open(KEEP)
-      .then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' }))))
+      .then((cache) => Promise.all(FILES.map((file) => keep(cache, file))))
       .then(() => self.skipWaiting()),
   );
 });

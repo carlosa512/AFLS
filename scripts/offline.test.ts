@@ -11,11 +11,20 @@ function device(source: string, network: (url: string) => Promise<Response>) {
   const kept = new Map<string, Map<string, Response>>();
   const url = (r: Request | string) =>
     new URL(typeof r === 'string' ? r : r.url, 'https://afls.test/').href.split('?')[0];
+  const asked: { file: string; cache?: string }[] = [];
   const open = (name: string) => {
     const files = kept.get(name) ?? kept.set(name, new Map()).get(name)!;
+    const ask = (r: Request) => {
+      asked.push({ file: url(r).replace('https://afls.test/', ''), cache: r.cache });
+      return network(url(r));
+    };
     return {
-      addAll: async (rs: Request[]) =>
-        void (await Promise.all(rs.map(async (r) => files.set(url(r), await network(url(r)))))),
+      add: async (r: Request) => void files.set(url(r), await ask(r)),
+      // All or nothing, as in a browser.
+      addAll: async (rs: Request[]) => {
+        const got = await Promise.all(rs.map(ask));
+        rs.forEach((r, i) => files.set(url(r), got[i]));
+      },
       match: async (r: Request | string) => files.get(url(r))?.clone(),
       put: async (r: Request, body: Response) => void files.set(url(r), body),
     };
@@ -36,8 +45,10 @@ function device(source: string, network: (url: string) => Promise<Response>) {
   class Req {
     url: string;
     method = 'GET';
-    constructor(u: string) {
+    cache?: string;
+    constructor(u: string, o?: { cache?: string }) {
       this.url = url(u);
+      this.cache = o?.cache;
     }
   }
   new Function('self', 'caches', 'fetch', 'Request', source)(self, caches, (r: Request) => network(url(r)), Req);
@@ -52,6 +63,7 @@ function device(source: string, network: (url: string) => Promise<Response>) {
   };
   return {
     kept,
+    asked,
     install: async () => void (await run('install'), await run('activate')),
     get: async (u: string, mode = 'no-cors') =>
       (await run('fetch', { request: { url: url(u), method: 'GET', mode } })) as Response | undefined,
@@ -87,6 +99,30 @@ describe('the offline worker', () => {
     await phone.install();
     network = async () => new Response('sorry', { status: 503 });
     expect(await (await phone.get('./', 'navigate'))!.text()).toBe('kept');
+  });
+
+  it('picks up where it stopped when the game was closed before every file was in', async () => {
+    let network: (url: string) => Promise<Response> = async (u) =>
+      u.endsWith('.js') ? down() : new Response('first try');
+    const phone = device(workerSource(build), (u) => network(u));
+    await expect(phone.install()).rejects.toThrow();
+    phone.asked.length = 0;
+    network = says('second try');
+    await phone.install();
+    expect(phone.asked.map((a) => a.file)).toEqual(['assets/index-1.js']);
+    network = down;
+    expect(await (await phone.get('./', 'navigate'))!.text()).toBe('first try');
+    expect(await (await phone.get('assets/index-1.js'))!.text()).toBe('second try');
+  });
+
+  it("uses the code the page just downloaded, and asks past the browser's copies for names that never change", async () => {
+    const phone = device(workerSource(build), says('x'));
+    await phone.install();
+    expect(phone.asked).toEqual([
+      { file: '', cache: 'reload' },
+      { file: 'assets/index-1.js', cache: undefined },
+      { file: 'icons/icon-192.png', cache: 'reload' },
+    ]);
   });
 
   it('lets go of the last version, and keeps the fonts', async () => {

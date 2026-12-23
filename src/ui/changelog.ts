@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.16',
+    date: '2026-12-23',
+    title: 'Playing with no signal, fixed',
+    text: 'Closing the game soon after opening it left nothing saved for offline play. It saves much faster now, and the title screen says when it is ready.',
+  },
+  {
     version: '0.5.15',
     date: '2026-12-22',
     title: 'AFLS on your iPhone',

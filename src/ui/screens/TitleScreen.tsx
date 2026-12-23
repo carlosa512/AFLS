@@ -8,6 +8,7 @@ import { computeRecords } from '../../engine/season/standings';
 import type { League, Team } from '../../engine/types';
 import { TeamChip } from '../components';
 import { PHASE_LABELS, recordText, resultsSeason, weekLabel } from '../format';
+import { type Kept, useKept } from '../install';
 import { Football } from '../loading';
 import { LoadBackupButton } from '../saves';
 import { plainView } from '../stadiums/gameLook';
@@ -27,6 +28,13 @@ export function whereYouAre(league: League): string {
   return `${team.city} ${team.name} · ${when} · ${recordText(record)}`;
 }
 
+const OFFLINE: Record<Kept, string> = {
+  coming: 'Downloading for offline play…',
+  ready: 'Ready to play offline',
+  failed: 'Offline download failed',
+  refused: 'This browser needs a signal to open the game',
+};
+
 /** Whose stadium a visitor with no career sees: a different one each day. */
 const guest = () => TEAM_SEEDS[Math.floor(Date.now() / 86_400_000) % TEAM_SEEDS.length] as unknown as Team;
 
@@ -41,6 +49,7 @@ export function TitleScreen({
   onNew: () => void;
 }) {
   const team = league ? league.teams[league.userTeamId] : guest();
+  const kept = useKept();
   const view = plainView(team.abbrev, team.colors as [string, string], league?.season);
   return (
     <main className="title-screen">
@@ -71,6 +80,11 @@ export function TitleScreen({
             </button>
             <LoadBackupButton className="ts-btn" onLoaded={onContinue} />
           </div>
+          {kept && (
+            <p className="ts-offline" role="status">
+              {OFFLINE[kept]}
+            </p>
+          )}
           <div className="ts-foot">
             <ThemeSelect />
             <ZoomSelect />

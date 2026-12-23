@@ -8475,6 +8475,11 @@ button.tip-pill {
   background: var(--marker);
   color: var(--marker-ink);
 }
+.ts-offline {
+  margin: 0;
+  color: #c9d3cc;
+  font-size: var(--step--1);
+}
 .ts-foot {
   display: flex;
   flex-wrap: wrap;
