@@ -7,7 +7,8 @@ import { pendingWarnings } from '../engine/offseason/race';
 import { GeneralManagers } from './screens/GeneralManagers';
 import { PublicRoster, SpectatorHome } from './screens/GmEmployment';
 import { useEffect, useState } from 'react';
-import { gamesInWeek, playWeek, simToEndOfRegularSeason, simToEndOfSeason, userGame } from '../engine/league';
+import { flushSync } from 'react-dom';
+import { gamesInWeek, playWeek, regularSeasonWeeks, seasonWeeks, userGame } from '../engine/league';
 import { waiversPending } from '../engine/personnel/flow';
 import {
   advanceOffseason,
@@ -16,7 +17,7 @@ import {
   draftToEnd,
   FA_DAYS,
   offseasonBlockers,
-  simOffseason,
+  offseasonSteps,
 } from '../engine/offseason';
 import { editionIds, newEdition, unreadCount } from '../engine/inbox';
 import { computeRecords } from '../engine/season/standings';
@@ -35,6 +36,10 @@ import { Compare } from './screens/Compare';
 import { GameViewer } from './screens/GameViewer';
 import { LiveGame } from './screens/LiveGame';
 import { live, useLive } from './live';
+import { enter, showsTitle } from './entered';
+import { inParts, loading, offseasonStepWait, offseasonWait, weeksAhead, weekWait, type LoadingInfo } from './loading';
+import { Matchup } from './screens/Matchup';
+import { TitleScreen } from './screens/TitleScreen';
 import { Home } from './screens/Home';
 import { Inbox } from './screens/Inbox';
 import { NewGame } from './screens/NewGame';
@@ -72,9 +77,14 @@ const TABS: { view: Route['view']; label: string }[] = [
   { view: 'playoffs', label: SCREEN_NAMES.playoffs },
 ];
 
+/** Work on the league: one job, or a sim that says where it is after each of its parts. */
+type Job = (l: League) => void | Iterable<LoadingInfo>;
+
 interface SimAction {
   label: string;
-  fn: (l: League) => void;
+  fn: Job;
+  /** The loading screen as it starts. */
+  wait: LoadingInfo;
   /** The confirmation dialog. */
   title: string;
   body: string;
@@ -88,6 +98,8 @@ interface Step {
   run: (l: League) => void;
   /** Where to go once it's done. */
   then?: Route;
+  /** What the loading screen says while it runs; none for a step that only takes you to a screen. */
+  doing?: string;
 }
 
 /** The one obvious next action in the offseason calendar. */
@@ -97,6 +109,7 @@ export function offseasonStep(league: League): Step | null {
       return {
         label: `Begin ${league.season + 1} offseason`,
         run: beginOffseason,
+        doing: 'Opening the offseason',
         then: { view: 'office', tab: 'resign' },
       };
     case 'resign':
@@ -134,7 +147,12 @@ export function offseasonStep(league: League): Step | null {
             then: { view: 'office', tab: 'resign' },
           };
       }
-      return { label: 'Open free agency', run: (l) => advanceOffseason(l), then: { view: 'office', tab: 'fa' } };
+      return {
+        label: 'Open free agency',
+        run: (l) => advanceOffseason(l),
+        doing: 'Opening free agency',
+        then: { view: 'office', tab: 'fa' },
+      };
     case 'freeAgency': {
       // The day waits on every agent who called: his letter has the answers (the Free agents tab, if it was deleted).
       const waiting = employed(league) ? pendingWarnings(league) : [];
@@ -150,12 +168,26 @@ export function offseasonStep(league: League): Step | null {
         };
       }
       return league.faDay < FA_DAYS
-        ? { label: `Next free-agency day (${league.faDay}/${FA_DAYS})`, run: (l) => advanceOffseason(l) }
-        : { label: 'Go to the draft', run: (l) => advanceOffseason(l), then: { view: 'office', tab: 'draft' } };
+        ? {
+            label: `Next free-agency day (${league.faDay}/${FA_DAYS})`,
+            run: (l) => advanceOffseason(l),
+            doing: `Free agency, day ${league.faDay}`,
+          }
+        : {
+            label: 'Go to the draft',
+            run: (l) => advanceOffseason(l),
+            doing: `Free agency, day ${league.faDay}`,
+            then: { view: 'office', tab: 'draft' },
+          };
     }
     case 'draft':
       return draftComplete(league)
-        ? { label: 'Start training camp', run: (l) => advanceOffseason(l), then: { view: 'cap' } }
+        ? {
+            label: 'Start training camp',
+            run: (l) => advanceOffseason(l),
+            doing: 'Opening training camp',
+            then: { view: 'cap' },
+          }
         : // Picks still to make: take him to the draft room. Auto-drafting is the second button, and it asks first.
           { label: 'Go to the draft', run: () => {}, then: { view: 'office', tab: 'draft' } };
     case 'preseason':
@@ -164,6 +196,7 @@ export function offseasonStep(league: League): Step | null {
           return {
             label: 'Submit the 53 and open cutdown claims',
             run: (l) => advanceOffseason(l),
+            doing: 'Cut-down day',
             then: { view: 'office', tab: 'waivers' },
           };
         // The men in the starting spots hold the jobs when the season starts: your lineup first, with the chart yours.
@@ -172,11 +205,17 @@ export function offseasonStep(league: League): Step | null {
           return {
             label: 'Resolve claims and start the season',
             run: (l) => advanceOffseason(l),
+            doing: `Starting the ${league.season} season`,
             then: { view: 'home' },
           };
       }
       if (lineupProblem(league)) return { label: 'Set your lineup', run: () => {}, then: { view: 'roster' } };
-      return { label: `Start the ${league.season} season`, run: (l) => advanceOffseason(l), then: { view: 'home' } };
+      return {
+        label: `Start the ${league.season} season`,
+        run: (l) => advanceOffseason(l),
+        doing: `Starting the ${league.season} season`,
+        then: { view: 'home' },
+      };
     default:
       return null;
   }
@@ -218,12 +257,16 @@ function initialRoute(): Route {
 export function App() {
   const league = useLeague();
   useLive();
+  // The title screen, or choosing a team for a new career from it, in front of the game (read before Home's address is
+  // written into the address bar).
+  const [door, setDoor] = useState<'title' | 'new' | null>(() => (showsTitle(location.hash) ? 'title' : null));
   const [route, setRoute] = useState<Route>(initialRoute);
   const [playerId, setPlayerId] = useState<number | null>(null);
   const [staffCard, setStaffCard] = useState<{ kind: StaffKind; id: number } | null>(null);
   const [compareIds, setCompareIds] = useState<number[]>([]);
-  const [busy, setBusy] = useState(false);
   const [confirmSim, setConfirmSim] = useState(false);
+  /** Your game about to start: the matchup is on screen. */
+  const [matchup, setMatchup] = useState<number | null>(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -251,7 +294,27 @@ export function App() {
   // Leaving a game: step back through history when we came here in-app, so Back doesn't bounce into the game again.
   const leaveGame = (back: Route) => (currentDepth() > 0 ? history.back() : navigate(back, true));
 
-  if (!league) return <NewGame />;
+  const open = () => {
+    enter();
+    setDoor(null);
+  };
+  if (door === 'title')
+    return (
+      <>
+        <h1 className="visually-hidden">AFLS</h1>
+        <TitleScreen
+          league={league}
+          onContinue={open}
+          onNew={() =>
+            // Drawing the teams to choose from takes a second or two.
+            void loading.run({ eyebrow: 'New career', title: 'Lining up the teams' }, () =>
+              flushSync(() => setDoor('new')),
+            )
+          }
+        />
+      </>
+    );
+  if (!league || door === 'new') return <NewGame onBack={() => setDoor('title')} onStarted={open} />;
 
   const inGame = route.view === 'game' || route.view === 'watch';
   const nav: Nav = {
@@ -294,37 +357,42 @@ export function App() {
   const step = offseasonStep(league);
   const unread = unreadCount(league);
 
-  // Run long sims after a paint so the button can show its busy state. A step that filed an SNN edition (a week played,
-  // one of the offseason's big days) opens the inbox on it, so it is read before anything else; else `then`, if any.
-  const run = (fn: (l: League) => void, then?: Route) => {
-    setBusy(true);
-    setTimeout(() => {
-      const before = editionIds(store.get() ?? league);
-      store.mutate(fn);
-      setBusy(false);
+  // Does the work, under the loading screen when it takes a while. A step that filed an SNN edition (a week played, one
+  // of the offseason's big days) opens the inbox on it, so it is read before anything else; else `then`, if any.
+  const run = (job: Job, then?: Route, wait?: LoadingInfo) => {
+    const before = editionIds(store.get() ?? league);
+    const arrive = () => {
       const now = store.get();
       const edition = now && newEdition(now, before);
       if (edition) navigate({ view: 'inbox', messageId: edition });
       else if (then) navigate(then);
-    }, 16);
+    };
+    if (!wait) {
+      store.mutate((l) => void job(l));
+      return arrive();
+    }
+    void loading.run(wait, function* () {
+      yield* store.mutateInParts((l) => job(l) ?? []);
+      arrive();
+    });
   };
 
   const primary = () => {
     if (step) {
-      run(step.run, step.then);
+      run(step.run, step.then, step.doing ? offseasonStepWait(league, step.doing) : undefined);
       return;
     }
     // Your game plays out live; the rest of the week is simulated when it ends.
     if (live.inProgress()) return navigate({ view: 'live' });
     const game = hasJob ? userGame(league) : undefined;
     if (game && !game.result) {
+      // The matchup comes in first and the game is drawn under it: drawing the stadium would hold up its entrance.
       live.start(league, game);
-      navigate({ view: 'live' });
+      setMatchup(game.id);
+      setTimeout(() => navigate({ view: 'live' }), 60);
       return;
     }
-    run((l) => {
-      playWeek(l);
-    });
+    run((l) => void playWeek(l), undefined, weekWait(league));
   };
 
   // Every multi-week sim asks first: on phones it sits under the thumb, and it can't be undone.
@@ -332,7 +400,11 @@ export function App() {
     league.phase === 'regular'
       ? {
           label: 'Sim to playoffs',
-          fn: (l) => simToEndOfRegularSeason(l, true),
+          fn: (l) => {
+            const say = weeksAhead(l);
+            return inParts(regularSeasonWeeks(l, true), () => say(l));
+          },
+          wait: weeksAhead(league)(league),
           title: 'Sim the rest of the regular season?',
           body: "Every remaining regular-season game is simulated, yours included, and you won't watch them. This can't be undone.",
           ok: 'Sim to playoffs',
@@ -341,7 +413,11 @@ export function App() {
       : league.phase === 'playoffs'
         ? {
             label: 'Sim to the title',
-            fn: simToEndOfSeason,
+            fn: (l) => {
+              const say = weeksAhead(l);
+              return inParts(seasonWeeks(l), () => say(l));
+            },
+            wait: weeksAhead(league)(league),
             title: 'Sim the rest of the playoffs?',
             body: "Every remaining playoff game is simulated, yours included, and you won't watch them. This can't be undone.",
             ok: 'Sim to the title',
@@ -350,7 +426,8 @@ export function App() {
         : league.phase === 'draft' && !draftComplete(league)
           ? {
               label: 'Auto-draft…',
-              fn: draftToEnd,
+              fn: (l) => void draftToEnd(l),
+              wait: offseasonStepWait(league, 'Finishing the draft'),
               title: AUTO_DRAFT.title,
               body: AUTO_DRAFT.body,
               ok: 'Auto-draft',
@@ -360,7 +437,8 @@ export function App() {
           : step
             ? {
                 label: 'Sim offseason…',
-                fn: (l) => simOffseason(l, true),
+                fn: (l) => inParts(offseasonSteps(l, true), () => offseasonWait(l)),
+                wait: offseasonWait(league),
                 title: 'Let the AI run your offseason?',
                 body: 'Your front office is handling the offseason.',
                 ok: 'Sim to week 1',
@@ -389,13 +467,17 @@ export function App() {
             <div className="brand-text">
               <strong>{hasJob ? `${userTeam.city} ${userTeam.name}` : 'Between GM jobs'}</strong>
               <span>
-                {league.season} ·{' '}
-                {league.phase === 'regular' || league.phase === 'playoffs'
-                  ? weekLabel(league.week)
-                  : PHASE_LABELS[league.phase]}
-                {league.phase === 'freeAgency' ? ` (day ${league.faDay})` : ''} ·{' '}
-                {isOffseasonPhase(league) ? `${resultsSeason(league)}: ` : ''}
-                {hasJob ? recordText(record) : 'League spectator'}
+                <i className="brand-year">{league.season} · </i>
+                <i>
+                  {league.phase === 'regular' || league.phase === 'playoffs'
+                    ? weekLabel(league.week)
+                    : PHASE_LABELS[league.phase]}
+                  {league.phase === 'freeAgency' ? ` (day ${league.faDay})` : ''} ·
+                </i>{' '}
+                <i>
+                  {isOffseasonPhase(league) ? `${resultsSeason(league)}: ` : ''}
+                  {hasJob ? recordText(record) : 'League spectator'}
+                </i>
               </span>
             </div>
             <VersionTag />
@@ -406,7 +488,7 @@ export function App() {
               {secondary && (
                 <button
                   className="btn"
-                  disabled={busy || (!step && blockers.length > 0)}
+                  disabled={!step && blockers.length > 0}
                   title={!step ? blockers[0] : undefined}
                   onClick={() => setConfirmSim(true)}
                 >
@@ -415,11 +497,11 @@ export function App() {
               )}
               <button
                 className="btn btn-primary"
-                disabled={busy || (!step && pendingGames === 0) || blockers.length > 0}
+                disabled={(!step && pendingGames === 0) || blockers.length > 0}
                 title={blockers[0]}
                 onClick={primary}
               >
-                {busy ? 'Simulating…' : primaryActionLabel(league)}
+                {primaryActionLabel(league)}
               </button>
             </div>
           )}
@@ -464,7 +546,7 @@ export function App() {
                   setConfirmSim(false);
                   // Finish a game in progress first; the sim then plays everything else.
                   live.finish(false);
-                  run(secondary.fn, secondary.then);
+                  run(secondary.fn, secondary.then, secondary.wait);
                 }}
               >
                 {secondary.ok}
@@ -570,6 +652,9 @@ export function App() {
       )}
       {staffCard?.kind === 'gm' && league.gms[staffCard.id] && (
         <GmCard key={staffCard.id} league={league} gm={league.gms[staffCard.id]} onClose={() => setStaffCard(null)} />
+      )}
+      {matchup !== null && league.games.some((g) => g.id === matchup) && (
+        <Matchup league={league} game={league.games.find((g) => g.id === matchup)!} onDone={() => setMatchup(null)} />
       )}
     </NavContext.Provider>
   );

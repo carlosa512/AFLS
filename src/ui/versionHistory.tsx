@@ -38,12 +38,12 @@ function span(entries: ChangelogEntry[]): string {
  * The version tag, shown on every screen; it opens the version history: one fold per line of versions (0.4, 0.3…),
  * the newest open; each update inside folds to its title, the newest of them open.
  */
-export function VersionTag({ className = 'app-version' }: { className?: string }) {
+export function VersionTag({ className = 'app-version', label = APP_VERSION }: { className?: string; label?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button className={`${className} version-tag`} onClick={() => setOpen(true)} title="Version history">
-        {APP_VERSION}
+        {label}
       </button>
       {/* On the body, so the history doesn't take on the styling of wherever the tag sits (New Game's eyebrow). */}
       {open &&

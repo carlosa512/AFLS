@@ -118,6 +118,14 @@ input {
   font: inherit;
   color: inherit;
 }
+/* An iPhone zooms the page in when a box whose text is drawn under 16px is tapped. Zoomed out (ui/zoom.tsx), the box's
+   text is set that much larger, so it is still drawn at 16. */
+@media (pointer: coarse) {
+  select,
+  input {
+    font-size: max(16px, calc(16px / var(--zoom, 1)));
+  }
+}
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -188,6 +196,19 @@ th,
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
+/* The app on an iPhone's Home Screen runs under the phone's clock, which is white: the page starts below it, on a dark
+   strip. In a browser the inset is nothing and so is the strip. */
+body {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+body::before {
+  content: '';
+  position: fixed;
+  z-index: 11;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  background: #0d1210;
+}
 .topbar {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
@@ -225,6 +246,11 @@ th,
 .brand-text span {
   font-size: var(--step--1);
   color: var(--muted);
+}
+/* The season, the week and the record, each kept whole where the line wraps (a phone held sideways). */
+.brand-text i {
+  font-style: normal;
+  white-space: nowrap;
 }
 /* The build a tester is on, in every screenshot: never squeezed out, the team name truncates first. */
 .app-version {
@@ -363,6 +389,74 @@ main.wrap {
   padding-block: 20px 48px;
   display: grid;
   gap: 20px;
+}
+
+/* A phone held sideways is wide and very short: the bar is one row (your team's chip and the week, the tabs, the
+   week's actions), about an eighth of the screen instead of over a quarter. The version is on the title screen. */
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+  .topbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  /* The brand and the actions are the grid's own items, either side of the tabs. */
+  .topbar-inner {
+    display: contents;
+  }
+  .topbar .brand {
+    flex: none;
+    gap: 8px;
+  }
+  .topbar .brand-text strong,
+  .topbar .brand-year,
+  .topbar .app-version {
+    display: none;
+  }
+  .topbar .brand-text span {
+    display: block;
+    max-width: 13ch;
+    font-size: var(--step--2);
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .topbar .chip-lg {
+    width: 34px;
+    height: 34px;
+    font-size: var(--step--1);
+  }
+  .topbar .tabs {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    padding: 0;
+    mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 24px), transparent);
+    scroll-padding-inline: 28px;
+  }
+  .topbar .tab {
+    padding: 13px 9px 11px;
+  }
+  .topbar .actions {
+    grid-column: 3;
+    grid-row: 1;
+    flex-wrap: nowrap;
+  }
+  /* The longest ("Submit the 53 and open cutdown claims") takes two small lines rather than the tabs' room. */
+  .topbar .actions .btn {
+    max-width: 17ch;
+    min-height: 40px;
+    padding: 4px 11px;
+    font-size: var(--step--1);
+    line-height: 1.15;
+    white-space: normal;
+  }
+  .topbar .blockers {
+    grid-column: 1 / -1;
+    width: 100%;
+    padding-inline: 0;
+  }
 }
 
 /* ───────── buttons ───────── */
@@ -2104,6 +2198,10 @@ select {
   color: #fff;
 }
 /* A card over the whole field: a quarter's end in a line, the half and the final with the game's numbers. */
+/* The card's words are light and its buttons are the theme's own, so they need the theme's ink. */
+.moment-card .btn:not(.btn-primary) {
+  color: var(--ink);
+}
 .moment-card {
   position: absolute;
   inset: 0;
@@ -2512,6 +2610,109 @@ main.wrap:has(.game-stage) {
     max-width: none;
   }
 }
+/* A phone held sideways: the field takes the height there is, and what sat above and under it stands in a column beside
+   it, so a game plays without a scroll. 122px: the slim bar, the scorebug and a little air. The stage hands its parts
+   to the page's own grid, where the view's switch can share the viewer's place, at the foot of that column. */
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+  main.wrap:has(.game-stage) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding-block: 8px 24px;
+  }
+  .game-stage {
+    display: contents;
+  }
+  .viewer-top,
+  .game-stage > .viewer,
+  .game-stage > .stage-mid {
+    grid-area: 1 / 1;
+  }
+  .viewer-top {
+    z-index: 2;
+    align-self: end;
+    justify-self: end;
+    flex-wrap: nowrap;
+    gap: 6px;
+    width: 280px;
+    padding: 0 10px 10px;
+  }
+  .viewer-top > .row {
+    flex-wrap: nowrap;
+    /* Over the page's own gap, set on the element. */
+    gap: 6px !important;
+  }
+  .viewer-top .btn-ghost {
+    color: var(--scene-ink);
+  }
+  .viewer-top .btn-ghost svg {
+    display: none;
+  }
+  .viewer-top .btn,
+  .viewer-top .seg button {
+    padding-inline: 5px;
+    font-size: var(--step--1);
+    white-space: nowrap;
+  }
+  .game-stage .viewer {
+    --field: min(calc((100dvh - 122px - env(safe-area-inset-top, 0px)) * 1.914), calc(100% - 280px));
+    max-width: none;
+    display: grid;
+    grid-template-columns: var(--field) minmax(0, 1fr);
+    /* The scorebug's own row, so a down that takes two lines never pushes the field lower. */
+    grid-template-rows: 54px auto minmax(0, 1fr);
+  }
+  .game-stage .viewer-bug {
+    grid-area: 1 / 1;
+  }
+  .game-stage .viewer-scene {
+    grid-area: 2 / 1 / span 2;
+    align-self: start;
+  }
+  .game-stage .viewer-sit {
+    grid-area: 1 / 2 / span 2;
+    background: none;
+  }
+  .game-stage .tl {
+    grid-area: 3 / 2;
+    align-content: start;
+    /* Clear of the view's switch. */
+    padding-block: 4px 56px;
+  }
+  .game-stage .tl-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .game-stage .tl-transport {
+    justify-content: center;
+  }
+  .game-stage .tl-key {
+    display: none;
+  }
+  /* A card taller than a short field starts at its top and runs on down, its buttons in reach; one too wide for it
+     takes some of the column. */
+  .game-stage .moment-card:not(.small) {
+    z-index: 1;
+    right: auto;
+    bottom: auto;
+    width: max(100%, 440px);
+    min-height: 100%;
+    padding: 10px;
+  }
+  /* 143px: from the top of the screen to the card, and air under it. */
+  .game-stage .moment-card:not(.small) .mc-in {
+    max-height: calc(100dvh - 143px - env(safe-area-inset-top, 0px));
+    overflow-y: auto;
+  }
+  .game-stage .moment-card .mc-btns {
+    position: sticky;
+    bottom: -1px;
+    padding-top: 8px;
+    background: var(--scene-panel);
+  }
+  .game-stage .viewer {
+    min-height: calc(100dvh - 75px - env(safe-area-inset-top, 0px));
+  }
+}
 /* The panels are part of the night scene, like the viewer, in both themes. */
 .rail-card {
   display: grid;
@@ -2688,6 +2889,9 @@ main.wrap:has(.game-stage) {
 /* ───────── the game timeline: drives on the clock, the buttons riding on it ───────── */
 .viewer-top {
   justify-content: flex-end;
+}
+.viewer-top.replay {
+  justify-content: space-between;
 }
 .tl {
   position: relative;
@@ -4003,6 +4207,8 @@ details.more > summary {
   z-index: 1;
   white-space: nowrap;
   text-align: right;
+  /* Covers the hair a zoomed-out phone leaves at the edge. */
+  box-shadow: 1px 0 var(--surface);
 }
 .board-rank {
   display: inline-block;
@@ -4012,11 +4218,70 @@ details.more > summary {
 .board-rank + .player-link {
   vertical-align: middle;
 }
-/* Phones: drop the board's avatars so a stat column shows between the pinned name and buttons. */
-@media (max-width: 560px) {
-  .board-rank + .player-link .avatar {
+/* The board on a phone held upright: two lines a prospect, edge to edge in its panel, his name and the buttons pinned
+   and a window between them that opens on his grade and shows the other columns on a swipe. */
+.board-phone {
+  margin-inline: -9px;
+}
+.board-phone .sticky-col {
+  padding-inline: 4px 0;
+}
+.board-phone .board-man {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  width: 158px;
+}
+.board-phone .board-rank {
+  flex: none;
+  min-width: 2.6ch;
+}
+.board-phone .player-link {
+  text-align: left;
+}
+.board-phone .player-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--step--2);
+}
+.board-phone .player-sub .need-tag {
+  margin-left: 2px;
+}
+/* "Your grade" over a two-digit number: the heading wraps so the number has the room. */
+.board-phone th:not(.sticky-col) {
+  white-space: normal;
+}
+.board-phone td,
+.board-phone th {
+  padding-inline: 6px;
+}
+.board-phone .sticky-end {
+  padding-inline: 5px 3px;
+}
+/* A name pinned beside a phone's other columns takes about half the box, whatever it carries: a long tag or an owner's
+   notes would cover every column as they slide under it, and pinned buttons take the avatar's room too. */
+@media (max-width: 640px) {
+  .sticky-col .name-sub {
+    max-width: 168px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .league-coaches .sticky-col .team-inline {
+    width: 176px;
+    white-space: normal;
+    text-align: left;
+  }
+  tr:has(> .sticky-end) .player-link .avatar {
     display: none;
   }
+}
+.watch-short {
+  width: 38px;
+  padding-inline: 0;
+}
+.watch-short[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--surface);
 }
 /* The history is a fold inside its panel: no rule above it, and the heading reads as the panel's. */
 .draft-history .card-section {
@@ -4071,6 +4336,15 @@ details.more > summary {
   }
   .office-card {
     scroll-snap-align: start;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+  .card-row {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 200px;
+    overflow-x: auto;
+    padding-bottom: 4px;
   }
 }
 .office-card .tag-pill {
@@ -4276,6 +4550,19 @@ details.more > summary {
   .draft-room .pick-strip,
   .draft-room .draft-lineup-narrow {
     display: none;
+  }
+}
+/* On a phone, either way up, the board follows the clock (and the offers for your pick): your lineup and your staff's
+   top five come after it. */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+  .draft-clock-cell {
+    order: -3;
+  }
+  .draft-offers-cell {
+    order: -2;
+  }
+  .draft-board-cell {
+    order: -1;
   }
 }
 /* A board row at a position you need. */
@@ -4701,7 +4988,7 @@ table.lineup tbody + tbody tr:first-child td {
   height: 100%;
   opacity: 0;
   cursor: pointer;
-  font-size: 16px;
+  font-size: max(16px, calc(16px / var(--zoom, 1)));
 }
 @media (pointer: coarse) {
   .slot-pick {
@@ -4951,8 +5238,14 @@ table.lineup tbody + tbody tr:first-child td {
 }
 .coaches {
   display: grid;
+  /* One column no wider than the page: the row of chairs scrolls on a phone instead of widening it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   min-width: 0;
+}
+.coach-roles {
+  max-width: 100%;
+  overflow-x: auto;
 }
 /* Everything you press on this screen is at least 40px tall, on a phone and off it. */
 .coaches .btn,
@@ -8065,5 +8358,366 @@ button.tip-pill {
   .season-job {
     grid-column: 2 / -1;
     text-align: left;
+  }
+}
+
+/* ───────── the title, loading and matchup screens: full screens in front of the app ───────── */
+/* Over a team's own color or a night stadium, so they look the same in the light and the dark theme. */
+.title-screen,
+.loading-screen,
+.matchup-screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: #fff;
+}
+
+/* Your stadium at night: the game's own picture, grown until it covers the screen. */
+.title-screen {
+  /* Over the strip behind the phone's clock. */
+  z-index: 12;
+  background: #0d1210;
+}
+.ts-stadium.viewer-scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, calc(100vh * 360 / 188));
+  aspect-ratio: 360 / 188;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.title-screen::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(#0d1210a8, #0d121033 38%, #0d1210f2 72%);
+}
+.ts-in {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: max(9vh, calc(env(safe-area-inset-top, 0px) + 24px)) max(22px, env(safe-area-inset-right, 0px))
+    max(22px, calc(env(safe-area-inset-bottom, 0px) + 10px)) max(22px, env(safe-area-inset-left, 0px));
+}
+.ts-logo,
+.ts-menu {
+  width: min(100%, 420px);
+}
+.ts-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-shadow: 0 2px 12px #000;
+}
+.ts-logo svg {
+  flex: none;
+  width: 68px;
+}
+.ts-logo strong {
+  display: block;
+  font: 800 var(--step-4) / 0.9 var(--font-display);
+}
+.ts-logo span {
+  font-weight: 700;
+}
+.ts-menu {
+  display: grid;
+  gap: 10px;
+}
+.ts-go,
+.ts-btn {
+  border-radius: 12px;
+  cursor: pointer;
+}
+.ts-go {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 0;
+  background: var(--marker);
+  color: var(--marker-ink);
+  text-align: left;
+}
+.ts-go strong {
+  display: block;
+  font: 800 var(--step-2) / 1 var(--font-display);
+}
+.ts-go small {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--step--1);
+  line-height: 1.25;
+}
+.ts-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ts-btn {
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid #ffffff3a;
+  background: #2a322ed9;
+  font-weight: 700;
+}
+.ts-btn.ts-first {
+  border-color: transparent;
+  background: var(--marker);
+  color: var(--marker-ink);
+}
+.ts-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: #c9d3cc;
+  font-size: var(--step--1);
+}
+/* The choices read as text on the picture; the list a phone or a computer opens for one keeps its own colors. */
+.ts-foot select {
+  min-height: 40px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: var(--step--1);
+}
+.ts-foot option {
+  background: #1c2722;
+}
+.ts-foot .theme-select {
+  gap: 4px;
+  font-weight: 400;
+}
+.ts-link {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+.ts-version {
+  margin-left: auto;
+  opacity: 0.75;
+}
+.title-screen :is(button, select):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+@media (orientation: landscape) {
+  .title-screen::before {
+    background: linear-gradient(90deg, #0d121033, #0d121066 45%, #0d1210f0 72%);
+  }
+  .ts-in {
+    flex-direction: row;
+    padding: max(22px, env(safe-area-inset-top, 0px)) max(5vw, calc(env(safe-area-inset-right, 0px) + 12px))
+      max(22px, env(safe-area-inset-bottom, 0px)) max(5vw, calc(env(safe-area-inset-left, 0px) + 12px));
+  }
+  .ts-logo {
+    width: auto;
+  }
+  .ts-menu {
+    width: min(46%, 420px);
+  }
+}
+
+/* Choosing a team: the way back to the title. */
+.new-back {
+  justify-self: start;
+  margin: 0 0 8px -10px;
+}
+
+/* Over a wait. The yard lines run with the way the phone is held; the ball turns by transform alone, which the browser
+   keeps moving while the page is busy playing the week. */
+.loading-screen {
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 24px;
+  background:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--ld-ink) 8%, transparent) 0 2px, transparent 2px 62px),
+    var(--ld-bg);
+  color: var(--ld-ink);
+  text-align: center;
+  animation: ld-in 0.14s ease-out;
+}
+.ld-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease-in;
+}
+.ld-ball {
+  flex: none;
+  width: 104px;
+  animation: ld-spin 1.1s linear infinite;
+}
+.ld-text {
+  display: grid;
+  justify-items: center;
+}
+.ld-eyebrow {
+  font-size: var(--step--1);
+  font-weight: 700;
+  opacity: 0.85;
+}
+.ld-title {
+  margin: 4px 0 12px;
+  font: 800 var(--step-4) / 1 var(--font-display);
+  text-wrap: balance;
+}
+.ld-bar {
+  width: 230px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ld-ink) 20%, transparent);
+}
+.ld-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ld-ink);
+  transform-origin: left;
+  transition: transform 0.3s ease-out;
+}
+.ld-line {
+  margin-top: 12px;
+  opacity: 0.9;
+}
+@keyframes ld-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ld-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Your game's two teams: halves top and bottom upright, left and right sideways, each in from its own edge. */
+.matchup-screen {
+  z-index: 80;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  cursor: pointer;
+}
+.mu-side {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--mu-bg);
+  color: var(--mu-ink);
+  text-align: center;
+  animation: mu-from-top 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.mu-side + .mu-side {
+  box-shadow: 0 0 0 1px #ffffff40;
+  animation-name: mu-from-bottom;
+}
+.mu-chip {
+  min-width: 84px;
+  padding-bottom: 10px;
+  border-bottom: 9px solid var(--mu-trim);
+  border-radius: 0 0 9px 9px;
+  font-size: var(--step-3);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.mu-side strong {
+  margin-top: 6px;
+  font: 800 var(--step-4) / 1 var(--font-display);
+}
+.mu-week {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 9px 20px;
+  border-radius: 999px;
+  background: var(--marker);
+  color: var(--marker-ink);
+  font: 800 var(--step-2) / 1.1 var(--font-display);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: mu-pop 0.3s 0.3s ease-out backwards;
+}
+@media (orientation: landscape) {
+  .loading-screen {
+    flex-direction: row;
+    gap: 44px;
+    background:
+      repeating-linear-gradient(90deg, color-mix(in srgb, var(--ld-ink) 8%, transparent) 0 2px, transparent 2px 62px),
+      var(--ld-bg);
+    text-align: left;
+  }
+  .ld-ball {
+    width: 84px;
+  }
+  .ld-text {
+    justify-items: start;
+  }
+  .matchup-screen {
+    grid-template: 1fr / 1fr 1fr;
+  }
+  .mu-side {
+    animation-name: mu-from-left;
+  }
+  .mu-side + .mu-side {
+    animation-name: mu-from-right;
+  }
+}
+@keyframes mu-from-top {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes mu-from-bottom {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes mu-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes mu-from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes mu-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+}
+/* Nothing slides or spins for someone who asked for less motion: the screens fade in. */
+@media (prefers-reduced-motion: reduce) {
+  .ld-ball {
+    animation: none;
+  }
+  .mu-side,
+  .mu-side + .mu-side,
+  .mu-week {
+    animation: ld-in 0.3s ease-out;
   }
 }

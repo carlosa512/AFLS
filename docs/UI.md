@@ -80,6 +80,23 @@ trade table hides yours). Your club is marked "(you)". It goes in the panel's `a
   (`#/office/<tab>`), the trade views (`#/office/trades/<view>`), the Stats tabs.
 - **Filters** inside a view (Stats' "Whole league / Your roster") are a `seg` button group, not a `<select>`.
 
+## On a phone
+
+- **Both ways up.** Upright is `max-width: 640px`; sideways is `(orientation: landscape) and (max-height: 560px) and
+  (pointer: coarse)`, where the top bar is one slim row and a game's controls stand beside the field. Check a new
+  screen both ways: nothing wider than the phone, and a pinned column never covers the one beside it.
+- **Zoom** (`ui/zoom.tsx`, `ZoomSelect` beside the theme) scales the whole page through the viewport, remembered apart
+  for upright (100%) and sideways (90%). A field a person types in keeps 16 real pixels, or the iPhone zooms in on it.
+- **The edges:** the Home Screen app runs under the clock and the rounded corners, so anything fixed to an edge adds
+  `env(safe-area-inset-…)`.
+
+## Waiting
+
+- **Work that takes a moment goes through `loading.run`** (`ui/loading.tsx`): say what is happening and which team's
+  color to wear. It leaves the moment the work is done, never later. A bar only where there is something to count
+  (several weeks, the offseason's steps). Moving between screens never shows it.
+- **Reduce Motion** stills every one of these: no slide, no spin.
+
 ## Fog of war
 
 A screen shows what your club knows, nothing more (CLAUDE.md, "True vs. perceived").

@@ -180,6 +180,22 @@ describe('draft room', () => {
     expect(html).toContain('Needs only');
   });
 
+  it('reads a prospect in two lines on a phone, his grade first after the name', () => {
+    const heads = (html: string) => {
+      const row = /<thead><tr>(.*?)<\/tr><\/thead>/.exec(html.slice(html.indexOf('Big board')))![1];
+      return [...row.matchAll(/<th[^>]*>(.*?)<\/th>/g)].map((m) => m[1].replace(/<[^>]*>/g, '').trim());
+    };
+    const wide = renderToStaticMarkup(<Draft league={live()} />);
+    const phone = renderToStaticMarkup(<Draft league={live()} phone />);
+    expect(heads(wide).slice(0, 3)).toEqual(['Player', 'Pos', 'School']);
+    expect(heads(phone).slice(0, 3)).toEqual(['Player', 'Your grade', 'Risk']);
+    // Nothing is lost on a phone but the two columns that moved under the name.
+    expect([...heads(phone), 'Pos', 'School'].sort()).toEqual(heads(wide).sort());
+    expect(phone).toMatch(/class="player-sub[^"]*">[A-Z]+(<span class="need-tag (big|need)">Need<\/span>)? · /);
+    expect(phone).toContain('aria-label="On your watch list"');
+    expect(wide).not.toContain('aria-label="On your watch list"');
+  });
+
   it('opens your draft history on the last two drafts', () => {
     const html = renderToStaticMarkup(<Draft league={live()} />);
     expect(html).toMatch(/<option value="recent" selected="">Last two drafts<\/option>/);

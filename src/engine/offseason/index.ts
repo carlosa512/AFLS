@@ -65,6 +65,7 @@ import { quirkOffseason } from '../quirks';
 import { resetScouting } from '../scouting';
 import { developStaff, ensureStaffed, staffWindowCloses } from '../staff';
 import { generateSchedule } from '../season/schedule';
+import { runThrough } from '../steps';
 import { bodyAs, completeMoves, learnBlock, planMoves } from '../training';
 import { expireOffers, marketMoment, recheckOffers, TRADE_DEADLINE_WEEK } from '../trade';
 import { divisionStandings } from '../season/standings';
@@ -525,16 +526,25 @@ function advanceOffseasonControlled(league: League, opts: { autoUser?: boolean }
   return league.phase;
 }
 
-/** From the end of a season to week 1 of the next, with every team (yours too) run by the AI. */
-export function simOffseason(league: League, stopForJobs = false): void {
+/** `simOffseason` a step of the calendar at a time, handing back between them, for a screen that shows where it is. */
+export function* offseasonSteps(league: League, stopForJobs = false): Generator<void> {
   const beforeTeam = league.gms[league.userGmId]?.teamId;
-  if (league.phase === 'complete') beginOffseason(league);
+  if (league.phase === 'complete') {
+    beginOffseason(league);
+    yield;
+  }
   // Personnel careers take more steps: free-agency days and cutdown waiver notices.
   for (let guard = 0; guard < 256 && league.phase !== 'regular'; guard++) {
     if (stopForJobs && league.gms[league.userGmId]?.teamId !== beforeTeam) return;
     if (stopForJobs && league.leadership.search?.offers.length && league.leadership.search.round < 2) return;
     advanceOffseason(league, { autoUser: true });
+    yield;
   }
+}
+
+/** From the end of a season to week 1 of the next, with every team (yours too) run by the AI. */
+export function simOffseason(league: League, stopForJobs = false): void {
+  runThrough(offseasonSteps(league, stopForJobs));
 }
 
 /** Run an RNG-using step with the league's own generator, saving its state afterwards. */

@@ -55,10 +55,12 @@ import {
   PickRail,
   PickStrip,
   useDraftRoom,
+  useNarrow,
   useWide,
   type DraftRoom,
 } from '../draftRoom';
 import { shownNeeds } from '../../engine/draftNeeds';
+import { loading, offseasonStepWait } from '../loading';
 import { store } from '../store';
 import { Icon } from '../icons';
 
@@ -83,7 +85,11 @@ const BOARD_PAGE = 32;
 /** Draft history rows shown at a time: a draft's worth of your own picks, so the panel stays short. */
 const HISTORY_PAGE = 8;
 
-export function Draft({ league }: { league: League }) {
+export function Draft({ league, phone: asPhone }: { league: League; phone?: boolean }) {
+  // Upright on a phone a prospect is two lines and only what you compare him by: the pinned name and buttons left no
+  // room between them for a column.
+  const narrow = useNarrow();
+  const phone = asPhone ?? narrow;
   const [pos, setPos] = useState<Position | 'ALL'>('ALL');
   const [sort, onSort, setSort] = useSort<BoardSort>({ key: 'rank', desc: false });
   const [drill, setDrill] = useState<BoardDrill>('forty');
@@ -138,23 +144,34 @@ export function Draft({ league }: { league: League }) {
   const userUp = clock.kind === 'live' && clock.userUp;
   const offers = draftDayOffers(league);
   const hasHistory = Object.values(league.players).some((p) => p.draft && p.scouting);
+  // On a phone the grade comes first after the name, so the drill waits its turn behind it.
+  const drillHead = drills && (
+    <SortTh
+      label={BOARD_DRILLS.find(([k]) => k === drill)![1]}
+      k="drill"
+      sort={sort}
+      onSort={onSort}
+      desc={!isTimed(drill)}
+      className="num"
+    />
+  );
 
   const grid = (
     <div className="home-grid">
       {clock.kind !== 'none' && (
-        <div className="home-cell span-12">
+        <div className="home-cell span-12 draft-clock-cell">
           <DraftClock league={league} clock={clock} room={room} strip={show.narrow} />
         </div>
       )}
 
       {clock.kind !== 'none' && room && show.narrow && (
         <div className="home-cell span-12 draft-lineup-narrow">
-          <LineupCard league={league} room={room} id="draft-lineup-narrow" defaultOpen={!phoneWide()} />
+          <LineupCard league={league} room={room} id="draft-lineup-narrow" defaultOpen={!onPhone()} />
         </div>
       )}
 
       {offers.length > 0 && (
-        <div className="home-cell span-12">
+        <div className="home-cell span-12 draft-offers-cell">
           <CardRow label="Draft-day offers" className="draft-offers">
             {offers.map((o) => (
               <OfferCard key={o.id} league={league} offer={o} />
@@ -170,7 +187,7 @@ export function Draft({ league }: { league: League }) {
       )}
 
       {prospects.length > 0 && (
-        <div className="home-cell span-12">
+        <div className="home-cell span-12 draft-board-cell">
           <Panel
             title="Big board"
             action={
@@ -241,25 +258,17 @@ export function Draft({ league }: { league: League }) {
                 your scouts know him. "?" means not yet, and dashed tags are early word.
               </p>
             </details>
-            <div className="table-scroll">
+            <div className={phone ? 'table-scroll board-phone' : 'table-scroll'}>
               <table>
                 <thead>
                   <tr>
                     <SortTh label="Player" k="rank" sort={sort} onSort={onSort} desc={false} className="sticky-col" />
-                    <SortTh label="Pos" k="pos" sort={sort} onSort={onSort} desc={false} />
-                    <SortTh label="School" k="school" sort={sort} onSort={onSort} desc={false} />
-                    {drills && (
-                      <SortTh
-                        label={BOARD_DRILLS.find(([k]) => k === drill)![1]}
-                        k="drill"
-                        sort={sort}
-                        onSort={onSort}
-                        desc={!isTimed(drill)}
-                        className="num"
-                      />
-                    )}
+                    {!phone && <SortTh label="Pos" k="pos" sort={sort} onSort={onSort} desc={false} />}
+                    {!phone && <SortTh label="School" k="school" sort={sort} onSort={onSort} desc={false} />}
+                    {!phone && drillHead}
                     <SortTh label="Your grade" k="grade" sort={sort} onSort={onSort} className="num" />
                     <SortTh label="Risk" k="ceiling" sort={sort} onSort={onSort} />
+                    {phone && drillHead}
                     <SortTh label="Consensus" k="gap" sort={sort} onSort={onSort} />
                     {moves && <SortTh label="Move" k="move" sort={sort} onSort={onSort} />}
                     <SortTh label="Known" k="known" sort={sort} onSort={onSort} />
@@ -270,27 +279,48 @@ export function Draft({ league }: { league: League }) {
                 <tbody>
                   {prospects.slice(0, shown).map((p) => {
                     const v = viewOf(league, p);
+                    const position = (
+                      <>
+                        {p.position}
+                        {needAt.has(p.position) && <span className={`need-tag ${needAt.get(p.position)}`}>Need</span>}
+                      </>
+                    );
+                    const drillCell = drills && <BoardDrillCell player={p} drill={drill} />;
                     return (
                       <tr key={p.id}>
                         <td className="sticky-col">
                           {/* The rank rides in the sticky cell: as a column of its own, the name would slide over it. */}
-                          <span className="board-rank muted small">{gaps.get(p.id)!.consensus}</span>
-                          <PlayerLink league={league} player={p} avatar />
+                          <span className="board-man">
+                            <span className="board-rank muted small">{gaps.get(p.id)!.consensus}</span>
+                            {phone ? (
+                              <PlayerLink
+                                league={league}
+                                player={p}
+                                sub={
+                                  <>
+                                    {position} · <OriginTag player={p} />
+                                  </>
+                                }
+                              />
+                            ) : (
+                              <PlayerLink league={league} player={p} avatar />
+                            )}
+                          </span>
                         </td>
-                        <td>
-                          {p.position}
-                          {needAt.has(p.position) && <span className={`need-tag ${needAt.get(p.position)}`}>Need</span>}
-                        </td>
-                        <td>
-                          <OriginTag player={p} />
-                        </td>
-                        {drills && <BoardDrillCell player={p} drill={drill} />}
+                        {!phone && <td>{position}</td>}
+                        {!phone && (
+                          <td>
+                            <OriginTag player={p} />
+                          </td>
+                        )}
+                        {!phone && drillCell}
                         <td className="num">
                           <Ovr league={league} player={p} />
                         </td>
                         <td>
                           <RiskBar risk={riskOf(v)} />
                         </td>
+                        {phone && drillCell}
                         <td>
                           <GapPill gap={gaps.get(p.id)!} />
                         </td>
@@ -310,7 +340,9 @@ export function Draft({ league }: { league: League }) {
                         </td>
                         {/* Pinned right, so Scout and Draft stay in reach on a phone without scrolling the table. */}
                         <td className="sticky-end">
-                          <WatchToggle league={league} player={p} /> <ScoutButton league={league} player={p} />{' '}
+                          <WatchToggle league={league} player={p} short={phone} />{' '}
+                          {/* On the clock on a phone, Draft takes Scout's place: his card has it. */}
+                          {!(phone && userUp) && <ScoutButton league={league} player={p} />}{' '}
                           {userUp && (
                             <button
                               className="btn btn-sm btn-primary"
@@ -370,8 +402,10 @@ export function Draft({ league }: { league: League }) {
   );
 }
 
-/** A phone's width: the lineup under the clock starts folded there (a fold you choose is remembered after that). */
-const phoneWide = () => typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches;
+/** A phone, either way up: the lineup under the clock starts folded there (a fold you choose is remembered after that). */
+const onPhone = () =>
+  typeof matchMedia === 'function' &&
+  matchMedia('(max-width: 640px), (orientation: landscape) and (max-height: 560px) and (pointer: coarse)').matches;
 
 /**
  * Your picks in the next draft (or the one under way), with the later years folded away. Picks you
@@ -960,7 +994,9 @@ export function SimTheRest({ confirming = false }: { confirming?: boolean }) {
                 className="btn btn-primary"
                 onClick={() => {
                   setAsking(false);
-                  store.mutate(draftToEnd);
+                  const league = store.get();
+                  if (league)
+                    void loading.run(offseasonStepWait(league, 'Finishing the draft'), () => store.mutate(draftToEnd));
                 }}
               >
                 Auto-draft

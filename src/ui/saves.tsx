@@ -3,12 +3,13 @@
  * starting over loses it. A backup is the same JSON document, downloaded as a file and loaded back
  * through the usual save upgrades.
  */
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { SAVE_VERSION } from '../engine/generate';
 import { migrateLeague } from '../engine/migrate';
 import type { League } from '../engine/types';
 import { Dialog } from './components';
 import { PHASE_LABELS } from './format';
+import { installed } from './install';
 import { live } from './live';
 import { store } from './store';
 
@@ -17,8 +18,19 @@ export function backupFileName(league: League): string {
   return `afls-${team.abbrev.toLowerCase()}-${league.season}-${league.phase}.json`;
 }
 
-export function downloadBackup(league: League) {
+/** Saves the career as a file. The app on a phone's Home Screen has no downloads: the share menu saves it instead. */
+export async function downloadBackup(league: League) {
   const blob = new Blob([JSON.stringify(league)], { type: 'application/json' });
+  if (installed()) {
+    const files = [new File([blob], backupFileName(league), { type: blob.type })];
+    if (navigator.canShare?.({ files }))
+      try {
+        return await navigator.share({ files });
+      } catch (e) {
+        // Closed without picking anywhere: that is an answer. Anything else falls back to the download.
+        if ((e as Error).name === 'AbortError') return;
+      }
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -63,7 +75,7 @@ export function BackupButton({ league }: { league: League }) {
   return (
     <button
       className="btn btn-sm btn-ghost"
-      onClick={() => downloadBackup(league)}
+      onClick={() => void downloadBackup(league)}
       title="Download this career as a file you can load later"
     >
       Download backup
@@ -71,8 +83,55 @@ export function BackupButton({ league }: { league: League }) {
   );
 }
 
+/** Asks before the career in progress gives way to another. */
+export function ReplaceCareer({
+  current,
+  ok,
+  children,
+  onReplace,
+  onClose,
+}: {
+  current: League;
+  ok: string;
+  /** What replaces it, as the start of a sentence: "Loading the … ". */
+  children: ReactNode;
+  onReplace: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog
+      title="Replace your current career?"
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" onClick={onClose} data-autofocus>
+            Keep playing
+          </button>
+          <button className="btn" onClick={() => void downloadBackup(current)}>
+            Back up current first
+          </button>
+          <button className="btn btn-primary" onClick={onReplace}>
+            {ok}
+          </button>
+        </>
+      }
+    >
+      <p style={{ margin: 0 }}>
+        {children} replaces <strong>{describe(current)}</strong>. Download a backup of it first if you want to come back
+        to it.
+      </p>
+    </Dialog>
+  );
+}
+
 /** Loads a career from a backup file, asking first when it would replace the one in progress. */
-export function LoadBackupButton({ className = 'btn btn-sm btn-ghost' }: { className?: string }) {
+export function LoadBackupButton({
+  className = 'btn btn-sm btn-ghost',
+  onLoaded,
+}: {
+  className?: string;
+  onLoaded?: () => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<League | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +140,7 @@ export function LoadBackupButton({ className = 'btn btn-sm btn-ghost' }: { class
     setPending(null);
     live.clear();
     store.set(league);
+    onLoaded?.();
   };
 
   const onFile = async (file: File | undefined) => {
@@ -116,28 +176,14 @@ export function LoadBackupButton({ className = 'btn btn-sm btn-ghost' }: { class
         </Dialog>
       )}
       {pending && current && (
-        <Dialog
-          title="Replace your current career?"
+        <ReplaceCareer
+          current={current}
+          ok="Load backup"
+          onReplace={() => load(pending)}
           onClose={() => setPending(null)}
-          footer={
-            <>
-              <button className="btn" onClick={() => setPending(null)} data-autofocus>
-                Keep playing
-              </button>
-              <button className="btn" onClick={() => downloadBackup(current)}>
-                Back up current first
-              </button>
-              <button className="btn btn-primary" onClick={() => load(pending)}>
-                Load backup
-              </button>
-            </>
-          }
         >
-          <p style={{ margin: 0 }}>
-            Loading <strong>{describe(pending)}</strong> replaces <strong>{describe(current)}</strong>. Download a
-            backup of it first if you want to come back to it.
-          </p>
-        </Dialog>
+          Loading <strong>{describe(pending)}</strong>
+        </ReplaceCareer>
       )}
     </>
   );
