@@ -24,6 +24,7 @@ import { ThreadView, TalksDialog } from '../thread';
 import { LinkedText, nameIndex, type MoveIndex, type Who } from '../moves';
 import { store } from '../store';
 import { Icon } from '../icons';
+import { pageBox } from '../phone';
 import { MoreLink } from '../components';
 
 type Show = 'all' | 'unread' | 'needs' | 'archived';
@@ -269,7 +270,7 @@ export function Inbox({ league, messageId }: { league: League; messageId?: strin
   const read = (t: MailThread) => {
     setOpenKey(t.key);
     // On a phone the message replaces the list: start it at the top.
-    window.scrollTo({ top: 0 });
+    pageBox().scrollTo({ top: 0 });
     if (t.messages.some((m) => !m.read))
       store.mutate((l) => void l.inbox!.forEach((m) => t.messages.some((x) => x.id === m.id) && (m.read = true)));
   };

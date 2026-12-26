@@ -58,6 +58,7 @@ import { MAX_COMPARE, NavContext, type Nav, type StaffKind } from './nav';
 import { store, useLeague } from './store';
 import { VersionTag } from './versionHistory';
 import { Icon } from './icons';
+import { pageBox } from './phone';
 
 export type { Route };
 
@@ -269,7 +270,7 @@ export function App() {
   const [matchup, setMatchup] = useState<number | null>(null);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    pageBox().scrollTo({ top: 0 });
     // Phones show only some tabs; bring the current one into view (e.g. after "All standings" on Home).
     document.querySelector('.tab[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [route]);

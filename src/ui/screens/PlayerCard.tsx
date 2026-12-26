@@ -1,5 +1,5 @@
 import { OriginTag } from '../origin';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { honorBadges, playerHonors } from '../../engine/awards';
 import { hallMember } from '../../engine/hall';
 import { HallPill } from '../hall';
@@ -80,6 +80,7 @@ import {
   teamScheme,
 } from '../../engine/coaching';
 import { Icon } from '../icons';
+import { touch } from '../phone';
 import { spotsFor } from '../../engine/schemes';
 import {
   AttributeList,
@@ -283,8 +284,6 @@ function IdentityEditor({
   const [jersey, setJersey] = useState(String(p.jersey));
   const edit = { firstName, lastName, jersey: jersey.trim() === '' ? NaN : Number(jersey) };
   const problem = identityProblem(league, p, edit);
-  const firstRef = useRef<HTMLInputElement>(null);
-  useEffect(() => firstRef.current?.focus(), []);
   const { change, undo, canUndo } = useUndo(draft, onDraft);
   return (
     <form
@@ -304,7 +303,8 @@ function IdentityEditor({
       <label>
         <span className="eyebrow">First name</span>
         <input
-          ref={firstRef}
+          // On a phone the keyboard would cover the face being changed, and push the card out of view.
+          autoFocus={!touch()}
           className="text-input"
           value={firstName}
           maxLength={24}

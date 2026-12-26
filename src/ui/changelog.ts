@@ -14,9 +14,9 @@ export interface ChangelogEntry {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     version: '0.5.16',
-    date: '2026-12-23',
+    date: '2026-12-26',
     title: 'Playing with no signal, fixed',
-    text: 'Closing the game soon after opening it left nothing saved for offline play. It saves much faster now, and the title screen says when it is ready.',
+    text: 'The game saves for offline play much sooner, and the title screen says when it is ready. In the Home Screen app, the tabs, faces and cards no longer slip off the screen.',
   },
   {
     version: '0.5.15',

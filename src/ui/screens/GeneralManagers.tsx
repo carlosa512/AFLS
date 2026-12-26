@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { formatRecord, gmRecord, winPct } from '../../engine/records';
 import { hallMember } from '../../engine/hall';
 import { HallPill } from '../hall';
+import { touch } from '../phone';
 import type { Coach, GeneralManager, League, StaffEdit } from '../../engine/types';
 import { Panel, Section, Sheet, SortTh, sortRows, TeamLink, useSort } from '../components';
 import { GmAvatar, gmDate, GmLink, gmName, gmStatus, gmStyleNotes } from '../gm';
@@ -101,7 +102,7 @@ function GmEditor({
             <label>
               <span className="eyebrow">First name</span>
               <input
-                autoFocus
+                autoFocus={!touch()}
                 className="text-input"
                 value={first}
                 maxLength={24}

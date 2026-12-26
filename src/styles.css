@@ -209,6 +209,27 @@ body::before {
   height: env(safe-area-inset-top, 0px);
   background: #0d1210;
 }
+/* The app on a phone scrolls this box and never the page (ui/phone.ts), so what is pinned to the screen stays put. The
+   box takes no layer of its own: the strip above would then cover an open card. */
+html.in-app,
+html.in-app body {
+  height: 100%;
+  overflow: hidden;
+}
+html.in-app body {
+  padding-top: 0;
+}
+html.in-app #root {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+}
+/* The room under the clock, as a block and not the box's padding: a sticky bar would count that on top of its offset. */
+html.in-app #root::before {
+  content: '';
+  display: block;
+  height: env(safe-area-inset-top, 0px);
+}
 .topbar {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
@@ -5916,7 +5937,9 @@ button.tip-pill {
   background: var(--surface);
   color: var(--ink);
 }
+/* `relative` keeps each row's hidden "Unread" in the list: outside it, they let the page scroll far past its end. */
 .inbox-list {
+  position: relative;
   max-height: 72vh;
   overflow-y: auto;
 }

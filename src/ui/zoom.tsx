@@ -5,6 +5,7 @@
  * remembered apart. Per device, so it lives in localStorage like the theme, never in the save.
  */
 import { useSyncExternalStore } from 'react';
+import { touch } from './phone';
 import { readPref, writePref } from './viewerPrefs';
 
 export const ZOOMS = ['0.8', '0.9', '1', '1.1'] as const;
@@ -31,7 +32,7 @@ const has = () => typeof window !== 'undefined' && typeof window.matchMedia === 
 const side = (): Side => (matchMedia(LANDSCAPE).matches ? 'sideways' : 'upright');
 
 /** Whether zoom does anything here: a touch screen, and not a page inside another page (whose viewport isn't ours). */
-export const zoomable = (): boolean => has() && matchMedia('(pointer: coarse)').matches && window.top === window;
+export const zoomable = (): boolean => touch() && window.top === window;
 
 const listeners = new Set<() => void>();
 /** What was picked while storage was blocked: it holds until the page closes. */

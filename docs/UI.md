@@ -89,6 +89,10 @@ trade table hides yours). Your club is marked "(you)". It goes in the panel's `a
   for upright (100%) and sideways (90%). A field a person types in keeps 16 real pixels, or the iPhone zooms in on it.
 - **The edges:** the Home Screen app runs under the clock and the rounded corners, so anything fixed to an edge adds
   `env(safe-area-inset-…)`.
+- **What scrolls** (`ui/phone.ts`): the Home Screen app scrolls a box (`#root`) and never the page, because an iPhone can
+  move the page without telling it, and everything pinned to the screen is then left behind. Use `pageBox()`, never
+  `window.scrollY`, `scrollTo` or `scrollBy`.
+- **The keyboard** comes up when a field is tapped, never on its own: `autoFocus={!touch()}`.
 
 ## Waiting
 

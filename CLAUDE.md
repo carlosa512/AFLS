@@ -764,7 +764,8 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   change adds or edits screen text, run `npm run copy` and read the lines you touched in `.check/copy.txt`.
   **The app on a phone** (spec `docs/superpowers/specs/2026-12-22-iphone-app-design.md`, rules in `docs/UI.md`'s "On a
   phone" and "Waiting"): `zoom.tsx` the page's scale through the viewport (`index.html`'s early script applies it before
-  the first paint), `install.ts` running from the Home Screen (`installed`), kept for no signal (`keepOnDevice`) and what the title screen
+  the first paint), `phone.ts` what scrolls (`pageBox`: a box in the Home Screen app, the page in a browser)
+  and `touch`, `install.ts` running from the Home Screen (`installed`), kept for no signal (`keepOnDevice`) and what the title screen
   says about it (`useKept`: ready only once every file is in),
   `entered.ts` whether this visit has passed the title screen (a script that opens the app sets sessionStorage
   `afls-entered` to skip it), `screens/TitleScreen.tsx`, `screens/Matchup.tsx` (1.5 seconds before your game, a tap

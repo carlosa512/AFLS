@@ -6,6 +6,7 @@ import { App } from './ui/App';
 import { enter } from './ui/entered';
 import { keepOnDevice } from './ui/install';
 import { LoadingHost } from './ui/loading';
+import { boxPage } from './ui/phone';
 import { loadSave, store } from './ui/store';
 import { watchZoom } from './ui/zoom';
 import './styles.css';
@@ -32,6 +33,7 @@ function leagueFromHot(data: unknown): League | null {
 
 async function start(hotData: unknown) {
   watchZoom();
+  boxPage();
   const kept = leagueFromHot(hotData);
   // A live update mid-visit goes on where it was, not back to the title screen.
   if (kept) enter();

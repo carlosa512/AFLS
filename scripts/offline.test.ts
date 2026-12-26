@@ -146,4 +146,9 @@ describe('what an iPhone reads to add it to the Home Screen', () => {
     expect(/rel="apple-touch-icon" href="\/([^"]+)"/.exec(html)?.[1]).toBe('icons/apple-touch-icon.png');
     expect(existsSync('public/icons/apple-touch-icon.png')).toBe(true);
   });
+  it('never waits for its fonts to draw the game: a signal that hangs would leave the screen empty', () => {
+    const fonts = /<link[^>]*fonts\.googleapis\.com\/css2[^>]*>/.exec(html)![0];
+    expect(fonts).toContain('media="print"');
+    expect(fonts).toContain(`onload="this.media = 'all'"`);
+  });
 });

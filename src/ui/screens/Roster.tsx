@@ -35,6 +35,7 @@ import { thruLabel } from '../contracts';
 import { ATTR_LABELS, band, keyAttributes, money, recordText, resultsSeason } from '../format';
 import { FitnessCell, fitnessSort, InjuryTag } from '../injuries';
 import { MoodCell, moodSortValue } from '../morale';
+import { pageBox } from '../phone';
 import { perceivedTeamRatings } from '../../engine/scouting';
 import { Ovr, repsOf, schemeFitOf, seenOvr, Stars, starsOf, TeamUnit, viewOf } from '../scouting';
 import { store } from '../store';
@@ -246,15 +247,15 @@ function useDepthDrag(teamId: number, lineUpAt: (id: number, pos: Position, inde
       if (!rects.length) continue;
       groups.push({
         pos: p,
-        top: rects[0].top + window.scrollY,
-        bottom: rects[rects.length - 1].bottom + window.scrollY,
-        centers: rects.map((r) => r.top + window.scrollY + r.height / 2),
+        top: rects[0].top + pageBox().scrollTop,
+        bottom: rects[rects.length - 1].bottom + pageBox().scrollTop,
+        centers: rects.map((r) => r.top + pageBox().scrollTop + r.height / 2),
       });
     }
     const own = groups.find((g) => g.pos === pos)!;
     const state: DragState = { pos, id, from: index, to: pos, over: index };
     geo.current = {
-      startY: e.clientY + window.scrollY,
+      startY: e.clientY + pageBox().scrollTop,
       dy: 0,
       groups,
       height: own.centers.length > 1 ? own.centers[1] - own.centers[0] : 40,
@@ -266,7 +267,7 @@ function useDepthDrag(teamId: number, lineUpAt: (id: number, pos: Position, inde
     const move = (ev: PointerEvent) => {
       const g = geo.current;
       if (!g) return;
-      const y = ev.clientY + window.scrollY;
+      const y = ev.clientY + pageBox().scrollTop;
       g.dy = y - g.startY;
       const own = g.groups.find((x) => x.pos === g.state.pos)!;
       const center = own.centers[g.state.from] + g.dy;
@@ -282,8 +283,8 @@ function useDepthDrag(teamId: number, lineUpAt: (id: number, pos: Position, inde
         setDrag(g.state);
       } else applyOffset();
       // Nudge the page when dragging near the window edge.
-      if (ev.clientY < 48) window.scrollBy(0, -12);
-      else if (ev.clientY > window.innerHeight - 48) window.scrollBy(0, 12);
+      if (ev.clientY < 48) pageBox().scrollBy(0, -12);
+      else if (ev.clientY > window.innerHeight - 48) pageBox().scrollBy(0, 12);
     };
     const end = (commit: boolean) => {
       window.removeEventListener('pointermove', move);
