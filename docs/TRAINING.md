@@ -6,8 +6,8 @@
 > **Versatility** trait (§4.8), the player card, Coaches and Roster screens (where the grip also drags a
 > player into another position group) and two kinds of mail. Weekly development is built (phase 3, §3):
 > the year is rolled once and released in steps through March, the program, camp and the season's weeks,
-> with `npm run training` (§12 B, E, J) guarding it. The calendar split, practice, focus and mentoring
-> are still plan only.
+> with `npm run training` (§12 B, E, J) guarding it. Mentoring is built (`mentoring.ts`). The calendar split
+> (`calendar.ts` below), practice and focus are still plan only.
 >
 > This is the spec for an FM-style training layer: an
 > offseason program and training camp as calendar steps, player development that moves week by
@@ -55,7 +55,7 @@ days (`gp`, `match/lineup.ts:276`), and a player who never plays grows about 35%
 (`development.ts:53-56`). This is the gap a practice layer can speak to.
 
 **What a switch costs today, on paper.** Every player already has every rating, so any player
-can be rated at any position (`ovrAt`, `injuries.ts:681`). The gap between a quality-14 player's
+can be rated at any position (`overall(ratings, pos)`, `positions.ts`). The gap between a quality-14 player's
 own overall and his overall at another position:
 
 | Move | Gap (OVR) | What's missing | Verdict |

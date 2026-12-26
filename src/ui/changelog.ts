@@ -13,6 +13,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.5.16',
+    date: '2026-12-26',
+    title: 'Safer saves and a tidy-up',
+    text: 'A career this version can’t open is kept, with a button to download it, and you’re told if a career stops saving. Records look the same on every screen, and counts read “21st”, never “21th”.',
+  },
+  {
     version: '0.5.15',
     date: '2026-12-22',
     title: 'AFLS on your iPhone',

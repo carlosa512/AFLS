@@ -255,6 +255,13 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
   `docs/research/college-honors.md`): schools, standout lines, honors, the consensus's moves and what a class carries
   into draft day. Run it after changing `college.ts`, `collegeBoard.ts`, `collegeHonors.ts`, `collegeTuning.ts` or
   `collegeLines.ts`. Nothing may be ✗.
+- `npm run fingerprint -- <seed> <seasons> [--personnel]` — a seeded league's hash. A change meant to leave play alone (a
+  refactor, a speed-up) must print the same one before and after.
+- `npm run film [-- games]` — All-22's staged dropbacks against the NFL's tracking numbers. Run it after changing how
+  `field/` stages a pass.
+- `npm run waivers`, `squads`, `elevations`, `poaching` — seasons with practice squads on, held to the personnel rules
+  (`personnel/`, `docs/PRACTICE_SQUADS.md`); `npm run coach-quirks -- 100` — each coach quirk moves its own job
+  (`docs/COACH_QUIRKS.md`).
 - `npm run build` — web build to `dist/`, with the worker that opens the game with no signal (`scripts/offline.ts` writes
   `sw.js` from the files the build made; the page is asked for fresh first, so a new version shows on the next open)
 - `npm run build:single` — one self-contained page at `dist-single/afls.html` (for sharing/previews)
@@ -513,6 +520,9 @@ all, so a session never runs `npm run check` (quick or full) unless the owner as
     never stored or read by the sim. `rename.ts` is the v27 pass for older saves (keeps typed names,
     `Player.nameEdited`, and rewrites stored text). `pronouns.ts` (`pron`) for any text about one scout or
     medic. Spec and sources: `docs/NAMES.md`
+  - `words.ts` the small words every letter, story and screen shares (`cap`, `possessive`, `andList`, `ordinal`,
+    `recordText`, `millions`): a leaf, so anything may import it. Use these rather than a local copy; a position as a
+    word is `positionNoun` (`positions.ts`), the league as of a week `leagueThrough` (`season/standings.ts`)
   - `quirks.ts` on-field habits (registry, the marble bag, grip, `activeQuirks`): they change with
     weekly and offseason draws; the engine reads them through `has()` in `match/gameSim.ts`, screens
     through `quirkNotes` in `scouting.ts` (seen on film, so the fog of war applies); AI front offices

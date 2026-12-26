@@ -406,6 +406,8 @@ export interface WeatherModifiers {  // applied per play in gameSim.ts
 
 ## C. Files
 
+The plan's split. As built, the rolls, forecasts, roofs and climate all live in `weather.ts`, with `data/stadiums.ts`.
+
 - `stadiums.ts`: Season-keyed stadium records and roof policies.
 - `climate.json`: Pre-baked NOAA plus nflverse stats per station and month.
 - `weatherGen.ts`: Season-start rolls and regional systems.

@@ -16,14 +16,14 @@ Watch it live or in play-back in All-22.
 
 ## What's in the game
 
-- **Every snap is a matchup.** Real contests between the players on the field, not a random dice roll for the scores sake.
+- **Every snap is a matchup.** Real contests between the players on the field, not a random dice roll for the score's sake.
 - **You see what your scouts see.** Ranges, not truths. You're only as good as your scouts, and in turn your ability to trust that information.
 - **A cap with teeth.** Dead money, restructures, tags, void years - it's all here. You'll wear those mistakes on your cap for years to come.
 - **A trade market that fights back.** Rival GMs have habits, a memory of you, and a doctor who reads the file. So no taking advantage of relationships here, betray a friend or befriend a rival, that's up to you.
 - **A real locker room.** Moods, promises, holdouts, and trade requests that leak. Players react, much more than they are static. Let the good times, or bad times roll.
 - **Staff who matter.** Scouts, coaches and doctors, each with a budget, a market and a carousel. Championships are often won behind the scenes. 
 - **A job you can lose.** Owners have patience. It runs out if you don't hold up your end of the bargain.
-- **Inbox worth reading.** Your coach, your scouts and your fellow GM, and sometimes even your players all have something to tell you. What you do with all this information is ultimatley your choice.
+- **Inbox worth reading.** Your coach, your scouts and your fellow GM, and sometimes even your players all have something to tell you. What you do with all this information is ultimately your choice.
 
 ## Screens
 

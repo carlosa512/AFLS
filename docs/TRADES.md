@@ -1,6 +1,7 @@
 # Trades
 
-> **Status.** Phases 0–3 built (Oct 19 2026): see each phase's "what landed" below. Phases 4–6 are plans.
+> **Status.** Phases 0–4 built: see each phase's "what landed" below. Of phase 5, what a GM remembers of you is
+> built (`gmMemory.ts`, `gmTalk.ts`); the rest of 5 and 6 are plans.
 > The trade engine lives in `src/engine/trade/`. This plan turns it into a living market like Football
 > Manager's transfer window. AI teams trade with each other all year, make offers to you through the
 > inbox and on draft day, and run the real NFL playbook. Every GM, coach, scout and doctor involved
@@ -787,7 +788,7 @@ ratings) follow the existing rule: screens never render them.
 | `trade/talks.ts` | How many proposals a GM hears a moment, and how he remembers you |
 | `trade/advice.ts` | Your staff's word on a deal (head coach, pro scouts, medical, cap) |
 | `trade/physicals.ts` | The buyer's doctor: findings, the exam, a lower price after concerns, the public file |
-| `trade/draftDay.ts` | Trade-ups and trade-downs before each pick |
+| `trade/draft.ts` | Trade-ups and trade-downs before each pick |
 
 **`TradeContext`** is built once per market moment and dropped after it, like `viewCache`. A
 reloaded save therefore decides the same way. It holds:
