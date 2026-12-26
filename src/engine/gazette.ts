@@ -5,10 +5,10 @@
  * them. The sim makes the facts; the writing says what they mean.
  */
 import { employed } from './employment';
-import { ordinal } from './opposition';
 import { computeRecords, conferenceSeeds } from './season/standings';
 import { stableHash } from './voice';
 import type { AdvancedStats, GazetteTable, GazetteUnit, League, Team } from './types';
+import { ordinal, recordText } from './words';
 
 export type { GazetteTable };
 
@@ -289,7 +289,7 @@ export function lastColumnWeek(league: League): number | null {
 
 const recordOf = (league: League, teamId: number) => {
   const r = computeRecords(league).get(teamId)!;
-  return `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
+  return recordText(r);
 };
 
 interface Story {
@@ -393,8 +393,8 @@ function story(league: League, stats: Map<number, TeamAdvanced>, measures: TeamM
       const p = (is.w + is.t / 2) / games;
       if ((was.w <= 6 && p >= 0.75) || (was.w >= 10 && p <= 0.375))
         return {
-          subject: `The ${name(t)}, ${is.w}–${is.l}${is.t ? `–${is.t}` : ''} after a ${was.w}–${was.l} season`,
-          lead: `The ${name(t)} are ${is.w}–${is.l}${is.t ? `–${is.t}` : ''}, after going ${was.w}–${was.l} last season. They rank ${ordinal(fullRank(stats, TEAM.offEpa, t.id))} in EPA per play on offense and ${ordinal(fullRank(stats, TEAM.defEpa, t.id))} on defense.`,
+          subject: `The ${name(t)}, ${recordText(is)} after a ${was.w}–${was.l} season`,
+          lead: `The ${name(t)} are ${recordText(is)}, after going ${was.w}–${was.l} last season. They rank ${ordinal(fullRank(stats, TEAM.offEpa, t.id))} in EPA per play on offense and ${ordinal(fullRank(stats, TEAM.defEpa, t.id))} on defense.`,
         };
     }
   }

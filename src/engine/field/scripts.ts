@@ -97,13 +97,6 @@ const SACK_CLIMB_BEFORE = 0.5;
 const SCRAMBLE_HOLD = 1.1;
 
 /**
- * The ball's path as All-22 tells it. The broadcast view's path (`buildPath`) is the same ball, but a dropback there
- * goes straight from the drop to the throw or the sack: from above, routes need time to run. So a pass waits in the
- * pocket after the drop (longer for a deeper throw), a sack holds before the rush gets home, and a scramble holds
- * before the quarterback takes off. Every dropback here is: drop, hold, then the throw, the run or the sack. A run is
- * the mesh, the press to the line while the back reads his blocks, then the burst.
- */
-/**
  * A ball carrier's pace in the open, by how far he goes: a short gain is a back working through traffic; a long one
  * is a breakaway, at the speed the pursuit can't match (yards a second).
  */
@@ -195,6 +188,13 @@ export interface PathOpts {
   jet?: boolean;
 }
 
+/**
+ * The ball's path as All-22 tells it. The broadcast view's path (`buildPath`) is the same ball, but a dropback there
+ * goes straight from the drop to the throw or the sack: from above, routes need time to run. So a pass waits in the
+ * pocket after the drop (longer for a deeper throw), a sack holds before the rush gets home, and a scramble holds
+ * before the quarterback takes off. Every dropback here is: drop, hold, then the throw, the run or the sack. A run is
+ * the mesh, the press to the line while the back reads his blocks, then the burst.
+ */
 export function stagedPath(e: PlayLogEntry, homeId: number, snapY: number, opts: PathOpts = {}): Seg[] {
   // A fumble: the play staged as carried to where the ball came out, then the loose ball (`loosen`), its legs run at a
   // ball carrier's pace (a tackled one's: someone brings the returner down, or he scores).
@@ -874,7 +874,7 @@ export function script(
       if (target !== undefined && start.has(target)) {
         const s0 = start.get(target)!;
         // His route to the ball, arriving as it does (a step short of a pick or a miss).
-        const short = e.kind === 'pass' ? 0 : e.kind === 'int' ? 0.7 : 0.7;
+        const short = e.kind === 'pass' ? 0 : 0.7;
         const arrive = short ? toward(land, s0, short) : land;
         const after = e.kind === 'pass' ? ride(segs, a + 1, segs.length - 1) : [];
         if (pattern) {

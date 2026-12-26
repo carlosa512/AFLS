@@ -16,13 +16,13 @@
  */
 import type { Finding, FindingFamily, Honor, PickFact } from './gmFindings';
 import { gmSeasons } from './gmFindings';
-import { POSITION_NAMES } from './positions';
+import { positionNoun } from './positions';
 import { pron } from './pronouns';
-import { possessive } from './refer';
 import { gmLeadKey, type Claim } from './snnColumn';
 import type { GmMove, League, MoveSide } from './types';
 import { OFFSEASON_PHASES } from './types';
 import { stableHash } from './voice';
+import { cap, possessive, ordinal, recordText } from './words';
 
 // ───────── names and small words ─────────
 
@@ -40,18 +40,13 @@ const Gs = '{Gs}';
 const SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 const w = (n: number) => (Number.isInteger(n) && n >= 0 && n < 10 ? SMALL[n] : String(n));
 const NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
-const ordinal = (n: number) => {
-  const tail = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
-  return `${n}${tail}`;
-};
 const nth = (n: number) => NTH[n] ?? ordinal(n);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const plural = (n: number, one: string, many = `${one}s`) => (n === 1 ? one : many);
 /** "the first pick", "the 11th pick". */
 const pickWords = (n: number) => `the ${nth(n)} pick`;
 const posOf = (l: League, id: number) => {
   const pos = l.players[id].position;
-  return pos === 'OL' ? 'offensive lineman' : POSITION_NAMES[pos].toLowerCase();
+  return positionNoun(pos);
 };
 /** $K over a deal as a headline figure: "$43 million". */
 const money = (total: number) => `$${Math.round(total / 1000)} million`;
@@ -136,7 +131,7 @@ function sheetOf(l: League, claim: Claim, gmId: number): GmSheet {
     teamId: claim.teamId,
     gm: `${gm.firstName} ${gm.lastName}`,
     surname: gm.lastName,
-    rec: `${ctx.w}–${ctx.l}${ctx.t ? `–${ctx.t}` : ''}`,
+    rec: recordText(ctx),
     past,
     season: l.season,
     rung: claim.rung === 3 ? 3 : 2,

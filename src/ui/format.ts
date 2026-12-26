@@ -1,4 +1,4 @@
-import type { Attribute, Game, League, Player, Position, Team } from '../engine/types';
+import type { Attribute, Game, League, Player, Position } from '../engine/types';
 import { kickoffLabel } from '../engine/season/kickoff';
 import { REGULAR_SEASON_WEEKS } from '../engine/season/schedule';
 import { ATTRIBUTES, OFFSEASON_PHASES } from '../engine/types';
@@ -6,6 +6,7 @@ import { ATTRIBUTE_INFO } from '../engine/attributes';
 import { OVR_WEIGHTS } from '../engine/positions';
 import type { TeamRecord } from '../engine/season/standings';
 import { severity, type Forecast, type Severity, type Weather } from '../engine/weather';
+import { ordinal } from '../engine/words';
 
 /** $K → "$46.8M", "$885K", "-$2.3M". */
 export const money = (thousands: number): string => {
@@ -23,14 +24,11 @@ export const heightFt = (inches: number) => `${Math.floor(inches / 12)}'${inches
 
 export const gameClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-export const recordText = (r: Pick<TeamRecord, 'w' | 'l' | 't'>) => (r.t ? `${r.w}-${r.l}-${r.t}` : `${r.w}-${r.l}`);
-
 export const pct = (r: Pick<TeamRecord, 'w' | 'l' | 't'>) => {
   const g = r.w + r.l + r.t;
   return g ? ((r.w + r.t / 2) / g).toFixed(3).replace(/^0/, '') : '.000';
 };
 
-export const teamName = (t: Team) => `${t.city} ${t.name}`;
 export const playerName = (p: Player) => `${p.firstName} ${p.lastName}`;
 export const shortName = (p: Player) => `${p.firstName[0]}. ${p.lastName}`;
 
@@ -80,12 +78,6 @@ export function keyAttributes(position: Position, count = 4): Attribute[] {
     .slice(0, count)
     .map(([a]) => a);
 }
-
-export const ordinal = (n: number) => {
-  const s = ['th', 'st', 'nd', 'rd'];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] || s[v] || s[0]);
-};
 
 /** Where a crew ranks in flags per game, in words: "4th most flags per game", "fewest flags per game last season". */
 export function crewStandingText(st: { rank: number; of: number; season: number }, season: number): string {
@@ -166,7 +158,7 @@ export function weatherText(w: Weather): string {
     ...sky,
     `${w.tempF}°F`,
     `wind ${w.windMph} mph`,
-    ...(w.altitudeFt ? [`${w.altitudeFt.toLocaleString()} ft up`] : []),
+    ...(w.altitudeFt ? [`${w.altitudeFt.toLocaleString('en-US')} ft up`] : []),
     ...roof,
   ].join(' · ');
 }

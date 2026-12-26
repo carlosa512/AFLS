@@ -20,6 +20,7 @@ import { stanceOf, teamNeeds, type Need } from './trade/plans';
 import { salaryToTake, TRADE_DEADLINE_WEEK } from './trade/rules';
 import { marketValue, slotRate } from './trade/value';
 import type { AdviceRow, League, Player, Position, Stance } from './types';
+import { recordText } from './words';
 
 export type AdviceLean = 'buy' | 'targeted' | 'sell';
 
@@ -426,7 +427,7 @@ const games = (n: number) => (n === 0.5 ? 'half a game' : n === 1 ? 'a game' : `
 /** Where we stand, in the director's words, and what that means given what he found: the mail's opening line. */
 function standing(race: ReturnType<typeof raceFor>, lean: AdviceLean, rows: AdviceRow[]): string {
   const r = race.record;
-  const rec = `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
+  const rec = recordText(r);
   const where = race.seed
     ? `We're ${rec} and hold the ${ORDINALS[race.seed]} seed`
     : race.gamesBack === 0

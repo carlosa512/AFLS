@@ -1,6 +1,7 @@
 /** Public team context, read from retained regular-season box scores at the story's date. */
 import { teamSeasonStats } from './stats';
 import type { League, LeagueNewsReport } from './types';
+import { ordinal } from './words';
 
 type Measures = { games: number; scoring: number; passing: number; allowed: number; third: number | null };
 function measures(l: League, season: number): Map<number, Measures> {
@@ -35,8 +36,6 @@ const metrics = [
   },
   { key: 'allowed', label: 'points allowed per game', scale: 7, low: true, format: (n: number) => n.toFixed(1) },
 ] as const;
-const ordinal = (n: number) =>
-  `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th')}`;
 
 const rank = (
   values: Map<number, Measures>,

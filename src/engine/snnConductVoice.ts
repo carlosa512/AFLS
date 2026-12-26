@@ -15,16 +15,16 @@
 import { teamCoaches } from './coaching';
 import { REVIEW } from './conduct';
 import type { Candidate } from './snnWeek';
-import { ordinal } from './opposition';
-import { POSITION_NAMES } from './positions';
+import { positionNoun } from './positions';
 import { draftedHigh, publicRecord } from './publicStanding';
 import { draw, spellOrdinal, speaks, type QuoteMoment } from './playerQuote';
 import { referrer } from './refer';
-import { computeRecords, divisionStandings } from './season/standings';
+import { computeRecords, divisionStandings, leagueThrough } from './season/standings';
 import type { ConductFacts } from './snnConduct';
 import { statLine } from './stats';
 import type { EditionStory, League, Player } from './types';
 import { around, say, sentencesOf, stableHash, type Line } from './voice';
+import { ordinal, recordText } from './words';
 
 interface Wording {
   editionId: string;
@@ -67,7 +67,7 @@ const w = (n: number) => (Number.isInteger(n) && n >= 0 && n < SMALL.length ? SM
 const nth = (n: number) => (n >= 1 && n < 100 ? spellOrdinal(n) : ordinal(n));
 const games = (n: number) => (n === 1 ? 'one game' : `${w(n)} games`);
 const QUARTER = ['', 'first', 'second', 'third', 'fourth'];
-const posWord = (p: Player) => (p.position === 'OL' ? 'offensive lineman' : POSITION_NAMES[p.position].toLowerCase());
+const posWord = (p: Player) => positionNoun(p.position);
 const hash = (key: string) => stableHash(key);
 
 // ───────── the sheet: what a line may read ─────────
@@ -134,11 +134,6 @@ interface Sheet {
   event: 'son' | 'daughter' | 'wedding' | 'engaged';
 }
 
-const through = (l: League, week: number): League => ({
-  ...l,
-  games: l.games.filter((g) => g.season !== l.season || g.week <= week),
-});
-
 /** One sentence of his season that stands out, from the stats a fan reads. */
 function factOf(l: League, p: Player): string {
   const s = statLine(p, l.season);
@@ -173,7 +168,7 @@ function sheetOf(l: League, cand: Candidate): Sheet {
   const r = game?.result;
   const [us, them] = !r ? [0, 0] : home ? [r.homeScore, r.awayScore] : [r.awayScore, r.homeScore];
   // The record and the next game are the edition's: a story told a week late is told from this week.
-  const now = through(l, Math.max(1, asOf));
+  const now = leagueThrough(l, Math.max(1, asOf));
   const records = computeRecords(now);
   const row = records.get(club)!;
   const table = divisionStandings(now, records)[l.teams[club].division];
@@ -212,7 +207,7 @@ function sheetOf(l: League, cand: Candidate): Sheet {
     again: x.again,
     w: row.w,
     l: row.l,
-    rec: `${row.w}–${row.l}${row.t ? `–${row.t}` : ''}`,
+    rec: recordText(row),
     leading: table.teams[0]?.teamId === club,
     division: table.division.name,
     leaderId: table.teams[0]?.teamId ?? club,

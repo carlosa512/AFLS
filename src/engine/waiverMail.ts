@@ -16,9 +16,9 @@ import { tradeContext } from './trade/context';
 import { starterLine } from './trade/plans';
 import type { Contract, League, MailSection, Position } from './types';
 import { recentBodies, say, toldKeys, type Line } from './voice';
+import { cap, ordinal, millions } from './words';
 
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;
-const millions = (k: number) => `$${(k / 1000).toFixed(1)}M`;
 const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 const plural = (pos: Position) =>
   pos === 'OL'
@@ -84,9 +84,6 @@ interface WireFact {
   starter: boolean;
 }
 
-const ordinal = (n: number) =>
-  `${n}${[11, 12, 13].includes(n % 100) ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const behindWords = (f: WireFact) =>
   `${NUMBER[f.behind] ?? f.behind} ${f.behind === 1 ? POSITION_NAMES[f.pos].toLowerCase() : plural(f.pos)}`;
 
@@ -232,7 +229,7 @@ export function waiverMail(league: League, have: Set<string>): Draft[] {
           fullName(p),
           String(p.age),
           deal(e.contract, league.season),
-          `${capital(chance.word)} · ${ordinal(chance.place)} in line`,
+          `${cap(chance.word)} · ${ordinal(chance.place)} in line`,
         ],
         note: say(WIRE_NOTE, fact, { key: id, slot: `wire:${p.id}`, recent }),
         claim: { entryId: e.id },

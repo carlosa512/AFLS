@@ -14,9 +14,10 @@ import { leaders, LEADER_CATEGORIES, teamSeasonStats, type TeamSeasonLine } from
 import type { Game, InboxMessage, League, Player, Team } from '../engine/types';
 import { useNav } from './App';
 import { Panel, PlayerLink, TeamLink, MoreLink } from './components';
-import { money, ordinal, PHASE_LABELS, recordText, weekLabel } from './format';
+import { money, PHASE_LABELS, weekLabel } from './format';
 import { hurtList, wornDown } from './injuries';
 import { TEAM_COLS, teamRank } from './screens/TeamStats';
+import { ordinal, recordText } from '../engine/words';
 
 /** How many rows a widget shows before "See all". */
 const SHOW = 3;
@@ -462,7 +463,8 @@ export function LeagueLeaders({ league }: { league: League }) {
     return { cat, top: all.slice(0, SHOW), best, rank: best ? 1 + all.filter((r) => r.value > best.value).length : 0 };
   });
   const any = boards.some((b) => b.top.length);
-  const fmt = (cat: (typeof boards)[number]['cat'], v: number) => (cat.format ? cat.format(v) : v.toLocaleString());
+  const fmt = (cat: (typeof boards)[number]['cat'], v: number) =>
+    cat.format ? cat.format(v) : v.toLocaleString('en-US');
   return (
     <Panel
       className="widget"

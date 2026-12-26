@@ -3,7 +3,7 @@
  * buys past, and the one GM policy every front office shares, kept out of sight: a player who just
  * signed isn't moved, and isn't taken from a team that just signed him.
  */
-import { autoPostJune1, isOffseason, paidShare } from '../finance/cap';
+import { autoPostJune1, paidShare } from '../finance/cap';
 import { minSalary } from '../finance/market';
 import { capHit, deadMoney, isExpired } from '../finance/contract';
 import { rosterLimit } from '../offseason/negotiation';
@@ -42,9 +42,6 @@ export function tradeWindow(league: League): string | null {
     return `The trade deadline (the day after week ${TRADE_DEADLINE_WEEK}) has passed.`;
   return null;
 }
-
-export const isTradeSeason = (league: League) =>
-  !tradeWindow(league) && (league.phase === 'regular' || isOffseason(league.phase));
 
 /** Why a player can't be traded at all, by league rules: what every screen can show. */
 export function playerTradeBlocker(league: League, p: Player): string | null {

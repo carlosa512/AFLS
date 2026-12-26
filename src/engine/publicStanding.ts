@@ -137,6 +137,3 @@ export function careerReader(l: League): (p: Player) => CareerStanding {
     return { named: stars > 0 || starts >= STANDING.careerStarts, worth };
   };
 }
-
-/** One player's career in public. In a loop, build `careerReader` once instead. */
-export const careerStanding = (l: League, p: Player): CareerStanding => careerReader(l)(p);

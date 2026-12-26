@@ -19,6 +19,7 @@ import { seasonRole } from './scouting';
 import { seasonsBeforeRecord } from './stats';
 import type { Coach, CoachRole, CoachRoom, League, Player } from './types';
 import { around, say, seasonSaid, sentencesOf, type Line } from './voice';
+import { andList } from './words';
 
 export type { FarewellCase, FarewellSlot } from './farewellLines';
 
@@ -78,7 +79,6 @@ const NUMBER = [
 const NUMBER_TEENS = ['thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const count = (n: number) => NUMBER[n] ?? NUMBER_TEENS[n - 13] ?? String(n);
 const counted = (n: number, noun: string) => `${count(n)} ${noun}${n === 1 ? '' : 's'}`;
-const listed = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
 /** "coaching linebackers": the work of the coaching job he went into. */
 const COACH_WORK: Record<CoachRole, string> = {
@@ -342,7 +342,7 @@ export function backupNote(
   const subject = one
     ? `${names[0]} retires`
     : `${count(players.length).replace(/^./, (c) => c.toUpperCase())} ${more ? 'more ' : ''}players retire`;
-  const first = `${listed(names)} ${one ? 'has' : 'have'} retired.`;
+  const first = `${andList(names)} ${one ? 'has' : 'have'} retired.`;
   const second = backups
     ? one
       ? `He was a backup with us in ${last}.`

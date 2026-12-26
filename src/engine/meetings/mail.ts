@@ -52,17 +52,8 @@ import {
   yearParagraph,
   type YearFact,
 } from './voice';
+import { cap } from '../words';
 
-/**
- * The meetings' mail (L2, spec §5): the head coach's suggestion and a meeting's result are rows of his weekly letter
- * (`planRow`, `resultRows`; what a choice shows is read off the league as it is: `meetingCard`); a captain's word
- * after your address and SNN's rumor are letters of their own; and what the staff notes and the season's-end report add.
- */
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-export const suggestionId = (season: number, clock: number, scope: MeetingScope) =>
-  `meeting:${season}:${clock}:${scope}`;
 export const resultId = (season: number, clock: number, scope: MeetingScope) =>
   `meeting-result:${season}:${clock}:${scope}`;
 export const captainId = (season: number, clock: number) => `meeting-captain:${season}:${clock}`;

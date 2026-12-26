@@ -459,16 +459,16 @@ function trend(age: number): number {
 export const staffTrendLabel = (age: number) => (age < 35 ? 'Rising' : age < 55 ? 'Prime' : 'Declining');
 
 /**
- * New league year: staff age and develop, the old retire, part of the unhired market drifts out of
- * football (otherwise unsigned talent piles up and hiring gets easier every year), and fresh
- * candidates arrive. Old severance is forgotten.
- */
-/**
  * League years a coach, scout or medic can sit on the market unhired before he is out of the game for good
  * (the yearly drift takes most sooner; this is the backstop, so nobody lingers on a save for a decade).
  */
 export const IDLE_MAX = 3;
 
+/**
+ * New league year: staff age and develop, the old retire, part of the unhired market drifts out of
+ * football (otherwise unsigned talent piles up and hiring gets easier every year), and fresh
+ * candidates arrive. Old severance is forgotten.
+ */
 export function developStaff(league: League): void {
   touch();
   const rng = new Rng(`${league.seed}:staff:dev:${league.season}`);

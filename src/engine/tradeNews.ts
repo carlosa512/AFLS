@@ -2,16 +2,15 @@
 import { aiGm } from './gmHabits';
 import { patternLine } from './gmVoice';
 import { computeRecords } from './season/standings';
-import { POSITION_NAMES } from './positions';
+import { positionNoun } from './positions';
 import { perceive } from './scouting';
 import { isDeadlineDay, TRADE_DEADLINE_WEEK } from './trade/rules';
 import type { InboxMessage, League, TradeRecord, TradeSide } from './types';
+import { andList, recordText } from './words';
 
 type Draft = Omit<InboxMessage, 'read'>;
 const person = (l: League, id: number) => `${l.players[id].firstName} ${l.players[id].lastName}`;
 const team = (l: League, id: number) => `${l.teams[id].city} ${l.teams[id].name}`;
-const list = (parts: string[]) =>
-  parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
 const round = (n: number) => ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'][n] ?? `${n}th`;
 function complete(l: League, r: TradeRecord): boolean {
   return r.sides.every(
@@ -23,7 +22,7 @@ function complete(l: League, r: TradeRecord): boolean {
 }
 function assets(l: League, s: TradeSide): string {
   return (
-    list([
+    andList([
       ...s.players.map(
         (id) =>
           `${l.players[id].position} ${person(l, id)}${s.retain?.[id] ? ` (${l.teams[s.teamId].name} retain $${(s.retain[id] * 1000).toLocaleString('en-US')} of this season's salary)` : ''}`,
@@ -265,10 +264,7 @@ export function keyTradeNews(l: League, week: number): Draft[] {
   const playerId = lead(deal);
   const seller = deal.sides.find((s) => s.players.includes(playerId))!;
   const buyer = deal.sides.find((s) => s !== seller)!;
-  const position =
-    l.players[playerId].position === 'OL'
-      ? 'offensive lineman'
-      : POSITION_NAMES[l.players[playerId].position].toLowerCase();
+  const position = positionNoun(l.players[playerId].position);
   const pick = buyer.picks
     .map((id) => l.draftPicks.find((p) => p.id === id)!)
     .sort((a, b) => a.round - b.round || a.season - b.season)[0];
@@ -279,15 +275,12 @@ export function keyTradeNews(l: League, week: number): Draft[] {
   const rec = computeRecords(l).get(buyer.teamId)!;
   const timing =
     week <= TRADE_DEADLINE_WEEK ? `, with the trade deadline coming after Week ${TRADE_DEADLINE_WEEK}` : '';
-  const context =
-    rec.w + rec.l + rec.t
-      ? `The ${l.teams[buyer.teamId].name} are ${rec.w}–${rec.l}${rec.t ? `–${rec.t}` : ''}${timing}.`
-      : '';
+  const context = rec.w + rec.l + rec.t ? `The ${l.teams[buyer.teamId].name} are ${recordText(rec)}${timing}.` : '';
   // Why the seller let him go, when its record says it: a club at .500 or worse is selling.
   const sold = computeRecords(l).get(seller.teamId);
   const selling =
     sold && sold.w + sold.l + sold.t && sold.w + sold.t / 2 <= (sold.w + sold.l + sold.t) / 2
-      ? ` The ${l.teams[seller.teamId].name}, ${sold.w}–${sold.l}${sold.t ? `–${sold.t}` : ''}, are selling.`
+      ? ` The ${l.teams[seller.teamId].name}, ${recordText(sold)}, are selling.`
       : '';
   const pattern = tradePattern(l, deal);
   return [

@@ -8,6 +8,7 @@
  */
 import type { Sound, Tier, Unit, UnitWord, WhyPart } from './standing';
 import type { Line } from './voice';
+import { cap } from './words';
 
 export const UNIT_PHRASE: Record<Exclude<Unit, 'ST'>, string> = {
   QB: 'the quarterbacks',
@@ -161,7 +162,6 @@ export interface WhyFact {
 // ───────── grammar ─────────
 
 const SINGULAR = new Set(['the line', 'the D-line', 'the secondary', 'the room', 'the passing game']);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** "The line is", "The receivers are", with "still" when it's still so. */
 const isAre = (unit: string, still = false) => `${SINGULAR.has(unit) ? 'is' : 'are'}${still ? ' still' : ''}`;
 const U = (f: { unit: string; still?: boolean }) => `${cap(f.unit)} ${isAre(f.unit, f.still)}`;

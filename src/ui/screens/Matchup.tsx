@@ -6,8 +6,9 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { ROUND_NAMES } from '../../engine/season/playoffs';
 import type { Game, League } from '../../engine/types';
 import { badgeOn } from '../color';
-import { recordText, weekLabel } from '../format';
+import { weekLabel } from '../format';
 import { recordBefore } from '../gameRead';
+import { recordText } from '../../engine/words';
 
 export const MATCHUP_MS = 1500;
 

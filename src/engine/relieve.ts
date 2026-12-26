@@ -23,10 +23,7 @@ import { heatSoFar, talentRanks } from './ownerBag';
 import { clamp, Rng } from './rng';
 import { computeRecords } from './season/standings';
 import type { Coach, League } from './types';
-
-/** "1st", "22nd": local, not the opposition report's, which would pull the inbox (and the draft) into what loads coaching. */
-const ordinal = (n: number) =>
-  `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th')}`;
+import { ordinal, recordText } from './words';
 
 /** His side's rank in the league this regular season: points scored for an offense, allowed for a defense (1 = best). */
 export function sideRank(league: League, teamId: number, role: 'offCoord' | 'defCoord'): number {
@@ -58,7 +55,7 @@ export function sideRank(league: League, teamId: number, role: 'offCoord' | 'def
 export function relievedReport(league: League, teamId: number, c: Coach): string {
   const role = c.role === 'defCoord' ? 'defCoord' : 'offCoord';
   const rec = computeRecords(league).get(teamId);
-  const record = rec ? `${rec.w}–${rec.l}${rec.t ? `–${rec.t}` : ''}` : '0–0';
+  const record = rec ? recordText(rec) : '0–0';
   const rank = sideRank(league, teamId, role);
   return `${league.teams[teamId].abbrev} relieved ${coachTitle(c).toLowerCase()} ${coachName(c)} of his duties (${record}; ${ordinal(rank)} of ${league.teams.length} in points ${role === 'offCoord' ? 'scored' : 'allowed'})`;
 }

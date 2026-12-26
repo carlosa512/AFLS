@@ -161,7 +161,7 @@ import {
 import { staffCall } from '../engine/staffCall';
 import { StaffAvatar } from './staffAvatar';
 import type { FaceSize } from './portraits/GameFace';
-import { band, money, ordinal, recordText, weekLabel } from './format';
+import { band, money, weekLabel } from './format';
 import { InjuryTag } from './injuries';
 import { ScoutButton, seenOvr } from './scouting';
 import { WatchToggle } from './college';
@@ -194,11 +194,10 @@ import { setWaiverClaim } from '../engine/personnel/waivers';
 import { FuturesCell } from './personnel';
 import { wireClaim } from '../engine/waiverMail';
 import { movesClosed, reSigns } from './staffCopy';
+import { cap, ordinal, recordText } from '../engine/words';
 
 /** How many rows a list in a card shows before "See all". */
 const SHOW = 3;
-
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function MailCards({
   league,
@@ -681,7 +680,7 @@ function LeagueNewsCards({ league, report }: { league: League; report: NonNullab
           <tbody>
             {report.stats.map((r) => (
               <tr key={r.label}>
-                <td>{capital(r.label)}</td>
+                <td>{cap(r.label)}</td>
                 <td className="num">
                   {r.current}
                   <span className="small muted" style={{ display: 'block' }}>
@@ -982,7 +981,6 @@ export function answerDisputeLetter(league: League, playerId: number, choice: Di
   if (answerDispute(league, playerId, choice) && choice === 'shop') setTradeStatus(league, playerId, 'listed');
 }
 
-/** A hold-in or holdout's letter (G4): your four answers while it's open, what you said once you've answered. */
 /** A dispute letter's buttons, in words (a promise's own label below). */
 const DISPUTE_BUTTON: Record<Exclude<DisputeChoice, 'promise'>, string> = {
   negotiate: 'Negotiate',
@@ -996,6 +994,7 @@ const PROMISE_TITLE = {
   snaps: 'The snaps he wants, over his next four games',
 } as const;
 
+/** A hold-in or holdout's letter (G4): your four answers while it's open, what you said once you've answered. */
 function DisputeCards({ league, s }: { league: League; s: { since: number; playerId: number } }) {
   const card = disputeCard(league, s);
   const p = league.players[s.playerId];
@@ -1556,9 +1555,7 @@ function InjuryCards({ league, s }: { league: League; s: Extract<MailSubject, { 
           </span>
           <span>
             <span className="eyebrow">Doctor's estimate</span>
-            <b>
-              {now ? capital(outlookText(now, weeksLeft(league))) : record ? `${record.weeks} wk at the time` : '–'}
-            </b>
+            <b>{now ? cap(outlookText(now, weeksLeft(league))) : record ? `${record.weeks} wk at the time` : '–'}</b>
           </span>
           <span>
             <span className="eyebrow">This season</span>
@@ -2483,7 +2480,6 @@ function BudgetTile({ label, budget, used, note }: { label: string; budget: numb
   );
 }
 
-/** The year's budgets, as they stand now. The letter itself says how far past them the owner will go. */
 /** The head coach's rundown: the players each side runs through, and the young ones with room to grow, as filed. */
 function RundownCards({ league, r }: { league: League; r: NonNullable<InboxMessage['rundown']> }) {
   const team = league.teams[league.userTeamId];
@@ -2512,6 +2508,7 @@ function RundownCards({ league, r }: { league: League; r: NonNullable<InboxMessa
   );
 }
 
+/** The year's budgets, as they stand now. The letter itself says how far past them the owner will go. */
 function OwnerCards({ league, s }: { league: League; s: Extract<MailSubject, { kind: 'owner' }> }) {
   if (s.season !== league.season) return null;
   const user = league.userTeamId;
@@ -3721,13 +3718,6 @@ function PeopleSection({
   );
 }
 
-/**
- * The head coach's weekly letter as a letter: each matter a paragraph that opens on the person (his face, his name),
- * in the coach's words and then his own, with his answers on one line under it. A matter with no one person (a
- * meeting's result, the lineup, a room) is a paragraph alone, and its sentence names what it is about: nothing is
- * labelled ("How it went", "This week"), since a row's kind is for the editor, not the reader. Players
- * still waiting on an answer are a short list under one sentence. No boxes: what needs you is marked by its answer line.
- */
 /** A block's heading as the head coach would say it: the report is his read of his own team, not a form. */
 const REPORT_TITLE: Record<string, string> = {
   'The room': 'How I read the rooms',
@@ -3833,6 +3823,13 @@ function ReportSection({ league, section }: { league: League; section: MailSecti
   );
 }
 
+/**
+ * The head coach's weekly letter as a letter: each matter a paragraph that opens on the person (his face, his name),
+ * in the coach's words and then his own, with his answers on one line under it. A matter with no one person (a
+ * meeting's result, the lineup, a room) is a paragraph alone, and its sentence names what it is about: nothing is
+ * labelled ("How it went", "This week"), since a row's kind is for the editor, not the reader. Players
+ * still waiting on an answer are a short list under one sentence. No boxes: what needs you is marked by its answer line.
+ */
 function LetterSection({
   league,
   section,
@@ -3959,11 +3956,6 @@ function ClaimButton({ league, entryId }: { league: League; entryId: number }) {
   );
 }
 
-/**
- * A contracts-letter row's buttons, read from the league as it is: while the re-sign window is open and he has no
- * decision, sign at his ask, tag, let him walk or negotiate (the same calls the Re-sign screen makes); otherwise what
- * happened to him.
- */
 /** The staff's call on a contracts-letter row, as a pill: as it stands now (a spent tag turns Tag into Keep). */
 const CALL_TONE: Record<string, string> = { Keep: 'tag-good', Tag: 'tag-warn', 'Let walk': '' };
 function CallPill({ league, playerId, filed }: { league: League; playerId: number; filed: string }) {
@@ -3971,6 +3963,11 @@ function CallPill({ league, playerId, filed }: { league: League; playerId: numbe
   return <span className={`tag-pill ${CALL_TONE[call] ?? ''}`}>{call}</span>;
 }
 
+/**
+ * A contracts-letter row's buttons, read from the league as it is: while the re-sign window is open and he has no
+ * decision, sign at his ask, tag, let him walk or negotiate (the same calls the Re-sign screen makes); otherwise what
+ * happened to him.
+ */
 function ContractControls({
   league,
   playerId,

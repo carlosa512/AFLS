@@ -18,7 +18,7 @@ import { managesTeam } from './employment';
 import { logTransaction } from './finance/cap';
 import { appointDirectorAsGm, appointGm, careerDate, endGmAppointment, extendGm, makeGmPermanent, teamGm } from './gm';
 import { drawInSeason, drawOffseason, heatSoFar, ownerBag, seasonHeat, talentRanks } from './ownerBag';
-import { gmRecord } from './records';
+import { gmRecord, winPct } from './records';
 import { clamp, Rng } from './rng';
 import { computeRecords } from './season/standings';
 import { TRADE_DEADLINE_WEEK } from './trade/rules';
@@ -35,10 +35,9 @@ import type {
   LeadershipReview,
   Team,
 } from './types';
+import { recordText } from './words';
 const name = (gm: GeneralManager) => `${gm.firstName} ${gm.lastName}`;
 const head = (l: League, id: number) => chairHolder(teamCoaches(l, id), { role: 'headCoach' });
-const recordText = (r: { w: number; l: number; t: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
-const pct = (r: { w: number; l: number; t: number }) => (r.w + r.t / 2) / Math.max(1, r.w + r.l + r.t);
 
 /** Club service and head-coach service differ after an internal promotion. */
 export function leadershipCoachTenure(l: League, c: Coach): number {
@@ -171,7 +170,7 @@ export function leadershipNewYear(l: League): void {
       const service = hc.career
         ?.filter((c) => c.season === l.season - 1 && c.role === 'headCoach' && c.teamId === t.id)
         .at(-1)?.record;
-      const keep = rng.chance(service && pct(service.regular) >= 0.4 ? 0.75 : 0.3);
+      const keep = rng.chance(service && winPct(service.regular) >= 0.4 ? 0.75 : 0.3);
       if (gm && gm.id === l.userGmId) {
         // Your team: the owner asks before he offers the job (`decideInterim`), and holds his own view in reserve.
         t.interimCall = { season: l.season, coachId: hc.id, lean: keep };
@@ -257,7 +256,7 @@ export function leadershipNewYear(l: League): void {
           report: `Reports suggest ${t.abbrev} GM ${name(gm)} is under pressure to change the coaching staff.`,
           privateText: review.reason,
         });
-      } else if (rec && pct(rec) < 0.48 && tenure >= 2) {
+      } else if (rec && winPct(rec) < 0.48 && tenure >= 2) {
         review.outcome = 'warning';
         review.reason =
           'The owner expects clear progress this season. Your job will be reviewed again if results do not improve.';
@@ -302,8 +301,8 @@ export function gmReputation(l: League, gm: GeneralManager): number {
   });
   if (!career.seasons.length) return 0.4;
   return clamp(
-    0.6 * pct(recentRecord) +
-      0.4 * pct(career.regular) +
+    0.6 * winPct(recentRecord) +
+      0.4 * winPct(career.regular) +
       Math.min(0.12, career.playoffTrips * 0.02 + career.titles * 0.04),
     0,
     1,
@@ -320,7 +319,7 @@ export function gmCandidateScore(l: League, teamId: number, gm: GeneralManager):
 /** The least attractive available jobs are clubs with the weakest recent results. */
 export function gmJobAppeal(l: League, teamId: number): number {
   const rows = l.history.filter((h) => h.season >= l.season - 3 && h.records[teamId]);
-  return rows.length ? rows.reduce((n, h) => n + pct(h.records[teamId]), 0) / rows.length : 0.5;
+  return rows.length ? rows.reduce((n, h) => n + winPct(h.records[teamId]), 0) / rows.length : 0.5;
 }
 
 export function gmOfferTerms(l: League, offer: GmJobOffer): GmJobTerms {
@@ -400,7 +399,7 @@ export function beginGmSearch(l: League): void {
     const record = gmRecord(l, user)
       .seasons.filter((s) => s.teamId === user.teamId && s.season === l.season - 1)
       .at(-1)?.regular;
-    if (new Rng(`${l.seed}:interim-offer:${l.season}:${user.id}`).chance(record && pct(record) >= 0.4 ? 0.8 : 0.35))
+    if (new Rng(`${l.seed}:interim-offer:${l.season}:${user.id}`).chance(record && winPct(record) >= 0.4 ? 0.8 : 0.35))
       offers.push(jobOffer(l, user.teamId!, { incumbent: true }));
     else endGmAppointment(l, user.id, 'expired');
   }
@@ -520,7 +519,7 @@ function hireForTeam(l: League, t: Team, rng: Rng): void {
     const service = gmRecord(l, current)
       .seasons.filter((s) => s.teamId === t.id && s.season === l.season - 1)
       .at(-1)?.regular;
-    if (current.id !== l.userGmId && rng.chance(service && pct(service) >= 0.4 ? 0.75 : 0.35)) {
+    if (current.id !== l.userGmId && rng.chance(service && winPct(service) >= 0.4 ? 0.75 : 0.35)) {
       makeGmPermanent(l, current.id, l.season + 2);
       recordHire(l, t, current);
       return;
@@ -669,7 +668,7 @@ export function leadershipWeek(l: League): void {
     if (!gm) continue;
     const a = gm.appointments.at(-1)!,
       rec = records.get(t.id)!;
-    if (rec.w + rec.l + rec.t < 6 || pct(rec) > 0.3 || !lostLast(l, t.id)) continue;
+    if (rec.w + rec.l + rec.t < 6 || winPct(rec) > 0.3 || !lostLast(l, t.id)) continue;
     const rng = new Rng(`${l.seed}:leadership-week:${l.season}:${l.week}:${t.id}`);
     if (!rng.chance(OWNER_REACH)) continue;
     const tenure = l.season - a.start.season + (a.priorSeasons ?? 0);

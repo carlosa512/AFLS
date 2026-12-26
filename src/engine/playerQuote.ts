@@ -7,12 +7,12 @@
  * plain voice speaks; when that has been said too there is no quote at all, never a repeat. Mail-side only: nothing in
  * the sim reads it and nothing here draws. A quote never names a trait or a label (`playerQuote.test.ts` holds it).
  */
-import { ordinal } from './opposition';
 import { personalityOf, trueCharacter, type PersonalityName } from './personality';
 import { PLAIN, VOICES, type Cond, type QuoteMoment } from './playerQuoteLines';
-import { POSITION_NAMES } from './positions';
+import { positionNoun } from './positions';
 import type { EditionStory, League, Player, Position } from './types';
 import { around, say, sentencesOf, stableHash, toldKeys, type Line } from './voice';
+import { ordinal } from './words';
 
 export type { QuoteMoment } from './playerQuoteLines';
 
@@ -262,8 +262,7 @@ function quoteWithLine(
 }
 
 /** "rookie cornerback", "offensive lineman": how a quote's byline names a position. */
-const posName = (p: Player) =>
-  `${p.experience === 0 ? 'rookie ' : ''}${p.position === 'OL' ? 'offensive lineman' : POSITION_NAMES[p.position].toLowerCase()}`;
+const posName = (p: Player) => `${p.experience === 0 ? 'rookie ' : ''}${positionNoun(p.position)}`;
 
 /**
  * The story's quote for this player, ready to file (`EditionStory.quote`): his words, his name and his team's. His

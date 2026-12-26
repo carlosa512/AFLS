@@ -13,7 +13,7 @@ import type { SpeakEvent } from './relationships';
 import { reportableRumors, reportableTrades, type ReportableTrade } from './tradeNews';
 import { isDeadlineDay, TRADE_DEADLINE_WEEK } from './trade/rules';
 import { gameOfWeek } from './season/gameOfWeek';
-import { computeRecords, divisionStandings } from './season/standings';
+import { computeRecords, divisionStandings, leagueThrough } from './season/standings';
 import { CUT, gameFacts, recordPct, recordsBefore, type ClubRecord, type GameAngle, type GameFacts } from './snnStory';
 import { employed } from './employment';
 import { draftedHigh, publicRecord } from './publicStanding';
@@ -38,6 +38,7 @@ import { conductCandidates, NO_LEAD, type ConductFacts } from './snnConduct';
 import { seasonSaid, stableHash, toldKeys } from './voice';
 import { careerLine, LEADER_CATEGORIES, recordBook, type BookRow, type LeaderCategory } from './stats';
 import { REAL_CATEGORIES, realMarks, type RealCategory } from './data/history';
+import { recordText } from './words';
 
 /** Something the week made that an edition could tell. */
 export interface Candidate {
@@ -721,16 +722,9 @@ export function editionId(l: League, week: number): string {
   return round ? `snn:${l.season}:p${round}` : `snn:${l.season}:w${week}`;
 }
 
-const recText = (r: { w: number; l: number; t: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
-/** The league as it stood once `week` was played. */
-const through = (l: League, week: number): League => ({
-  ...l,
-  games: l.games.filter((g) => g.season !== l.season || g.week <= week),
-});
-
 /** The reader's division after the week: each club's record, its result this week and who it plays next. */
 function raceOf(l: League, week: number, userTeamId: number): Edition['race'] {
-  const now = through(l, week);
+  const now = leagueThrough(l, week);
   const table = divisionStandings(now, computeRecords(now))[l.teams[userTeamId].division];
   const game = (teamId: number, w: number) =>
     l.games.find((g) => g.season === l.season && g.week === w && (g.homeId === teamId || g.awayId === teamId));
@@ -959,15 +953,15 @@ export function buildEdition(l: League, week: number): Edition | null {
     edition.bracket = { results: scores, next: next.map((g) => ({ homeId: g.homeId, awayId: g.awayId })) };
   } else {
     if (user !== null) edition.race = raceOf(l, week, user);
-    const records = computeRecords(through(l, week));
+    const records = computeRecords(leagueThrough(l, week));
     const best = gameOfWeek(l, week + 1, records);
     if (best)
       edition.next = {
         gameId: best.id,
         homeId: best.homeId,
         awayId: best.awayId,
-        home: recText(records.get(best.homeId)!),
-        away: recText(records.get(best.awayId)!),
+        home: recordText(records.get(best.homeId)!),
+        away: recordText(records.get(best.awayId)!),
       };
   }
   return edition;

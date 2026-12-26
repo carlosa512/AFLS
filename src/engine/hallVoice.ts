@@ -4,17 +4,11 @@
  * Written to the house rules (`docs/NEWS.md`, "Words in a letter"): the news first, plain sentences, two numbers at
  * most in one, no colon, dash or semicolon inside a sentence.
  */
-import { POSITION_NAMES } from './positions';
-import type { Position } from './types';
+import { cap, andList } from './words';
 
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 const count = (n: number) => COUNT[n] ?? String(n);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 const seasons = (n: number) => `${count(n)} season${n === 1 ? '' : 's'}`;
-
-/** "quarterback", "offensive lineman": the position as a word before a name. */
-export const posWord = (pos: Position) => (pos === 'OL' ? 'offensive lineman' : POSITION_NAMES[pos].toLowerCase());
 
 /**
  * The class letter's opening: who was elected and when they are enshrined, first-ballot picks named. `names` are full
@@ -28,11 +22,13 @@ export function classOpening(classOf: number, names: string[], first: string[]):
       `There will be no enshrinement before the ${classOf} season.`,
     ].join(' ');
   const one = names.length === 1;
-  const out = [`${cap(listed(names))} ${one ? 'was' : 'were'} elected to the Hall of Fame in the Class of ${classOf}.`];
+  const out = [
+    `${cap(andList(names))} ${one ? 'was' : 'were'} elected to the Hall of Fame in the Class of ${classOf}.`,
+  ];
   if (first.length === names.length && !one)
     out.push(`${names.length === 2 ? 'Both' : `All ${count(names.length)}`} were elected on their first ballot.`);
   else if (first.length)
-    out.push(`${listed(first)} ${first.length === 1 ? 'was' : 'were'} elected on the first ballot.`);
+    out.push(`${andList(first)} ${first.length === 1 ? 'was' : 'were'} elected on the first ballot.`);
   out.push(`The class will be enshrined before the ${classOf} season.`);
   return out.join(' ');
 }

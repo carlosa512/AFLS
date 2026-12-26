@@ -306,16 +306,19 @@ export function presnapPlan(args: {
     const deep = (x: { p: Pt }) => depth(x.p);
     const high = deep(a) > deep(b) ? a : b;
     const low = high === a ? b : a;
-    let rolled = false;
     if (deep(low) < 9) {
       // One high at the snap: the low one shows two-high, deep on his side, and rotates down.
       const side = Math.sign(across(low.p)) || 1;
-      rolled = move(low.j, { x: ball.x + dir * 12, y: ball.y + dir * side * 9 }, [{ at: 0.75, dur: 0.75, to: low.p }]);
+      const rolled = move(low.j, { x: ball.x + dir * 12, y: ball.y + dir * side * 9 }, [
+        { at: 0.75, dur: 0.75, to: low.p },
+      ]);
       if (rolled) shows.push('rotates to one high');
     } else {
       // Two high at the snap: one shows down in the box and bails to his half.
       const side = Math.sign(across(low.p)) || 1;
-      rolled = move(low.j, { x: ball.x + dir * 6.5, y: ball.y + dir * side * 4 }, [{ at: 0.8, dur: 0.8, to: low.p }]);
+      const rolled = move(low.j, { x: ball.x + dir * 6.5, y: ball.y + dir * side * 4 }, [
+        { at: 0.8, dur: 0.8, to: low.p },
+      ]);
       if (rolled) shows.push('rotates to two high');
     }
   }

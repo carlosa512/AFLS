@@ -12,13 +12,12 @@ import { weatherText } from '../format';
 import { recordBefore } from '../gameRead';
 import type { GameOut, OutMan } from '../pregame';
 import { laneColor } from './GameTimeline';
+import { recordText } from '../../engine/words';
 
 /** How many men out a side the card names before "and n more". */
 export const OUT_SHOWN = 3;
 /** A replay holds on the card this long as it opens. */
 export const PREGAME_MS = 4000;
-
-const recordText = (r: { w: number; l: number; t: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
 
 function OutList({ league, men, right }: { league: League; men: OutMan[]; right?: boolean }) {
   const shown = men.filter((m) => league.players[m.id]).slice(0, OUT_SHOWN);

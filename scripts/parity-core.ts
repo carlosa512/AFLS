@@ -158,7 +158,6 @@ function invert(m: number[][]): number[][] {
   return a.map((row) => row.slice(n));
 }
 
-/** Every league and matchup row. */
 /** Every league and matchup row; without `totals` (the fit's sample), the rows rebuilt from the whole league are left out. */
 export function judge(all: Resolved[], totals?: Totals): Line[] {
   const lines: Line[] = [];

@@ -1,21 +1,17 @@
 /** Selective public reporting. No hidden ratings, random copy, or simulation side effects. */
-import { divisionStandings, winPct, type TeamRecord } from './season/standings';
+import { divisionStandings, winPct, type TeamRecord, leagueThrough } from './season/standings';
 import { isDeadlineDay } from './trade/rules';
 import type { InboxMessage, League } from './types';
 import { keyTradeNews, rumorNews, tradeNewsSlot } from './tradeNews';
 import { teamStatRows, divisionTable } from './newsContext';
+import { possessive, recordText } from './words';
 export { rookieImpactMail } from './rookieReport';
 
 type Draft = Omit<InboxMessage, 'read'>;
 const teamName = (l: League, id: number) => `${l.teams[id].city} ${l.teams[id].name}`;
-const record = (r: { w: number; l: number; t: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
 const pct = (r: { w: number; l: number; t: number }) => winPct(r.w, r.l, r.t);
 const games = (l: League) => l.games.filter((g) => g.season === l.season && !g.playoffRound);
 const played = (l: League, id: number) => games(l).filter((g) => g.result && (g.homeId === id || g.awayId === id));
-const through = (l: League, week: number): League => ({
-  ...l,
-  games: l.games.filter((g) => g.season !== l.season || g.week <= week),
-});
 
 /** Exact win/loss stakes only: never turn provisional standings into a clinch claim. */
 export function matchupStakes(l: League, opponent: number): { subject: string; body: string } | null {
@@ -44,7 +40,6 @@ export function matchupStakes(l: League, opponent: number): { subject: string; b
 
 const smallCount = (n: number) =>
   ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] ?? String(n);
-const possessive = (name: string) => `${name}${name.endsWith('s') ? "'" : "'s"}`;
 
 /** Report the result and its consequence as a short article. Tables carry the statistical detail. */
 function divisionArticle(l: League, week: number, before: TeamRecord[], after: TeamRecord[]): string {
@@ -88,10 +83,10 @@ function divisionArticle(l: League, week: number, before: TeamRecord[], after: T
   const edge = tied.length === 2 && headToHead > 0 ? 'the head-to-head edge' : 'the edge on the current tiebreakers';
   const position =
     samePct && sameRecord
-      ? `Both the ${club.name} and ${l.teams[runner.teamId].name} are ${record(lead)}, but the ${club.name} hold ${edge}.`
+      ? `Both the ${club.name} and ${l.teams[runner.teamId].name} are ${recordText(lead)}, but the ${club.name} hold ${edge}.`
       : samePct
-        ? `At ${record(lead)}, the ${club.name} hold first on the current tiebreakers ahead of the ${l.teams[runner.teamId].name} (${record(runner)}).`
-        : `The ${club.name} are now ${record(lead)}, ahead of the ${l.teams[runner.teamId].name} at ${record(runner)}.`;
+        ? `At ${recordText(lead)}, the ${club.name} hold first on the current tiebreakers ahead of the ${l.teams[runner.teamId].name} (${recordText(runner)}).`
+        : `The ${club.name} are now ${recordText(lead)}, ahead of the ${l.teams[runner.teamId].name} at ${recordText(runner)}.`;
   const formerGame = played(l, former.teamId).find((g) => g.week === week);
   if (
     !latest &&
@@ -112,8 +107,8 @@ function divisionArticle(l: League, week: number, before: TeamRecord[], after: T
     const was = { ...old, l: old.l - losses };
     paragraphs.push(
       was.w > 0 && was.l === 0 && was.t === 0
-        ? `The ${possessive(oldClub.name)} ${record(was)} start has given way to ${smallCount(losses)} straight losses, and the lead they carried into the week is gone.`
-        : `The ${oldClub.name} have dropped ${smallCount(losses)} in a row, slipping from ${record(was)} to ${record(old)} and out of first place.`,
+        ? `The ${possessive(oldClub.name)} ${recordText(was)} start has given way to ${smallCount(losses)} straight losses, and the lead they carried into the week is gone.`
+        : `The ${oldClub.name} have dropped ${smallCount(losses)} in a row, slipping from ${recordText(was)} to ${recordText(old)} and out of first place.`,
     );
   } else if (old.streak === 'L1' && former.streak.startsWith('W') && Number(former.streak.slice(1)) >= 3) {
     paragraphs.push(
@@ -122,7 +117,7 @@ function divisionArticle(l: League, week: number, before: TeamRecord[], after: T
   } else if (lead.streak.startsWith('W') && Number(lead.streak.slice(1)) >= 3) {
     const wins = Number(lead.streak.slice(1));
     paragraphs.push(
-      `The ${club.name} have won ${smallCount(wins)} straight, climbing from ${record({ ...lead, w: lead.w - wins })} to ${record(lead)}.`,
+      `The ${club.name} have won ${smallCount(wins)} straight, climbing from ${recordText({ ...lead, w: lead.w - wins })} to ${recordText(lead)}.`,
     );
   }
   const us = after.find((r) => r.teamId === l.userTeamId)!;
@@ -130,7 +125,7 @@ function divisionArticle(l: League, week: number, before: TeamRecord[], after: T
   let closing =
     lead.teamId === l.userTeamId
       ? ''
-      : `Elsewhere in the race, the ${l.teams[l.userTeamId].name} sit ${after.indexOf(us) === 1 ? 'second' : after.indexOf(us) === 2 ? 'third' : 'fourth'} at ${record(us)}${behind > 0 ? `, ${behind} ${behind === 1 ? 'game' : 'games'} behind` : pct(us) === pct(lead) ? ', behind on the current tiebreakers' : ', behind on winning percentage'}.`;
+      : `Elsewhere in the race, the ${l.teams[l.userTeamId].name} sit ${after.indexOf(us) === 1 ? 'second' : after.indexOf(us) === 2 ? 'third' : 'fourth'} at ${recordText(us)}${behind > 0 ? `, ${behind} ${behind === 1 ? 'game' : 'games'} behind` : pct(us) === pct(lead) ? ', behind on the current tiebreakers' : ', behind on winning percentage'}.`;
   const next = l.games
     .filter(
       (g) =>
@@ -163,8 +158,8 @@ export function divisionLeadChange(
 ): { leaderId: number; formerId: number; division: number; before: TeamRecord[]; after: TeamRecord[] } | null {
   if (week < 10 || week > 18 || !l.teams[l.userTeamId]) return null;
   const division = l.teams[l.userTeamId].division;
-  const before = divisionStandings(through(l, week - 1))[division].teams;
-  const after = divisionStandings(through(l, week))[division].teams;
+  const before = divisionStandings(leagueThrough(l, week - 1))[division].teams;
+  const after = divisionStandings(leagueThrough(l, week))[division].teams;
   if (after[0].teamId === before[0].teamId) return null;
   return { leaderId: after[0].teamId, formerId: before[0].teamId, division, before, after };
 }
@@ -193,10 +188,10 @@ export function leagueNews(l: League, have: Set<string>): Draft[] {
   if (!week || games(l).some((g) => g.week === week && !g.result)) return [];
   const slot = `press:${l.season}:${week}:`;
   if ([...have].some((id) => id.startsWith(slot))) return [];
-  const now = through(l, week);
+  const now = leagueThrough(l, week);
   const division = l.teams[l.userTeamId].division;
   if (week >= 10) {
-    const previous = through(l, week - 1);
+    const previous = leagueThrough(l, week - 1);
     const before = divisionStandings(previous)[division].teams;
     const after = divisionStandings(now)[division].teams;
     const lead = after[0];

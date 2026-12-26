@@ -93,7 +93,6 @@ function build(league: League): Index {
   return { links, disciples, headMen, winners: new Map() };
 }
 
-/** The tree index for the league as it is now (careers only change at hires and season's end). */
 /**
  * How many times a league's coaches were added or retired (`noteCoachesChanged`, from the writers in `coaching.ts` and
  * the founding trees below). The trees are read many times a step, and counting every coach the league ever had on each
@@ -105,6 +104,7 @@ export const coachChangesOf = (league: League): number => coachChanges.get(leagu
 export const noteCoachesChanged = (league: League): void =>
   void coachChanges.set(league, (coachChanges.get(league) ?? 0) + 1);
 
+/** The tree index for the league as it is now (careers only change at hires and season's end). */
 function index(league: League): Index {
   const hit = cache.get(league);
   const changes = coachChanges.get(league) ?? 0;
@@ -222,7 +222,6 @@ function seasonsInCharge(league: League, c: Coach, rootId: number): number[] {
   return established;
 }
 
-/** The season his tree was born (two of his men in charge at once), or null if it hasn't been. */
 /**
  * A tree grows from a winner: .550 or better over five seasons or more as a head coach, Kyle Shanahan's record (.556)
  * and his tree among the NFL's best known. About 10 of the NFL's head coaches cleared it entering 2025, 8 cleared

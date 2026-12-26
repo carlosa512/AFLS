@@ -55,11 +55,12 @@ import {
 } from '../components';
 import { StaffAvatar } from '../staffAvatar';
 import { EditPencil, StaffLookForm, useLookDraft, wearing } from '../staffEditor';
-import { money, ordinal, resultsSeason, verdict, type Verdict } from '../format';
+import { money, resultsSeason, verdict, type Verdict } from '../format';
 import { conditionTone, FitnessCell, hurtList, InjuryTag, wornDown } from '../injuries';
 import { Ovr, seenOvr, StaffNum, StaffSkill } from '../scouting';
 import { leavesOverBudget, movesClosed, reSigns } from '../staffCopy';
 import { store } from '../store';
+import { ordinal } from '../../engine/words';
 
 const TERMS = [1, 2, 3];
 const pct = (x: number) => `${Math.round(Math.abs(x) * 100)}%`;

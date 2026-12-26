@@ -19,6 +19,12 @@ export interface TeamRecord {
 export const winPct = (w: number, l: number, t: number) => (w + l + t === 0 ? 0 : (w + t / 2) / (w + l + t));
 const pctOf = ([w, l, t]: [number, number, number]) => winPct(w, l, t);
 
+/** The league as it stood once `week` was played. */
+export const leagueThrough = (l: League, week: number): League => ({
+  ...l,
+  games: l.games.filter((g) => g.season !== l.season || g.week <= week),
+});
+
 export function regularSeasonGames(league: League, season = league.season): Game[] {
   return league.games.filter((g) => g.season === season && !g.playoffRound && g.result);
 }

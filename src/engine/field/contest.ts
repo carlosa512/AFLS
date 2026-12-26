@@ -10,6 +10,7 @@ import { hasHabit, type Body } from './body';
 import { pickMove, type MoveKind } from './carrier';
 import { KNOBS } from './tuning';
 import type { FieldPlayer, FieldSkills, FieldStart } from './types';
+import { clamp } from '../rng';
 
 export type Angle = 'head' | 'side' | 'behind';
 
@@ -35,7 +36,6 @@ const MOVES: Record<MoveKind, { dur: number; pace: (v: number) => number; across
   stiffArm: { dur: 0.4, pace: (v) => 0.8 * v, across: 0 },
 };
 
-const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const build = (s: FieldSkills): SizedBuild => ({
   position: s.pos,
   heightIn: s.h,

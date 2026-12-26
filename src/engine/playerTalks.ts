@@ -197,11 +197,11 @@ function checkPromise(league: League, p: Player, ctx: MoraleContext, clock: numb
   else if (pr.left <= 0) settle(league, p, t, false, clock);
 }
 
-/** A firm no: an even-tempered man takes it; a volatile one sulks, more the hotter he runs. */
 /** How hard a firm answer lands on him: harder the shorter his temper. */
 export const firmSize = (p: Player): number =>
   Math.min(1.5, Math.max(0, -0.5 * ((temperamentOf(p) - TRAIT_MEAN) / 3.5)));
 
+/** A firm no: an even-tempered man takes it; a volatile one sulks, more the hotter he runs. */
 export function firmJolt(_league: League, p: Player, clock: number): void {
   const firm = -firmSize(p);
   if (firm <= -0.01) addJolt(p, 'firm', firm, clock);

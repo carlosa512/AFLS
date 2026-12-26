@@ -122,13 +122,13 @@ const sentences = (text: string) =>
     .filter(Boolean);
 const words = (s: string) => s.split(/\s+/).filter((w) => /[A-Za-z{]/.test(w)).length;
 
+/** A letter is a person telling you what he knows: it never names a screen of the game (its buttons take you there). */
+const SCREEN = /\b[A-Z][a-z]+(?: [A-Z][a-z]+)* screen\b/;
+
 /**
  * What a piece of letter text breaks, in words; empty when it is clean. `quotes` is a person speaking (a player, an
  * agent, another club's GM): a one- or two-word answer is a sentence there, and so is his own way of putting things.
  */
-/** A letter is a person telling you what he knows: it never names a screen of the game (its buttons take you there). */
-const SCREEN = /\b[A-Z][a-z]+(?: [A-Z][a-z]+)* screen\b/;
-
 export function letterBreaks(text: string, opts: { quotes?: boolean } = {}): string[] {
   const out: string[] = [];
   for (const [pattern, why] of BANNED) if (pattern.test(text)) out.push(why);

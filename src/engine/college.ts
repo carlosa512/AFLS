@@ -25,6 +25,7 @@ import {
   type Position,
   type Ratings,
 } from './types';
+import { clamp } from './rng';
 
 export { COLLEGE_WEEKS };
 
@@ -33,7 +34,6 @@ const MIN_FBS = 24;
 
 const isFbs = (tier: OriginTier | undefined) => tier === 'power' || tier === 'group5';
 const tierOf = (origin: number): OriginTier => ORIGINS[origin].tier ?? 'power';
-const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const round3 = (x: number) => Math.round(x * 1000) / 1000;
 
 /** The share of the senior-year change already in by this AFLS week: linear to 1 at week 20, 0 at kickoff (week 0). */

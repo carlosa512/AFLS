@@ -292,10 +292,6 @@ const TONE_CLASS = { good: 'tag-good', warn: 'tag-warn', neutral: 'tag-pill' } a
 export const characterOf = (league: League, p: Player) => personalityRead(league, league.userTeamId, p);
 
 /**
- * The card's makeup fact: his personality, the one sentence behind it, then whatever else stands out (his body, how he
- * travels between positions). Work ethic and temper aren't repeated as tags: the personality line already says them.
- */
-/**
  * A player's personality as your scouts name it: the name on a pill, and what it means only when you hover or tap it
  * (like a habit or a coach's quirk). Nothing when they haven't met him.
  */
@@ -313,6 +309,10 @@ export function PersonalityPill({ league, player }: { league: League; player: Pl
   );
 }
 
+/**
+ * The card's makeup fact: his personality, the one sentence behind it, then whatever else stands out (his body, how he
+ * travels between positions). Work ethic and temper aren't repeated as tags: the personality line already says them.
+ */
 export function CharacterFact({ league, player }: { league: League; player: Player }) {
   const makeup = makeupOf(league, player);
   const character = characterOf(league, player);

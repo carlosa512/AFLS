@@ -16,9 +16,9 @@ import { perceive } from './scouting';
 import { director, type Draft } from './senders';
 import type { League, MailSection, Player } from './types';
 import { recentBodies, say, toldKeys, type Line } from './voice';
+import { millions } from './words';
 
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;
-const millions = (k: number) => `$${(k / 1000).toFixed(1)}M`;
 const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const CALL = { keep: 'Keep', tag: 'Tag', walk: 'Let walk' } as const;
 const ORDER = { keep: 0, tag: 1, walk: 2 } as const;

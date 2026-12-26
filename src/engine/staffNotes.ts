@@ -10,7 +10,6 @@ import { moraleClock, moraleContext, viewContext } from './morale';
 import { meetingStaffRows } from './meetings/mail';
 import { beliefFact, beliefWarnKey, chemFact, chemKey, lastTold, unitFact, unitKey } from './roomFacts';
 import { CHEM_ROOMS, chemistryOf, type ChemRoom } from './chemistry';
-import type { StaffRow } from './meetings/mail';
 import { BELIEF_WARN, CHEM_NOTE, UNIT_TURN, type UnitFact } from './roomVoice';
 import { roomView, type Unit, type UnitView, type UnitWord } from './standing';
 import { QUIRKS, type QuirkId } from './quirks';
@@ -122,14 +121,6 @@ export function unitTurnFor(
     key: unitKey(clock, league.userTeamId, view.unit, view.word),
     fact: unitFact(league, view, best.last, null, ctx),
   };
-}
-
-/**
- * Chemistry in season (L3): a room of ours turning Clicking or Out of sync, or coming back from Out of sync, since it
- * was last told; once each, in the head coach's own words. Gelling and still learning each other wait for the report.
- */
-export function chemistryRows(league: League, told: Set<string>): StaffRow[] {
-  return chemistryNotes(league, told).map(({ key, unit, note }) => ({ key, label: ROOM_LABEL[unit], note }));
 }
 
 /** The same notes with their room, worded around `said` when a builder keeps one. */

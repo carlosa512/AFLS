@@ -357,11 +357,6 @@ export function TopDownField({
   /** Teams switch ends each quarter: read from the play's own quarter, never counted from what was shown. */
   const swap = !!entry && endsSwitched(entry.quarter);
 
-  /**
-   * The huddles before this snap: the offense seven yards off the ball round its quarterback, the defense five yards
-   * off it round its play-caller (the middle linebacker, or a safety with none on). None in a two-minute drill, where
-   * offenses go no-huddle, nor before a kick.
-   */
   /** Late in a half (the two-minute warning on), or late in the game with the offense behind: a clock to beat. */
   const twoMinute = !!entry && (entry.quarter === 2 || entry.quarter >= 4) && entry.clock <= 120;
   const hurried = () => {
@@ -372,6 +367,11 @@ export function TopDownField({
   };
   /** The play as it ran: a snap a flag wiped out still huddled and ran like any other. */
   const ran = entry ? asRan(entry) : undefined;
+  /**
+   * The huddles before this snap: the offense seven yards off the ball round its quarterback, the defense five yards
+   * off it round its play-caller (the middle linebacker, or a safety with none on). None in a two-minute drill, where
+   * offenses go no-huddle, nor before a kick.
+   */
   const huddleFor = (s: StagedPlay): Huddle | undefined => {
     // A two-point try lines straight up, though since 0.4.11 it's logged as the snap it was.
     if (!ran?.kind || !HUDDLED.has(ran.kind) || /^Two-point try: /.test(ran.text)) return undefined;

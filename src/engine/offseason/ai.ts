@@ -219,14 +219,6 @@ export const richness = (league: League, team: Team) =>
   clamp((capSpace(league, team.id) - 0.08 * league.caps[league.season]) / (0.25 * league.caps[league.season]), 0, 1);
 
 /**
- * How long an AI club's offer runs: the length a deal at this pay runs (`dealYears` at the offer's share of the cap), or
- * his asked years when they are longer (an offer under his market price), so the length never costs him value. His ask
- * follows his market price, and a club bidding past it signed a cheaper player's one- or two-year ask: 54% of good
- * outside signings were one-year against the NFL's 20% (2026-11-16). A club not playing for now gives a veteran 31 or
- * older on his position's clock a year less, as before (ages read on the clock: a 33-year-old quarterback is a 29-year-old
- * receiver).
- */
-/**
  * A fading veteran (this old or older on his position's clock, and headed below what he is today) needs a gain this many
  * times the usual bar before an AI club bids: the NFL leaves 40% of its good players 32 and older and 19% at 29–31 with
  * no deal, and ours left almost nobody (2–8% of all good deals ending against the NFL's 25%; 2026-11-16). From 30 since
@@ -241,6 +233,14 @@ export function fadingBar(p: Pick<Player, 'age' | 'position'>, ahead: number, se
   return p.age - ageShift(p.position) >= FADING.age && ahead < seen ? FADING.bar : 1;
 }
 
+/**
+ * How long an AI club's offer runs: the length a deal at this pay runs (`dealYears` at the offer's share of the cap), or
+ * his asked years when they are longer (an offer under his market price), so the length never costs him value. His ask
+ * follows his market price, and a club bidding past it signed a cheaper player's one- or two-year ask: 54% of good
+ * outside signings were one-year against the NFL's 20% (2026-11-16). A club not playing for now gives a veteran 31 or
+ * older on his position's clock a year less, as before (ages read on the clock: a 33-year-old quarterback is a 29-year-old
+ * receiver).
+ */
 export function aiOfferYears(
   league: League,
   team: Team,
@@ -1167,7 +1167,6 @@ export const minGainFor = (league: League, team: Team, rich = richness(league, t
 export const upgradeBar = (league: League, team: Team, apy: number, rich = richness(league, team)) =>
   minGainFor(league, team, rich) + PRICE_GAIN * Math.max(0, apy / league.caps[league.season] - PRICEY);
 
-/** One day of free agency: every AI team bids on the players it needs; each player takes his best offer if it's good enough. */
 /**
  * One pass of the AI's free agency: each free agent, best first, to the club whose offer he values most, if it beats
  * his walk-away. `rosterMax` is the roster a club may fill to (camp's 90 when the calendar already reads 53).

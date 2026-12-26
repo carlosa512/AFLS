@@ -42,7 +42,6 @@ export interface PocketMoment {
   facts: FieldFacts;
 }
 
-/** A sack's pocket runs this far past the sack, a throwaway's past the throw, a scramble's past the break (seconds). */
 /** After his moment: a sack's fall, a throwaway's rush braking to a stop (a second from flat out), a run's start. */
 const AFTER = { sack: 0.6, away: 1, run: 1 };
 /** A throwaway leaves his hand later than a throw: he gives up on the play only once it's dead (NFL 4.3 s to a throw's

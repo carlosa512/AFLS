@@ -6,14 +6,14 @@
  */
 import { inWords, unitIs } from './roomVoice';
 import type { Line } from './voice';
+import { cap, ordinal } from './words';
 
 export type Checkin = 'camp' | 'cutdown' | 'deadline' | 'end';
 
 const ORDINAL = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
-const yearOf = (experience: number) => ORDINAL[experience] ?? `${experience + 1}th`;
+const yearOf = (experience: number) => ORDINAL[experience] ?? ordinal(experience + 1);
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const count = (n: number) => COUNT[n] ?? String(n);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (units: string[] | undefined) => units?.[0] ?? 'the room';
 /** No feud in the room, old or new: only then is the rest of the room "fine". */
 const calm = (f: VerdictFact) => !f.standing && f.newFeuds === 0;
@@ -627,42 +627,6 @@ export const MORALE_LEAD: readonly Line<MoraleLeadFact>[] = [
   },
   {
     text: (f) => `${count(f.more)} others are down a bit, and none of it is serious yet.`,
-  },
-];
-
-// ───────── players who want a word (G3) ─────────
-
-export interface RelayFact {
-  /** His full name. */
-  name: string;
-  cause: 'snaps' | 'deal' | 'losing' | 'feud';
-}
-
-const ABOUT: Record<RelayFact['cause'], string> = {
-  snaps: 'his snaps',
-  deal: 'his contract',
-  losing: 'the losing',
-  feud: 'a problem in his room',
-};
-
-/** The head coach bringing one player's ask to you: who, what about, then the player's own words. */
-export const TALK_RELAY: readonly Line<RelayFact>[] = [
-  { text: (f) => `${f.name} came to see me about ${ABOUT[f.cause]}, and his own words are below.` },
-  { text: (f) => `${f.name} stopped by my office about ${ABOUT[f.cause]}, and what he said is below.` },
-  { text: (f) => `${f.name} wants a word with you about ${ABOUT[f.cause]}, and he says it himself below.` },
-];
-
-const TALLY = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-
-/** Two or more the same step: the head coach's line over their rows. */
-export const TALK_GROUP_COACH: readonly Line<{ n: number }>[] = [
-  {
-    text: (f) =>
-      `${TALLY[f.n] ?? 'A few'} players came to see me this week and are waiting on you. Their own words are below.`,
-  },
-  {
-    text: (f) =>
-      `I had ${(TALLY[f.n] ?? 'a few').toLowerCase()} players in my office this week. Each one is below, with what he wants from you.`,
   },
 ];
 

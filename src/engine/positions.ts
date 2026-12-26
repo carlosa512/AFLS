@@ -16,6 +16,9 @@ export const POSITION_NAMES: Record<Position, string> = {
   P: 'Punter',
 };
 
+/** The position as a word for one player: "safety", "offensive lineman". */
+export const positionNoun = (pos: Position) => (pos === 'OL' ? 'offensive lineman' : POSITION_NAMES[pos].toLowerCase());
+
 /** Attribute weights that define a player's overall rating at each position. */
 export const OVR_WEIGHTS: Record<Position, Partial<Record<Attribute, number>>> = {
   QB: { throwAccShort: 3, throwAccDeep: 2.5, awareness: 3, throwPower: 1.5, agility: 0.5, speed: 0.5 },
@@ -141,22 +144,6 @@ export const STARTERS: Record<Position, number> = {
   S: 2,
   K: 1,
   P: 1,
-};
-
-/** Market-value multiplier by position (QB = 1). Drives contract demands. */
-export const POSITION_VALUE: Record<Position, number> = {
-  QB: 1,
-  EDGE: 0.62,
-  WR: 0.6,
-  OL: 0.48,
-  CB: 0.46,
-  DT: 0.45,
-  S: 0.32,
-  LB: 0.32,
-  TE: 0.32,
-  RB: 0.27,
-  K: 0.1,
-  P: 0.08,
 };
 
 export function overall(ratings: Ratings, position: Position): number {

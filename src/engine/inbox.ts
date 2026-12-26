@@ -93,7 +93,7 @@ import { expiringPlayers } from './offseason/ai';
 import { draftComplete, reachOrSteal } from './offseason/draft';
 import { rookieCost, ROSTER_MAX, takesMinimum } from './offseason/negotiation';
 import { knowledge, leaguePercentile, perceive, scoutReportParts } from './scouting';
-import { POSITION_NAMES, STARTERS } from './positions';
+import { positionNoun, STARTERS } from './positions';
 import {
   activeRoster,
   chooseCover,
@@ -121,7 +121,6 @@ import {
   teamStaff,
 } from './staff';
 import { talentRanks } from './ownerBag';
-import { ordinal } from './opposition';
 import { isDeadlineDay, openOffers, pickLabel, TRADE_DEADLINE_WEEK } from './trade';
 import { activeLearning, formerPositions, moveProblem, reasonWords, suggestMove } from './training';
 import { leadPlayer, tradeIdentity } from './tradeNews';
@@ -153,6 +152,7 @@ import type {
 } from './types';
 import { ATTRIBUTES } from './types';
 import { OFFSEASON_PHASES } from './types';
+import { cap, ordinal, andList, recordText, millions } from './words';
 
 /** Saves keep the latest messages only, like the transaction log. */
 const KEEP = 300;
@@ -172,14 +172,12 @@ const GROUPS: { phrase: string; title: string; positions: Position[]; plural?: t
 const fullName = (p: Player) => `${p.firstName} ${p.lastName}`;
 const teamName = (t: Team) => `${t.city} ${t.name}`;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const nth = (n: number) => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'][n - 1] ?? `${n}th`;
+const nth = (n: number) => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'][n - 1] ?? ordinal(n);
 /** A small count in words, the way a sentence starts with one ("Two of them…"). */
 const count = (n: number) =>
   ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] ?? String(n);
 /** "seven" up to nine, digits past that: how a coach says a number mid-sentence. */
 const small = (n: number) => count(n).toLowerCase();
-const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Existing careers: the league office offers practice squads once, at the start of the offseason. */
 function personnelOfferMail(league: League, have: Set<string>): Draft[] {
@@ -283,7 +281,7 @@ function futuresKeptMail(league: League, have: Set<string>): Draft[] {
       ...director(league),
       category: 'contracts',
       subject: `Kept from the practice squad: ${players.length}`,
-      body: `${list(players.map(fullName))} signed futures deals and join the offseason roster. The rest of last year's squad are free agents.`,
+      body: `${andList(players.map(fullName))} signed futures deals and join the offseason roster. The rest of last year's squad are free agents.`,
       actions: players.slice(0, 3).map((p) => ({ kind: 'player' as const, playerId: p.id })),
     },
   ];
@@ -395,8 +393,8 @@ function awardMail(league: League, have: Set<string>): Draft[] {
         season,
         18,
         playerId,
-        list(won),
-        `The votes are in for ${season}, and ${fullName(p)} has been named ${list(won)}. It reflects well on the whole organization.`,
+        andList(won),
+        `The votes are in for ${season}, and ${fullName(p)} has been named ${andList(won)}. It reflects well on the whole organization.`,
       );
     }
     // The final's own honor is named the night of the game, after the season's votes.
@@ -423,12 +421,12 @@ function medicalImpact(league: League, p: Player): string {
   const available = activeRoster(league, team.id).filter((x) => isAvailable(x) && slotOf(league, x) === pos);
   const n = available.length;
   const people = available.slice(0, 3).map(fullName);
-  const label = posWord(pos);
+  const label = positionNoun(pos);
   const noun = n === 1 ? label : pos === 'S' ? 'safeties' : pos === 'OL' ? 'offensive linemen' : `${label}s`;
   const coverage =
     n === 0
       ? `Nobody is available at ${pos} on the active roster.`
-      : `That leaves ${small(n)} available ${noun}${people.length ? `, including ${list(people)}` : ''}.`;
+      : `That leaves ${small(n)} available ${noun}${people.length ? `, including ${andList(people)}` : ''}.`;
   let decision: string;
   if (n < NEED[pos]) {
     const cover = chooseCover(league, team, pos, NEED);
@@ -1298,7 +1296,7 @@ export function packageWords(league: League, side: TradeSide, opts?: { projected
     .map((id) => league.draftPicks.find((p) => p.id === id))
     .filter((p) => !!p)
     .map((p) => pickLabel(league, p!, opts));
-  return list([...players, ...picks]) || 'nothing';
+  return andList([...players, ...picks]) || 'nothing';
 }
 
 /** Mail is read later, when a projected pick number would be stale: the offer card shows it live. */
@@ -1326,7 +1324,7 @@ function offerCore(league: League, offer: TradeOffer): { subject: string; core: 
     case 'draft':
       return {
         subject: `${team.name} want to move up to ${slot(yours)}`,
-        core: `${capital(packageWords(league, his, NO_PROJ))} for ${slot(yours)}, now.`,
+        core: `${cap(packageWords(league, his, NO_PROJ))} for ${slot(yours)}, now.`,
       };
     case 'ask':
       return {
@@ -1366,7 +1364,7 @@ function offerCore(league: League, offer: TradeOffer): { subject: string; core: 
     default:
       return {
         subject: `${team.name} bid for ${name(yourMan!)}`,
-        core: `We'd like to bring ${name(yourMan!)} to ${team.city}. ${capital(packageWords(league, his, NO_PROJ))}, if you're open to it.`,
+        core: `We'd like to bring ${name(yourMan!)} to ${team.city}. ${cap(packageWords(league, his, NO_PROJ))}, if you're open to it.`,
       };
   }
 }
@@ -1469,7 +1467,7 @@ export function statBlurb(p: Player, s: StatLine): string {
         n('forcedFum') ? plural(n('forcedFum'), 'forced fumble') : '',
         n('tackles') ? plural(n('tackles'), 'tackle') : '',
       ].filter(Boolean);
-      return list(parts.slice(0, 2));
+      return andList(parts.slice(0, 2));
     }
   }
 }
@@ -1937,16 +1935,9 @@ function raceMail(league: League, have: Set<string>): Draft[] {
 
 // ───────── the front office ─────────
 
-const millions = (k: number) => `$${(k / 1000).toFixed(1)}M`;
-const recordWords = (r: { w: number; l: number; t: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
 const recordIn = (league: League, season: number, teamId: number) =>
   league.history.find((h) => h.season === season)?.records[teamId] ?? null;
 
-/**
- * The owner's letter as the league year opens: the budgets (on the card), and how far past the coaching
- * budget he'll go, in his words rather than a number (`ownerLeeway`): a sharp reader can tell a contender's
- * owner who wants a title from one who wants the budget kept.
- */
 /** The user's appointment at the club he runs, when it began right now (a new game, a new job): -1 otherwise. */
 function arrival(league: League): number {
   const gm = league.gms[league.userGmId];
@@ -1987,7 +1978,7 @@ function welcomeMail(league: League, have: Set<string>): Draft[] {
       category: 'staff',
       subject: `Welcome to ${team.city}`,
       body: [
-        `Welcome to the ${team.name}. ${last ? `We went ${recordWords(last)} last season.` : 'This is a fresh start for all of us.'} ${expect}`,
+        `Welcome to the ${team.name}. ${last ? `We went ${recordText(last)} last season.` : 'This is a fresh start for all of us.'} ${expect}`,
         `${money} ${marketLine} ${leeway}${patience}${promises ? ` ${promises}` : ''}`.replace(/\s+/g, ' ').trim(),
       ].join('\n\n'),
       actions: [{ kind: 'coaches' }, { kind: 'cap' }],
@@ -2064,7 +2055,7 @@ function ownerVoice(league: League, team: Team) {
         : 'Our budgets sit about where the rest of the league’s do. Spend them well.';
   const stance = ownerLeeway(league, team.id, { role: 'headCoach' });
   const last = recordIn(league, season - 1, team.id);
-  const rec = last ? recordWords(last) : '';
+  const rec = last ? recordText(last) : '';
   const over = 'If the right head coach or coordinator costs a little more than the coaching budget';
   const leeway = {
     playoffs: `We made the playoffs last year, and I want a title. ${over}, make the case and I'll listen.`,
@@ -2107,7 +2098,7 @@ function interimMail(league: League, have: Set<string>): Draft[] {
   const r = c.career
     ?.filter((x) => x.season === league.season - 1 && x.role === 'headCoach' && x.teamId === c.teamId)
     .at(-1)?.record?.regular;
-  const went = r ? `We went ${r.w}–${r.l}${r.t ? `–${r.t}` : ''} with him in charge. ` : '';
+  const went = r ? `We went ${recordText(r)} with him in charge. ` : '';
   const pay = millions(coachAskTo(league, c, INTERIM_YEARS, c.teamId!));
   return [
     {
@@ -2124,6 +2115,11 @@ function interimMail(league: League, have: Set<string>): Draft[] {
   ];
 }
 
+/**
+ * The owner's letter as the league year opens: the budgets (on the card), and how far past the coaching
+ * budget he'll go, in his words rather than a number (`ownerLeeway`): a sharp reader can tell a contender's
+ * owner who wants a title from one who wants the budget kept.
+ */
 function ownerMail(league: League, have: Set<string>): Draft[] {
   const { season } = league;
   const id = `owner:${season}:${league.userTeamId}`;
@@ -2224,7 +2220,7 @@ function staffDealsMail(league: League, have: Set<string>): Draft[] {
       from: 'Front office',
       category: 'staff',
       subject: n === 1 ? 'A staff contract is up' : `${count(n)} staff contracts are up`,
-      body: `${capital(list(groups))} ${n === 1 ? 'is' : 'are'} out of contract. Unless you extend them or let them go first, each re-signs for two years at the ask when free agency opens, as long as the chair is free and the budget covers the ask. ${outlook}`,
+      body: `${cap(andList(groups))} ${n === 1 ? 'is' : 'are'} out of contract. Unless you extend them or let them go first, each re-signs for two years at the ask when free agency opens, as long as the chair is free and the budget covers the ask. ${outlook}`,
       actions: [{ kind: 'coaches' }, { kind: 'staff' }, { kind: 'medical' }],
     },
   ];
@@ -2240,10 +2236,6 @@ export function promotionCandidates(league: League, chair: Chair): Coach[] {
   });
 }
 
-/**
- * The head coach's word when another team hires one of our coaches into a bigger chair (`fillChairs` can
- * raid a staff for a promotion, and the NFL lets no team block one). His chair stays open until we fill it.
- */
 /** The staff line on a head-coaching hire: the third off our staff in five years, and so on (`lockerMail.ts`). */
 function offStaff(league: League, now: string): string {
   if (now !== 'head coach') return '';
@@ -2251,6 +2243,10 @@ function offStaff(league: League, now: string): string {
   return n >= 3 ? ` That makes him the ${nth(n)} head coach off our staff in five years.` : '';
 }
 
+/**
+ * The head coach's word when another team hires one of our coaches into a bigger chair (`fillChairs` can
+ * raid a staff for a promotion, and the NFL lets no team block one). His chair stays open until we fill it.
+ */
 function poachedMail(league: League, have: Set<string>): Draft[] {
   const user = league.userTeamId;
   const out: Draft[] = [];
@@ -2467,10 +2463,8 @@ function faWrapMail(league: League, have: Set<string>): Draft[] {
 
 // ───────── position moves ─────────
 
-/** A position as a noun: "safety", "edge rusher". */
-const posWord = (pos: Position) => (pos === 'OL' ? 'offensive lineman' : POSITION_NAMES[pos].toLowerCase());
 /** With its article: "a safety", "an edge rusher". */
-export const aPosition = (pos: Position) => `${/^[aeiou]/.test(posWord(pos)) ? 'an' : 'a'} ${posWord(pos)}`;
+export const aPosition = (pos: Position) => `${/^[aeiou]/.test(positionNoun(pos)) ? 'an' : 'a'} ${positionNoun(pos)}`;
 
 /**
  * The case for a move in the coaches' words, for the suggestion and anywhere else a reason is shown. A
@@ -2530,9 +2524,9 @@ function positionOfferMail(league: League, have: Set<string>): Draft[] {
       week: 0,
       ...headCoach(league),
       category: 'staff',
-      subject: `Move ${fullName(p)} to ${posWord(read.to)}?`,
+      subject: `Move ${fullName(p)} to ${positionNoun(read.to)}?`,
       body:
-        `We'd like to teach ${fullName(p)}, our ${p.age}-year-old ${posWord(from)}, to play ${posWord(read.to)}. ${reason}` +
+        `We'd like to teach ${fullName(p)}, our ${p.age}-year-old ${positionNoun(from)}, to play ${positionNoun(read.to)}. ${reason}` +
         `We think it's worth it because ${role}, and that leaves ${read.left} at ${from}. ` +
         // The estimate counts the spring program while the draft is on: started later, he learns at camp only.
         `He should be ready by ${readyBy(season, read.camps)}${phase === 'draft' ? ' if we start before the draft closes' : ''}. ` +
@@ -2574,7 +2568,7 @@ const MOVES_OPENER: readonly Line<{ n: number; name: string; from: Position; to:
   {
     when: (f) => f.n > 1 && f.same,
     reads: 2,
-    text: (f) => `${capital(small(f.n))} moves at cut-down, all ${f.from} to ${f.to}.`,
+    text: (f) => `${cap(small(f.n))} moves at cut-down, all ${f.from} to ${f.to}.`,
   },
   {
     when: (f) => f.n > 1,
@@ -2839,9 +2833,9 @@ function coverMail(league: League, have: Set<string>): Draft[] {
       category: 'medical',
       subject: `${fullName(p)} covers at ${at.pos}`,
       body:
-        `We're short at ${posWord(at.pos)} with the injuries, so ${fullName(p)} lines up there for now` +
+        `We're short at ${positionNoun(at.pos)} with the injuries, so ${fullName(p)} lines up there for now` +
         `${knock === 'none' ? '.' : `; out of position he'll take a ${knock} knock.`} ` +
-        `He goes back to ${posWord(p.position)} once we're healthy there. You can move him yourself with "Play at…".`,
+        `He goes back to ${positionNoun(p.position)} once we're healthy there. You can move him yourself with "Play at…".`,
       actions: [
         { kind: 'player', playerId: p.id },
         { kind: 'team', teamId: team.id },
@@ -2866,7 +2860,7 @@ function coverMail(league: League, have: Set<string>): Draft[] {
       category: 'medical',
       subject: `We're short at ${pos}`,
       body:
-        `With the injuries we're down to ${count(n).toLowerCase()} healthy ${n === 1 ? posWord(pos) : `${posWord(pos)}s`}. ` +
+        `With the injuries we're down to ${count(n).toLowerCase()} healthy ${n === 1 ? positionNoun(pos) : `${positionNoun(pos)}s`}. ` +
         (cover
           ? `${fullName(cover)} could cover there with "Play at…", or `
           : 'Nobody else on the roster is good enough to cover there, so ') +
@@ -2880,7 +2874,6 @@ function coverMail(league: League, have: Set<string>): Draft[] {
   return out;
 }
 
-/** Only your club sends private instructions. Outside reporting never quotes its decision file. */
 /** The note that a new GM inherits the head coach (`recordHire`) is a `warning` naming the coach: never a hot seat. */
 export const isCoachNote = (e: LeadershipEvent) => e.kind === 'warning' && e.coachId !== undefined;
 
@@ -2911,7 +2904,7 @@ function carouselRow(league: League, e: LeadershipEvent): CarouselRow {
         group: 'out',
         ...who,
         gmId: e.gmId,
-        line: last ? `let go after ${last.w}–${last.l}${last.t ? `–${last.t}` : ''}` : 'let go',
+        line: last ? `let go after ${recordText(last)}` : 'let go',
       };
     case 'gmRetired':
       return { group: 'out', ...who, gmId: e.gmId, line: 'retired' };
@@ -2966,6 +2959,7 @@ function ownWords(league: League, e: LeadershipEvent, settled: boolean): { subje
       };
 }
 
+/** Only your club sends private instructions. Outside reporting never quotes its decision file. */
 export function leadershipMail(league: League, have: Set<string>): Draft[] {
   const out: Draft[] = [];
   // Other clubs' in-season changes are stories of the week's edition now. An older save's weekly roundup names the

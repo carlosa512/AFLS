@@ -10,9 +10,10 @@
 import { teamCoaches } from './coaching';
 import { gmFindings, rankFindings, type Finding, type FindingFamily } from './gmFindings';
 import { FORM, lowIsBetter, unitForm, unitMan, UNITS, type ManWhat, type Unit, type UnitForm } from './slump';
-import { computeRecords, conferenceSeeds, divisionStandings, type TeamRecord } from './season/standings';
+import { computeRecords, conferenceSeeds, divisionStandings, type TeamRecord, leagueThrough } from './season/standings';
 import type { EditionStory, League } from './types';
 import { stableHash } from './voice';
+import { ordinal, recordText } from './words';
 
 /**
  * The bars. First guesses until the owner sets them from the counts (`npm run editions -- --seasons`); the blame rungs
@@ -121,19 +122,11 @@ const pctOf = (r: { w: number; l: number; t?: number }) => {
   const games = r.w + r.l + (r.t ?? 0);
   return games ? (r.w + (r.t ?? 0) / 2) / games : 0;
 };
-const recText = (r: { w: number; l: number; t?: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
-const ordinal = (n: number) =>
-  `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th')}`;
-/** The league as it stood once `week` was played. */
-const asOf = (l: League, week: number): League => ({
-  ...l,
-  games: l.games.filter((g) => g.season !== l.season || g.week <= week),
-});
 /** Games one record is ahead of another. */
 const ahead = (a: TeamRecord, b: TeamRecord) => (a.w - b.w + (b.l - a.l)) / 2;
 
 export function clubContext(l: League, teamId: number, week: number): ClubContext {
-  const now = asOf(l, week);
+  const now = leagueThrough(l, week);
   const records = computeRecords(now);
   const me = records.get(teamId)!;
   const team = l.teams[teamId];
@@ -270,7 +263,7 @@ function seasonEvidence(l: League, teamId: number, me: TeamRecord, records: Map<
     rows: [
       ['Points a game', league, (me.pf / games).toFixed(1)],
       ['Points allowed a game', league, (me.pa / games).toFixed(1)],
-      ['Record', '—', recText(me)],
+      ['Record', '—', recordText(me)],
     ],
   };
 }
@@ -283,7 +276,7 @@ const streakOf = (r: TeamRecord) => ({ won: r.streak[0] === 'W', n: Number(r.str
 export function columnClaims(l: League, week: number, have: Set<string>, opt: { bare?: boolean } = {}): Claim[] {
   const out: Claim[] = [];
   const season = l.season;
-  const records = computeRecords(asOf(l, week));
+  const records = computeRecords(leagueThrough(l, week));
   const contexts = new Map<number, ClubContext>();
   const ctx = (teamId: number) => {
     if (!contexts.has(teamId)) contexts.set(teamId, clubContext(l, teamId, week));
@@ -373,14 +366,14 @@ export function columnClaims(l: League, week: number, have: Set<string>, opt: { 
     const struggling = games >= LADDER.coachGames && pct <= LADDER.coachPct + 1e-9;
     const turned = !!before && before.w <= LADDER.turnWins && games >= LADDER.turnGames && pct >= LADDER.turnPct - 1e-9;
     const numbers = [
-      { value: recText(me), label: 'Record' },
-      ...(before ? [{ value: recText(before), label: `${season - 1} record` }] : []),
+      { value: recordText(me), label: 'Record' },
+      ...(before ? [{ value: recordText(before), label: `${season - 1} record` }] : []),
     ];
     const turnTable = before
       ? {
           head: ['', String(season - 1), String(season)],
           rows: [
-            ['Record', recText(before), recText(me)],
+            ['Record', recordText(before), recordText(me)],
             ['Winning percentage', pctOf(before).toFixed(3).replace(/^0/, ''), pct.toFixed(3).replace(/^0/, '')],
           ],
         }
@@ -396,7 +389,7 @@ export function columnClaims(l: League, week: number, have: Set<string>, opt: { 
       const base = {
         subject: { kind: 'coach' as const, teamId: t.id, coachId: hc.id },
         teamId: t.id,
-        facts: { name: fullName(hc), surname: hc.lastName, record: recText(me), streak: streak.n },
+        facts: { name: fullName(hc), surname: hc.lastName, record: recordText(me), streak: streak.n },
       };
       const fair = `column:${season}:${subject}:2-`;
       if (settled && struggling) {
@@ -464,7 +457,7 @@ export function columnClaims(l: League, week: number, have: Set<string>, opt: { 
       const base = {
         subject: { kind: 'gm' as const, teamId: t.id, gmId: gm.id },
         teamId: t.id,
-        facts: { name: fullName(gm), surname: gm.lastName, record: recText(me), streak: streak.n },
+        facts: { name: fullName(gm), surname: gm.lastName, record: recordText(me), streak: streak.n },
       };
       const lost = losingSeasons(l, gm.id, t.id);
       const years = {
@@ -473,12 +466,12 @@ export function columnClaims(l: League, week: number, have: Set<string>, opt: { 
           ...lost
             .slice(0, 3)
             .reverse()
-            .map((s) => [String(s.season), recText(s), pctOf(s).toFixed(3).replace(/^0/, '')]),
-          [String(season), recText(me), pct.toFixed(3).replace(/^0/, '')],
+            .map((s) => [String(s.season), recordText(s), pctOf(s).toFixed(3).replace(/^0/, '')]),
+          [String(season), recordText(me), pct.toFixed(3).replace(/^0/, '')],
         ],
       };
       const seasonsLost = [
-        { value: recText(me), label: 'Record' },
+        { value: recordText(me), label: 'Record' },
         { value: String(lost.length), label: 'Losing seasons before this one' },
       ];
       const fair = `column:${season}:${subject}:2-`;
@@ -524,13 +517,13 @@ export function columnClaims(l: League, week: number, have: Set<string>, opt: { 
             ...credit,
             margin: (pct - LADDER.goodPct) / (1 - LADDER.goodPct),
             numbers: [
-              { value: recText(me), label: 'Record' },
-              { value: recText(before), label: `${season - 1} record` },
+              { value: recordText(me), label: 'Record' },
+              { value: recordText(before), label: `${season - 1} record` },
             ],
             table: {
               head: ['', String(season - 1), String(season)],
               rows: [
-                ['Record', recText(before), recText(me)],
+                ['Record', recordText(before), recordText(me)],
                 [
                   'Finish',
                   run === 'title' ? 'Won the title' : run === 'final' ? 'Lost the final' : 'Conference final',
@@ -549,7 +542,7 @@ export function columnClaims(l: League, week: number, have: Set<string>, opt: { 
             ...credit,
             margin: (pct - LADDER.goodPct) / (1 - LADDER.goodPct),
             numbers: [
-              { value: recText(me), label: 'Record' },
+              { value: recordText(me), label: 'Record' },
               { value: String(won.length), label: 'Winning seasons before this one' },
             ],
             table: {
@@ -558,8 +551,8 @@ export function columnClaims(l: League, week: number, have: Set<string>, opt: { 
                 ...won
                   .slice(0, 3)
                   .reverse()
-                  .map((s) => [String(s.season), recText(s), pctOf(s).toFixed(3).replace(/^0/, '')]),
-                [String(season), recText(me), pct.toFixed(3).replace(/^0/, '')],
+                  .map((s) => [String(s.season), recordText(s), pctOf(s).toFixed(3).replace(/^0/, '')]),
+                [String(season), recordText(me), pct.toFixed(3).replace(/^0/, '')],
               ],
             },
             facts: { ...base.facts, why: 'built', seasons: won.length },
@@ -587,7 +580,7 @@ export function columnClaims(l: League, week: number, have: Set<string>, opt: { 
           margin: 1,
           of: told(fair) ? fair : `column:${season}:${subject}:3-`,
           numbers: [
-            { value: recText(me), label: 'Record' },
+            { value: recordText(me), label: 'Record' },
             { value: String(streak.n), label: 'Straight wins' },
           ],
           table: years,
@@ -603,7 +596,7 @@ export function columnClaims(l: League, week: number, have: Set<string>, opt: { 
           margin: 1,
           of: praised,
           numbers: [
-            { value: recText(me), label: 'Record' },
+            { value: recordText(me), label: 'Record' },
             { value: String(streak.n), label: 'Straight losses' },
           ],
           table: seasonEvidence(l, t.id, me, records),

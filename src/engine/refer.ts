@@ -49,8 +49,3 @@ export function referrer(l: League, cast: { playerIds: number[] }): Referrer {
     named: () => [...men],
   };
 }
-
-/** A phrase with its first letter in capitals, for the start of a sentence ("the Voyageurs" opens as "The Voyageurs"). */
-export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** "Reed's", "the Knights'". */
-export const possessive = (s: string) => `${s}${s.endsWith('s') ? "'" : "'s"}`;

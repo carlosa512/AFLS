@@ -2,8 +2,10 @@ import { allSeeds, PLAYOFF_ROUNDS, playoffGames, ROUND_NAMES, winnerOf } from '.
 import type { Game, League } from '../../engine/types';
 import { useNav } from '../App';
 import { Panel, SortTh, sortRows, TeamChip, TeamLink, useSort } from '../components';
-import { recordText, resultsSeason } from '../format';
+import { resultsSeason } from '../format';
 import { PlayoffPicture } from './Standings';
+import { winPct } from '../../engine/records';
+import { recordText } from '../../engine/words';
 
 function BracketGame({ league, game, seedOf }: { league: League; game: Game; seedOf: (id: number) => number }) {
   const nav = useNav();
@@ -88,8 +90,6 @@ export function Playoffs({ league }: { league: League }) {
     </>
   );
 }
-
-const winPct = (r: { w: number; l: number; t: number }) => (r.w + r.t / 2) / Math.max(1, r.w + r.l + r.t);
 
 /** Every finished season: who won it all, who came closest, the best regular season, and how you did. */
 function LeagueHistory({ league }: { league: League }) {

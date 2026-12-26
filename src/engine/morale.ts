@@ -544,10 +544,6 @@ function promiseText(p: Player): MoraleView['promise'] {
 const viewCache = new WeakMap<League, { key: string; ctx: MoraleContext }>();
 
 /**
- * Your own players' mood in words, or null for anyone else's (the fog of war) and for a man with no mood yet. `ctx`: a
- * context the caller built for this pass (the locker report builds its own, so a letter never reads a screen's cache).
- */
-/**
  * The context screens read through (`moraleView`, the room's views in `standing.ts`): built once per point on the
  * calendar. A signing, a cut or a trade inside a step changes the rooms the reasons read: the key sees the
  * transactions too.
@@ -560,6 +556,10 @@ export function viewContext(league: League): MoraleContext {
   return hit.ctx;
 }
 
+/**
+ * Your own players' mood in words, or null for anyone else's (the fog of war) and for a man with no mood yet. `ctx`: a
+ * context the caller built for this pass (the locker report builds its own, so a letter never reads a screen's cache).
+ */
 export function moraleView(league: League, p: Player, ctx?: MoraleContext): MoraleView | null {
   if (p.teamId !== league.userTeamId || !p.morale) return null;
   const hit = { ctx: ctx ?? viewContext(league) };

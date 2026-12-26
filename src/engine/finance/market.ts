@@ -129,7 +129,6 @@ export function marketApy(market: Market, player: Player): number {
   return Math.max(minSalary(player.experience, market.cap), Math.round(value));
 }
 
-/** Years a player wants: young players lock in long deals, veterans take what they can get. */
 /** How much a deal matters, by its APY as a share of the cap: a share on a bound goes up. */
 export type DealTier = 'key' | 'role' | 'depth';
 export const dealTier = (share: number): DealTier => (share >= 0.02 ? 'key' : share >= 0.008 ? 'role' : 'depth');

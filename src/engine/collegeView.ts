@@ -8,6 +8,7 @@ import { boardRankAt, boardRankNow, finishThrough } from './collegeBoard';
 import { honorsOf } from './collegeHonors';
 import { ORIGINS } from './data/origins';
 import type { CollegeFinish, CollegeHonor, CollegeLine, League, Player } from './types';
+import { recordText } from './words';
 
 export interface CollegeCardView {
   school: string;
@@ -34,7 +35,7 @@ export function collegeCard(league: League, p: Player): CollegeCardView | null {
     const rank = week >= 20 ? boardRankNow(league, p) : boardRankAt(league, p, week);
     return {
       school: ORIGINS[school.origin].name,
-      record: `${w}-${played.length - w}`,
+      record: recordText({ w, l: played.length - w }),
       finish: finishThrough(school, week),
       line: lineThrough(season, p.id, week),
       // The honors are told at week 15.
@@ -47,7 +48,7 @@ export function collegeCard(league: League, p: Player): CollegeCardView | null {
   if (!c) return null;
   return {
     school: ORIGINS[c.school].name,
-    record: `${c.w}-${c.l}`,
+    record: recordText(c),
     finish: c.finish,
     line: c.line,
     honors: c.honors,

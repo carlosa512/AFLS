@@ -14,8 +14,8 @@ import { CAUSE_OF } from './playerTalks';
 import type { UnitWord } from './standing';
 import type { Backing, BeatKind, MeetingScope, MeetingTopic, StoryKind, TalkCause, Timing } from './types';
 import type { Line } from './voice';
+import { cap } from './words';
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const poss = (name: string) => `${name}'s`;
 /** "the D-line is", "the receivers are". */
 const isOf = (noun: string) => verb(noun, 'is', 'are');

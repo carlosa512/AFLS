@@ -34,8 +34,6 @@ export const STANCE_SPEND = 0.6;
 export const STANCE_BANK = 0.35;
 
 export const stanceFor = (wn: number): Stance => (wn >= STANCE_SPEND ? 'spend' : wn < STANCE_BANK ? 'bank' : 'balance');
-export const stanceOf = (league: League, team: Team): Stance => stanceFor(winNow(league, team));
-
 /**
  * Whether this GM gambles this league year: he weighs even his starters against the coming market and may let one walk
  * for another club's man who never comes (the owner, Nov 7: GMs make bad calls). One in four, up to one in two for a

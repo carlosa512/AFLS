@@ -8,6 +8,7 @@
 import { COLLEGE } from './collegeTuning';
 import type { Rng } from './rng';
 import type { CollegeLine, CollegeStat, Position } from './types';
+import { clamp } from './rng';
 
 const GAMES = 12;
 
@@ -58,7 +59,6 @@ function count(rng: Rng, mean: number): number {
   return k;
 }
 
-const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const whole = (x: number) => Math.max(0, Math.round(x));
 
 export function rollLine(rng: Rng, s: LineScene): CollegeLine {

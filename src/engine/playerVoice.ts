@@ -8,6 +8,7 @@ import type { BenchFact } from './benching';
 import type { TalkCause, TalkReply } from './types';
 import { talkAnswer, type ManSheet, type MomentSheet } from './castSheet';
 import { say, sentencesOf, type Line } from './voice';
+import { cap } from './words';
 
 export interface LetterFact {
   name: string;
@@ -321,13 +322,6 @@ export const TALK_ANSWER: readonly Line<AnswerFact>[] = [
   { text: () => 'Alright. We talked.' },
 ];
 
-const TWO_TO_NINE = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-
-/** A step's letters gathered into one message: its subject and the line above the rows. */
-export const TALK_GROUP_SUBJECT: readonly Line<{ n: number }>[] = [
-  { text: (f) => `${TWO_TO_NINE[f.n] ?? 'Some'} players want a word` },
-];
-
 // ───────── asks, written from the cast sheet ─────────
 //
 // An ask is four slots (history, core, one color, close), each chosen by `say` from what the sheet holds, so two men
@@ -426,10 +420,6 @@ export const ASK_HISTORY: readonly Line<AskFact>[] = [
     text: () => "I'm back, because this is the second time I've had to say it.",
   },
 ];
-
-function cap(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
 
 /** The grievance itself. Plain lines read only the cause; the rest also read what the sheet knows about him. */
 export const ASK_CORE: readonly Line<AskFact>[] = [

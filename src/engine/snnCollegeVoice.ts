@@ -11,7 +11,7 @@ import { COLLEGE_WEEKS } from './college';
 import { AWARD_LABEL } from './draftNotesVoice';
 import { honorsOf } from './collegeHonors';
 import { ORIGINS } from './data/origins';
-import { POSITION_NAMES } from './positions';
+import { positionNoun } from './positions';
 import { referrer } from './refer';
 import { lineIn, clearsBar, type CollegeFacts } from './snnCollege';
 import type { Candidate } from './snnWeek';
@@ -29,7 +29,7 @@ const SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 const w = (n: number) => (Number.isInteger(n) && n >= 0 && n < SMALL.length ? SMALL[n] : String(n));
 const plural = (n: number, one: string, many: string) => `${w(n)} ${n === 1 ? one : many}`;
 const school = (origin: number) => ORIGINS[origin].name;
-const posWord = (p: Player) => (p.position === 'OL' ? 'offensive lineman' : POSITION_NAMES[p.position].toLowerCase());
+const posWord = (p: Player) => positionNoun(p.position);
 
 /** A rough draft standing from the consensus rank, in words: never a number. */
 export function standing(rank: number): string {

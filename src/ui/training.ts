@@ -70,12 +70,6 @@ export function leftText(left: number, from: Position): string {
   return `You would have ${left === 0 ? 'no' : left} ${from} left`;
 }
 
-/** The knock for lining up out of position, in words (`knockWord`); the engine keeps the number. */
-export function knockText(word: 'none' | 'small' | 'big', pos: Position): string {
-  if (word === 'none') return `No knock at ${pos}`;
-  return `Plays ${pos} out of position: a ${word} knock`;
-}
-
 // ───────── learning ─────────
 
 /** "Learning LB (from EDGE) · Competent". */

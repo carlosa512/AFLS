@@ -2,18 +2,11 @@ import type { Approach, Backing, MeetingTopic, Moment, Timing } from '../types';
 import type { Line } from '../voice';
 import type { ManFact, Record3, Style, SuggestFact } from './facts';
 import type { CredibilityRead } from './credibility';
+import { cap } from '../words';
 
 /** A room's verb: "the receivers are", "the D-line is" (the plural nouns end in s). */
 export const verb = (noun: string, one: string, many: string): string => (noun.endsWith('s') ? many : one);
 
-/**
- * The head coach's words about meetings (L2, spec §5; the writing rules are L1's §6.2): a judgment with the fact behind
- * it, the man before the room, count like a coach, no digits, and nothing the engine doesn't do. A meeting buys time;
- * no line says it fixed a contract, a role or a feud. Lines vary by the coach's style: a disciplinarian terse, a
- * players' coach warmer.
- */
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** "Sanders's", "Hill's". */
 const possessive = (name: string) => `${name}'s`;
 const both = (a: ManFact, b: ManFact) => `${a.last} and ${b.last}`;

@@ -1,7 +1,7 @@
 import { editGmName, gmNameProblem } from '../../engine/gm';
 import { GmJobs, LeadershipReports } from './GmEmployment';
 import { useState } from 'react';
-import { formatRecord, gmRecord, winPct } from '../../engine/records';
+import { gmRecord, winPct } from '../../engine/records';
 import { hallMember } from '../../engine/hall';
 import { HallPill } from '../hall';
 import type { Coach, GeneralManager, League, StaffEdit } from '../../engine/types';
@@ -9,6 +9,7 @@ import { Panel, Section, Sheet, SortTh, sortRows, TeamLink, useSort } from '../c
 import { GmAvatar, gmDate, GmLink, gmName, gmStatus, gmStyleNotes } from '../gm';
 import { CoachLink, OwnerMandates } from './Coaches';
 import { EditPencil, StaffLookForm, useLookDraft, wearing } from '../staffEditor';
+import { recordText } from '../../engine/words';
 
 export function gmHeadCoaches(league: League, gm: GeneralManager): { coach: Coach; seasons: number[] }[] {
   const people = [...Object.values(league.coaches), ...Object.values(league.retiredCoaches)];
@@ -41,7 +42,7 @@ function CareerFigures({ league, gm }: { league: League; gm: GeneralManager }) {
     <div className="gm-figures">
       <div>
         <span className="eyebrow">Regular season</span>
-        <b className="num">{formatRecord(record.regular)}</b>
+        <b className="num">{recordText(record.regular)}</b>
       </div>
       <div>
         <span className="eyebrow">Playoff trips</span>
@@ -221,7 +222,7 @@ export function GmCard({ league, gm, onClose }: { league: League; gm: GeneralMan
                     <td>
                       <TeamLink team={league.teams[s.teamId]} />
                     </td>
-                    <td className="num">{formatRecord(s.regular)}</td>
+                    <td className="num">{recordText(s.regular)}</td>
                     <td className={s.champion ? 'tone-good' : 'muted'}>
                       {s.finish}
                       {s.playoffs ? ` (${s.playoffs.w}–${s.playoffs.l})` : ''}
@@ -400,7 +401,7 @@ export function GeneralManagers({ league }: { league: League }) {
                     <td className="num">{gm.appointments.at(-1)?.start.season ?? '—'}</td>
                     <td className="num">
                       {records.get(gm.id)!.seasons.length ? (
-                        formatRecord(records.get(gm.id)!.regular)
+                        recordText(records.get(gm.id)!.regular)
                       ) : (
                         <span className="muted">—</span>
                       )}

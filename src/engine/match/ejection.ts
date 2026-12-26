@@ -3,6 +3,12 @@ import { roughness } from './lineup';
 import { temperamentOf, TRAIT_MEAN } from '../traits';
 
 /**
+ * The league's dangerous fouls, the spec's three: the review counts them in a pattern (`reviewWeek`) and a flagrant one
+ * can put a man out. One list for both.
+ */
+export const DANGEROUS_FOULS: readonly Foul[] = ['roughingPasser', 'unnecessaryRoughness', 'faceMask'];
+
+/**
  * A player is thrown out only for the NFL's reasons (spec `docs/superpowers/specs/2026-11-23-discipline-design.md`): a
  * fight after the whistle, a second unsportsmanlike conduct foul in one game (automatic, no dice) and, very rarely, a
  * flagrant hit. Every draw is on the game's own `:eject` stream, so with `on` false every other roll is unchanged.
@@ -16,12 +22,6 @@ import { temperamentOf, TRAIT_MEAN } from '../traits';
  * `flagrant` is the odds an accepted personal foul is judged flagrant. Starting odds from `docs/research/discipline.md`;
  * the discipline check tunes them.
  */
-/**
- * The league's dangerous fouls, the spec's three: the review counts them in a pattern (`reviewWeek`) and a flagrant one
- * can put a man out. One list for both.
- */
-export const DANGEROUS_FOULS: readonly Foul[] = ['roughingPasser', 'unnecessaryRoughness', 'faceMask'];
-
 export const EJECT: {
   on: boolean;
   fight: number;

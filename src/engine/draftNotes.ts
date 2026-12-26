@@ -21,7 +21,6 @@ import {
   LIST_NOTE,
   NEEDS_NOTE,
   OPEN,
-  ordinal,
   QUIET,
   RISER_NOTE,
   RUN_WORDS,
@@ -48,6 +47,7 @@ import type {
 } from './types';
 import { watchList } from './watch';
 import { aroundShape, markLetter, say, seasonSaid, sentencesOf, type Line } from './voice';
+import { ordinal } from './words';
 
 export type DraftNoteMoment = 'kickoff' | 'w5' | 'w10' | 'w14' | 'w17' | 'title';
 

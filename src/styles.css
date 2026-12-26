@@ -499,12 +499,6 @@ main.wrap {
   padding: 4px 10px;
   font-size: var(--step--1);
 }
-.btn-icon {
-  min-height: 30px;
-  min-width: 30px;
-  padding: 2px 6px;
-  font-size: var(--step--1);
-}
 .linklike {
   background: none;
   border: 0;
@@ -604,12 +598,6 @@ main.wrap {
 }
 .chip-lg {
   font-size: var(--step-1);
-}
-/* A real record holder's number, in the colors of the league's team in his city. */
-.chip-jersey {
-  width: 1.9em;
-  height: 1.9em;
-  box-shadow: none;
 }
 .real-mark {
   display: inline-flex;
@@ -841,7 +829,7 @@ tr.is-user .sticky-col {
 /* A dragged player held over another position group: where he'd be lined up out of position. */
 .group-row.drop-target td {
   background: color-mix(in srgb, var(--marker) 22%, var(--surface-2));
-  color: var(--text);
+  color: var(--ink);
 }
 
 /* The cap sheet is the widest table with buttons on its end: a little less air between columns keeps Release on
@@ -1113,10 +1101,6 @@ tr.is-user .sticky-col {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr));
   gap: 8px;
-}
-.scores-list {
-  display: grid;
-  gap: 6px;
 }
 .score-line {
   display: grid;
@@ -1751,7 +1735,7 @@ button.strip-line:hover .ab {
   font-weight: 700;
   color: var(--muted);
 }
-.seg button[aria-pressed='true'] {
+.seg button:is([aria-pressed='true'], [aria-selected='true']) {
   background: var(--ink);
   color: var(--bg);
 }
@@ -2745,7 +2729,7 @@ main.wrap:has(.game-stage) {
 .rail-card .seg button {
   color: var(--scene-muted);
 }
-.rail-card .seg button[aria-pressed='true'] {
+.rail-card .seg button:is([aria-pressed='true'], [aria-selected='true']) {
   background: rgba(255, 255, 255, 0.22);
   color: #fff;
 }
@@ -3475,9 +3459,16 @@ tr.void-year td {
   background: color-mix(in srgb, var(--loss) 12%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--loss) 40%, transparent);
 }
+.sealed-save {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin: 0;
+  color: var(--ink);
+}
 .callout-note {
-  background: color-mix(in srgb, var(--accent, var(--ink)) 8%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--accent, var(--ink)) 25%, transparent);
+  background: color-mix(in srgb, var(--ink) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
 }
 .callout-gold {
   background: color-mix(in srgb, var(--marker) 14%, var(--surface));
@@ -3919,11 +3910,6 @@ tr.has-offer > td:first-child {
   overflow-y: auto;
   min-height: 0;
   flex: 1 1 auto;
-}
-
-.picks-feed {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-  gap: 10px 16px;
 }
 
 /* ───────── trades ───────── */
@@ -4947,55 +4933,6 @@ table.lineup tbody + tbody tr:first-child td {
   margin: -3px 0 0 calc(var(--face-row) + 8px);
   line-height: 1.5;
 }
-/* Position work (docs/TRAINING.md §9): several notes under a roster name share one wrapping row; the "Play at…"
-   picker is a native select laid invisibly over its icon, so a phone opens its own list; a coaches' read is a card. */
-.name-sub-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  max-width: 15rem;
-  margin: -3px 0 0 calc(var(--face-row) + 8px);
-  white-space: normal;
-}
-.name-sub-row .tag-pill {
-  margin-left: 0;
-  line-height: 1.5;
-}
-.slot-pick {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 32px;
-  border-radius: 6px;
-  color: var(--muted);
-  cursor: pointer;
-}
-.slot-pick:hover,
-.slot-pick:focus-within {
-  background: var(--surface-2);
-  color: var(--ink);
-}
-.slot-pick:has(:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.slot-pick select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  font-size: max(16px, calc(16px / var(--zoom, 1)));
-}
-@media (pointer: coarse) {
-  .slot-pick {
-    width: 44px;
-    height: 44px;
-  }
-}
 .move-list {
   display: grid;
   gap: 8px;
@@ -5396,10 +5333,6 @@ table.lineup tbody + tbody tr:first-child td {
 }
 .part-who {
   display: block;
-}
-/* One line that says who decides run or pass and fourth downs, wherever the style notes show. */
-.style-owners {
-  margin: 0 0 10px;
 }
 .room-detail-note {
   margin: 8px 0 0;
@@ -7330,7 +7263,7 @@ button.tip-pill {
   flex-wrap: wrap;
 }
 .ed-list tr.is-user td {
-  background: var(--row-user, rgba(255, 200, 0, 0.12));
+  background: color-mix(in srgb, var(--marker) 20%, var(--surface));
 }
 .ed-next {
   display: grid;
@@ -8146,7 +8079,7 @@ button.tip-pill {
   border-left: 6px solid #ffd400;
 }
 .td-call-final {
-  border-left-color: var(--accent, #2e7d32);
+  border-left-color: #2e7d32;
   font-size: var(--step-0);
 }
 .td-card-x {
@@ -8230,8 +8163,7 @@ button.tip-pill {
   color: var(--muted);
   font-size: var(--step--1);
 }
-.room-card-line,
-.room-card-voice {
+.room-card-line {
   margin: 0;
 }
 .tag-pill.room-divided {

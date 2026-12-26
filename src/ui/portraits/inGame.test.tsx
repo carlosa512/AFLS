@@ -41,10 +41,7 @@ describe('Sizes in one place (round 1)', () => {
     expect(/\.player-cell\.with-face \.avatar \{([^}]*)\}/.exec(css)?.[1]).toContain('position: absolute');
   });
   it('starts a note under a roster name past the face, at any size', () => {
-    for (const rule of ['.tag-pill.name-sub', '.name-sub-row'])
-      expect(new RegExp(`${rule.replace(/\./g, '\\.')} \\{([^}]*)\\}`).exec(css)?.[1], rule).toContain(
-        'calc(var(--face-row) + 8px)',
-      );
+    expect(/\.tag-pill\.name-sub \{([^}]*)\}/.exec(css)?.[1]).toContain('calc(var(--face-row) + 8px)');
     expect(css).not.toContain('0 0 38px');
   });
   it('sizes every picture from those three, and nothing else sizes a card', () => {

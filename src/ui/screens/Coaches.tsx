@@ -93,7 +93,7 @@ import { beliefFact } from '../../engine/roomFacts';
 import { beliefStaffLine } from '../../engine/roomVoice';
 import { viewContext } from '../../engine/morale';
 import { kickCoaching } from '../../engine/match/lineup';
-import { coachRecord, formatRecord } from '../../engine/records';
+import { coachRecord } from '../../engine/records';
 import {
   coachSchemeAbout,
   coachSchemeLabel,
@@ -176,12 +176,13 @@ import {
   type Room,
   type RoomCount,
 } from '../coaching';
-import { band, money, ordinal, PHASE_LABELS } from '../format';
+import { band, money, PHASE_LABELS } from '../format';
 import { rosterFit, StaffNum, StaffSkill } from '../scouting';
 import { leavesOverBudget, movesClosed, reSigns } from '../staffCopy';
 import { store } from '../store';
 import { coachHall, HallMark, HallPill } from '../hall';
 import { LinkedText, moveIndex, MoveText, type Who } from '../moves';
+import { ordinal, recordText } from '../../engine/words';
 
 type RoleTab = 'head' | 'coord' | 'position' | 'sc' | 'st';
 type Side = 'both' | 'offCoord' | 'defCoord';
@@ -543,7 +544,7 @@ function SeasonRows({ league, c, current = false }: { league: League; c: Coach; 
           <li key={`${s.season}:${s.teamId}:${s.role}:${s.room ?? ''}`} className="season-row">
             <span className="season-year num">{s.season}</span>
             <TeamLink team={league.teams[s.teamId]} chip />
-            <b className="season-rec num">{formatRecord(s.regular)}</b>
+            <b className="season-rec num">{recordText(s.regular)}</b>
             <span className="season-end">
               {ended && ended !== '–' && <span className={`tag-pill${s.champion ? ' tag-good' : ''}`}>{ended}</span>}
             </span>
@@ -601,7 +602,6 @@ function CoachNote({ league, text }: { league: League; text: string }) {
   );
 }
 
-/** A coach's full card, like a player's: his ratings, what he runs, his deal and every season he has coached. */
 /** A tree's standing, in words (never a number). */
 function standingWords(league: League, standing: TreeStanding): string {
   if (standing === 'hot')
@@ -615,7 +615,6 @@ function standingWords(league: League, standing: TreeStanding): string {
       : 'one of the great trees of its day';
 }
 
-/** Who a coach learned under, and his own tree if he has one. Nothing for a coach with no links. */
 /** What the tree section has to say about him: his mentor, his own tree, the head coach he played for. */
 function treeFacts(league: League, c: Coach) {
   const mentor = mainMentor(league, c.id);
@@ -634,6 +633,7 @@ function treeFacts(league: League, c: Coach) {
   return { mentor, own, within, hc, playedFor, any: !!(mentor || own || playedFor) };
 }
 
+/** Who a coach learned under, and his own tree if he has one. Nothing for a coach with no links. */
 function CoachTree({ league, coach: c }: { league: League; coach: Coach }) {
   const nav = useNav();
   const { mentor, own, within, hc, playedFor, any } = treeFacts(league, c);
@@ -669,6 +669,7 @@ function CoachTree({ league, coach: c }: { league: League; coach: Coach }) {
   );
 }
 
+/** A coach's full card, like a player's: his ratings, what he runs, his deal and every season he has coached. */
 export function CoachCard({
   league,
   coach: c,
@@ -778,7 +779,7 @@ export function CoachCard({
       {hasCareer && (
         <div className="seg coach-tabs" role="tablist" aria-label="About him">
           {(['bio', 'career'] as const).map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} aria-pressed={tab === t} onClick={() => setTab(t)}>
+            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
               {t === 'bio' ? 'Bio' : 'Career'}
             </button>
           ))}
@@ -2294,7 +2295,6 @@ export function CoachesScreen({ league }: { league: League }) {
   );
 }
 
-/** An owner's streaks, where they stand out: his spending and his patience with head coaches. */
 /**
  * Position work: who is learning a new position and how far along, the coaches' suggestion while a plan can
  * still start (the offseason), and your one setting, whether the coaches may start their own.
@@ -2373,6 +2373,7 @@ function PositionWork({ league }: { league: League }) {
   );
 }
 
+/** An owner's streaks, where they stand out: his spending and his patience with head coaches. */
 function OwnerNotes({ league, teamId }: { league: League; teamId: number }) {
   const notes = [
     ownerBudgetNote(league.teams[teamId].staffBudgetMult),

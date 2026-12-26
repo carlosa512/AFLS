@@ -3,9 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createLeague } from '../engine/generate';
 import { recordBefore } from './gameRead';
 import { enter, showsTitle } from './entered';
-import { recordText } from './format';
 import { Matchup } from './screens/Matchup';
 import { TitleScreen, whereYouAre } from './screens/TitleScreen';
+import { recordText } from '../engine/words';
 
 const league = createLeague({ seed: 'door', userTeamId: 9 });
 const none = () => {};
@@ -16,7 +16,7 @@ describe('the title screen', () => {
 
   it('leads with Continue, and says which career it is', () => {
     const page = html(league);
-    expect(whereYouAre(league)).toBe('Indianapolis Racers · Week 1 · 0-0');
+    expect(whereYouAre(league)).toBe('Indianapolis Racers · Week 1 · 0–0');
     expect(page).toContain(whereYouAre(league));
     expect(page).toMatch(/class="ts-go"/);
     for (const part of ['New career', 'Load backup', 'Theme', 'What&#x27;s new', 'v0.']) expect(page).toContain(part);

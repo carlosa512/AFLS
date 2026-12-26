@@ -193,18 +193,18 @@ export function quickValue(ctx: TradeContext, valuer: Team, side: TradeSide): nu
 }
 
 /**
- * The package for `target` that his team and `buyer` both accept, or null. The seller asks what the
- * league would pay for him, more when other teams are asking too, never less than his floor nor more
- * than the buyer could pay: a desperate buyer's need is his own business, competition is what raises
- * a price. The buyer sends whichever of picks or a player costs him less in his own eyes.
- */
-/**
  * Whether `dealFor` can price `p` at all: a buyer offers at most a multiple of what he's worth to his
  * own team, so one worth nothing there can't be bought for anything (a bad contract goes as a dump).
  */
 export const priceable = (ctx: TradeContext, p: Player) =>
   p.teamId !== null && marketValue(ctx, ctx.league.teams[p.teamId], p) > 0;
 
+/**
+ * The package for `target` that his team and `buyer` both accept, or null. The seller asks what the
+ * league would pay for him, more when other teams are asking too, never less than his floor nor more
+ * than the buyer could pay: a desperate buyer's need is his own business, competition is what raises
+ * a price. The buyer sends whichever of picks or a player costs him less in his own eyes.
+ */
 export function dealFor(ctx: TradeContext, buyer: Team, target: Player): Deal | null {
   // Nobody his own club can't price: salary kept to fit a buyer would otherwise make him worth a pick. (The market's
   // calls already pass him by; this keeps the rule here too.)

@@ -6,7 +6,7 @@
 import { teamSeasonStats, type TeamSeasonLine } from '../../engine/stats';
 import type { League } from '../../engine/types';
 import { Panel, SortTh, sortRows, TeamLink, useSort } from '../components';
-import { recordText } from '../format';
+import { recordText } from '../../engine/words';
 
 export interface TeamStatCol {
   key: string;

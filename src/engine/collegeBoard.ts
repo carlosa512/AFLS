@@ -24,6 +24,7 @@ import type {
   Player,
   Position,
 } from './types';
+import { clamp } from './rng';
 
 export { collegeFilm };
 
@@ -66,7 +67,6 @@ export function rollKickoffConsensus(league: League, season: CollegeSeason, rng:
   order.forEach((p, i) => (season.prospects[p.id].kickoffRank = i + 1));
 }
 
-const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const half = (x: number) => Math.round(x * 2) / 2;
 
 /** The finish a school has reached through a week: a round lost is that round's finish, a round won is the next. */

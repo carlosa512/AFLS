@@ -37,11 +37,6 @@ export function sectionFill(fill: number, deck: number, part: Post['part'], lean
   return Math.max(0.03, Math.min(0.985, fill + (place + lean * 0.3) * (1 - fill) * 1.7));
 }
 
-/**
- * What people wear: the club's two colours (one too dark to see is lifted), white, grey and a skin tone. On a themed
- * night (`theme`: the jersey the club wears that game, its colour rush or blackout) four in five wear that one colour.
- * Always five places, in the order a seat's draw picks from.
- */
 /** A colour with no hue to speak of: black, grey, white. */
 const vividless = (hex: string): boolean => {
   const n = parseInt(hex.slice(1), 16);
@@ -49,6 +44,11 @@ const vividless = (hex: string): boolean => {
   return Math.max(...c) - Math.min(...c) < 24;
 };
 
+/**
+ * What people wear: the club's two colours (one too dark to see is lifted), white, grey and a skin tone. On a themed
+ * night (`theme`: the jersey the club wears that game, its colour rush or blackout) four in five wear that one colour.
+ * Always five places, in the order a seat's draw picks from.
+ */
 export function crowdPalette(colors: [string, string], theme?: string): string[] {
   const own = lift(colors[0]);
   if (!theme) return [own, lift(colors[1]), '#f1f1ee', '#8b9399', '#d6b28a'];

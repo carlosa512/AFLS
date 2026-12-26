@@ -123,8 +123,10 @@ export const periodQbTerm = (line: StatLine, games: number) => qbBonus(line, per
 /** A defender's score on the offense's scale, so a comeback can be judged across the ball. */
 const DEFENSE_SCALE = 2.4;
 
-/** One position's case for the All-League team. Linemen have no stats: their team's line does (see `lineScores`). */
-/** `share` is how far he's come toward a rate's minimum (`minimumShare`): 1 is qualified. */
+/**
+ * One position's case for the All-League team. Linemen have no stats: their team's line does (see `lineScores`).
+ * `share` is how far he's come toward a rate's minimum (`minimumShare`): 1 is qualified.
+ */
 export function positionScore(pos: Position, s: StatLine, share: (rate: RateKey) => number): number {
   switch (pos) {
     case 'QB':

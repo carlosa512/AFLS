@@ -90,8 +90,7 @@ import {
   type Story,
 } from './types';
 import { aroundShape, markLetter, type Line, sentencesOf, seasonSaid, say, toldKeys } from './voice';
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+import { cap } from './words';
 
 export const coachWeekId = (season: number, clock: number) => `coach:${season}:${clock}`;
 

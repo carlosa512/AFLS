@@ -100,8 +100,7 @@ export interface StagedPlay {
     /** Who blocks whom on the line (blocker, defender). */
     on: [number, number][];
   };
-  /** A fumble: when (seconds from the snap) and where the ball came out, and who recovered it. */
-  /** A fumble: when and where the ball came out, who recovers it, and when it settles in his hands. */
+  /** A fumble: when (seconds from the snap) and where the ball came out, who recovers it, and when it settles in his hands. */
   loose?: { t: number; x: number; y: number; by: number; settle: number };
   /** Per id: the spot he lined up at (QB, OL, WR...). */
   roles: Role[];

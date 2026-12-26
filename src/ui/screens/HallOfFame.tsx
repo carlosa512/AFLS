@@ -16,6 +16,7 @@ import { RealFace } from '../hall';
 import { GmLink } from '../gm';
 import { CoachLink } from './Coaches';
 import { teamRuns } from './PlayerCard';
+import { ordinal } from '../../engine/words';
 
 /** The plaque a Records row asked for: the tab scrolls to it once it has drawn. */
 let plaqueWanted: string | null = null;
@@ -30,8 +31,6 @@ export const hallVotes = (league: League): HallVote[] =>
 const pct = (votes: number) => Math.round((votes / HALL.voters) * 100);
 const ELECTS = Math.round((HALL.elect / HALL.voters) * 100);
 const yearsOf = (from: number, to: number) => (from === to ? String(from) : `${from}–${to}`);
-const ordinal = (n: number) =>
-  `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 
 /** His teams in order and his years, as "PIT, DAL · 2026–2042". */
 function runsText(league: League, runs: { teamId: number; from: number; to: number }[]): string {

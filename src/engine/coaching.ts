@@ -84,6 +84,7 @@ import { POSITIONS } from './types';
 import { computeRecords } from './season/standings';
 import { startHeadCoach } from './meetings/credibility';
 import { dropSide, startCoordinator } from './belief';
+import { recordText } from './words';
 
 export const COACH_ROOMS: CoachRoom[] = ['QB', 'RB', 'WR', 'OL', 'DL', 'LB', 'DB'];
 export const ROOM_OF: Record<Position, CoachRoom | null> = {
@@ -528,7 +529,6 @@ function visionNow(league: League, hc: Coach): Vision {
   };
 }
 
-/** Who held a chair on a team at the end of last season, read off careers (he may have moved on, or retired). */
 /**
  * Last season's holder of each chair, worked out in one pass over every coach the league ever had and kept for the
  * league year (its rows are done once the season is): a pass for each chair asked about was a fifth of a second a
@@ -536,6 +536,7 @@ function visionNow(league: League, hc: Coach): Vision {
  */
 const lastHolders = new WeakMap<League, { season: number; changes: number; by: Map<string, Coach> }>();
 
+/** Who held a chair on a team at the end of last season, read off careers (he may have moved on, or retired). */
 function lastSeasonHolder(league: League, teamId: number, role: CoachRole): Coach | undefined {
   const changes = coachChangesOf(league);
   let hit = lastHolders.get(league);
@@ -1845,7 +1846,6 @@ const KEEP: Record<CoachRole, number> = {
   positionCoach: 0.7,
 };
 
-const recordText = (rec: { w: number; l: number; t: number }) => `${rec.w}–${rec.l}${rec.t ? `–${rec.t}` : ''}`;
 /** Last season's win share (0.5 with no record): a winning staff is the one others raid. */
 function winShare(league: League, teamId: number | null): number {
   const rec = teamId === null ? null : lastRecord(league, teamId);
@@ -2006,11 +2006,6 @@ function cleanHouse(league: League, team: Team, hc: Coach, rng: Rng, gone: Set<n
 const reserveFor = (league: League, role: CoachRole) => 0.66 * BASE_ASK[role] * (capOf(league) / BASE_CAP);
 
 /**
- * What an AI team can spend on one chair: its budget room plus what the owner will add for it (`ownerLeeway`, unless
- * `withOwner` is false), less money set aside for every other chair not yet paid for this year (empty, or its man's
- * deal is up). Every AI money decision reads it.
- */
-/**
  * Chairs a hire must leave money for: empty or up for renewal. A coordinator chair the interim head coach is still
  * running isn't empty: nobody will be hired into it this season.
  */
@@ -2024,6 +2019,11 @@ export function unpaidChairs(league: League, teamId: number, except: Chair): Cha
   });
 }
 
+/**
+ * What an AI team can spend on one chair: its budget room plus what the owner will add for it (`ownerLeeway`, unless
+ * `withOwner` is false), less money set aside for every other chair not yet paid for this year (empty, or its man's
+ * deal is up). Every AI money decision reads it.
+ */
 function spare(league: League, teamId: number, except: Chair, withOwner = true, teachersFirst = false): number {
   const unpaid = unpaidChairs(league, teamId, except);
   // Hiring a head coach or coordinator, a GM keeps a typical teacher's pay aside for every open teaching chair: the

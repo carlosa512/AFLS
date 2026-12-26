@@ -9,7 +9,8 @@ import { STATUS_WORDS, wantsLine, type RaceView } from '../engine/offseason/race
 import type { League, Player, Team } from '../engine/types';
 import { inkOn } from './color';
 import { TeamLink } from './components';
-import { money, ordinal } from './format';
+import { money } from './format';
+import { ordinal } from '../engine/words';
 
 /** One team's chip in its colours; yours in the marker yellow. */
 function Chip({ team, you }: { team: Team; you: boolean }) {

@@ -9,11 +9,12 @@ import type { Style } from './meetings/facts';
  */
 import type { ConductKind } from './types';
 import type { Line } from './voice';
+import { ordinal } from './words';
 
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
 const ORDINAL = ['zeroth', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
 export const countWord = (n: number) => WORDS[n] ?? String(n);
-export const ordinalWord = (n: number) => ORDINAL[n] ?? `${n}th`;
+export const ordinalWord = (n: number) => ORDINAL[n] ?? ordinal(n);
 const gameWord = (n: number) => `${countWord(n)} game${n === 1 ? '' : 's'}`;
 
 /** The kinds a head coach is asked about. */

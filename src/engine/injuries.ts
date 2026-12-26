@@ -55,7 +55,7 @@ import { ROSTER_MAX, signPlayer } from './offseason/negotiation';
 import { aiPoachCover, heldForPoaching } from './personnel/poaching';
 import { squadCover } from './personnel/cover';
 import { promoteSquadPlayer, squadPromotionPreview } from './personnel/squads';
-import { overall, playerOvr, STARTERS } from './positions';
+import { playerOvr, STARTERS } from './positions';
 import { activeQuirks, addMarbles, type QuirkId } from './quirks';
 import { clamp, Rng } from './rng';
 import {
@@ -925,7 +925,7 @@ export function injuryRisk(
   }
   const expected = 0.045 * played + 0.1 * years;
   let read: number;
-  let durability = TRAIT_MEAN;
+  let durability: number;
   let sd: number;
   if (p.teamId === teamId) {
     const dept = departmentFor(league, teamId);
@@ -1810,6 +1810,3 @@ export function injuryRetireChance(p: Player, season: number): number {
   if (chronic && p.age >= 33) return 0.25;
   return 0;
 }
-
-/** What a player plays like out of position, for emergency lineups. */
-export const ovrAt = (p: Player, pos: Position) => overall(p.ratings, pos);

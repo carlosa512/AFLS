@@ -154,12 +154,6 @@ const FILL_IN: Record<Position, Position[]> = {
   P: ['K'],
 };
 
-/**
- * The lineup for a game. Players on injured reserve, hurt (unless playing through it) or in `out`
- * (hurt earlier in this game) sit; the next man on the depth chart steps in, and a position with too
- * few healthy players borrows from its neighbours (`FILL_IN`), never using anyone twice, except that
- * one healthy specialist can both kick and punt.
- */
 /** Rating points a mood is worth on game day at the extremes (G2): measured against the league's, so totals hold. */
 const MOOD_EDGE = 0.5;
 
@@ -179,6 +173,11 @@ export function teamDay(gameSeed: string, teamId: number): number {
 }
 
 /**
+ * The lineup for a game. Players on injured reserve, hurt (unless playing through it) or in `out`
+ * (hurt earlier in this game) sit; the next man on the depth chart steps in, and a position with too
+ * few healthy players borrows from its neighbours (`FILL_IN`), never using anyone twice, except that
+ * one healthy specialist can both kick and punt.
+ *
  * `mean` is the league's mood at kickoff (`moraleMean`): the sim passes it, and each man in the lineup plays up or down
  * by his mood against it. Without it (tests, a lineup read anywhere else) there is no edge. `today` is the team's day
  * (`teamDay`): every man in the lineup plays that much better, or worse; anywhere but a game it's none.

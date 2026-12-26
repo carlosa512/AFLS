@@ -14,7 +14,8 @@ import { FOUL_KINDS, FOULS } from '../../engine/penalties';
 import type { Foul, Game, League, Team } from '../../engine/types';
 import { useNav } from '../App';
 import { Panel, SortTh, sortRows, useSort } from '../components';
-import { crewStandingText, ordinal, resultsSeason } from '../format';
+import { crewStandingText, resultsSeason } from '../format';
+import { ordinal } from '../../engine/words';
 
 /** The crew working a game, linked to the crews page, and where it ranks in flags per game. */
 export function CrewNote({ league, game }: { league: League; game: Game }) {

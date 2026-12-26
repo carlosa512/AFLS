@@ -80,7 +80,6 @@ function undecided(league: League, p: Player): boolean {
 
 const seasonOf = (t: ContractThread) => Number(t.id.split(':')[1]);
 
-/** Threads an agent started that are still open (yours and the rookie formalities don't count). */
 /** Talks an agent started himself: a rookie's formality and a tag's or an option's answer to your move don't count. */
 export const agentOpen = (league: League): number =>
   (league.threads ?? []).filter((t) => !t.end && t.by === 'agent' && !ANSWERS_YOU.has(t.kind)).length;

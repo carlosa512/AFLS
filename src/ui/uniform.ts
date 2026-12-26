@@ -36,15 +36,6 @@ function gameOf(league: League | null, teamId: number, game?: Game): Game | unde
   return g && (g.homeId === teamId || g.awayId === teamId) ? g : undefined;
 }
 
-/** Each number font's face, how much wider it's drawn and its size (the tall face runs a little smaller). */
-export const NUMBER_FONTS: Record<NumberFont, { family: string; stretch: number; scale: number }> = {
-  standard: { family: 'var(--font-display)', stretch: 1.15, scale: 1 },
-  tall: { family: "'Anton', 'Arial Narrow', sans-serif", stretch: 1.25, scale: 0.91 },
-  wide: { family: "'Archivo Black', 'Arial Black', sans-serif", stretch: 0.85, scale: 1 },
-  squared: { family: "'Russo One', 'Arial Black', sans-serif", stretch: 0.85, scale: 1 },
-  slab: { family: "'Bitter', Georgia, serif", stretch: 0.95, scale: 1 },
-};
-
 const WHITE = '#F2F4F6';
 const CREAM = '#EDE6D6';
 /**

@@ -651,8 +651,6 @@ export const QUIRKS = {
 
 export type QuirkId = keyof typeof QUIRKS;
 export const QUIRK_IDS = Object.keys(QUIRKS) as QuirkId[];
-export const quirkInfo = (id: QuirkId): QuirkInfo => QUIRKS[id];
-
 /** The quirks a position can draw. */
 export const QUIRKS_FOR: Record<Position, QuirkId[]> = Object.fromEntries(
   (['QB', 'RB', 'WR', 'TE', 'OL', 'DT', 'EDGE', 'LB', 'CB', 'S', 'K', 'P'] as Position[]).map((pos) => [
@@ -683,10 +681,6 @@ export const isSpecial = (p: Player) => p.potential >= 17 || p.experience >= 10 
 const SPECIAL_BLANKS = 0.75;
 
 /**
- * The quirks the engine applies, strongest grip first: up to three, and a fourth for a special
- * player. A quirk past the cap is held but dormant until another fades.
- */
-/**
  * The habits All-22 can show on a run or a catch (how a man moves, never a label): the engine notes these when it finds
  * them in play (`OpenField.habits`).
  */
@@ -711,6 +705,10 @@ export const FILM_HABITS: ReadonlySet<QuirkId> = new Set<QuirkId>([
   'misreadsKeys',
 ]);
 
+/**
+ * The quirks the engine applies, strongest grip first: up to three, and a fourth for a special
+ * player. A quirk past the cap is held but dormant until another fades.
+ */
 export function activeQuirks(p: Player): QuirkId[] {
   const held = (Object.entries(p.quirks ?? {}) as [QuirkId, number][])
     .filter(([, g]) => g >= GRIP_ACTIVE)

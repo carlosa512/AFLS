@@ -253,7 +253,6 @@ export interface SimOptions {
   staff?: [home: Partial<Record<ChemRoom, number>>, away: Partial<Record<ChemRoom, number>>];
 }
 
-/** A dropback the pocket played (`field/pocketField.ts`): its moment and start, today's credit, the pocket's result. */
 /** A tackle in bounds as the engine decided it: whether he fumbled, whether a defender forced it, and why. */
 export interface ContactTap {
   kind: ContactKind;
@@ -357,6 +356,7 @@ export interface DropbackTap {
   facts?: PocketFacts;
 }
 
+/** A dropback the pocket played (`field/pocketField.ts`): its moment and start, today's credit, the pocket's result. */
 export interface PocketTap {
   moment: PocketMoment;
   start: PocketStart;
@@ -654,11 +654,6 @@ export class StatBuffer {
   }
 }
 
-/**
- * The collisions a play records, read from its stat line: a ball carrier brought down, his tackler, a sack, a hit on
- * the quarterback (`qb`), a return, a kick. `unhit`: he stepped out of bounds before the hit, so the tackle credited to
- * the man who forced him out is nobody's collision, and he carries only a free runner's risk.
- */
 /** A play nobody was hit on: a man who stepped out before the hit, or a slider (touched down, never tackled). */
 export function unhitPlay(r: { outOfBounds?: SidelineCall; slid?: boolean }): boolean {
   return r.outOfBounds === 'stepped' || !!r.slid;
@@ -669,6 +664,11 @@ export function sackCredits(loss: number): StatKey[] {
   return loss > 0 ? ['sacks', 'tackles', 'tfl'] : ['sacks', 'tackles'];
 }
 
+/**
+ * The collisions a play records, read from its stat line: a ball carrier brought down, his tackler, a sack, a hit on
+ * the quarterback (`qb`), a return, a kick. `unhit`: he stepped out of bounds before the hit, so the tackle credited to
+ * the man who forced him out is nobody's collision, and he carries only a free runner's risk.
+ */
 export function collisions(entries: StatBuffer['entries'], qb: Player, unhit: boolean): [Player, ContactEvent][] {
   const tackled = !unhit && entries.some(([, k]) => k === 'tackles');
   const sacked = entries.some(([, k]) => k === 'sacked');
@@ -4882,7 +4882,6 @@ export class GameSim {
     };
   }
 
-  /** Apply a scrimmage play: penalties, clock, stats, and the resulting field state. */
   /** A throw the pocket hasn't played yet (an incompletion, a pick, a throwaway, a catch in the end zone) plays it now. */
   private pocketFilm(result: PlayResult, passing: boolean) {
     if (!passing || !this.dropOutcome || result.kind !== 'pass' || this.pocketNow) return;
@@ -4946,6 +4945,7 @@ export class GameSim {
     });
   }
 
+  /** Apply a scrimmage play: penalties, clock, stats, and the resulting field state. */
   private resolve(result: PlayResult) {
     const offSide = this.offense;
     const defSide = this.def;

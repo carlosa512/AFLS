@@ -32,7 +32,7 @@ import { POSITIONS } from '../../engine/types';
 import { useNav } from '../App';
 import { Panel, PlayerLink, SortTh, sortRows, TeamChip, TeamPicker, useSort } from '../components';
 import { thruLabel } from '../contracts';
-import { ATTR_LABELS, band, keyAttributes, money, recordText, resultsSeason } from '../format';
+import { ATTR_LABELS, band, keyAttributes, money, resultsSeason } from '../format';
 import { FitnessCell, fitnessSort, InjuryTag } from '../injuries';
 import { MoodCell, moodSortValue } from '../morale';
 import { perceivedTeamRatings } from '../../engine/scouting';
@@ -41,13 +41,14 @@ import { store } from '../store';
 import { familiarityTone, knockAt, learnLine, lineupText, playAt, playAtLabel, positionChoices } from '../training';
 import { ConductTag } from '../conductTag';
 import { DisputeTag } from '../disputeTag';
+import { recordText } from '../../engine/words';
 
 export function statSummary(position: Position, s: StatLine | undefined): string {
   if (!s || !s.gp) return '–';
   const n = (k: keyof StatLine) => s[k] ?? 0;
   switch (position) {
     case 'QB':
-      return `${n('passCmp')}/${n('passAtt')}, ${n('passYds').toLocaleString()} yds, ${n('passTd')} TD, ${n('passInt')} INT`;
+      return `${n('passCmp')}/${n('passAtt')}, ${n('passYds').toLocaleString('en-US')} yds, ${n('passTd')} TD, ${n('passInt')} INT`;
     case 'RB':
       return `${n('rushAtt')} car, ${n('rushYds')} yds, ${n('rushTd')} TD · ${n('rec')} rec`;
     case 'WR':

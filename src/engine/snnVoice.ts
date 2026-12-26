@@ -11,8 +11,8 @@
 import { weeklyAwards, HONOR_SLOTS } from './awards';
 import { teamCoaches } from './coaching';
 import { injuryLabel } from './injuries';
-import { cap, possessive, referrer, type Referrer } from './refer';
-import { divisionStandings, computeRecords, type TeamRecord } from './season/standings';
+import { referrer, type Referrer } from './refer';
+import { divisionStandings, computeRecords, type TeamRecord, leagueThrough } from './season/standings';
 import { allSeeds } from './season/playoffs';
 import { startsOf, type Unit } from './slump';
 import type { Claim, ClubContext } from './snnColumn';
@@ -37,6 +37,8 @@ import type {
   StatLine,
 } from './types';
 import { around, say, sentencesOf, stableHash, toldKeys, type Line } from './voice';
+import { positionNoun } from './positions';
+import { cap, possessive, andList, recordText, ordinal } from './words';
 
 // ───────── names as tokens ─────────
 
@@ -70,25 +72,10 @@ const SMALL = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'e
 const w = (n: number) => (Number.isInteger(n) && n >= 0 && n < 10 ? SMALL[n] : String(n));
 const NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 const NTH2 = ['eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth'];
-const nth = (n: number) => NTH[n] ?? NTH2[n - 11] ?? `${n}th`;
+const nth = (n: number) => NTH[n] ?? NTH2[n - 11] ?? ordinal(n);
 const plural = (n: number, one: string, many = `${one}s`) => (n === 1 ? one : many);
 /** A yardage total as it is printed: 2,924. */
 const num = (n: number) => n.toLocaleString('en-US');
-const POSITION: Record<string, string> = {
-  QB: 'quarterback',
-  RB: 'running back',
-  WR: 'wide receiver',
-  TE: 'tight end',
-  OL: 'offensive lineman',
-  DT: 'defensive tackle',
-  EDGE: 'edge rusher',
-  LB: 'linebacker',
-  CB: 'cornerback',
-  S: 'safety',
-  K: 'kicker',
-  P: 'punter',
-};
-const rec = (r: { w: number; l: number; t: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
 const QUARTER = ['', 'first', 'second', 'third', 'fourth'];
 /** "Torn ACL" as a sentence has it: "a torn ACL", "a concussion", "back spasms". */
@@ -103,12 +90,6 @@ function injuryPhrase(type: string): string {
 
 // ───────── the league around a story ─────────
 
-/** The league as it stood once `week` was played. */
-const through = (l: League, week: number): League => ({
-  ...l,
-  games: l.games.filter((g) => g.season !== l.season || g.week <= week),
-});
-
 interface Standing {
   row: TeamRecord;
   place: number;
@@ -118,7 +99,7 @@ interface Standing {
   leaderId: number;
 }
 function standingOf(l: League, week: number, teamId: number): Standing {
-  const now = through(l, week);
+  const now = leagueThrough(l, week);
   const table = divisionStandings(now, computeRecords(now))[l.teams[teamId].division];
   const rows = table.teams;
   const i = rows.findIndex((r) => r.teamId === teamId);
@@ -143,7 +124,7 @@ const games = (n: number) =>
 function standingLine(l: League, week: number, teamId: number, form: number, won: boolean | null): string {
   const s = standingOf(l, week, teamId);
   const id = c(teamId);
-  if (week > 18) return `${id} are ${rec(s.row)}.`;
+  if (week > 18) return `${id} are ${recordText(s.row)}.`;
   // A week into the season a place in the table says nothing yet.
   if (week === 1) return '';
   const where =
@@ -166,11 +147,11 @@ function standingLine(l: League, week: number, teamId: number, form: number, won
         : `, ${games(s.gap)} behind ${c(s.leaderId)} in the ${s.division}`;
   switch (won === null ? form % 2 : form % 3) {
     case 0:
-      return `${id} are ${rec(s.row)} and ${are}.`;
+      return `${id} are ${recordText(s.row)} and ${are}.`;
     case 1:
-      return `At ${rec(s.row)}, ${id} ${where}.`;
+      return `At ${recordText(s.row)}, ${id} ${where}.`;
     default:
-      return `The ${won ? 'win' : 'loss'} leaves ${id} at ${rec(s.row)}${tail}.`;
+      return `The ${won ? 'win' : 'loss'} leaves ${id} at ${recordText(s.row)}${tail}.`;
   }
 }
 
@@ -445,9 +426,17 @@ const LEDE: Record<GameFacts['angle'], GL[]> = {
     line((s) => `${C(s.W)} beat ${C(s.L)} ${s.final} for their first win in ${w(s.wBefore.l + 1)} games.`),
   ],
   upset: [
-    line((s) => `${C(s.W)}, ${rec(s.wBefore)} coming in, beat the ${rec(s.lBefore)} ${N(s.L)} ${s.final}.`),
-    line((s) => `${C(s.W)} were ${rec(s.wBefore)} and ${C(s.L)} were ${rec(s.lBefore)}. ${c(s.W)} won ${s.final}.`),
-    line((s) => `${C(s.L)} came in at ${rec(s.lBefore)} and lost ${s.final} to ${C(s.W)}, who were ${rec(s.wBefore)}.`),
+    line(
+      (s) => `${C(s.W)}, ${recordText(s.wBefore)} coming in, beat the ${recordText(s.lBefore)} ${N(s.L)} ${s.final}.`,
+    ),
+    line(
+      (s) =>
+        `${C(s.W)} were ${recordText(s.wBefore)} and ${C(s.L)} were ${recordText(s.lBefore)}. ${c(s.W)} won ${s.final}.`,
+    ),
+    line(
+      (s) =>
+        `${C(s.L)} came in at ${recordText(s.lBefore)} and lost ${s.final} to ${C(s.W)}, who were ${recordText(s.wBefore)}.`,
+    ),
   ],
   tie: [
     line((s) => `${C(s.W)} and ${C(s.L)} tied ${s.score}.`),
@@ -577,8 +566,8 @@ const HEAD: Record<GameFacts['angle'], GL[]> = {
     line((s) => `${nick(s, s.W)} get their first win, ${s.score} over ${town(s, s.L)}`),
   ],
   upset: [
-    line((s) => `${nick(s, s.W)}, ${rec(s.wBefore)}, beat the ${rec(s.lBefore)} ${nick(s, s.L)}`),
-    line((s) => `The ${rec(s.wBefore)} ${nick(s, s.W)} beat the ${rec(s.lBefore)} ${nick(s, s.L)}`),
+    line((s) => `${nick(s, s.W)}, ${recordText(s.wBefore)}, beat the ${recordText(s.lBefore)} ${nick(s, s.L)}`),
+    line((s) => `The ${recordText(s.wBefore)} ${nick(s, s.W)} beat the ${recordText(s.lBefore)} ${nick(s, s.L)}`),
   ],
   tie: [line((s) => `${nick(s, s.W)} and ${nick(s, s.L)} tie, ${s.score}`)],
   streakEnds: [
@@ -1218,7 +1207,7 @@ function gameStory(l: League, cand: Candidate, at: Wording, opt: StoryOptions): 
     if (p && hurt) {
       const award = recentAward(l, p.id, s.week);
       why.push(
-        `${cap(POSITION[p.position] ?? 'player')} ${M(p.id)} left with ${injuryPhrase(hurt.type)} and will miss ${layoffSpan(s.week, hurt.estimate[0])}.${award ? ` He was ${award}.` : ''}`,
+        `${cap(positionNoun(p.position))} ${M(p.id)} left with ${injuryPhrase(hurt.type)} and will miss ${layoffSpan(s.week, hurt.estimate[0])}.${award ? ` He was ${award}.` : ''}`,
       );
     }
   }
@@ -1238,7 +1227,7 @@ function gameStory(l: League, cand: Candidate, at: Wording, opt: StoryOptions): 
   const next = nextLine(l, s.week, focus === s.L ? [s.L, s.W] : [s.W, s.L], form >> 3);
   const raw = prose([lede, ...why], [means, next]);
   // A story has two paragraphs at least: a game with nothing behind it and nothing ahead says where it left them.
-  if (raw.length < 2) raw.push(`${c(s.W)} are ${rec(standingOf(l, s.week, s.W).row)}.`);
+  if (raw.length < 2) raw.push(`${c(s.W)} are ${recordText(standingOf(l, s.week, s.W).row)}.`);
 
   const club = opt.yours ?? cand.clubId;
   const coach = headCoach(l, club);
@@ -1334,7 +1323,7 @@ function byeStory(l: League, cand: Candidate, at: Wording): EditionStory {
     picture: { teamIds: [id] },
     cast: [],
     numbers: [
-      { value: rec(st.row), label: 'Record' },
+      { value: recordText(st.row), label: 'Record' },
       { value: nth(st.place), label: st.division },
     ],
     paragraphs,
@@ -1403,13 +1392,13 @@ function runStory(l: League, cand: Candidate, at: Wording): EditionStory {
     cast: [],
     numbers: run.faded
       ? [
-          { value: rec(st.row), label: 'Record' },
+          { value: recordText(st.row), label: 'Record' },
           { value: `${n}–0`, label: 'Start' },
         ]
       : [
           { value: String(n), label: run.length > 0 ? 'Straight wins' : 'Straight losses' },
           { value: `${pf}–${pa}`, label: 'Points in the run' },
-          { value: rec(st.row), label: 'Record' },
+          { value: recordText(st.row), label: 'Record' },
         ],
     paragraphs,
     links: [{ kind: 'team', teamId: id }, { kind: 'standings' }],
@@ -1468,7 +1457,7 @@ function starOutStory(l: League, cand: Candidate, at: Wording): EditionStory {
             ? `had ${w(tot.sacks)} ${plural(tot.sacks, 'sack')} and ${tot.tackles ?? 0} tackles`
             : `had ${tot.tackles ?? 0} tackles`;
   const first = [
-    `${C(id)} lost ${POSITION[p.position] ?? 'player'} ${M(p.id)} to ${injuryPhrase(hurt.type)} in the ${QUARTER[hurt.quarter] ?? 'fourth'} quarter of their ${result} ${C(opp)}, and he will miss ${layoffSpan(g.week, hurt.estimate[0])}.`,
+    `${C(id)} lost ${positionNoun(p.position)} ${M(p.id)} to ${injuryPhrase(hurt.type)} in the ${QUARTER[hurt.quarter] ?? 'fourth'} quarter of their ${result} ${C(opp)}, and he will miss ${layoffSpan(g.week, hurt.estimate[0])}.`,
   ];
   const award = recentAward(l, p.id, g.week);
   first.push(`${M(p.id)} ${did} this season.${award ? ` He was ${award}.` : ''}`);
@@ -1561,7 +1550,7 @@ function standingAround(l: League, week: number, teamId: number, form: number, a
 }
 /** Where a club stands, or its bare record a week into the season when a place says nothing yet. */
 const placed = (l: League, week: number, teamId: number, form: number, at: Wording) =>
-  standingAround(l, week, teamId, form, at) || `${c(teamId)} are ${rec(standingOf(l, week, teamId).row)}.`;
+  standingAround(l, week, teamId, form, at) || `${c(teamId)} are ${recordText(standingOf(l, week, teamId).row)}.`;
 /** How far off the trade deadline is, said once an edition: or '' when it has passed or been said. */
 function deadlineLine(l: League, at: Wording, cand: Candidate, week: number): string {
   const left = TRADE_DEADLINE_WEEK - week;
@@ -1577,7 +1566,6 @@ function deadlineLine(l: League, at: Wording, cand: Candidate, week: number): st
 
 // ───────── the week's other news ─────────
 
-/** A story that is not a game's: its sentences resolved in order, noted as said, and the fields every story has. */
 /**
  * A club's next game is one sentence whoever's story it closes ("Houston host Denver next."), and two stories of one
  * page can both name the club (a game's other side, and a story of its own). The second does not print it again: its
@@ -1591,6 +1579,7 @@ function unrepeatFixture(paragraphs: string[], at: Wording): void {
   if (fresh.length && fresh.length < last.length) paragraphs[paragraphs.length - 1] = fresh.join(' ');
 }
 
+/** A story that is not a game's: its sentences resolved in order, noted as said, and the fields every story has. */
 function compose(
   l: League,
   cand: Candidate,
@@ -1674,7 +1663,7 @@ function divisionStory(l: League, cand: Candidate, at: Wording): EditionStory {
     kicker: st.division,
     picture: { teamIds: [leaderId, formerId] },
     numbers: [
-      { value: rec(st.row), label: 'Record' },
+      { value: recordText(st.row), label: 'Record' },
       {
         value: st.gap ? String(st.gap) : 'Level',
         label: st.gap ? plural(st.gap, 'Game clear', 'Games clear') : 'At the top',
@@ -1684,18 +1673,10 @@ function divisionStory(l: League, cand: Candidate, at: Wording): EditionStory {
   });
 }
 
-/** A draft slot as it is printed: words through the eighteenth, then 21st, 22nd, 23rd. */
-function overall(n: number): string {
-  if (n <= 18) return nth(n);
-  const tens = n % 100;
-  const suffix = tens >= 11 && tens <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
-  return `${n}${suffix}`;
-}
-
 /** Where a team took him in the draft: "sixth overall in 2030", "26th overall this year", "in the fourth round in 2027". */
 function draftedWhere(l: League, d: NonNullable<Player['draft']>): string {
   const when = d.season === l.season ? 'this year' : `in ${d.season}`;
-  return d.round === 1 ? `${overall(d.pick)} overall ${when}` : `in the ${nth(d.round)} round ${when}`;
+  return d.round === 1 ? `${nth(d.pick)} overall ${when}` : `in the ${nth(d.round)} round ${when}`;
 }
 
 /**
@@ -1725,7 +1706,7 @@ function tradeStory(l: League, cand: Candidate, at: Wording): EditionStory {
   const t = cand.trade!;
   const p = l.players[t.playerId];
   const [B, S] = [t.buyerId, t.sellerId];
-  const position = POSITION[p.position] ?? 'player';
+  const position = positionNoun(p.position);
   const price = t.pick ? `a ${t.pick.season} ${nth(t.pick.round)}-round pick` : t.price.replace(/ \([A-Z]+\)/g, '');
   // What he was to the club that let him go: every game of theirs, when that is so.
   const theirGames = l.games.filter(
@@ -1747,8 +1728,8 @@ function tradeStory(l: League, cand: Candidate, at: Wording): EditionStory {
   if (cand.angle === 'secondSale') {
     first.push(
       recS.w > recS.l
-        ? `${C(S)}, ${rec(recS)} this season, made another sale.`
-        : `${C(S)} are ${rec(recS)} and selling.`,
+        ? `${C(S)}, ${recordText(recS)} this season, made another sale.`
+        : `${C(S)} are ${recordText(recS)} and selling.`,
       `${M(p.id)}, ${p.age}, ${every}went to ${C(B)} for ${price}.`,
       `He is the ${nth(t.earlierSales + 1)} player ${c(S)} have traded away this season.`,
     );
@@ -1798,7 +1779,7 @@ function tradeStory(l: League, cand: Candidate, at: Wording): EditionStory {
 function rumorStory(l: League, cand: Candidate, at: Wording): EditionStory {
   const r = cand.rumor!;
   const p = l.players[r.playerId];
-  const position = POSITION[p.position] ?? 'player';
+  const position = positionNoun(p.position);
   // Attributed interest, never an agreement or an offer nobody recorded.
   const lede =
     r.shopping || r.askerId === undefined
@@ -1842,7 +1823,7 @@ function leaderOutStory(l: League, cand: Candidate, at: Wording): EditionStory {
         : `${nickOf(l, id)} dismiss ${x.role === 'gm' ? 'general manager' : 'head coach'} ${lastWord(x.out)}`,
     kicker: st.division,
     picture: { teamIds: [id] },
-    numbers: [{ value: rec(st.row), label: 'Record' }],
+    numbers: [{ value: recordText(st.row), label: 'Record' }],
     links: [{ kind: 'team', teamId: id }, { kind: 'gms' }],
     summary: 1,
   });
@@ -1871,9 +1852,7 @@ function speakStory(l: League, cand: Candidate, at: Wording): EditionStory {
     ...l.games.filter((g) => g.season === l.season && g.result && !g.playoffRound).map((g) => g.week),
   );
   return compose(l, cand, at, {
-    first: [
-      `${cap(POSITION[p.position] ?? 'player')} ${M(p.id)} spoke out this week about ${w0.about} ${C(x.teamId)}.`,
-    ],
+    first: [`${cap(positionNoun(p.position))} ${M(p.id)} spoke out this week about ${w0.about} ${C(x.teamId)}.`],
     second: [standingAround(l, week, x.teamId, form(at, cand), at), nextLine(l, week, [x.teamId])],
     headline: `${p.lastName} speaks out about ${w0.head}`,
     kicker: standingOf(l, week, x.teamId).division,
@@ -1883,7 +1862,7 @@ function speakStory(l: League, cand: Candidate, at: Wording): EditionStory {
     quote: {
       playerId: p.id,
       name: `${p.firstName} ${p.lastName}`,
-      role: POSITION[p.position] ?? 'player',
+      role: positionNoun(p.position),
       text: w0.quote,
     },
     links: [
@@ -1907,7 +1886,7 @@ function roomStory(l: League, cand: Candidate, at: Wording): EditionStory {
     headline: `Talk of a room slipping away in ${townOf(l, x.teamId)}`,
     kicker: st.division,
     picture: { coachId: x.coachId, teamIds: [x.teamId] },
-    numbers: [{ value: rec(st.row), label: 'Record' }],
+    numbers: [{ value: recordText(st.row), label: 'Record' }],
     links: [{ kind: 'team', teamId: x.teamId }, { kind: 'standings' }],
     summary: 1,
   });
@@ -1931,7 +1910,7 @@ function mentorStory(l: League, cand: Candidate, at: Wording): EditionStory {
       `${name(x.discipleId)} of ${C(dTeam)} faces ${name(x.mentorId)} of ${C(mTeam)} next week, the first time the two have met as head coaches.`,
       `${lastWord(name(x.discipleId))} worked under ${lastWord(name(x.mentorId))} for years before he became head coach in ${c(dTeam)}.`,
     ],
-    second: [`${c(dTeam)} are ${rec(a)} and ${c(mTeam)} are ${rec(b)}.`, `${c(x.homeId)} are at home.`],
+    second: [`${c(dTeam)} are ${recordText(a)} and ${c(mTeam)} are ${recordText(b)}.`, `${c(x.homeId)} are at home.`],
     headline: `${lastWord(name(x.mentorId))} meets his old assistant`,
     kicker: kickerOf(l, [x.homeId, x.awayId]),
     picture: { teamIds: [x.awayId, x.homeId] },
@@ -1991,8 +1970,6 @@ const RECORD_VERB: Partial<Record<StatKey, string>> = {
   defInt: 'had',
   fgMade: 'kicked',
 };
-/** "Denver", "New England and Tampa Bay", "Houston, Tennessee and Denver". */
-const cityList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
 /**
  * A league player moving into the record book's top five (`recordCandidates`): his total and where it ranks, then the
@@ -2011,8 +1988,8 @@ function recordStory(l: League, cand: Candidate, at: Wording): EditionStory {
   const unit = season ? 'season' : 'player';
   const first = [
     season
-      ? `${N(id)} ${POSITION[p.position] ?? 'player'} ${M(p.id)} finished the regular season with ${words(r.value)}.`
-      : `${N(id)} ${POSITION[p.position] ?? 'player'} ${M(p.id)} now has ${words(r.value)} in his career.`,
+      ? `${N(id)} ${positionNoun(p.position)} ${M(p.id)} finished the regular season with ${words(r.value)}.`
+      : `${N(id)} ${positionNoun(p.position)} ${M(p.id)} now has ${words(r.value)} in his career.`,
     r.rank === 0
       ? `No ${unit} in the record book has more ${many}.`
       : `Only ${w(r.rank)} ${plural(r.rank, unit)} in the record book ${r.rank === 1 ? 'has' : 'have'} more ${many}.`,
@@ -2022,7 +1999,7 @@ function recordStory(l: League, cand: Candidate, at: Wording): EditionStory {
   const passed = r.passed;
   if ('real' in passed) {
     const m = passed.real;
-    second.push(`He passed the ${words(m.value)} No. ${m.jersey} ${verb} in ${cityList(m.cities)}.`);
+    second.push(`He passed the ${words(m.value)} No. ${m.jersey} ${verb} in ${andList(m.cities)}.`);
     second.push(season ? `That mark had stood since ${m.from}.` : `That career ran from ${m.from} to ${m.to}.`);
   } else if ('season' in passed) {
     const x = passed.season;
@@ -2587,7 +2564,7 @@ function manClause(l: League, claim: Claim): string {
   const n = m.n < 10 ? w(m.n) : (TEENS[m.n - 10] ?? 'more than sixteen');
   switch (m.what) {
     case 'lineSacks':
-      return `, and ${POSITION[p.position] ?? 'lineman'} ${M(p.id)} was charged with ${n} of the sacks himself`;
+      return `, and ${positionNoun(p.position)} ${M(p.id)} was charged with ${n} of the sacks himself`;
     case 'turnovers':
       return `, and ${M(p.id)} has turned the ball over ${n} times in them`;
     case 'passTds':
@@ -2641,7 +2618,7 @@ export function columnStory(l: League, claim: Claim, at: Wording): EditionStory 
   const st = standingOf(l, claim.week, id);
   const sheet: ColumnSheet = {
     id,
-    rec: rec(ctx),
+    rec: recordText(ctx),
     race: ctx.race,
     stage: ctx.stage,
     lastYear: !ctx.last ? 'none' : ctx.last.w < ctx.last.l ? 'losing' : 'winning',
@@ -2772,7 +2749,7 @@ function storylineStory(l: League, cand: Candidate, at: Wording): EditionStory {
   if (x.beat === 'relieved' && x.coach) {
     return compose(l, cand, at, {
       first: [
-        `${C(id)} relieved ${x.coach.side} coordinator ${x.coach.name} of his duties. ${c(id)} are ${rec(st.row)}.`,
+        `${C(id)} relieved ${x.coach.side} coordinator ${x.coach.name} of his duties. ${c(id)} are ${recordText(st.row)}.`,
       ],
       second: [],
       headline: `${nick} relieve ${x.coach.side} coordinator ${lastWord(x.coach.name)}`,
@@ -2785,7 +2762,7 @@ function storylineStory(l: League, cand: Candidate, at: Wording): EditionStory {
   }
   const p = l.players[x.playerId!];
   const o = x.other === undefined ? undefined : l.players[x.other];
-  const pos = POSITION[p.position] ?? 'player';
+  const pos = positionNoun(p.position);
   const game = x.now ? resultOf(l, id, week) : null;
   const vs = game ? ` against ${C(game.oppId)}` : '';
   const starts = startsOf(l, p.id, week);

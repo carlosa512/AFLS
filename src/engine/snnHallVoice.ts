@@ -7,13 +7,14 @@
  */
 import { AWARD_KEYS, AWARD_NAMES } from './awards';
 import { HALL, hallMembers, hallTeam } from './hall';
-import { posWord } from './hallVoice';
 import { pron } from './pronouns';
 import { coachRecord, gmRecord } from './records';
-import { cap, referrer, type Referrer } from './refer';
+import { referrer, type Referrer } from './refer';
 import { seasonsBeforeRecord } from './stats';
 import type { Coach, EditionStory, GeneralManager, League, Player } from './types';
 import { sentencesOf } from './voice';
+import { cap, andList } from './words';
+import { positionNoun } from './positions';
 
 type Member = { votes: number; year: number } & (
   | { kind: 'player'; person: Player }
@@ -31,7 +32,6 @@ const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'se
 const TIMES = ['never', 'once', 'twice'];
 const times = (n: number) => TIMES[n] ?? `${count(n)} times`;
 const seasonsWords = (n: number) => `${count(n)} season${n === 1 ? '' : 's'}`;
-const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 const full = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;
 /** The headline, with a shorter form when the long one runs over. */
 const head = (long: string, shorter: string) => (long.length <= HEADLINE ? long : shorter);
@@ -54,10 +54,10 @@ function classMembers(l: League, classOf: number): Member[] {
 function names(ref: Referrer, ms: Member[]): string[] {
   const staff = (kind: 'coach' | 'gm') => {
     const xs = ms.filter((m) => m.kind === kind);
-    return xs.length ? [`${JOB[kind][xs.length > 1 ? 1 : 0]} ${listed(xs.map((m) => full(m.person)))}`] : [];
+    return xs.length ? [`${JOB[kind][xs.length > 1 ? 1 : 0]} ${andList(xs.map((m) => full(m.person)))}`] : [];
   };
   return [
-    ...ms.flatMap((m) => (m.kind === 'player' ? [`${posWord(m.person.position)} ${ref.man(m.person.id)}`] : [])),
+    ...ms.flatMap((m) => (m.kind === 'player' ? [`${positionNoun(m.person.position)} ${ref.man(m.person.id)}`] : [])),
     ...staff('coach'),
     ...staff('gm'),
   ];
@@ -181,9 +181,9 @@ export function hallVoteStory(l: League, c: Base, classOf: number, at: { said: s
       [lede, top.kind === 'player' ? topCareer(l, top.person) : career(l, top, lastName)],
       rest.length
         ? [
-            `${cap(listed(names(ref, others)))} ${others.length > 1 ? 'were' : 'was'} also elected.`,
+            `${cap(andList(names(ref, others)))} ${others.length > 1 ? 'were' : 'was'} also elected.`,
             players.length && staff.length
-              ? `So ${staff.length > 1 ? 'were' : 'was'} ${listed(names(ref, staff))}.`
+              ? `So ${staff.length > 1 ? 'were' : 'was'} ${andList(names(ref, staff))}.`
               : '',
             `The ${count(members.length)} members of the Class of ${classOf} will be enshrined before next season.`,
           ]
@@ -207,7 +207,7 @@ export function hallJacketStory(l: League, c: Base, classOf: number, at: { said:
   const opening = n <= NAMED ? members : [top];
   const first = [
     n <= NAMED
-      ? `${cap(listed(names(ref, members)))} went into the Hall of Fame today as the Class of ${classOf}.`
+      ? `${cap(andList(names(ref, members)))} went into the Hall of Fame today as the Class of ${classOf}.`
       : `${cap(names(ref, opening)[0])} went into the Hall of Fame today with ${count(n - 1)} others in the Class of ${classOf}.`,
     n === 1
       ? `${top.person.lastName} received the gold jacket at the ceremony.`
@@ -227,7 +227,7 @@ export function hallJacketStory(l: League, c: Base, classOf: number, at: { said:
       n === 1
         ? `${surnames[0]} receives a gold jacket`
         : n <= NAMED
-          ? `${listed(surnames)} receive their gold jackets`
+          ? `${andList(surnames)} receive their gold jackets`
           : `The Class of ${classOf} receives its gold jackets`,
       `The Class of ${classOf} receives its gold jackets`,
     ),
@@ -235,7 +235,7 @@ export function hallJacketStory(l: League, c: Base, classOf: number, at: { said:
       first,
       second,
       rest.length
-        ? [`${cap(listed(names(ref, rest)))} ${rest.length > 1 ? 'are' : 'is'} also in the Class of ${classOf}.`]
+        ? [`${cap(andList(names(ref, rest)))} ${rest.length > 1 ? 'are' : 'is'} also in the Class of ${classOf}.`]
         : [],
     ],
   });

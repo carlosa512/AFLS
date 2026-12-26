@@ -44,10 +44,11 @@ import { useNav } from '../App';
 import { Exact, GradesTable, Panel, Section, Sheet, TeamPicker } from '../components';
 import { StaffAvatar } from '../staffAvatar';
 import { EditPencil, StaffLookForm, useLookDraft, wearing } from '../staffEditor';
-import { band, money, ordinal } from '../format';
+import { band, money } from '../format';
 import { StaffNum, StaffSkill } from '../scouting';
 import { leavesOverBudget, movesClosed, reSigns } from '../staffCopy';
 import { store } from '../store';
+import { ordinal } from '../../engine/words';
 
 type Group = ScoutFocus | null;
 

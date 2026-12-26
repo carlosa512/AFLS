@@ -6,9 +6,10 @@
  */
 import { electedLetter, heldRole, saidIn } from './farewell';
 import { ballotBar, HALL, hallMember, lastSeason, playerCase, type HallCandidate, type HallVote } from './hall';
-import { ballotLine, classOpening, posWord, staffElected } from './hallVoice';
+import { ballotLine, classOpening, staffElected } from './hallVoice';
 import { playerSender, type Draft } from './senders';
 import type { League, MailSection, Player } from './types';
+import { positionNoun } from './positions';
 
 const share = (votes: number) => `${Math.round((votes / HALL.voters) * 100)}%`;
 
@@ -22,7 +23,7 @@ function who(league: League, c: HallCandidate): { name: string; role: string; te
       .sort((a, b) => a - b);
     return {
       name: `${p.firstName} ${p.lastName}`,
-      role: posWord(p.position),
+      role: positionNoun(p.position),
       teams: [...new Set(seasons.flatMap((s) => p.statTeams![s]))],
     };
   }

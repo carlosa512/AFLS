@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import type { Game, League, PlayLogEntry, Team } from '../../engine/types';
 import { gameClock } from '../format';
 import { recordBefore, timeoutsAt } from '../gameRead';
+import { recordText } from '../../engine/words';
 
 const ORDINALS = ['', '1st', '2nd', '3rd', '4th'];
 
@@ -29,8 +30,6 @@ export function downParts(
         : `${def.abbrev} ${100 - e.yardLine}`;
   return { ord, togo, down: `${ord} & ${togo}`.toUpperCase(), spot: `Ball on ${where}`, where };
 }
-
-const recordText = (r: { w: number; l: number; t: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
 
 export function Scorebug({
   league,

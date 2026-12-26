@@ -116,10 +116,10 @@ export function ScoreStrip({ league, scores }: { league: League; scores: Edition
 /** The men a story names, for linking them in its paragraphs. */
 const about = (story: EditionStory): Who[] => story.cast.map((id) => ({ kind: 'player' as const, id }));
 
-/** Who a story's picture is of: the man, or the clubs' chips when it is about a game or a club. */
 /** A coach's name (there is no card to link a coach to from a story). */
 const staffName = (x: { firstName: string; lastName: string }) => `${x.firstName} ${x.lastName}`;
 
+/** Who a story's picture is of: the man, or the clubs' chips when it is about a game or a club. */
 function Picture({ league, story, size }: { league: League; story: EditionStory; size: FaceSize }) {
   const p = story.picture.playerId === undefined ? undefined : league.players[story.picture.playerId];
   if (p) {

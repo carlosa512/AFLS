@@ -99,12 +99,12 @@ const seasons = Number(process.argv.slice(2).find((a, i, all) => !a.startsWith('
 const SEED = process.argv.includes('--seed') ? process.argv[process.argv.indexOf('--seed') + 1] : 'offseason-audit-3';
 const league = createLeague({ seed: SEED, personnel: true });
 
+/** Seasons the drift leagues play for the cap books' lines (2026-11-18): the drain hid inside six. */
+const DRIFT_SEASONS = 10;
 /**
  * More leagues for the cap-space drift check, each in its own process while this one plays: one league's median is
  * a single team's cap space. Only a run long enough for the drift checks needs them.
  */
-/** Seasons the drift leagues play for the cap books' lines (2026-11-18): the drain hid inside six. */
-const DRIFT_SEASONS = 10;
 const capRuns: Promise<CapRun[]> = Promise.all(
   (seasons >= 5 ? [2, 3, 4] : []).map(
     (n) =>

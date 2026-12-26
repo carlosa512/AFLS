@@ -74,7 +74,6 @@ const MEASURE: Record<Unit, { of: (s: UnitSums) => number; low: boolean }> = {
   'passing game': { of: (s) => ratio(s.pass, s.attempts), low: false },
   coverage: { of: (s) => ratio(s.allowedPass, s.facedPass), low: true },
 };
-export const unitValue = (unit: Unit, s: UnitSums) => MEASURE[unit].of(s);
 export const lowIsBetter = (unit: Unit) => MEASURE[unit].low;
 
 export interface UnitForm {

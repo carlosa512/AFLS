@@ -27,6 +27,7 @@ import { writeDayStory, yourDayStory } from './snnDayVoice';
 import { short, SNN, SUBJECT } from './snnWeek';
 import type { Edition, EditionDay, EditionList, League, Phase, Player } from './types';
 import { seasonSaid, stableHash, toldKeys } from './voice';
+import { recordText } from './words';
 
 export type Day = EditionDay;
 
@@ -1044,7 +1045,7 @@ export const dayId = (l: League, day: Day): string => `snn:${l.season}:d:${day}`
 function openingGame(l: League, user: number | null): Pick<Edition, 'next'> {
   const text = (teamId: number) => {
     const r = lastRecord(l, teamId);
-    return r ? `${r.w}–${r.l}${r.t ? `–${r.t}` : ''} last season` : '';
+    return r ? `${recordText(r)} last season` : '';
   };
   const g = gamesInWeek(l, 1)
     .filter((x) => x.season === l.season && x.homeId !== user && x.awayId !== user)

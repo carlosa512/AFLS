@@ -11,13 +11,14 @@ import { beginOffseason, simOffseason } from '../src/engine/offseason';
 import { advanceGmHiringRound } from '../src/engine/leadership';
 import { deliverMail } from '../src/engine/inbox';
 import { migrateLeague } from '../src/engine/migrate';
-import { gmRecord, formatRecord } from '../src/engine/records';
+import { gmRecord } from '../src/engine/records';
 import { capSheet } from '../src/engine/finance/cap';
 import { teamStaff } from '../src/engine/staff';
 import { CHAIRS, chairHolder, teamCoaches } from '../src/engine/coaching';
 import { gmFace } from '../src/ui/portraits/inGame';
 import { Rng } from '../src/engine/rng';
 import type { GeneralManager, League } from '../src/engine/types';
+import { recordText } from '../src/engine/words';
 const args = process.argv.slice(2),
   value = (key: string) => args[args.indexOf(key) + 1];
 const output = resolve(args.includes('--output') ? value('--output') : '/workspace/work/gm-ten-years');
@@ -154,7 +155,7 @@ if (args.includes('--worker')) {
     userId,
     years,
     totalRecord: career.regular,
-    recordText: formatRecord(career.regular),
+    recordText: recordText(career.regular),
     titles: career.titles,
     playoffTrips: career.playoffTrips,
     appointments: l.gms[userId].appointments,

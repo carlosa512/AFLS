@@ -122,7 +122,6 @@ export function Stats({ league, tab = 'leaders' }: { league: League; tab?: Stats
                 key={key}
                 role="tab"
                 aria-selected={tab === key}
-                aria-pressed={tab === key}
                 onClick={() => nav.go({ view: 'stats', tab: key })}
               >
                 {label}
@@ -211,7 +210,7 @@ export function Leaders({ league, scope }: { league: League; scope: StatScope })
                         <PlayerLink league={league} player={r.player} avatar short sub={teamTag(league, r.player)} />
                       </td>
                       <td className="num" style={{ fontWeight: 700 }}>
-                        {cat.format ? cat.format(r.value) : r.value.toLocaleString()}
+                        {cat.format ? cat.format(r.value) : r.value.toLocaleString('en-US')}
                       </td>
                     </tr>
                   ))}
@@ -232,7 +231,7 @@ export function Leaders({ league, scope }: { league: League; scope: StatScope })
 
 // ───────── awards ─────────
 
-const num = (v: number | undefined) => (v ?? 0).toLocaleString();
+const num = (v: number | undefined) => (v ?? 0).toLocaleString('en-US');
 const sacks = (v: number | undefined) => `${num(v)} sack${v === 1 ? '' : 's'}`;
 
 /** The numbers behind an award or an All-League pick, in a few words. */
@@ -539,7 +538,7 @@ function Records({ league, span }: { league: League; span: 'season' | 'career' }
       <div className={`grid-3 record-grid${span === 'career' ? ' career' : ''}`}>
         {cats.map((cat) => {
           const rows = recordBook(league, cat, span, 10);
-          const value = (v: number) => (cat.format ? cat.format(v) : v.toLocaleString());
+          const value = (v: number) => (cat.format ? cat.format(v) : v.toLocaleString('en-US'));
           return (
             <Panel key={cat.key} title={<h3>{cat.label}</h3>}>
               {cat.rate && <p className="muted small rate-minimum">{minimumText(RATES[cat.rate], league.season)}</p>}
@@ -907,7 +906,7 @@ function PlayerStats({ league, scope }: { league: League; scope: StatScope }) {
                       className={`num${short(c, p, s) ? ' muted' : ''}`}
                       style={sort.key === c.key ? { fontWeight: 700 } : undefined}
                     >
-                      {c.format ? c.format(v) : v.toLocaleString()}
+                      {c.format ? c.format(v) : v.toLocaleString('en-US')}
                     </td>
                   );
                 })}

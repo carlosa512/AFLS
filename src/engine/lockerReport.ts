@@ -49,12 +49,10 @@ import { COACH_ROOMS, ROOM_LABEL, teamCoaches } from './coaching';
 import { DOWN_REASONS, MORALE_WORDS, moraleClock, moraleContext, moraleView } from './morale';
 import { DISPUTE_LABEL, disputeStanding } from './disputeVoice';
 import { yearParagraphFor } from './meetings/mail';
+import { andList } from './words';
 
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;
 const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-/** "A, B and C": the names of a group as one phrase. */
-const nameList = (names: string[]) =>
-  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 const ORDER: readonly Checkin[] = ['camp', 'cutdown', 'deadline', 'end'];
 
 const SUBJECT: Record<Checkin, string> = {
@@ -374,7 +372,7 @@ export function lockerReportMail(league: League, have: Set<string>): Draft[] {
       cells: [`${NUMBER[g.length] ?? g.length} players`, g[0].word],
       note: say(
         MORALE_GROUP,
-        { names: nameList(g.map((x) => fullName(x.p))), kind, reason: g[0].fact.reason },
+        { names: andList(g.map((x) => fullName(x.p))), kind, reason: g[0].fact.reason },
         at(`morale-group:${key}`),
       ),
       cast: g.map((x) => x.p.id),
@@ -577,7 +575,7 @@ export function lockerReportMail(league: League, have: Set<string>): Draft[] {
   const leadersLine = leaders.length
     ? say(
         LEADERS_LINE,
-        { names: nameList(leaders.slice(0, 3).map(fullName)), n: Math.min(3, leaders.length) },
+        { names: andList(leaders.slice(0, 3).map(fullName)), n: Math.min(3, leaders.length) },
         at('leaders'),
       )
     : '';

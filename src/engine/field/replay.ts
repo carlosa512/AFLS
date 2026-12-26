@@ -13,7 +13,7 @@ import { runField } from './run';
 import { skillsAt } from './snapshot';
 import { asRan, type StagedPlay } from './stage';
 import type { FieldResult } from './types';
-import { FIELD_VERSION, STEP } from './tuning';
+import { FIELD_VERSION } from './tuning';
 
 export function stageField(args: {
   plays: readonly PlayLogEntry[];
@@ -108,6 +108,3 @@ export function stageField(args: {
     spatial: { k0: a.k0, tackler: result.tackler },
   };
 }
-
-/** Steps from possession to the whistle: the film's length past the approach. */
-export const fieldSeconds = (p: StagedPlay) => (p.spatial ? (p.steps - p.spatial.k0) * STEP : 0);

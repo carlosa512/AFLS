@@ -561,7 +561,6 @@ function VoiceTag({ p }: { p: Player }) {
   return name ? <span className="tag-pill voice-tag">{name}</span> : null;
 }
 
-/** Worst first: the rooms that need you on top. */
 /**
  * The rooms with something to show (in trouble, who they follow, who wants a deal, friendships and feuds) get a full
  * card; the quiet ones sit small after them. Each group keeps the order it came in.
@@ -573,6 +572,7 @@ export function splitRooms<C extends { trouble: boolean; follows: unknown[]; dea
   return { big: cards.filter((c) => !isQuiet(c)), quiet: cards.filter(isQuiet) };
 }
 
+/** Worst first: the rooms that need you on top. */
 const READ_ORDER: Record<UnitWord, number> = { Split: 0, Down: 1, Restless: 2, Settled: 3, Tight: 4 };
 
 /** Why the room goes to him, in one line: the biggest parts of where he stands. */

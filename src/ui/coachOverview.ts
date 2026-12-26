@@ -1,7 +1,8 @@
 import { coachTitle } from '../engine/coaching';
 import { coachCharacter } from '../engine/coachTraits';
-import { coachRecord, formatRecord, type CoachCareerSeason } from '../engine/records';
+import { coachRecord, type CoachCareerSeason } from '../engine/records';
 import type { Coach, League } from '../engine/types';
+import { recordText } from '../engine/words';
 
 /**
  * A coach in two to four plain sentences, the way someone who follows the league would say it: where he coaches and
@@ -52,7 +53,7 @@ export function coachOverview(league: League, c: Coach): string[] {
     const trips = head.playoffTrips;
     const titles = head.titles;
     out.push(
-      `As a head coach he is ${formatRecord(head.regular)}` +
+      `As a head coach he is ${recordText(head.regular)}` +
         (titles ? ` with ${count(titles, 'title')}.` : trips ? ` with ${count(trips, 'playoff trip')}.` : '.'),
     );
   }

@@ -84,8 +84,10 @@ export const SIDELINE_NFL: Record<Kind, Record<string, [out: number, pushed: num
 };
 /** Totals are judged tighter than buckets (spec §6). */
 const TOTAL = 'all';
-/** The real spread between players, sd ÷ average of each man's stepped-out share. */
-/** Runs: backs only (quarterbacks' designed runs out), as the engine's side reads each club's top back. */
+/**
+ * The real spread between players, sd ÷ average of each man's stepped-out share. Runs: backs only (quarterbacks'
+ * designed runs out), as the engine's side reads each club's top back.
+ */
 const SPREAD_NFL: Record<Kind, number> = { catch: 0.49, run: 0.65, scramble: 0.39 };
 /** Game clock between snaps, a tackle in bounds less out of bounds, Q1–Q3 normal play (seconds). */
 const CLOCK_GAP_NFL = { catch: 4.0, run: 2.6 };

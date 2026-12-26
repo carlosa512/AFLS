@@ -13,7 +13,7 @@ import { isOutlier, sizeZ } from './size';
 import { ATTRIBUTE_INFO, type AgingFamily } from './attributes';
 import { declineOnset } from './aging';
 import { growsUntil, repsSoFar, unsettledSpread } from './development';
-import { ATTRIBUTE_PROFILES, overall, OVR_WEIGHTS, POSITION_NAMES, STARTERS } from './positions';
+import { ATTRIBUTE_PROFILES, overall, OVR_WEIGHTS, positionNoun, STARTERS } from './positions';
 import { activeQuirks, formingQuirks, QUIRKS, type QuirkId, type QuirkTone } from './quirks';
 import { clamp, Rng } from './rng';
 import { knockFor } from './familiarity';
@@ -37,6 +37,7 @@ import type {
   Traits,
 } from './types';
 import { ATTRIBUTES, POSITIONS } from './types';
+import { cap, andList } from './words';
 
 /** Scouting visits a front office gets per league year. */
 export const SCOUT_POINTS_PER_YEAR = 30;
@@ -217,7 +218,8 @@ export function perceive(league: League, teamId: number, p: Player): PlayerView 
   let missSum = 0;
   let missSq = 0;
   for (const attr of ATTRIBUTES) {
-    const z = mix();
+    // His own team knows him exactly: a miss of zero whatever is rolled, so nothing is.
+    const z = exact ? 0 : mix();
     const truth = p.ratings[attr];
     const miss = exact ? 0 : missOf(k, attr);
     // A sharper reader is both closer to the truth and surer of it, so ranges stay honest.
@@ -832,7 +834,6 @@ export function careerOutlook(league: League, teamId: number, p: Player): string
   if (p.age === tech) return 'He is in the last year of his prime. Expect the decline to start next year.';
   return `Prime through ${sure} ${tech}.`;
 }
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /**
  * What ages first and what lasts, in a position's own words: a quarterback's legs go before his arm
@@ -1305,8 +1306,6 @@ export function tierOf(league: League, pos: Position, ovr: number): number {
 /** Habits as one sentence, each with its own "he" ("he X, he Y, and he Z"): a clause can carry commas of its own. */
 const clauses = (items: string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(', he ')}, and he ${items.at(-1)}` : items.join('');
-const list = (items: string[]) =>
-  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 const lowerFirst = (s: string) => s[0].toLowerCase() + s.slice(1);
 
 /**
@@ -1376,7 +1375,7 @@ const HABIT_ORDER: Record<QuirkTone, number> = { bad: 0, good: 1, style: 2 };
  */
 export function scoutReportParts(league: League, teamId: number, p: Player): ScoutReport {
   const view = perceive(league, teamId, p);
-  const pos = p.position === 'OL' ? 'offensive lineman' : POSITION_NAMES[p.position].toLowerCase();
+  const pos = positionNoun(p.position);
   const now = tierOf(league, p.position, view.ovr);
   const ceiling = tierOf(league, p.position, view.potHiRead);
   const young = p.age < growsUntil(p.position);
@@ -1450,11 +1449,11 @@ export function scoutReportParts(league: League, teamId: number, p: Player): Sco
   const game: string[] = [];
   if (plus.length && minus)
     game.push(
-      `His ${list(plus.map(name))} ${many(plus) ? 'are' : 'is'} ${praise}, but his ${name(minus)} ${many([minus]) ? 'remain' : 'remains'} the main concern.`,
+      `His ${andList(plus.map(name))} ${many(plus) ? 'are' : 'is'} ${praise}, but his ${name(minus)} ${many([minus]) ? 'remain' : 'remains'} the main concern.`,
     );
   else if (plus.length)
     game.push(
-      `His ${list(plus.map(name))} ${many(plus) ? 'are' : 'is'} ${praise}${worst ? `, and his ${name(worst)} ${is(worst)} the softest part of his game` : ', and there is no glaring hole in his game'}.`,
+      `His ${andList(plus.map(name))} ${many(plus) ? 'are' : 'is'} ${praise}${worst ? `, and his ${name(worst)} ${is(worst)} the softest part of his game` : ', and there is no glaring hole in his game'}.`,
     );
   else if (minus)
     game.push(
@@ -1546,8 +1545,8 @@ export function scoutReportParts(league: League, teamId: number, p: Player): Sco
   if (gained.length || lost.length) {
     // Hedged unless it's our own player: we only think he has left a habit behind.
     const parts = [
-      gained.length ? `has ${list(gained)}` : '',
-      lost.length ? `${exact ? 'has' : 'seems to have'} ${list(lost)}` : '',
+      gained.length ? `has ${andList(gained)}` : '',
+      lost.length ? `${exact ? 'has' : 'seems to have'} ${andList(lost)}` : '',
     ].filter(Boolean);
     notes.push(`Lately he ${parts.join(', and ')}.`);
   }

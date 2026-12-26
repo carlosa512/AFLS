@@ -13,8 +13,10 @@ import { findCoach, keyPeople, personKey, yourSeasons, type KeyPerson } from './
 import { momentNow, seasonNews, type FormerNews, type NewsKind } from './formerNews';
 import { ALSO, NOTE_OPEN, WHAT, WHO, type FormerFacts, type NoteKind } from './formerVoice';
 import { director, type Draft } from './senders';
-import type { CoachRole, CoachRoom, League, MailSection, Player, PlayoffRound, Position } from './types';
+import type { CoachRole, CoachRoom, League, MailSection, Player, PlayoffRound } from './types';
 import { aroundShape, markLetter, say, seasonSaid, sentencesOf, toldKeys, type Line } from './voice';
+import { positionNoun } from './positions';
+import { andList } from './words';
 
 /** The letter tells three to six people: fewer when fewer had news, never more. */
 export const LETTER = { min: 3, max: 6 };
@@ -38,24 +40,8 @@ const NUMBER = [
 ];
 const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'];
 const count = (n: number) => NUMBER[n] ?? String(n);
-/** "A", "A and B", "A, B and C". */
-const listed = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 const seasons = (n: number) => `${count(n)} season${n === 1 ? '' : 's'}`;
 
-const POSITION: Record<Position, string> = {
-  QB: 'quarterback',
-  RB: 'running back',
-  WR: 'wide receiver',
-  TE: 'tight end',
-  OL: 'offensive lineman',
-  DT: 'defensive tackle',
-  EDGE: 'edge rusher',
-  LB: 'linebacker',
-  CB: 'cornerback',
-  S: 'safety',
-  K: 'kicker',
-  P: 'punter',
-};
 const ROLE: Record<CoachRole, string> = {
   headCoach: 'head coach',
   offCoord: 'offensive coordinator',
@@ -126,7 +112,7 @@ function factsOf(league: League, k: KeyPerson, n: FormerNews | null, inNote: boo
     who: inNote ? 'He' : who.name,
     whom: inNote ? 'him' : who.name,
     coach: k.kind === 'coach',
-    job: k.kind === 'coach' ? coachJob(k.role, k.room) : p ? POSITION[p.position] : 'player',
+    job: k.kind === 'coach' ? coachJob(k.role, k.room) : p ? positionNoun(p.position) : 'player',
     // The city only when your GM has run more than one team: otherwise it goes without saying.
     city: new Set(yourSeasons(league).map((r) => r.teamId)).size > 1 ? league.teams[k.teamId].city : '',
     years: seasons(k.seasons),
@@ -143,7 +129,7 @@ function factsOf(league: League, k: KeyPerson, n: FormerNews | null, inNote: boo
     whole: mine >= Math.max(played, p?.experience ?? 0),
     team: team?.name ?? '',
     teamCity: team?.city ?? '',
-    award: n?.award ? listed([n.award, ...(n.also ?? [])].map((key) => AWARD_NAMES[key])) : '',
+    award: n?.award ? andList([n.award, ...(n.also ?? [])].map((key) => AWARD_NAMES[key])) : '',
     reached: n?.round ? REACHED[n.round] : '',
     words: n?.words ?? '',
     role: coach?.role ? ROLE[coach.role] : '',
@@ -284,7 +270,7 @@ export function formerNoteMail(league: League, have: Set<string>): Draft[] {
   const { sender, write } = writer(league, id);
   const kind = n.kind as NoteKind;
   const names = same.map((w) => personOf(league, w.k)?.name).filter((x): x is string => !!x);
-  const also = names.length ? ` ${write(ALSO, { names: listed(names), many: names.length > 1 }, 'also')}` : '';
+  const also = names.length ? ` ${write(ALSO, { names: andList(names), many: names.length > 1 }, 'also')}` : '';
   const body = `${write(NOTE_OPEN[kind], f, 'open')} ${write(WHO, f, 'who')}${also}`;
   return [
     {

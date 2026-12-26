@@ -697,7 +697,6 @@ export function FrontOffice({
                 key={key}
                 role="tab"
                 aria-selected={active === key}
-                aria-pressed={active === key}
                 onClick={() => nav.go({ view: 'office', tab: key })}
               >
                 {label}

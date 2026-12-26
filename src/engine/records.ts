@@ -125,8 +125,6 @@ export function coachRecord(league: League, c: Coach, roles?: readonly CoachRole
   return total(seasons.sort((a, b) => b.season - a.season));
 }
 
-export const formatRecord = (r: Record3) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
-
 export function winPct(r: Record3): number {
   const games = r.w + r.l + r.t;
   return games ? (r.w + r.t / 2) / games : 0;

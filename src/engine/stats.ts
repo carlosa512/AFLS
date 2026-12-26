@@ -237,18 +237,6 @@ export function recordBook(league: League, category: LeaderCategory, span: 'seas
   return [...real, ...own].sort((a, b) => bookValue(b) - bookValue(a) || bookYear(a) - bookYear(b)).slice(0, limit);
 }
 
-/** Team's leader in a stat this season (players currently on the team). */
-export function teamLeader(league: League, teamId: number, key: StatKey, season = league.season): LeaderRow | null {
-  let best: LeaderRow | null = null;
-  for (const player of Object.values(league.players)) {
-    if (player.teamId !== teamId) continue;
-    const line = player.stats[season];
-    const value = line?.[key] ?? 0;
-    if (line && value > 0 && (!best || value > best.value)) best = { player, value, line };
-  }
-  return best;
-}
-
 export interface Rec {
   w: number;
   l: number;

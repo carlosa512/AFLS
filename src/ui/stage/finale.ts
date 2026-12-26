@@ -6,7 +6,7 @@
  */
 import { Rng } from '../../engine/rng';
 import type { PlayLogEntry } from '../../engine/types';
-import { FIELD_W, MID } from '../../engine/field/ballPath';
+import { FIELD_W } from '../../engine/field/ballPath';
 import type { Pt } from '../../engine/field/formations';
 import { benchY, type Mark } from './transition';
 
@@ -252,6 +252,3 @@ export function finaleBanner(opts: {
   const on = opts.playoff ? ` · ${opts.winner} advance` : '';
   return `Final · ${opts.score}${walk}${on}`;
 }
-
-/** The middle of the field, for a finish with nobody to centre on. */
-export const MIDFIELD: Pt = { x: 50, y: MID };

@@ -15,8 +15,9 @@ import { isNight } from '../engine/weather';
 const NIGHTS = { thu: 'Thursday night', sat: 'Saturday night', sun: 'Sunday night', mon: 'Monday night' } as const;
 import { useNav } from './App';
 import { TeamChip, MoreLink } from './components';
-import { recordText, weekLabel } from './format';
+import { weekLabel } from './format';
 import { Icon } from './icons';
+import { recordText } from '../engine/words';
 
 type Records = ReturnType<typeof computeRecords>;
 

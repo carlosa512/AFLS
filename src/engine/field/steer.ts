@@ -534,14 +534,14 @@ export function steer(a: SteerArgs): Float32Array {
     const s = Math.max(0, Math.min(a.steps - 1, step));
     return { x: a.ball[s * 3], y: a.ball[s * 3 + 1] };
   };
+  /** How long the last `meet` gave him to get there (seconds; Infinity when he can't make it). */
+  let meetIn = Infinity;
   /**
    * Where a chaser can meet the ball: the first spot on its path (over the next two seconds) he can reach by the time
    * it gets there at `speed`; a ball in the air is met where it comes down. One who can't get there in time runs for
    * where it will be in two seconds, the angle to the sideline or the pylon. A man in front of the carrier comes to
    * meet him; aiming further ahead would only have him back away in front of him, running with the play.
    */
-  /** How long the last `meet` gave him to get there (seconds; Infinity when he can't make it). */
-  let meetIn = Infinity;
   const meet = (k: number, step: number, speed: number): Pt => {
     const ahead = Math.round(2 / a.dt);
     // On a run he meets the back past the crease (`CREASE_PAST`), not in the backfield: the spots short of it are

@@ -15,15 +15,15 @@ import { hallJacketStory } from './snnHallVoice';
 import { yearsLeft } from './finance/contract';
 import { gamesInWeek } from './league';
 import { activeRoster } from './roster';
-import { ordinal } from './opposition';
 import { draw, speaks } from './playerQuote';
 import { CAREER_TOTALS, careerLine, statLine, statWords } from './stats';
-import { POSITION_NAMES } from './positions';
+import { positionNoun } from './positions';
 import { publicRecord, type StarWhy } from './publicStanding';
-import { cap, possessive, referrer, type Referrer } from './refer';
+import { referrer, type Referrer } from './refer';
 import type { Day, DayCandidate } from './snnDays';
 import type { CoachRole, EditionStory, InboxAction, Kickoff, League, Player, Position, StatKey } from './types';
 import { around, sentencesOf, stableHash } from './voice';
+import { cap, possessive, ordinal, recordText } from './words';
 
 const DAY_KICKER: Record<Day, string> = {
   year: 'The new league year',
@@ -42,9 +42,7 @@ const HEADLINE = 70;
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const count = (n: number) => COUNT[n] ?? String(n);
 const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'];
-/** "linebacker", "offensive lineman": the position as a word before a name. */
-const posName = (pos: Position) => (pos === 'OL' ? 'offensive lineman' : POSITION_NAMES[pos].toLowerCase());
-const posWord = (p: Player) => posName(p.position);
+const posWord = (p: Player) => positionNoun(p.position);
 const full = (p: Player) => `${p.firstName} ${p.lastName}`;
 const tag = (p: Player) => `${p.position} ${full(p)}`;
 
@@ -104,7 +102,7 @@ function openerLine(l: League, at: Wording, ref: Referrer, teamId: number): stri
     `${name} open the season ${where} against the ${opp}.`,
     `${name} play their first game against the ${opp}, ${where}.`,
     `The ${opp} are the first opponent for ${ref.city(teamId)}.`,
-    r ? `${name} went ${r.w}–${r.l}${r.t ? `–${r.t}` : ''} last season.` : false,
+    r ? `${name} went ${recordText(r)} last season.` : false,
     `${name} start ${where}, against the ${opp}.`,
   ]);
 }
@@ -436,16 +434,15 @@ const kickLine = (l: League, at: Wording, when?: string): string =>
         `The two play ${when}.`,
       ])
     : '';
-const rec = (r: { w: number; l: number; t: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
 const lastRecord = (l: League, teamId: number) => l.history.find((h) => h.season === l.season - 1)?.records[teamId];
 /** A team's record last season as a sentence, one of a few ways so two editions about it do not share one. */
 function wentLine(l: League, at: Wording, name: string, teamId: number): string {
   const r = lastRecord(l, teamId);
   if (!r) return '';
   return pick(l, at, `went:${teamId}`, [
-    `${name} went ${rec(r)} last season.`,
-    `${name} finished last season ${rec(r)}.`,
-    `${name} were ${rec(r)} last season.`,
+    `${name} went ${recordText(r)} last season.`,
+    `${name} finished last season ${recordText(r)}.`,
+    `${name} were ${recordText(r)} last season.`,
   ]);
 }
 /** "four years and $96 million": the years in words, so the sentence carries one number. */
@@ -486,7 +483,7 @@ function pressureStory(l: League, c: DayCandidate, at: Wording): EditionStory {
   const last = lastRecord(l, club);
   const the = ref.club(club);
   const record = wentLine(l, at, cap(ref.city(club)), club);
-  const numbers: EditionStory['numbers'] = last ? [{ value: rec(last), label: 'Last season' }] : [];
+  const numbers: EditionStory['numbers'] = last ? [{ value: recordText(last), label: 'Last season' }] : [];
   if (c.angle === 'seat') {
     const coach = l.coaches[c.coachId!];
     const name = coachName(coach);
@@ -497,7 +494,7 @@ function pressureStory(l: League, c: DayCandidate, at: Wording): EditionStory {
     return assemble(c, ref, {
       kicker: 'Under pressure',
       headline: head(`${Club} keep ${name} after ${count(n)} losing seasons`, `${Club} keep ${coach.lastName}`),
-      summary: last ? `The ${Club} went ${rec(last)} last season.` : `${coach.lastName} is back as head coach.`,
+      summary: last ? `The ${Club} went ${recordText(last)} last season.` : `${coach.lastName} is back as head coach.`,
       first: [
         pick(l, at, slot('lede'), [
           `${name} is back as head coach of ${the} after ${count(n)} losing seasons in a row.`,
@@ -506,7 +503,7 @@ function pressureStory(l: League, c: DayCandidate, at: Wording): EditionStory {
         record,
       ],
       second: [
-        `This is ${possessive(coach.lastName)} ${ORDINAL[years.length + 1] ?? `${years.length + 1}th`} season in the job.`,
+        `This is ${possessive(coach.lastName)} ${ORDINAL[years.length + 1] ?? ordinal(years.length + 1)} season in the job.`,
         openerLine(l, at, ref, club),
       ],
       numbers: [...numbers, { value: String(n), label: 'Losing seasons in a row' }],
@@ -521,7 +518,7 @@ function pressureStory(l: League, c: DayCandidate, at: Wording): EditionStory {
   return assemble(c, ref, {
     kicker: 'Under pressure',
     headline: head(`${Club} want progress from GM ${name}`, `${Club} want progress from ${gm.lastName}`),
-    summary: last ? `The ${Club} went ${rec(last)} last season.` : `${gm.lastName} is the general manager.`,
+    summary: last ? `The ${Club} went ${recordText(last)} last season.` : `${gm.lastName} is the general manager.`,
     first: [
       pick(l, at, slot('lede'), [
         `League sources say ${the} want a better season from general manager ${name}.`,
@@ -619,7 +616,7 @@ function topStory(l: League, c: DayCandidate, at: Wording): EditionStory {
     // What he comes from, when it was a winning team, and what he walks into.
     const then = before && before.teamId !== club ? recordOf(l, before.teamId, before.season) : undefined;
     const pedigree =
-      then && then.w > then.l ? `The ${l.teams[before!.teamId].name} went ${rec(then)} that season.` : '';
+      then && then.w > then.l ? `The ${l.teams[before!.teamId].name} went ${recordText(then)} that season.` : '';
     const run = teamLosingRun(l, club);
     const expects = madePlayoffs(l, club)
       ? `${coach.lastName} takes over a team that reached the playoffs last season.`
@@ -629,7 +626,7 @@ function topStory(l: League, c: DayCandidate, at: Wording): EditionStory {
     return assemble(c, ref, {
       kicker: 'New in charge',
       headline: head(`${Club} hire ${name} as head coach`, `${Club} hire ${coach.lastName}`),
-      summary: [out ? `He replaces ${out}.` : '', last ? `The ${Club} went ${rec(last)} last season.` : '']
+      summary: [out ? `He replaces ${out}.` : '', last ? `The ${Club} went ${recordText(last)} last season.` : '']
         .filter(Boolean)
         .join(' '),
       first: [
@@ -641,7 +638,7 @@ function topStory(l: League, c: DayCandidate, at: Wording): EditionStory {
         pedigree,
       ],
       second: [out ? `He replaces ${out}.` : '', record, expects, openerLine(l, at, ref, club)],
-      numbers: last ? [{ value: rec(last), label: 'Last season' }] : [],
+      numbers: last ? [{ value: recordText(last), label: 'Last season' }] : [],
       picture: { coachId: coach.id, teamIds: [club] },
       links: [{ kind: 'team', teamId: club }],
     });
@@ -651,7 +648,10 @@ function topStory(l: League, c: DayCandidate, at: Wording): EditionStory {
   return assemble(c, ref, {
     kicker: 'New in charge',
     headline: head(`${Club} name ${name} general manager`, `${Club} name ${gm.lastName} GM`),
-    summary: [out ? `${gm.lastName} replaces ${out}.` : '', last ? `The ${Club} went ${rec(last)} last season.` : '']
+    summary: [
+      out ? `${gm.lastName} replaces ${out}.` : '',
+      last ? `The ${Club} went ${recordText(last)} last season.` : '',
+    ]
       .filter(Boolean)
       .join(' '),
     first: [
@@ -662,7 +662,7 @@ function topStory(l: League, c: DayCandidate, at: Wording): EditionStory {
       out ? `${gm.lastName} replaces ${out}.` : '',
     ],
     second: [record, openerLine(l, at, ref, club)],
-    numbers: last ? [{ value: rec(last), label: 'Last season' }] : [],
+    numbers: last ? [{ value: recordText(last), label: 'Last season' }] : [],
     picture: { teamIds: [club] },
     links: [{ kind: 'team', teamId: club }, { kind: 'gms' }],
   });
@@ -972,7 +972,7 @@ function cutsStory(l: League, c: DayCandidate, at: Wording): EditionStory {
     });
   }
   if (c.angle === 'position') {
-    const from = posName(c.text as Position);
+    const from = positionNoun(c.text as Position);
     const to = posWord(p);
     return assemble(c, ref, {
       ...base,
@@ -1058,7 +1058,7 @@ function kickoffStory(l: League, c: DayCandidate, at: Wording): EditionStory {
   const the = cap(ref.club(club));
   const last = lastRecord(l, club);
   const close = [wentLine(l, at, cap(ref.city(club)), club), wentLine(l, at, `The ${Opp}`, game.opp)].filter(Boolean);
-  const numbers: EditionStory['numbers'] = last ? [{ value: rec(last), label: 'Last season' }] : [];
+  const numbers: EditionStory['numbers'] = last ? [{ value: recordText(last), label: 'Last season' }] : [];
   const picture = p ? { playerId: p.id } : { teamIds: [club, game.opp] };
   const links: InboxAction[] = [
     { kind: 'team', teamId: club },
@@ -1586,7 +1586,7 @@ function yourKickoff(l: League, at: Wording): EditionStory | null {
     summary: game.when ? `The game kicks off ${game.when}.` : `The ${Club} open ${game.where}.`,
     first: [pick(l, at, `${key}:lede`, [`${the} open the season ${game.where}.`]), kickLine(l, at, game.when)],
     second: close.length ? close : [`${the} open ${game.where}.`],
-    numbers: last ? [{ value: rec(last), label: 'Last season' }] : [],
+    numbers: last ? [{ value: recordText(last), label: 'Last season' }] : [],
     picture: { teamIds: [u, game.opp] },
     links: [
       { kind: 'team', teamId: u },

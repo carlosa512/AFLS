@@ -25,7 +25,7 @@ import { isDeadlineDay } from '../engine/trade';
 import type { League } from '../engine/types';
 import { Dialog, TeamChip } from './components';
 import { AUTO_DRAFT } from './screens/Draft';
-import { isOffseasonPhase, PHASE_LABELS, recordText, resultsSeason, weekLabel } from './format';
+import { isOffseasonPhase, PHASE_LABELS, resultsSeason, weekLabel } from './format';
 import { BoxScore } from './screens/BoxScore';
 import { CoachCard } from './screens/Coaches';
 import { LockerRoom } from './screens/LockerRoom';
@@ -58,6 +58,7 @@ import { MAX_COMPARE, NavContext, type Nav, type StaffKind } from './nav';
 import { store, useLeague } from './store';
 import { VersionTag } from './versionHistory';
 import { Icon } from './icons';
+import { recordText } from '../engine/words';
 
 export type { Route };
 

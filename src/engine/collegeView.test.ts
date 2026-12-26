@@ -19,7 +19,7 @@ describe('what a screen may show of a prospect’s college season', () => {
       const card = collegeCard(l, p)!;
       const games = playedThrough(l, p, 5);
       expect(card.record).toBe(
-        `${games.filter((g) => g.us > g.them).length}-${games.filter((g) => g.us <= g.them).length}`,
+        `${games.filter((g) => g.us > g.them).length}–${games.filter((g) => g.us <= g.them).length}`,
       );
       // The season's last games are not in his line: his totals are the revealed games' lines added up.
       const cp = l.college!.prospects[p.id];
@@ -56,7 +56,7 @@ describe('what a screen may show of a prospect’s college season', () => {
     const p = l.players[ids[0]];
     const kept = p.college!;
     const card = collegeCard(l, p)!;
-    expect(card.record).toBe(`${kept.w}-${kept.l}`);
+    expect(card.record).toBe(`${kept.w}–${kept.l}`);
     expect(card.finish).toBe(kept.finish);
     expect(card.line).toEqual(kept.line);
     expect(card.honors).toEqual(kept.honors);

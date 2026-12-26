@@ -279,13 +279,6 @@ export const dealWatch: { onClose?: (ctx: TradeContext, deal: Deal, proposal: Tr
 /** The players a team calls around about before the cut to 53: the best few it's letting go. */
 const CUT_CALLS = 3;
 
-/**
- * Before an AI front office lets a player go, it calls around: about its cap casualties when the
- * league year opens (before `aiCapCompliance` releases them in the re-sign window), and about the
- * best of its cuts in camp (before `aiCutdown` takes the roster to 53). A team that would keep him
- * gives a 6th or 7th; a cap casualty nobody wants goes as a dump when the guarantees a release would
- * leave on the books are worth more to his team than the pick it pays. One such deal a team.
- */
 /** Buyers a club calls about a man who's asked out (G4b): the keenest few, as a call tries three players. */
 const WANTS_OUT_CALLS = 3;
 
@@ -324,6 +317,13 @@ function wantsOutCalls(
   return made;
 }
 
+/**
+ * Before an AI front office lets a player go, it calls around: about its cap casualties when the
+ * league year opens (before `aiCapCompliance` releases them in the re-sign window), and about the
+ * best of its cuts in camp (before `aiCutdown` takes the roster to 53). A team that would keep him
+ * gives a 6th or 7th; a cap casualty nobody wants goes as a dump when the guarantees a release would
+ * leave on the books are worth more to his team than the pick it pays. One such deal a team.
+ */
 function beforeCuts(
   ctx: TradeContext,
   moment: 'leagueYear' | 'camp',

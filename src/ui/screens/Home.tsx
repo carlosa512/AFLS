@@ -13,7 +13,7 @@ import { waiversPending } from '../../engine/personnel/flow';
 import { waiverDecision } from '../personnel';
 import { autoCutdown, FA_DAYS } from '../../engine/offseason';
 import { expiringPlayers } from '../../engine/offseason/ai';
-import { formatRecord, gmRecord } from '../../engine/records';
+import { gmRecord } from '../../engine/records';
 import { GmLink } from '../gm';
 import { activeRoster, teamPlayers } from '../../engine/roster';
 import { perceivedTeamRatings, type UnitView } from '../../engine/scouting';
@@ -26,7 +26,7 @@ import { forecast } from '../../engine/weather';
 import { useNav } from '../App';
 import { attentionText, coachAttention } from '../coaching';
 import { Panel, PlayerLink, TeamChip, TeamLink, WeatherNote, MoreLink } from '../components';
-import { isOffseasonPhase, money, pct, PHASE_LABELS, recordText, weekLabel } from '../format';
+import { isOffseasonPhase, money, pct, PHASE_LABELS, weekLabel } from '../format';
 import { live } from '../live';
 import { WinnerCell } from './Stats';
 import { CrewNote } from './Officials';
@@ -40,6 +40,7 @@ import { ScoreStrip } from '../strip';
 import { LeagueLeaders, SeasonSoFar, TeamStatsWidget, TheirInjuries, WaitingForYou, YourInjuries } from '../widgets';
 import { GameStar, gameStory, KeyStats, LineScore, standouts, Standouts } from '../game';
 import { Icon } from '../icons';
+import { recordText } from '../../engine/words';
 
 function lastUserGame(league: League): Game | undefined {
   return league.games
@@ -260,7 +261,7 @@ function DivisionMini({ league }: { league: League }) {
                   <td>
                     <TeamLink team={t} chip />
                   </td>
-                  <td className="num">{`${r.w}-${r.l}-${r.t}`}</td>
+                  <td className="num">{recordText(r)}</td>
                   <td className="num">{pct(r)}</td>
                   <td className="num">{r.pf - r.pa > 0 ? `+${r.pf - r.pa}` : r.pf - r.pa}</td>
                   <td className="num">{r.streak || '–'}</td>
@@ -280,7 +281,7 @@ function GmRecord({ league }: { league: League }) {
   if (!rec.seasons.length) return null;
   const n = new Set(rec.seasons.map((s) => s.season)).size;
   const parts = [
-    `${formatRecord(rec.regular)} in ${n} season${n > 1 ? 's' : ''}`,
+    `${recordText(rec.regular)} in ${n} season${n > 1 ? 's' : ''}`,
     rec.playoffs.w + rec.playoffs.l ? `${rec.playoffs.w}–${rec.playoffs.l} in the playoffs` : '',
     rec.playoffTrips ? `${rec.playoffTrips} playoff trip${rec.playoffTrips > 1 ? 's' : ''}` : '',
     rec.titles ? `${rec.titles} title${rec.titles > 1 ? 's' : ''}` : '',
@@ -310,7 +311,7 @@ function GmRecord({ league }: { league: League }) {
                   <td>
                     <TeamLink team={league.teams[s.teamId]} />
                   </td>
-                  <td className="num">{formatRecord(s.regular)}</td>
+                  <td className="num">{recordText(s.regular)}</td>
                   <td className={s.champion ? 'tone-good' : 'muted'}>
                     {s.playoffs ? `${s.finish} (${s.playoffs.w}–${s.playoffs.l})` : s.finish || '–'}
                   </td>

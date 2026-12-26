@@ -61,7 +61,7 @@ describe('the college season on a card', () => {
     const college = section(html, 'College')!;
     expect(college, 'a College section').toBeTruthy();
     expect(college.open).toBe(true);
-    expect(college.body).toMatch(/\d+-\d+/);
+    expect(college.body).toMatch(/\d+–\d+/);
     // The combine is in the spring, so his drills wait.
     expect(section(html, 'Draft & combine')!.body).toContain('The combine is in the spring.');
     const second = Object.values(l.players).find((p) => p.teamId !== null && p.experience === 1 && !p.retired)!;
@@ -85,7 +85,7 @@ describe('the college season on a card', () => {
     const html = card(l, p);
     const college = section(html, 'College')!;
     expect(college.open).toBe(false);
-    expect(college.body).toMatch(/\d+-\d+/);
+    expect(college.body).toMatch(/\d+–\d+/);
     expect(section(html, 'Draft & combine')!.open).toBe(false);
   });
 
@@ -93,7 +93,7 @@ describe('the college season on a card', () => {
     const { l, p } = drafted('screens-retired', 'regular');
     p.retired = true;
     const html = card(l, p);
-    expect(section(html, 'Draft')!.body).toMatch(/\d+-\d+/);
+    expect(section(html, 'Draft')!.body).toMatch(/\d+–\d+/);
   });
 });
 

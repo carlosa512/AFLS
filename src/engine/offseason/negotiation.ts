@@ -359,7 +359,6 @@ export interface OfferResponse {
   negotiation: Negotiation;
 }
 
-/** The user makes an offer. Accepted deals are signed on the spot. */
 /**
  * The chance a good player of yours whose deal ends wants to see the market before he re-signs, before his loyalty
  * (the owner, 2026-11-16: "some chance, lower but non zero"). AI clubs' players have their own (`TESTS_MARKET`).
@@ -380,6 +379,7 @@ export function wantsMarket(league: League, p: Player): boolean {
   );
 }
 
+/** The user makes an offer. Accepted deals are signed on the spot. */
 export function makeOffer(league: League, player: Player, teamId: number, offer: Offer): OfferResponse {
   const n = negotiationFor(league, player, teamId);
   if (league.phase === 'resign' && wantsMarket(league, player))

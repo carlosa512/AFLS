@@ -6,6 +6,7 @@ import type { QuirkId } from '../quirks';
 import { SPEED } from './speed';
 import { BRAKE, KNOBS } from './tuning';
 import type { FieldPlayer } from './types';
+import { clamp } from '../rng';
 
 export interface Body {
   x: number;
@@ -23,8 +24,6 @@ export interface Body {
   /** On the ground until then (seconds from `t0`): a man who missed. */
   downUntil: number;
 }
-
-const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
 export const hasHabit = (p: FieldPlayer, q: QuirkId) => !!p.s.habits?.includes(q);
 

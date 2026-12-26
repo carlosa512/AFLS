@@ -7,19 +7,19 @@
  * recorded); a final played before that honor existed is read off its box score the same way.
  */
 import { AWARD_KEYS, AWARD_NAMES, FINAL_MVP_NAME, pickFinalMvp, seasonAwards } from './awards';
-import { POSITION_NAMES } from './positions';
+import { positionNoun } from './positions';
 import { computeRecords } from './season/standings';
 import { statLine } from './stats';
 import type { EditionList, EditionStory, Game, InboxAction, League, Player, StatLine } from './types';
 import { sentencesOf } from './voice';
+import { cap, andList, recordText, ordinal } from './words';
 
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const count = (n: number) => COUNT[n] ?? String(n);
 const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 const num = (n: number) => n.toLocaleString('en-US');
 const full = (p: Player) => `${p.firstName} ${p.lastName}`;
-const posName = (p: Player) => (p.position === 'OL' ? 'offensive lineman' : POSITION_NAMES[p.position].toLowerCase());
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const posName = (p: Player) => positionNoun(p.position);
 const plural = (n: number, one: string) => (n === 1 ? one : `${one}s`);
 /** A team by its city, or by its nickname where two share one. */
 const town = (l: League, id: number) =>
@@ -75,8 +75,6 @@ const roadOf = (l: League, teamId: number) =>
     .filter((g) => g.season === l.season && g.playoffRound && g.result && (g.homeId === teamId || g.awayId === teamId))
     .sort((a, b) => a.week - b.week);
 
-const andList = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
-
 /** The lead, told as a championship: the game as it was written, then the most valuable player and the road. */
 function championLead(l: League, g: Game, lead: EditionStory, said: string[]): EditionStory {
   const W = winnerOf(g);
@@ -90,7 +88,7 @@ function championLead(l: League, g: Game, lead: EditionStory, said: string[]): E
   if (before.length) {
     const span = l.season - Math.min(...l.history.map((h) => h.season)) + 1;
     paragraphs[paragraphs.length - 1] +=
-      ` It is their ${ORDINAL[before.length + 1] ?? `${before.length + 1}th`} championship in ${count(span)} seasons.`;
+      ` It is their ${ORDINAL[before.length + 1] ?? ordinal(before.length + 1)} championship in ${count(span)} seasons.`;
   }
   if (mvp) {
     const named = cast.includes(mvp.p.id) && body.includes(mvp.p.lastName);
@@ -111,7 +109,7 @@ function championLead(l: League, g: Game, lead: EditionStory, said: string[]): E
     .map((x) => town(l, x.homeId === W ? x.awayId : x.homeId));
   if (reg && beaten.length)
     paragraphs.push(
-      `${cap(town(l, W))} went ${reg.w}–${reg.l}${reg.t ? `–${reg.t}` : ''} in the regular season and beat ${andList(beaten)} to reach the final.`,
+      `${cap(town(l, W))} went ${recordText(reg)} in the regular season and beat ${andList(beaten)} to reach the final.`,
     );
   said.push(...paragraphs.slice(lead.paragraphs.slice(0, 2).length).flatMap((x) => sentencesOf(x)));
   const star: InboxAction[] =

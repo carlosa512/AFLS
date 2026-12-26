@@ -91,12 +91,6 @@ const PANTS_WHITE = '#EEF1F4';
 const PANTS_SILVER = '#B9C2CC';
 
 /**
- * Home is the primary jersey lettered in the secondary; away is white lettered in the primary. Lettering
- * that doesn't read swaps to light or dark, and the colour it replaced stays on as the twill and a stripe.
- * Pants: white at home (silver under a jersey too light to stand off white), the primary away, so a white
- * jersey never meets white pants; striped down the side in the team's colours, like the sleeves.
- */
-/**
  * Every number's outline: the club's second colour, a little heavier, where it stands off both the jersey and the
  * number; otherwise a dark or light edge, whichever stands off the number more, so the number always reads.
  */
@@ -108,6 +102,12 @@ export function numberOutline(jersey: string, ink: string, secondary: string): {
   return { color: contrast(edge, jersey) >= 1.5 ? edge : shade(jersey, 0.45), width: 2 };
 }
 
+/**
+ * Home is the primary jersey lettered in the secondary; away is white lettered in the primary. Lettering
+ * that doesn't read swaps to light or dark, and the colour it replaced stays on as the twill and a stripe.
+ * Pants: white at home (silver under a jersey too light to stand off white), the primary away, so a white
+ * jersey never meets white pants; striped down the side in the team's colours, like the sleeves.
+ */
 export function kitFor({ primary, secondary }: TeamColors, away = false): Kit {
   const jersey = away ? '#FFFFFF' : primary;
   const ink = readableOn(jersey, away ? primary : secondary);

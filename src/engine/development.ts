@@ -20,7 +20,7 @@ import { moodPull } from './moodScale';
 import { clamp, Rng } from './rng';
 import { REGULAR_SEASON_WEEKS } from './season/schedule';
 import { declineMult, effectiveTraits, growthMult, TRAIT_MEAN } from './traits';
-import type { Attribute, DevYear, Game, League, Player, Position } from './types';
+import type { DevYear, Game, League, Player, Position } from './types';
 import { ATTRIBUTES } from './types';
 import { notPracticing } from './disputeRead';
 
@@ -536,11 +536,6 @@ export function developWeek(league: League, games: readonly Game[]): void {
     const bye = p.teamId !== null && !busy.has(p.teamId);
     releaseTo(p, yearTargets(league, p), p.dev.done + share * weekWeight(p.age, played.has(p.id) || bye));
   }
-}
-
-/** This year's change so far in a rating, for his own team's screens (`dev` absent: the year has landed). */
-export function appliedThisYear(p: Player, attr: Attribute): number {
-  return p.dev?.applied[ATTRIBUTES.indexOf(attr)] ?? 0;
 }
 
 /** The average body's year (`year` above runs 0.3–1.4). */

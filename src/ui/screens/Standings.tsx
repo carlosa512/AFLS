@@ -1,7 +1,9 @@
 import { computeRecords, conferenceSeeds, divisionStandings, type TeamRecord } from '../../engine/season/standings';
 import type { League } from '../../engine/types';
 import { Panel, SortTh, sortRows, TeamLink, useSort } from '../components';
-import { pct, recordText, resultsSeason } from '../format';
+import { pct, resultsSeason } from '../format';
+import { winPct } from '../../engine/records';
+import { recordText } from '../../engine/words';
 
 /** Standings columns: `rank` is the tiebreaker order the engine gives, the rest the row's own numbers. */
 export type StandingsSort = 'rank' | 'w' | 'l' | 't' | 'pct' | 'pf' | 'pa' | 'div';
@@ -11,7 +13,7 @@ export function standingsSortValue(row: TeamRecord, key: StandingsSort, index: n
     case 'rank':
       return index;
     case 'pct':
-      return (row.w + row.t / 2) / Math.max(1, row.w + row.l + row.t);
+      return winPct(row);
     case 'div':
       return (row.div[0] + row.div[2] / 2) / Math.max(1, row.div[0] + row.div[1] + row.div[2]);
     default:

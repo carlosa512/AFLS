@@ -6,10 +6,11 @@ import { GameFace, type FaceSize } from './portraits/GameFace';
 import { gmFace } from './portraits/inGame';
 import { historyNote } from '../engine/gmTalk';
 import { pron } from '../engine/pronouns';
-import { gmRecord } from '../engine/records';
+import { gmRecord, winPct } from '../engine/records';
 import { hallMember } from '../engine/hall';
 import { HallMark } from './hall';
 import { noticed, reputation } from '../engine/gmVoice';
+import { recordText, ordinal } from '../engine/words';
 
 export const gmName = (gm: GeneralManager) => `${gm.firstName} ${gm.lastName}`;
 
@@ -69,12 +70,10 @@ export function gmYear(league: League, gm: GeneralManager): number | null {
 }
 
 /** "first", "fifth"... for a season count. */
-export const ordinalSeason = (n: number) => ORDINAL[n] ?? `${n}th`;
+export const ordinalSeason = (n: number) => ORDINAL[n] ?? ordinal(n);
 
 const COUNT = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
-const rec = (r: { w: number; l: number; t: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
-const pct = (r: { w: number; l: number; t: number }) => (r.w + r.t / 2) / Math.max(1, r.w + r.l + r.t);
 type Career = ReturnType<typeof gmRecord>;
 
 /** The one public fact that most defines this GM now, first that applies; undefined falls back to the older lines. */
@@ -95,7 +94,7 @@ function perceptionLead(league: League, gm: GeneralManager, record: Career): str
     if (league.season - last.end.season >= 2) return `Hasn’t run a front office since ${lastYear}.`;
     if (last.reason === 'dismissed')
       return worked
-        ? `Out of work since ${club} let ${him} go after a ${rec(worked.regular)} season.`
+        ? `Out of work since ${club} let ${him} go after a ${recordText(worked.regular)} season.`
         : `Out of work since ${club} let ${him} go.`;
     if (last.reason === 'expired') return `Left ${club} when ${his} deal ran out after ${lastYear}; available.`;
   }
@@ -105,13 +104,13 @@ function perceptionLead(league: League, gm: GeneralManager, record: Career): str
   if (titles.length) {
     const t = titles.at(-1)!;
     const since = seasons.filter((s) => s.season > t);
-    if (since.length && since.every((s) => pct(s.regular) < 0.5)) {
+    if (since.length && since.every((s) => winPct(s.regular) < 0.5)) {
       const sum = since.reduce((a, s) => ({ w: a.w + s.regular.w, l: a.l + s.regular.l, t: a.t + s.regular.t }), {
         w: 0,
         l: 0,
         t: 0,
       });
-      return `Won it all in ${t}; ${rec(sum)} since.`;
+      return `Won it all in ${t}; ${recordText(sum)} since.`;
     }
     return titles.length === 1 ? `A title in ${t} on the résumé.` : `Titles in ${titles.join(' and ')}.`;
   }
@@ -152,7 +151,7 @@ function perceptionDetail(league: League, gm: GeneralManager, record: Career, le
     return `In ${pron(gm).his} ${ordinalSeason(year)} year in ${league.teams[gm.teamId].city}.`;
   const best = record.seasons
     .filter((s) => s.regular.w > s.regular.l && s.regular.w + s.regular.l + s.regular.t >= 10)
-    .sort((x, y) => pct(y.regular) - pct(x.regular) || y.season - x.season)[0];
-  if (best && !lead.includes(String(best.season))) return `Best year: ${rec(best.regular)} in ${best.season}.`;
+    .sort((x, y) => winPct(y.regular) - winPct(x.regular) || y.season - x.season)[0];
+  if (best && !lead.includes(String(best.season))) return `Best year: ${recordText(best.regular)} in ${best.season}.`;
   return undefined;
 }

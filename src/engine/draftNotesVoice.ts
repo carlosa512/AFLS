@@ -7,6 +7,7 @@
 import type { RiseReason } from './draftRead';
 import type { CollegeAward, CollegeFinish } from './types';
 import type { Line } from './voice';
+import { cap, ordinal } from './words';
 
 /** The college awards by their plain names (ours, never a real trophy). */
 export const AWARD_LABEL: Record<CollegeAward, string> = {
@@ -18,11 +19,6 @@ export const AWARD_LABEL: Record<CollegeAward, string> = {
   defense: 'Defensive Player of the Year',
   kicker: 'Kicker of the Year',
 };
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-export const ordinal = (n: number) =>
-  `${n}${[11, 12, 13].includes(n % 100) ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
 /** What a school's postseason finish says, once it reached the quarterfinals. */
 export const RUN_WORDS: Partial<Record<CollegeFinish, string>> = {

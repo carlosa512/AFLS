@@ -88,13 +88,13 @@ export interface LeagueRun {
   drafts: { round: number; hit: boolean }[];
   /** Every settled ceiling of those picks: the year in the league it settled in, the change and his work ethic. */
   shifts: { year: number; shift: number; workEthic: number }[];
+  /** Each season's win share by team, for how long a record lasts (against the NFL's carryover). */
+  records: number[][];
   /**
    * Coaching trees, season by season (spec §4.6): live trees, the biggest one's active head coaches, the share of head
    * coaches in a live tree; each offseason's new head coaches and how many came from a tree (and the most from one);
    * trees born during the run, and founding trees still alive at the end.
    */
-  /** Each season's win share by team, for how long a record lasts (against the NFL's carryover). */
-  records: number[][];
   trees: {
     live: number[];
     biggest: number[];

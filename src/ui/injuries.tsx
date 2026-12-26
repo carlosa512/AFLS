@@ -37,6 +37,7 @@ import { isAvailable, playingHurt, teamPlayers } from '../engine/roster';
 import type { Attribute, League, Player, TreatmentId } from '../engine/types';
 import { Section, TipPill } from './components';
 import { store } from './store';
+import { cap } from '../engine/words';
 
 /** What `league`'s user believes about a player's injury risk. */
 export const riskOf = (league: League, p: Player): InjuryRiskRead => injuryRisk(league, league.userTeamId, p);
@@ -136,8 +137,6 @@ function scarText(scar: Partial<Record<Attribute, number>>, exact: boolean): str
   return `cost him ${parts.join(' and ')} for good`;
 }
 
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 /** "catching and carrying": the ratings a brace costs him that his position actually uses. */
 function costWords(p: Player, cost: Partial<Record<Attribute, number>>): string {
   const words = (Object.keys(cost) as Attribute[])
@@ -212,7 +211,7 @@ export function HealthSection({ league, player: p }: { league: League; player: P
           <span className="fact">
             <span className="eyebrow">Outlook</span>
             <span>
-              {capital(outlookText(inj, weeksLeft(league)))}
+              {cap(outlookText(inj, weeksLeft(league)))}
               {type?.gear && !inj.treatment && <span className="muted small"> · back in {type.gear}</span>}
               {inj.protocol?.setbackWeek !== undefined && (
                 <span className="muted small"> · a setback in week {inj.protocol.setbackWeek}</span>

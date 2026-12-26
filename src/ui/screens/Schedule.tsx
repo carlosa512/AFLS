@@ -10,9 +10,10 @@ import { forecast } from '../../engine/weather';
 import { useNav } from '../App';
 import { Panel, TeamLink, WeatherNote } from '../components';
 import { kickoffOrder } from '../../engine/season/kickoff';
-import { kickoffText, recordText, weekLabel } from '../format';
+import { kickoffText, weekLabel } from '../format';
 import { ScoreLine } from './Home';
 import { Icon } from '../icons';
+import { recordText } from '../../engine/words';
 
 function MySchedule({ league }: { league: League }) {
   const nav = useNav();
