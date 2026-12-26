@@ -11,7 +11,6 @@
 import type { Contract, ContractYear, Proration } from '../types';
 
 export const MAX_PRORATION_YEARS = 5;
-export const REGULAR_SEASON_WEEKS_PAID = 18;
 
 export function yearOf(c: Contract, season: number): ContractYear | undefined {
   return c.years.find((y) => y.season === season);
@@ -39,8 +38,9 @@ export function yearsLeft(c: Contract, season: number): number {
 
 /** The last league year the player is actually under contract. */
 export function lastSeason(c: Contract): number {
-  const real = c.years.filter((y) => !y.void);
-  return real.length ? real[real.length - 1].season : -Infinity;
+  // Asked of every player many times a week: read from the end, no list made.
+  for (let i = c.years.length - 1; i >= 0; i--) if (!c.years[i].void) return c.years[i].season;
+  return -Infinity;
 }
 
 export const isExpired = (c: Contract, season: number) => lastSeason(c) < season;

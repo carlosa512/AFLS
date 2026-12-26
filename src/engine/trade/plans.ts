@@ -14,12 +14,13 @@ import { contenderScore } from '../offseason/negotiation';
 import { ROSTER_TEMPLATE, STARTERS } from '../positions';
 import { starters } from '../roster';
 import { clamp } from '../rng';
+import { knowledge } from '../scouting';
 import { computeRecords, conferenceSeeds, winPct, type TeamRecord } from '../season/standings';
 import type { League, Player, Position, Stance, Team, TradeMarket } from '../types';
 import { POSITIONS } from '../types';
 import { ovrOf, rosterOf, spendable, type TradeContext } from './context';
 import { freshlySigned, freshPick, maxRetain, playerTradeBlocker, salaryToTake } from './rules';
-import { AI_BAND, outlookFor, POSITION_TRADE, readPlayer, salaryWeight, TRADE_BAND } from './value';
+import { AI_BAND, outlookFor, POSITION_TRADE, readOvr, readPlayer, salaryWeight, TRADE_BAND } from './value';
 
 // ───────── stance ─────────
 
@@ -343,8 +344,6 @@ export function untouchables(ctx: TradeContext, team: Team): Set<number> {
   return out;
 }
 
-export const untouchable = (ctx: TradeContext, team: Team, p: Player) => untouchables(ctx, team).has(p.id);
-
 /**
  * A man Sells a Year Early would move: one near his second contract (a rookie deal with two years or fewer left), or a
  * hurt-prone one on any other deal. A rookie deal with more years than that is no year early: the club has him cheap,
@@ -362,10 +361,10 @@ const NEAR_LINE = 2;
 /** A contract this far under water (points, weighed by cap room: about a third-round pick) is a burden worth paying to move. */
 const OVERPAID = 100;
 
-/** Who a team would move and how keenly, on its own exact read of its roster. */
 /** How keen a club is to move a man it's shopping because he asked out: past the bar for pitching him to you. */
 const WANTS_OUT_KEEN = 0.75;
 
+/** Who a team would move and how keenly, on its own exact read of its roster. */
 export function tradeBlock(ctx: TradeContext, team: Team): BlockEntry[] {
   const memo = (ctx.blocks ??= new Map()).get(team.id);
   if (memo) return memo;
@@ -447,12 +446,6 @@ export interface Wanted {
   score: number;
 }
 
-/**
- * The block players a team would want, best first: at a position it needs (its two most pressing
- * needs, and nobody it's merely carrying as depth, when it's shopping the whole league), an upgrade
- * on its own bounded read, known well enough to judge (its pro scouts have film on him) and a salary
- * it can take on.
- */
 type Listing = { team: Team; entry: BlockEntry };
 
 /** Listings grouped by position, once per list (a list is rebuilt after every trade). */
@@ -473,6 +466,12 @@ function byPosition(league: League, from: readonly Listing[]): Map<Position, Lis
 /** How far down a team's list a division rival's player goes. */
 const RIVAL_CALL = 0.3;
 
+/**
+ * The block players a team would want, best first: at a position it needs (its two most pressing
+ * needs, and nobody it's merely carrying as depth, when it's shopping the whole league), an upgrade
+ * on its own bounded read, known well enough to judge (its pro scouts have film on him) and a salary
+ * it can take on.
+ */
 export function wanted(
   ctx: TradeContext,
   team: Team,
@@ -509,8 +508,8 @@ export function wanted(
       // upgrade of a player this far short of the bar, so skip the scouting pass.
       const band = team.id !== league.userTeamId && seller.id !== league.userTeamId ? AI_BAND : TRADE_BAND;
       if (ovrOf(ctx, p) + band - bar < 0.5) continue;
-      if (ctx.view(team.id, p).knowledge < 0.35) continue;
-      const gain = readPlayer(ctx, team, p).ovr - bar;
+      if (knowledge(league, team.id, p) < 0.35) continue;
+      const gain = readOvr(ctx, team, p) - bar;
       if (gain < 0.5) continue;
       // A division rival's player is the last call: neither GM wants to face what he hands over twice a year.
       const rival = seller.division === team.division ? RIVAL_CALL : 1;

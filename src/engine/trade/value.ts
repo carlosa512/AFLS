@@ -232,6 +232,12 @@ function trustOf(league: League, team: Team, p: Player): { trust: number; band: 
     team.id !== league.userTeamId && p.teamId != null && p.teamId !== league.userTeamId && p.teamId !== team.id;
   return ai ? { trust: AI_TRUST, band: AI_BAND } : { trust: TRADE_TRUST, band: TRADE_BAND };
 }
+/** `team`'s bounded read of his overall today: the part of `readPlayer` a first look at another team's player needs. */
+export function readOvr(ctx: TradeContext, team: Team, p: Player): number {
+  const own = ovrOf(ctx, p);
+  const { trust, band } = trustOf(ctx.league, team, p);
+  return own + clamp(trust * (ctx.view(team.id, p).ovr - own), -band, band);
+}
 /** Seasons of control, weighted: next year counts less than this one, the year after less again. */
 const CONTROL = [1, 0.75, 0.55];
 const CONTROL_FULL = CONTROL.reduce((a, b) => a + b, 0);
@@ -346,7 +352,7 @@ export function readPlayer(ctx: TradeContext, team: Team, p: Player, truth = fal
     const { trust, band } = trustOf(league, team, p);
     seen = real + clamp(trust * misread, -band, band);
     // His place on its depth chart is judged the same bounded way.
-    ovr = own + clamp(trust * (view.ovr - own), -band, band);
+    ovr = readOvr(ctx, team, p);
   }
   const talent = 3000 * Math.exp((seen - 18.5) * 0.55) * POSITION_TRADE[p.position] * ageMultiplier(p);
   let base = talent * control(league, p);
