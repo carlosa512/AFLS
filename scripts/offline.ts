@@ -100,7 +100,7 @@ export function offline(): Plugin {
         for (const [name, file] of Object.entries(bundle))
           files[name] = digest(file.type === 'chunk' ? file.code : file.source);
         for (const path of walk(publicDir))
-          files[relative(publicDir, path).replaceAll('\\\\', '/')] = digest(readFileSync(path));
+          files[relative(publicDir, path).replaceAll('\\', '/')] = digest(readFileSync(path));
         this.emitFile({ type: 'asset', fileName: 'sw.js', source: workerSource(files) });
       },
     },

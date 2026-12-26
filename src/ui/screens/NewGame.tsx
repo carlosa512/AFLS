@@ -10,7 +10,7 @@ import { Rating, TeamChip } from '../components';
 import { Icon } from '../icons';
 import { live } from '../live';
 import { loading } from '../loading';
-import { LoadBackupButton, ReplaceCareer } from '../saves';
+import { LoadBackupButton, ReplaceCareer, SealedSaveNote } from '../saves';
 import { store } from '../store';
 import { VersionTag } from '../versionHistory';
 
@@ -138,6 +138,7 @@ export function NewGame({ onBack, onStarted }: { onBack?: () => void; onStarted?
               <Icon name="chevron-left" /> Back
             </button>
           )}
+          <SealedSaveNote />
           <span className="eyebrow">
             {preview.name} · {preview.season} season · <VersionTag className="eyebrow-version" />
           </span>

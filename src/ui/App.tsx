@@ -55,7 +55,8 @@ import { hashToRoute, isHistoryEntry, routeToHash, type HistoryEntry, type Route
 import { SCREEN_NAMES } from './screenNames';
 import { TabBoundary } from './boundary';
 import { MAX_COMPARE, NavContext, type Nav, type StaffKind } from './nav';
-import { store, useLeague } from './store';
+import { BackupButton } from './saves';
+import { saveFailed, store, useLeague } from './store';
 import { VersionTag } from './versionHistory';
 import { Icon } from './icons';
 import { recordText } from '../engine/words';
@@ -526,6 +527,12 @@ export function App() {
             </button>
           ))}
         </nav>
+        {saveFailed() && (
+          <div className="wrap blockers" role="alert">
+            <b>This career isn't being saved on this device.</b> Download a backup to keep it.{' '}
+            <BackupButton league={league} />
+          </div>
+        )}
         {blockers.length > 0 && (
           <div className="wrap blockers" role="status">
             <b>Before you continue:</b> {blockers.join(' ')}

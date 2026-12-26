@@ -6,7 +6,7 @@ import { App } from './ui/App';
 import { enter } from './ui/entered';
 import { keepOnDevice } from './ui/install';
 import { LoadingHost } from './ui/loading';
-import { loadSave, store } from './ui/store';
+import { loadSave, saveNow, store } from './ui/store';
 import { watchZoom } from './ui/zoom';
 import './styles.css';
 
@@ -35,9 +35,11 @@ async function start(hotData: unknown) {
   const kept = leagueFromHot(hotData);
   // A live update mid-visit goes on where it was, not back to the title screen.
   if (kept) enter();
-  const saved = kept ?? (await loadSave());
-  const league = saved && migrateLeague(saved);
+  const league = kept ? migrateLeague(kept) : await loadSave();
   if (league) store.set(league);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveNow();
+  });
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

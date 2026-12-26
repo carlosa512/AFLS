@@ -7,15 +7,16 @@ import { employed } from '../../engine/employment';
 import { computeRecords } from '../../engine/season/standings';
 import type { League, Team } from '../../engine/types';
 import { TeamChip } from '../components';
-import { PHASE_LABELS, recordText, resultsSeason, weekLabel } from '../format';
+import { PHASE_LABELS, resultsSeason, weekLabel } from '../format';
 import { Football } from '../loading';
-import { LoadBackupButton } from '../saves';
+import { LoadBackupButton, SealedSaveNote } from '../saves';
 import { plainView } from '../stadiums/gameLook';
 import { ThemeSelect } from '../theme';
 import { APP_VERSION } from '../version';
 import { VersionTag } from '../versionHistory';
 import { ZoomSelect } from '../zoom';
 import { IdleField } from './BroadcastField';
+import { recordText } from '../../engine/words';
 
 /** Where the career stands: the team, the week or the step of the offseason, the record. */
 export function whereYouAre(league: League): string {
@@ -56,6 +57,7 @@ export function TitleScreen({
           </div>
         </div>
         <div className="ts-menu">
+          <SealedSaveNote />
           {league && (
             <button className="ts-go" onClick={onContinue}>
               {employed(league) && <TeamChip team={team} large />}

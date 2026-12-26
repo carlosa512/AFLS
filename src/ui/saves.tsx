@@ -11,18 +11,21 @@ import { Dialog } from './components';
 import { PHASE_LABELS } from './format';
 import { installed } from './install';
 import { live } from './live';
-import { store } from './store';
+import { sealedSave, store } from './store';
 
 export function backupFileName(league: League): string {
   const team = league.teams[league.userTeamId];
   return `afls-${team.abbrev.toLowerCase()}-${league.season}-${league.phase}.json`;
 }
 
-/** Saves the career as a file. The app on a phone's Home Screen has no downloads: the share menu saves it instead. */
-export async function downloadBackup(league: League) {
-  const blob = new Blob([JSON.stringify(league)], { type: 'application/json' });
+/** Saves the career as a file. */
+export const downloadBackup = (league: League) => downloadSave(JSON.stringify(league), backupFileName(league));
+
+/** Saves a career's text as a file. The app on a phone's Home Screen has no downloads: the share menu saves it instead. */
+async function downloadSave(text: string, name: string) {
+  const blob = new Blob([text], { type: 'application/json' });
   if (installed()) {
-    const files = [new File([blob], backupFileName(league), { type: blob.type })];
+    const files = [new File([blob], name, { type: blob.type })];
     if (navigator.canShare?.({ files }))
       try {
         return await navigator.share({ files });
@@ -34,7 +37,7 @@ export async function downloadBackup(league: League) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = backupFileName(league);
+  a.download = name;
   a.click();
   // Revoke after the click has been handled, or some browsers cancel the download.
   setTimeout(() => URL.revokeObjectURL(url), 0);
@@ -80,6 +83,25 @@ export function BackupButton({ league }: { league: League }) {
     >
       Download backup
     </button>
+  );
+}
+
+/** Where a career can be started or loaded: says when this device holds one the game couldn't open, before it is lost. */
+export function SealedSaveNote() {
+  const save = sealedSave();
+  if (!save) return null;
+  return (
+    <div className="callout callout-bad sealed-save" role="alert">
+      <p style={{ margin: 0 }}>
+        {save.newer
+          ? 'The career on this device was saved by a newer version of AFLS. Open the game again with a signal to get that version.'
+          : "The career on this device couldn't be opened."}{' '}
+        A new career, or one you load, replaces it.
+      </p>
+      <button className="btn btn-sm" onClick={() => void downloadSave(save.raw, 'afls-career.json')}>
+        Download a copy
+      </button>
+    </div>
   );
 }
 
